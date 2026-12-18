@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"grotouch/internal/ships"
 	"html/template"
 	"io/fs"
 	"net"
@@ -65,6 +66,8 @@ type Deps struct {
 	FixUserCfg    func() ([]string, error)
 	// Disconnect coupe les connexions d'un appareil (révocation, changement de rôle).
 	Disconnect func(deviceID string)
+	// Ships trouve l'image du vaisseau piloté ; nil si absent.
+	Ships *ships.Finder
 	// AdminKey protège l'administration ; transmis dans l'adresse ouverte au démarrage.
 	AdminKey string
 	// SkipRequestCheck désactive les contrôles réseau (tests uniquement).
@@ -114,6 +117,8 @@ func (s *Server) HTTPSHandler() http.Handler {
 	mux.HandleFunc("GET /docs/{name}", s.docs("/"))
 	mux.Handle("GET /ws", s.d.WS)
 	mux.HandleFunc("POST /api/pair", s.pair)
+	mux.HandleFunc("GET /api/vaisseau/image", s.shipImage)
+	mux.HandleFunc("GET /api/vaisseau/info", s.shipInfo)
 	mux.HandleFunc("GET /ca.crt", s.caCert)
 	return secureHeaders(mux)
 }
@@ -406,4 +411,41 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	if err := json.NewEncoder(w).Encode(v); err != nil {
 		fmt.Println(err)
 	}
+}
+
+// shipImage sert l'image du vaisseau : ?c=classe&n=nom affiché.
+// La première demande peut prendre quelques secondes (téléchargement depuis le wiki).
+func (s *Server) shipImage(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	class, name := r.URL.Query().Get("c"), r.URL.Query().Get("n")
+	if s.d.Ships == nil || !ships.ValidClass(class) || len(name) > 120 {
+		http.NotFound(w, r)
+		return
+	}
+	img, err := s.d.Ships.Find(r.Context(), class, name)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	http.ServeFile(w, r, img.Path)
+}
+
+// shipInfo dit d'où vient l'image (joueur ou wiki, page d'origine), sans rien télécharger.
+func (s *Server) shipInfo(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	class := r.URL.Query().Get("c")
+	if s.d.Ships == nil {
+		http.NotFound(w, r)
+		return
+	}
+	img, ok := s.d.Ships.Info(class)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	writeJSON(w, http.StatusOK, img)
 }

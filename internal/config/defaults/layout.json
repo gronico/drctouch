@@ -188,7 +188,8 @@
     {
       "id": "vaisseau", "title": "Vaisseau",
       "widgets": [
-        {"type": "value", "label": "Modèle", "path": "vehicle.class_name", "w": 2},
+        {"type": "ship", "label": "Vaisseau", "path": "vehicle.class_name", "name_path": "vehicle.name", "w": 2},
+        {"type": "value", "label": "Modèle", "path": "vehicle.name", "w": 2},
         {"type": "power", "label": "Alimentation", "path": "vehicle.power", "w": 2},
         {"type": "enum", "label": "Portes", "path": "vehicle.doors.open_state", "w": 1},
         {"type": "enum", "label": "Verrous", "path": "vehicle.doors.lock_state", "w": 1},

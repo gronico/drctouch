@@ -56,6 +56,16 @@ Les valeurs passent en **orange** ou en **rouge** quand elles deviennent préocc
 
 Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
+## Image du vaisseau
+
+La page **Vaisseau** montre l'image du vaisseau que tu pilotes. Le jeu ne donne que son nom ; GroTouch cherche alors l'image principale de sa page sur le [Star Citizen Wiki](https://starcitizen.tools) (site communautaire), la télécharge une fois et la garde sur le PC. Les fois suivantes, elle s'affiche tout de suite, même sans Internet. Le nom de la page d'origine est écrit sous l'image.
+
+Les images sont rangées dans `%APPDATA%\GroTouch\vaisseaux\auto\`, sous le nom de classe du vaisseau (par exemple `RSI_Aurora_MR.jpg`).
+
+**L'image ne correspond pas, ou tu en préfères une autre ?** Mets ton image (JPG, PNG ou WebP) dans `%APPDATA%\GroTouch\vaisseaux\` sous le même nom de classe, par exemple `vaisseaux\RSI_Aurora_MR.png` : elle passe avant celle du wiki. Pour relancer la recherche sur le wiki, efface les fichiers de ce vaisseau dans `auto\`.
+
+Si rien n'est trouvé, la carte affiche « Pas d'image » ; GroTouch réessaie au bout de 10 minutes.
+
 ## Boutons protégés
 
 Les commandes dangereuses ont une bordure rouge.

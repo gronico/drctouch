@@ -153,7 +153,7 @@ Le jeu ne donne pas aux applications les niveaux d'énergie de chaque système, 
 
 ## Vaisseau
 
-Affiche : Modèle, Alimentation, Portes, Verrous, Feux, Vision nocturne.
+Affiche : Vaisseau, Modèle, Alimentation, Portes, Verrous, Feux, Vision nocturne.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |

@@ -4,10 +4,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"grotouch/internal/security"
+	"grotouch/internal/ships"
 )
 
 func newServer(t *testing.T) (*Server, *[]string) {
@@ -138,5 +141,36 @@ func TestDocsServed(t *testing.T) {
 		if w := req(h, "GET", "/docs/", "8.8.8.8:5000", "192.168.1.10:8443", "", ""); w.Code != http.StatusForbidden {
 			t.Fatalf("adresse publique : %d", w.Code)
 		}
+	}
+}
+
+func TestShipImage(t *testing.T) {
+	s, _ := newServer(t)
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "RSI_Aurora_MR.jpg"), []byte("\xff\xd8\xffimage"), 0o644)
+	s.d.Ships = &ships.Finder{Dir: dir, Offline: true}
+	h := s.HTTPSHandler()
+	const tab, host = "192.168.1.20:5000", "192.168.1.10:8443"
+	w := req(h, "GET", "/api/vaisseau/image?c=RSI_Aurora_MR&n=RSI+Aurora+Mk+I+MR", tab, host, "", "")
+	if w.Code != 200 || w.Header().Get("Content-Type") != "image/jpeg" || w.Header().Get("Last-Modified") == "" {
+		t.Fatalf("image : %d %v", w.Code, w.Header())
+	}
+	w = req(h, "GET", "/api/vaisseau/info?c=RSI_Aurora_MR", tab, host, "", "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"source":"joueur"`) || strings.Contains(w.Body.String(), dir) {
+		t.Fatalf("info : %d %s", w.Code, w.Body)
+	}
+	for _, target := range []string{
+		"/api/vaisseau/image?c=Inconnu",
+		"/api/vaisseau/image?c=..%2F..%2Fdevices",
+		"/api/vaisseau/image?c=RSI_Aurora_MR&n=" + strings.Repeat("x", 200),
+		"/api/vaisseau/info?c=..%2Fx",
+	} {
+		if w := req(h, "GET", target, tab, host, "", ""); w.Code != 404 {
+			t.Errorf("%s : %d", target, w.Code)
+		}
+	}
+	// Depuis Internet : refusé comme le reste.
+	if w := req(h, "GET", "/api/vaisseau/image?c=RSI_Aurora_MR", "8.8.8.8:5000", host, "", ""); w.Code != 403 {
+		t.Errorf("hors réseau local : %d", w.Code)
 	}
 }

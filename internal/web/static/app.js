@@ -206,7 +206,7 @@ function showPage(id) {
 
   // Abonnement : uniquement les chemins utilisés par cette page.
   const paths = new Set();
-  for (const w of p.widgets) for (const k of ["path", "state_path", "max_path", "level"]) if (w[k]) paths.add(w[k]);
+  for (const w of p.widgets) for (const k of ["path", "state_path", "max_path", "level", "name_path"]) if (w[k]) paths.add(w[k]);
   // Pour un réglage { enabled, active }, il faut aussi « enabled » (système installé ?).
   for (const w of p.widgets) if (w.state_path && w.state_path.endsWith(".active")) paths.add(availPath(w.state_path));
   const follow = app.hello.layout.follow;
@@ -282,6 +282,36 @@ function card(w, type) {
 function makeWidget(w) {
   switch (w.type) {
     case "heading": return { node: el("div", "heading", w.label), update() {} };
+    case "ship": {
+      // Image du vaisseau piloté, trouvée par le PC (image du joueur ou Star Citizen Wiki).
+      const node = card(w, "ship"), img = el("img"), none = el("div", "val", "—"), credit = el("div", "credit");
+      img.alt = ""; img.hidden = true; img.decoding = "async";
+      node.append(img, none, credit);
+      let cls;
+      img.addEventListener("load", () => {
+        img.hidden = false; none.hidden = true;
+        fetch(`/api/vaisseau/info?c=${encodeURIComponent(cls)}`).then((r) => (r.ok ? r.json() : null)).then((i) => {
+          credit.replaceChildren();
+          if (!i) return;
+          if (i.source === "joueur") { credit.textContent = "Image : la tienne"; return; }
+          credit.append("Image : ");
+          const a = el("a", "", "Star Citizen Wiki" + (i.title ? ` (${i.title})` : ""));
+          if (i.page && i.page.startsWith("https://")) { a.href = i.page; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+          credit.append(a);
+        }).catch(() => {});
+      });
+      img.addEventListener("error", () => { img.hidden = true; none.hidden = false; none.textContent = "Pas d'image"; credit.replaceChildren(); });
+      return { node, update() {
+        const c = get(w.path), name = w.name_path ? get(w.name_path) : "";
+        none.title = name || c || "";
+        if (c === cls) return;
+        cls = c;
+        credit.replaceChildren();
+        if (!c) { img.hidden = true; img.removeAttribute("src"); none.hidden = false; none.textContent = "—"; return; }
+        none.textContent = "Recherche de l'image…";
+        img.src = `/api/vaisseau/image?c=${encodeURIComponent(c)}&n=${encodeURIComponent(name || "")}`;
+      } };
+    }
     case "value": case "enum": {
       const node = card(w, w.type), val = el("div", "val");
       node.append(val);

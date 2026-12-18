@@ -40,6 +40,10 @@ Chaque appareil a un rôle : **boutons** (peut déclencher des actions) ou **lec
 
 Le service du jeu n'est pas chiffré. Laisse **Local Services Access** sur **Local Only** : seul GroTouch, sur le même PC, parle au jeu ; les tablettes passent par GroTouch en HTTPS. Mettre **External** exposerait la phrase secrète et les actions à tout le réseau.
 
+## Connexions sortantes
+
+GroTouch ne contacte qu'un site sur Internet : le Star Citizen Wiki (`starcitizen.tools`), pour trouver l'image d'un vaisseau qu'il n'a pas encore. Il envoie le nom du vaisseau, rien d'autre (ni phrase secrète, ni nom de joueur). L'adresse de l'image renvoyée doit être en HTTPS, la réponse doit être une image JPEG, PNG ou WebP de moins de 8 Mo, et le nom de fichier vient de la classe du vaisseau filtrée (`A-Z`, `a-z`, `0-9`, `_`, `-`). Les tablettes ne contactent jamais Internet : l'image leur est servie par GroTouch (la CSP n'autorise que `'self'`).
+
 ## Les actions
 
 - Liste blanche : seuls les boutons de `actions.json` existent.

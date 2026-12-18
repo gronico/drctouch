@@ -3,7 +3,7 @@
 // Lance GroTouch avec le faux jeu, appaire un appareil, puis vérifie
 // l'affichage des pages, les boutons et deux appareils en parallèle.
 import { spawn } from "node:child_process";
-import { mkdtempSync, mkdirSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
@@ -18,6 +18,9 @@ if (!exe) { console.error("usage : node run.mjs <grotouch>"); process.exit(2); }
 
 const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; throw new Error(msg); };
 const data = mkdtempSync(join(tmpdir(), "grotouch-e2e-"));
+// Image du vaisseau du faux jeu déposée par « le joueur » : pas besoin d'Internet.
+mkdirSync(join(data, "vaisseaux"), { recursive: true });
+writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGNgYPj/n4GBgQEADvsB/xVwDrUAAAAASUVORK5CYII=", "base64"));
 const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"], { stdio: ["ignore", "pipe", "pipe"] });
 let out = "";
 proc.stdout.on("data", (d) => { out += d; });
@@ -56,6 +59,7 @@ try {
   await waitFor(() => page.evaluate(() => document.querySelector("#link").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(shots, "vol-tablette.png") });
+
 
   // Bouton plein écran : entre puis sort du mode plein écran.
   if (await page.isHidden("#fullscreen")) fail("bouton plein écran absent");
@@ -99,6 +103,11 @@ try {
 
   // Appui long annulé sur l'éjection : rien ne part, message d'annulation.
   await page.click("#tabs button:has-text('Vaisseau')");
+  // Image du vaisseau : celle du joueur, avec sa mention.
+  await waitFor(() => page.evaluate(() => {
+    const img = document.querySelector('[data-type="ship"] img');
+    return img && !img.hidden && img.naturalWidth === 2 && document.querySelector('[data-type="ship"] .credit').textContent.includes("la tienne");
+  }), "image du vaisseau");
   const eject = page.locator(".btn", { hasText: "Éjection" });
   await eject.dispatchEvent("pointerdown", { pointerId: 2 });
   await page.waitForTimeout(300);

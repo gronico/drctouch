@@ -28,6 +28,7 @@ import (
 	"grotouch/internal/schema"
 	"grotouch/internal/secret"
 	"grotouch/internal/security"
+	"grotouch/internal/ships"
 	"grotouch/internal/state"
 	"grotouch/internal/web"
 )
@@ -194,6 +195,7 @@ func Run(ctx context.Context, opt Options) error {
 	a.HTTPSAddr, a.SetupAddr = httpsLn.Addr(), setupLn.Addr()
 
 	srv := web.New(web.Deps{
+		Ships:         &ships.Finder{Dir: filepath.Join(a.Config.Dir, "vaisseaux")},
 		Registry:      a.Registry,
 		WS:            a.Hub,
 		CADER:         a.Certs.CADER,

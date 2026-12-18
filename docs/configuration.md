@@ -82,6 +82,7 @@ Types de widgets :
 | `contract` | Le contrat suivi |
 | `events` | Les derniers événements (décollage, atterrissage...) |
 | `link` | L'état de la connexion au jeu |
+| `ship` | L'image du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` (voir le [guide](guide.md#image-du-vaisseau)) |
 | `heading` | Un titre de section |
 | `button` | Un bouton de `actions.json` ; `state_path` et `on` l'allument selon l'état du jeu |
 
