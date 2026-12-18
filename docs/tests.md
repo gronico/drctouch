@@ -22,6 +22,8 @@ go test -bench . -run '^$' ./internal/state/
 | Bout en bout | `internal/app` | Programme complet avec faux jeu : appairage, page, bouton, deux appareils indépendants |
 | Performance | `internal/app` `TestLatency`, benchmarks `internal/state` | Latence jeu vers page, coût de l'aplatissement et des différences |
 | Documentation | `docs` | Chaque page se rend en HTML, les liens entre pages existent, seuls les fichiers `.md` sont servis, le HTML brut n'est pas recopié, chaque bouton livré figure dans « Pages et boutons » |
+| Intégration | `internal/ships` | Image du vaisseau contre un faux wiki : titre exact et redirection d'abord, pages hors sujet écartées, vignette plutôt qu'original, image du joueur prioritaire, une seule recherche pour 20 tablettes, échecs retenus, fichiers non image refusés, noms de classe filtrés |
+| Réseau réel | `internal/ships` `TestLiveWiki` | Huit vaisseaux cherchés sur le vrai Star Citizen Wiki ; seulement avec `GROTOUCH_LIVE_WIKI=1` |
 | Navigateur | `tests/e2e/run.mjs` | Vraie page dans Chrome : tablette et téléphone, pages, boutons, protections, captures |
 
 ## Test dans le navigateur

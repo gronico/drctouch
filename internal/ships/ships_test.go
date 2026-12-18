@@ -36,11 +36,27 @@ func newFakeWiki(t *testing.T) *fakeWiki {
 			w.mu.Lock()
 			w.terms = append(w.terms, term)
 			w.mu.Unlock()
-			if r.URL.Query().Get("generator") != "search" || r.URL.Query().Get("piprop") != "original" {
+			if r.URL.Query().Get("piprop") != "thumbnail|original" {
 				http.Error(rw, "mauvaise requête", 400)
 				return
 			}
 			var pages []map[string]any
+			if title := r.URL.Query().Get("titles"); title != "" {
+				// Titre exact : seule la redirection « Aurora MR » existe.
+				if title == "Aurora MR" && r.URL.Query().Get("redirects") == "1" {
+					pages = []map[string]any{{"title": "Aurora Mk I MR", "fullurl": "https://starcitizen.tools/Aurora_Mk_I_MR",
+						"thumbnail": map[string]any{"source": w.srv.URL + "/images/aurora.jpg"},
+						"original":  map[string]any{"source": w.srv.URL + "/images/enorme.jpg"}}}
+				} else {
+					pages = []map[string]any{{"title": title, "missing": true}}
+				}
+				json.NewEncoder(rw).Encode(map[string]any{"query": map[string]any{"pages": pages}})
+				return
+			}
+			if r.URL.Query().Get("generator") != "search" {
+				http.Error(rw, "mauvaise requête", 400)
+				return
+			}
 			switch term {
 			case "Aurora Mk I MR", "RSI Aurora Mk I MR":
 				pages = []map[string]any{
@@ -48,6 +64,12 @@ func newFakeWiki(t *testing.T) *fakeWiki {
 					{"title": "Aurora Mk I MR", "index": 2, "fullurl": "https://starcitizen.tools/Aurora_Mk_I_MR",
 						"original": map[string]any{"source": w.srv.URL + "/images/aurora.jpg"}},
 					{"title": "Aurora Mk I LN", "index": 3, "original": map[string]any{"source": w.srv.URL + "/images/ln.jpg"}},
+				}
+			case "Cutlass Black":
+				// La recherche plein texte renvoie d'abord une page hors sujet.
+				pages = []map[string]any{
+					{"title": "Development timeline", "index": 1, "original": map[string]any{"source": w.srv.URL + "/images/ln.jpg"}},
+					{"title": "Cutlass Black", "index": 2, "original": map[string]any{"source": w.srv.URL + "/images/aurora.jpg"}},
 				}
 			case "Gladius":
 				pages = []map[string]any{{"title": "Gladius", "index": 1, "original": map[string]any{"source": w.srv.URL + "/images/texte.txt"}}}
@@ -98,6 +120,44 @@ func TestFindFromWikiThenCache(t *testing.T) {
 	}
 }
 
+func TestExactTitleFirst(t *testing.T) {
+	w := newFakeWiki(t)
+	f := w.finder(t)
+	// « RSI Aurora Mk I MR » n'est pas un titre ; « Aurora MR » redirige vers la page.
+	img, err := f.Find(context.Background(), "RSI_Aurora_MR", "Vaisseau sans page")
+	if err != nil || img.Title != "Aurora Mk I MR" {
+		t.Fatalf("%+v %v", img, err)
+	}
+}
+
+func TestSearchSkipsUnrelatedPages(t *testing.T) {
+	w := newFakeWiki(t)
+	f := w.finder(t)
+	img, err := f.Find(context.Background(), "DRAK_Cutlass_Black", "Drake Cutlass Black")
+	if err != nil || img.Title != "Cutlass Black" {
+		t.Fatalf("%+v %v", img, err)
+	}
+}
+
+func TestMatches(t *testing.T) {
+	for _, c := range []struct {
+		title, term string
+		ok          bool
+	}{
+		{"Gladius", "Aegis Gladius", true},
+		{"300i", "Origin 300i", true},
+		{"Ares Star Fighter Ion", "Crusader Ares Star Fighter Ion", true},
+		{"Constellation Mk IV Andromeda", "RSI Constellation Andromeda", true},
+		{"Development timeline", "RSI Aurora Mk I MR", false},
+		{"Aurora Mk I LN", "Aurora MR", false},
+		{"", "Gladius", false},
+	} {
+		if got := Matches(c.title, c.term); got != c.ok {
+			t.Errorf("Matches(%q, %q) = %v", c.title, c.term, got)
+		}
+	}
+}
+
 func TestPlayerImageWins(t *testing.T) {
 	w := newFakeWiki(t)
 	f := w.finder(t)
@@ -121,7 +181,7 @@ func TestNotFoundIsRemembered(t *testing.T) {
 		}
 	}
 	first := w.searches.Load()
-	if first == 0 || first > 2 {
+	if first == 0 || first > 4 { // 2 noms × (titre exact + recherche)
 		t.Fatalf("%d recherches pour le premier essai", first)
 	}
 	// Échecs gardés en mémoire : pas de nouvelle recherche avant le délai.
