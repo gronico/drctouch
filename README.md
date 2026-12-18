@@ -82,7 +82,8 @@ GroTouch est un projet indépendant, ni approuvé ni soutenu par Roberts Space I
 ## Versions
 
 Chaque modification fait l'objet d'un commit séparé, et chaque version livrée
-augmente le numéro du fichier `VERSION` et reçoit une étiquette git `vX.Y.Z`.
-Pour revenir à une version : `git checkout v0.5.3 && scripts/build.sh`.
+augmente le numéro du fichier `VERSION`. Le commit de chaque version est
+celui qui change `VERSION` (`git log -- VERSION`). Pour revenir en arrière :
+`git checkout <commit> && scripts/build.sh`, ou `git revert <commit>`.
 L'exe affiche sa version dans le journal (« GroTouch démarre ») et avec
 `GroTouch.exe -version`.
