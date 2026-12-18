@@ -82,6 +82,12 @@ try {
   });
   await ip.click("#fullscreen");
   await waitFor(() => ip.evaluate(() => /Safari/.test(document.querySelector("#toast").textContent)), "conseil Safari sur iPad");
+  // En plein écran sur iPad, les onglets laissent la place à la croix de Safari.
+  const left = await ip.evaluate(() => {
+    document.documentElement.classList.add("fs-ios");
+    return document.querySelector("#tabs button").getBoundingClientRect().left;
+  });
+  if (left < 60) fail("onglets sous la croix de Safari : " + left);
   await ipadChrome.close();
 
   // Le bouton Train bascule réellement le train du faux jeu.

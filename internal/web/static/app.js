@@ -610,6 +610,9 @@ function updateFullscreenButton() {
   // Déjà sans barre (ouvert depuis l'écran d'accueil) : bouton inutile.
   b.hidden = fs.standalone() && !fs.element();
   const on = !!fs.element();
+  // Safari sur iPad pose sa croix « quitter le plein écran » en haut à
+  // gauche, par-dessus les onglets : on leur laisse la place.
+  document.documentElement.classList.toggle("fs-ios", on && isIOS());
   b.setAttribute("aria-pressed", String(on));
   b.title = on ? "Quitter le plein écran" : "Plein écran";
 }
