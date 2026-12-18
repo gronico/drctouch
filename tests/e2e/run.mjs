@@ -193,6 +193,29 @@ try {
   if (!disabled) fail("les boutons doivent être désactivés en lecture seule");
   await phone.screenshot({ path: join(shots, "perso-telephone.png") });
 
+  // Portrait / paysage : on tourne le téléphone, la mise en page suit toute seule.
+  const layout = () => phone.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const cols = getComputedStyle(document.querySelector(".pp-cols")).gridTemplateColumns.split(" ").length;
+    return { o: document.body.dataset.orientation, tabsBelow: r("#tabs").top >= r("#status").bottom - 1, bar: r("#bar").height,
+      cols, overflow: document.documentElement.scrollWidth > innerWidth || document.querySelector(".pp-cols").scrollWidth > document.querySelector(".pp-cols").clientWidth + 1 };
+  });
+  await phone.click("#tabs button:has-text('Énergie')");
+  await phone.waitForSelector(".pp-cols");
+  let L = await layout();
+  if (L.o !== "portrait" || !L.tabsBelow || L.cols !== 3 || L.overflow) fail("téléphone debout mal mis en page : " + JSON.stringify(L));
+  const tabVisible = () => phone.evaluate(() => { const b = document.querySelector('#tabs button[aria-current="page"]').getBoundingClientRect(), t = document.querySelector("#tabs").getBoundingClientRect(); return b.left >= t.left - 1 && b.right <= t.right + 1; });
+  if (!(await tabVisible())) fail("onglet actif hors de vue sur le téléphone debout");
+  await phone.screenshot({ path: join(shots, "energie-telephone-portrait.png") });
+  await phone.setViewportSize({ width: 844, height: 390 });
+  await waitFor(async () => (await layout()).o === "paysage", "passage en paysage");
+  L = await layout();
+  if (L.tabsBelow || L.cols !== 4 || L.overflow || L.bar > 56) fail("téléphone couché mal mis en page : " + JSON.stringify(L));
+  await phone.screenshot({ path: join(shots, "energie-telephone-paysage.png") });
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await waitFor(async () => (await layout()).o === "portrait", "retour en portrait");
+  if (!(await tabVisible())) fail("onglet actif hors de vue après rotation");
+
   // La tablette continue d'être mise à jour pendant ce temps.
   await page.click("#tabs button:has-text('Vol')");
   const v1 = await page.textContent('[data-type="value"] .val');

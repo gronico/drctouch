@@ -207,12 +207,29 @@ function maybeFollow() {
   if (target && target !== app.page) showPage(target);
 }
 
+// Garde l'onglet actif visible dans la barre (téléphone debout : les onglets défilent).
+function revealTab() {
+  const b = document.querySelector('#tabs button[aria-current="page"]');
+  if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+// Portrait / paysage : la mise en page est en CSS ; après une rotation on remet l'onglet actif en vue.
+const portrait = window.matchMedia ? window.matchMedia("(orientation: portrait)") : null;
+function orientationChanged() {
+  document.body.dataset.orientation = portrait && portrait.matches ? "portrait" : "paysage";
+  revealTab();
+}
+if (portrait) {
+  if (portrait.addEventListener) portrait.addEventListener("change", orientationChanged);
+  else if (portrait.addListener) portrait.addListener(orientationChanged); // vieux Safari
+}
+
 function showPage(id) {
   const p = pages().find((x) => x.id === id);
   if (!p) return;
   app.page = id;
   localStorage.setItem(PAGE_KEY, id);
   document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-current", b.dataset.page === id ? "page" : "false"));
+  revealTab();
   const root = $("#page");
   root.replaceChildren();
   app.widgets = p.widgets.map((w) => makeWidget(w)).filter(Boolean);
@@ -938,3 +955,4 @@ $("#fullscreen").addEventListener("click", () => {
 document.addEventListener("fullscreenchange", updateFullscreenButton);
 document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
 updateFullscreenButton();
+orientationChanged();

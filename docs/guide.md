@@ -84,6 +84,17 @@ Les images sont rangées dans `%APPDATA%\GroTouch\vaisseaux\auto\`, sous le nom 
 
 Si rien n'est trouvé, la carte affiche « Pas d'image » ; GroTouch réessaie au bout de 10 minutes.
 
+## Portrait ou paysage
+
+La mise en page suit toute seule la rotation du téléphone ou de la tablette, sans réglage :
+
+- **Téléphone debout** : l'état du jeu est en haut, les onglets passent sur leur propre ligne en dessous et défilent du doigt ; l'onglet ouvert reste toujours visible. La page Énergie garde ses trois colonnes côte à côte, le bloc Vaisseau passe dessous.
+- **Téléphone couché** : la barre du haut et les cartes sont plus compactes pour laisser la place au contenu ; le panneau d'énergie retrouve sa disposition en quatre colonnes.
+- **Tablette debout** : les jauges d'énergie et le modèle 3D du vaisseau sont plus hauts pour profiter de l'écran.
+- **Tablette couchée** : disposition habituelle.
+
+Si la page ne tourne pas, vérifie que le verrouillage de rotation de l'appareil est coupé.
+
 ## Boutons protégés
 
 Les commandes dangereuses ont une bordure rouge.

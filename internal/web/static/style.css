@@ -233,3 +233,42 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
 .btn.auto { animation: autopulse 1.5s ease-in-out infinite; }
 .btn.auto::after { opacity: 1; }
 @keyframes autopulse { 0%, 100% { box-shadow: 0 0 4px rgba(63, 224, 255, .3); } 50% { box-shadow: 0 0 22px rgba(63, 224, 255, .9); } }
+/* Portrait / paysage : la mise en page suit toute seule la rotation du téléphone ou de la tablette. */
+.w { min-width: 0; }
+.pp-head { flex-wrap: wrap; row-gap: 2px; }
+@media (orientation: portrait) and (max-width: 700px) {
+  /* Téléphone debout : l'état en haut, les onglets sur toute la largeur en dessous. */
+  body:not(.doc) #bar { flex-wrap: wrap; row-gap: 6px; }
+  body:not(.doc) #status { order: 1; width: 100%; justify-content: flex-end; }
+  body:not(.doc) #tabs { order: 2; width: 100%; }
+  body:not(.doc) #tabs button { flex: 1 0 auto; }
+  .pp { padding: 10px; }
+  .pp-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .pp-head { font-size: 11px; gap: 4px; }
+  .pp-state { margin-left: 0; width: 100%; font-size: 10px; }
+  .pp .btn { min-width: 0; padding-left: 2px; padding-right: 2px; }
+  .pp .btn.pp-small, .pp .btn.pp-toggle { font-size: 10px; letter-spacing: .04em; }
+}
+@media (orientation: portrait) and (min-height: 900px) {
+  /* Tablette debout : on profite de la hauteur. */
+  .pp-gauge { min-height: 24vh; }
+  .w[data-type="ship"] canvas.holo { height: 38vh; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* Téléphone couché : peu de hauteur, tout est plus compact. */
+  body:not(.doc) #bar { padding-top: 4px; padding-bottom: 4px; }
+  body:not(.doc) #tabs button { min-height: 40px; padding: 3px 6px; }
+  body:not(.doc) #tabs button .pp-ico svg { width: 16px; height: 16px; }
+  #page { gap: 8px; padding: 8px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .w { min-height: 60px; padding: 8px 10px; }
+  .w .val { font-size: 21px; }
+  .pp-strip { margin-bottom: 6px; padding-bottom: 6px; }
+  .pp-col { gap: 5px; }
+  .pp .btn { min-height: 34px; }
+  .pp .btn.pp-step { min-height: 40px; font-size: 24px; }
+  .pp .btn.pp-small { min-height: 28px; }
+  .pp-gauge { min-height: 56px; }
+  .pp .btn.pp-bolt { min-height: 90px; }
+  .pp .btn.pp-bolt .pp-ico svg { width: 48px; height: 48px; }
+  .w[data-type="ship"] canvas.holo { height: 62vh; }
+}
