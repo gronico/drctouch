@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Régénère docs/boutons-et-pages.md à partir de actions.json et layout.json.
+
+Usage : python3 scripts/gen-boutons.py (depuis la racine du dépôt).
+Le test docs/TestButtonsPageUpToDate échoue si un bouton n'y figure pas.
+"""
+import json
+
+D = "internal/config/defaults/"
+acts = json.load(open(D + "actions.json", encoding="utf-8"))["buttons"]
+lay = json.load(open(D + "layout.json", encoding="utf-8"))
+prot = {"hold": "appui long", "confirm": "double confirmation"}
+
+out = ["# Pages et boutons", "",
+       "Cette page décrit les pages et les boutons livrés avec GroTouch. Tu peux tout changer dans `actions.json` et `layout.json` (voir [Configuration](configuration.md)).", "",
+       "Dans la colonne **Voie** : *natif* veut dire que GroTouch demande l'action directement au jeu ; *touches* qu'il simule le clavier du PC ; *natif, sinon touches* qu'il utilise le jeu quand c'est possible et retombe sur le clavier sinon.", "",
+       "Les touches indiquées sont les raccourcis par défaut du jeu. Si tu as changé les tiens, adapte `actions.json`.", "",
+       "Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.", ""]
+seen = set()
+for p in lay["pages"]:
+    out += [f"## {p['title']}", ""]
+    labels = [w["label"] for w in p["widgets"] if w["type"] not in ("button", "heading") and w.get("label")]
+    if labels:
+        out += ["Affiche : " + ", ".join(labels) + ".", ""]
+    if p.get("note"):
+        out += [p["note"], ""]
+    btns = [w for w in p["widgets"] if w["type"] == "button"]
+    if btns:
+        out += ["| Bouton | Action du jeu | Voie | Particularité |", "| --- | --- | --- | --- |"]
+        for w in btns:
+            b = acts[w["button"]]
+            seen.add(w["button"])
+            nat, keys = b.get("native", ""), b.get("keys", "")
+            if b.get("prefer") == "keys" or not nat:
+                voie = f"touches `{keys}`"
+            elif keys:
+                voie = f"natif, sinon touches `{keys}`"
+            else:
+                voie = "natif"
+            notes = []
+            if b.get("protect"):
+                notes.append(prot[b["protect"]])
+            if b.get("mode") == "hold":
+                notes.append("maintenir le doigt")
+            if b.get("tap_ms", 0) >= 300:
+                notes.append(f"touche tenue {b['tap_ms']} ms")
+            if w.get("state_path"):
+                notes.append("s'allume selon l'état du jeu")
+            out.append(f"| {b['label']} | {'`' + nat + '`' if nat else '—'} | {voie} | {', '.join(notes)} |")
+        out.append("")
+rest = [k for k in acts if k not in seen]
+if rest:
+    out += ["## Boutons disponibles hors des pages", "",
+            "Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page. Ajoute-les dans `layout.json` si tu en as besoin.", "",
+            "| Identifiant | Bouton | Action du jeu |", "| --- | --- | --- |"]
+    for k in rest:
+        b = acts[k]
+        out.append(f"| `{k}` | {b['label']} | {'`' + b['native'] + '`' if b.get('native') else 'touches `' + b.get('keys', '') + '`'} |")
+    out.append("")
+out += ["## Protections", "",
+        "- **Appui long** : garde le doigt posé jusqu'à ce que la barre rouge se remplisse (1,5 s par défaut). Lever le doigt avant annule.",
+        "- **Double confirmation** : un premier appui ouvre une fenêtre de confirmation ; il faut confirmer dans les 5 secondes.",
+        "- Ces contrôles sont faits par le serveur, pas seulement par la page.", ""]
+open("docs/boutons-et-pages.md", "w", encoding="utf-8").write("\n".join(out))

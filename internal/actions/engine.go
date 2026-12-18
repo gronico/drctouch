@@ -244,7 +244,14 @@ func (e *Engine) Press(ctx context.Context, device, button string, canAct bool, 
 	now := time.Now()
 	k := key(device, button)
 	e.mu.Lock()
-	if t, ok := e.lastPress[button]; ok && now.Sub(t) < e.opt.Debounce {
+	// La limite de 200 ms vient du jeu et ne vaut que pour les actions
+	// natives : un bouton « touches seulement » (plus, moins…) peut être
+	// tapé plus vite, juste assez espacé pour que les frappes ne se mêlent pas.
+	debounce := e.opt.Debounce
+	if b.Native == "" || b.Prefer == "keys" {
+		debounce = min(debounce, time.Duration(b.TapMs+20)*time.Millisecond)
+	}
+	if t, ok := e.lastPress[button]; ok && now.Sub(t) < debounce {
 		e.mu.Unlock()
 		return Result{Button: button, Status: StatusDebounced}
 	}

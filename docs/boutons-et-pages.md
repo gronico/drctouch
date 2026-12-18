@@ -4,6 +4,8 @@ Cette page décrit les pages et les boutons livrés avec GroTouch. Tu peux tout 
 
 Dans la colonne **Voie** : *natif* veut dire que GroTouch demande l'action directement au jeu ; *touches* qu'il simule le clavier du PC ; *natif, sinon touches* qu'il utilise le jeu quand c'est possible et retombe sur le clavier sinon.
 
+Les touches indiquées sont les raccourcis par défaut du jeu. Si tu as changé les tiens, adapte `actions.json`.
+
 Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.
 
 ## Vol
@@ -38,9 +40,9 @@ Affiche : Boucliers, Coque, Groupe, Contre-mesures, Armes, Alertes.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
-| Alim. armes | `v_power_toggle_weapons` | natif | s'allume selon l'état du jeu |
-| Alim. boucliers | `v_power_toggle_shields` | natif | s'allume selon l'état du jeu |
-| Alim. propulseurs | `v_power_toggle_thrusters` | natif | s'allume selon l'état du jeu |
+| Alim. armes | `v_power_toggle_weapons` | natif, sinon touches `P` | s'allume selon l'état du jeu |
+| Alim. boucliers | `v_power_toggle_shields` | natif, sinon touches `O` | s'allume selon l'état du jeu |
+| Alim. propulseurs | `v_power_toggle_thrusters` | natif, sinon touches `I` | s'allume selon l'état du jeu |
 | Mode canons | `v_set_guns_mode` | natif | s'allume selon l'état du jeu |
 | Mode scan | `v_set_scan_mode` | natif | s'allume selon l'état du jeu |
 | Cardans verrouillés | `v_weapon_gimbals_state_toggle` | natif | s'allume selon l'état du jeu |
@@ -120,6 +122,34 @@ Affiche : Santé, Oxygène, Faim, Soif, Temp. corps, Cœur, Temp. extérieure, R
 | Montrer | `emote_point` | natif |  |
 | S'asseoir | `emote_sit` | natif |  |
 | Attendre | `emote_wait` | natif |  |
+
+## Énergie
+
+Affiche : Systèmes alimentés, Alertes.
+
+Le jeu ne donne pas aux applications les niveaux d'énergie de chaque système, seulement s'il est allumé. Les boutons plus, moins, min et max passent donc par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser, F8 pour tout remettre à égalité, F9 et F10 pour la puissance totale). Le quantique, le radar, le support vital et les refroidisseurs ne peuvent être ni allumés ni éteints depuis une application : le jeu n'a pas d'action ni de raccourci pour ça. On voit seulement s'ils sont allumés.
+
+| Bouton | Action du jeu | Voie | Particularité |
+| --- | --- | --- | --- |
+| Alim. armes | `v_power_toggle_weapons` | natif, sinon touches `P` | s'allume selon l'état du jeu |
+| Armes min | — | touches `LAlt+F5` | touche tenue 800 ms |
+| Armes − | — | touches `LAlt+F5` |  |
+| Armes + | — | touches `F5` |  |
+| Armes max | — | touches `F5` | touche tenue 800 ms |
+| Alim. propulseurs | `v_power_toggle_thrusters` | natif, sinon touches `I` | s'allume selon l'état du jeu |
+| Moteurs min | — | touches `LAlt+F6` | touche tenue 800 ms |
+| Moteurs − | — | touches `LAlt+F6` |  |
+| Moteurs + | — | touches `F6` |  |
+| Moteurs max | — | touches `F6` | touche tenue 800 ms |
+| Alim. boucliers | `v_power_toggle_shields` | natif, sinon touches `O` | s'allume selon l'état du jeu |
+| Boucliers min | — | touches `LAlt+F7` | touche tenue 800 ms |
+| Boucliers − | — | touches `LAlt+F7` |  |
+| Boucliers + | — | touches `F7` |  |
+| Boucliers max | — | touches `F7` | touche tenue 800 ms |
+| Vaisseau on/off | `v_power_toggle` | natif, sinon touches `U` | s'allume selon l'état du jeu |
+| Répartition égale | — | touches `F8` |  |
+| Puissance − | — | touches `F9` |  |
+| Puissance + | — | touches `F10` |  |
 
 ## Vaisseau
 

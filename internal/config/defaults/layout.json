@@ -155,6 +155,37 @@
       ]
     },
     {
+      "id": "energie", "title": "Énergie",
+      "note": "Le jeu ne donne pas aux applications les niveaux d'énergie de chaque système, seulement s'il est allumé. Les boutons plus, moins, min et max passent donc par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser, F8 pour tout remettre à égalité, F9 et F10 pour la puissance totale). Le quantique, le radar, le support vital et les refroidisseurs ne peuvent être ni allumés ni éteints depuis une application : le jeu n'a pas d'action ni de raccourci pour ça. On voit seulement s'ils sont allumés.",
+      "widgets": [
+        {"type": "power", "label": "Systèmes alimentés", "path": "vehicle.power", "w": 4},
+        {"type": "annunciators", "label": "Alertes", "path": "vehicle.annunciators", "only": ["pwr", "cool", "wpn", "thr", "shld", "qdrv", "radr"], "w": 2},
+        {"type": "heading", "label": "Armes"},
+        {"type": "button", "button": "power_weapons", "state_path": "vehicle.power.weapons", "on": [true]},
+        {"type": "button", "button": "weapons_min"},
+        {"type": "button", "button": "weapons_down"},
+        {"type": "button", "button": "weapons_up"},
+        {"type": "button", "button": "weapons_max"},
+        {"type": "heading", "label": "Moteurs"},
+        {"type": "button", "button": "power_thrusters", "state_path": "vehicle.power.engines", "on": [true]},
+        {"type": "button", "button": "engines_min"},
+        {"type": "button", "button": "engines_down"},
+        {"type": "button", "button": "engines_up"},
+        {"type": "button", "button": "engines_max"},
+        {"type": "heading", "label": "Boucliers"},
+        {"type": "button", "button": "power_shields", "state_path": "vehicle.power.shield_generators", "on": [true]},
+        {"type": "button", "button": "shields_min"},
+        {"type": "button", "button": "shields_down"},
+        {"type": "button", "button": "shields_up"},
+        {"type": "button", "button": "shields_max"},
+        {"type": "heading", "label": "Ensemble"},
+        {"type": "button", "button": "power", "state_path": "vehicle.power.powerplants", "on": [true]},
+        {"type": "button", "button": "power_reset"},
+        {"type": "button", "button": "power_throttle_down"},
+        {"type": "button", "button": "power_throttle_up"}
+      ]
+    },
+    {
       "id": "vaisseau", "title": "Vaisseau",
       "widgets": [
         {"type": "value", "label": "Modèle", "path": "vehicle.class_name", "w": 2},

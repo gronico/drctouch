@@ -201,6 +201,7 @@ function showPage(id) {
   const root = $("#page");
   root.replaceChildren();
   app.widgets = p.widgets.map((w) => makeWidget(w)).filter(Boolean);
+  if (p.note) root.append(el("p", "page-note", p.note));
   for (const w of app.widgets) root.append(w.node);
 
   // Abonnement : uniquement les chemins utilisés par cette page.

@@ -387,3 +387,18 @@ func TestDefaultDebounceMatchesGameLimit(t *testing.T) {
 		t.Fatalf("anti-rebond %v : le jeu refuse la même action à moins de 200 ms", e.opt.Debounce)
 	}
 }
+
+func TestKeysOnlyButtonCanBeTappedFast(t *testing.T) {
+	e, _, kb := newEngine(t, map[string]*Button{"shields_up": {Keys: "F7"}})
+	e.opt.Debounce = 200 * time.Millisecond
+	if r := e.Press(context.Background(), "tab", "shields_up", true, nil); r.Status != StatusKeysSent {
+		t.Fatalf("premier appui : %+v", r)
+	}
+	time.Sleep(100 * time.Millisecond)
+	if r := e.Press(context.Background(), "tab", "shields_up", true, nil); r.Status != StatusKeysSent {
+		t.Fatalf("deuxième appui à 100 ms (touches seulement) : %+v", r)
+	}
+	if n := len(kb.events()); n != 4 {
+		t.Fatalf("frappes : %d événements", n)
+	}
+}

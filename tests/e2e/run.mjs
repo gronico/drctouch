@@ -51,7 +51,7 @@ try {
   await page.goto(await pairing("control"));
   await page.waitForSelector("#tabs button", { timeout: 10000 });
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.textContent));
-  if (tabs.length !== 7) fail("7 pages attendues, obtenu " + tabs.join(", "));
+  if (tabs.length !== 8) fail("8 pages attendues, obtenu " + tabs.join(", "));
   await waitFor(() => page.evaluate(() => /^\d+/.test(document.querySelector('[data-type="value"] .val')?.textContent || "")), "vitesse affichée");
   await waitFor(() => page.evaluate(() => document.querySelector("#link").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
@@ -86,6 +86,15 @@ try {
   await eject.dispatchEvent("pointerup", { pointerId: 2 });
   await waitFor(() => page.evaluate(() => document.querySelector("#toast").textContent.includes("Annulé")), "annulation de l'éjection : " + (await page.textContent("#toast")));
   await page.screenshot({ path: join(shots, "vaisseau-tablette.png") });
+
+  // Page Énergie : systèmes alimentés, note sur les limites du jeu, boutons plus et moins.
+  await page.click("#tabs button:has-text('Énergie')");
+  await waitFor(() => page.evaluate(() => document.querySelector(".page-note")?.textContent.includes("F5")), "note de la page Énergie");
+  for (const label of ["Armes +", "Armes −", "Moteurs +", "Boucliers −", "Répartition égale"]) {
+    if (!(await page.locator(".btn", { hasText: label }).count())) fail("bouton absent : " + label);
+  }
+  await waitFor(() => page.evaluate(() => document.querySelectorAll('[data-type="power"] .dot.on').length >= 5), "systèmes alimentés affichés");
+  await page.screenshot({ path: join(shots, "energie-tablette.png") });
 
   // Téléphone en lecture seule, sur une autre page en même temps.
   const ph = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
