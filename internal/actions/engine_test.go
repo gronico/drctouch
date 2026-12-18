@@ -1,0 +1,358 @@
+package actions
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"testing"
+	"time"
+
+	"grotouch/internal/game"
+)
+
+type fakeGame struct {
+	mu    sync.Mutex
+	calls []string
+	holds []uint32
+	err   error
+	reply string
+}
+
+func (f *fakeGame) Trigger(_ context.Context, a string, h uint32) (game.TriggerResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, a)
+	f.holds = append(f.holds, h)
+	if f.err != nil {
+		return game.TriggerResult{}, f.err
+	}
+	st := f.reply
+	if st == "" {
+		st = "OK"
+	}
+	return game.TriggerResult{Status: st}, nil
+}
+
+type fakeKB struct {
+	mu         sync.Mutex
+	log        []string
+	foreground bool
+	err        error
+}
+
+func (k *fakeKB) Down(keys []Key) error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.err != nil {
+		return k.err
+	}
+	for _, x := range keys {
+		k.log = append(k.log, "down "+x.Name)
+	}
+	return nil
+}
+
+func (k *fakeKB) Up(keys []Key) error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	for _, x := range reversed(keys) {
+		k.log = append(k.log, "up "+x.Name)
+	}
+	return nil
+}
+
+func (k *fakeKB) GameForeground() (bool, error) { return k.foreground, nil }
+
+func (k *fakeKB) events() []string {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	return append([]string(nil), k.log...)
+}
+
+func newEngine(t *testing.T, buttons map[string]*Button) (*Engine, *fakeGame, *fakeKB) {
+	t.Helper()
+	g := &fakeGame{}
+	kb := &fakeKB{foreground: true}
+	e, err := NewEngine(buttons, g, kb, Options{Debounce: 20 * time.Millisecond, RequireForeground: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.SetGameActions(true, []game.Action{{Name: "v_lights"}, {Name: "v_eject"}, {Name: "v_invoke_ping", Holdable: true}, {Name: "v_self_destruct"}})
+	return e, g, kb
+}
+
+func collect() (func(Result), func() []Result) {
+	var mu sync.Mutex
+	var rs []Result
+	return func(r Result) { mu.Lock(); rs = append(rs, r); mu.Unlock() },
+		func() []Result { mu.Lock(); defer mu.Unlock(); return append([]Result(nil), rs...) }
+}
+
+func TestNativePreferred(t *testing.T) {
+	e, g, kb := newEngine(t, map[string]*Button{"lights": {Native: "v_lights", Keys: "L"}})
+	r := e.Press(context.Background(), "tab", "lights", true, nil)
+	if r.Status != "OK" || r.Via != "native" {
+		t.Fatalf("résultat = %#v", r)
+	}
+	if len(g.calls) != 1 || len(kb.events()) != 0 {
+		t.Errorf("jeu %v, clavier %v", g.calls, kb.events())
+	}
+}
+
+func TestFallbackToKeysWhenNativeMissing(t *testing.T) {
+	e, g, kb := newEngine(t, map[string]*Button{"missile": {Native: "v_launch_missile", Keys: "LAlt+G"}})
+	r := e.Press(context.Background(), "tab", "missile", true, nil)
+	if r.Status != StatusKeysSent || r.Via != "keys" {
+		t.Fatalf("résultat = %#v", r)
+	}
+	want := []string{"down LAlt", "down G", "up G", "up LAlt"}
+	if got := kb.events(); len(got) != 4 || got[0] != want[0] || got[3] != want[3] || got[1] != want[1] || got[2] != want[2] {
+		t.Errorf("frappes = %v, attendu %v", got, want)
+	}
+	if len(g.calls) != 0 {
+		t.Error("le jeu ne doit pas être appelé")
+	}
+}
+
+func TestFallbackToKeysWhenGameDown(t *testing.T) {
+	e, _, kb := newEngine(t, map[string]*Button{"lights": {Native: "v_lights", Keys: "L"}})
+	e.SetGameActions(false, nil)
+	if r := e.Press(context.Background(), "tab", "lights", true, nil); r.Via != "keys" {
+		t.Fatalf("résultat = %#v", r)
+	}
+	if len(kb.events()) != 2 {
+		t.Error("frappe attendue")
+	}
+}
+
+func TestFallbackToKeysOnGameError(t *testing.T) {
+	e, g, kb := newEngine(t, map[string]*Button{"lights": {Native: "v_lights", Keys: "L"}})
+	g.err = errors.New("délai dépassé")
+	if r := e.Press(context.Background(), "tab", "lights", true, nil); r.Status != StatusKeysSent {
+		t.Fatalf("résultat = %#v", r)
+	}
+	if len(kb.events()) != 2 {
+		t.Error("frappe de secours attendue")
+	}
+}
+
+func TestPreferKeys(t *testing.T) {
+	e, g, _ := newEngine(t, map[string]*Button{"lights": {Native: "v_lights", Keys: "L", Prefer: "keys"}})
+	if r := e.Press(context.Background(), "tab", "lights", true, nil); r.Via != "keys" {
+		t.Fatalf("résultat = %#v", r)
+	}
+	if len(g.calls) != 0 {
+		t.Error("prefer=keys ne doit pas appeler le jeu")
+	}
+}
+
+func TestNotForeground(t *testing.T) {
+	e, _, kb := newEngine(t, map[string]*Button{"fire": {Keys: "Space"}})
+	kb.foreground = false
+	if r := e.Press(context.Background(), "tab", "fire", true, nil); r.Status != StatusNotForeground {
+		t.Fatalf("résultat = %#v", r)
+	}
+	if len(kb.events()) != 0 {
+		t.Error("aucune frappe hors du jeu")
+	}
+}
+
+func TestReadOnlyDevice(t *testing.T) {
+	e, g, _ := newEngine(t, map[string]*Button{"lights": {Native: "v_lights"}})
+	if r := e.Press(context.Background(), "phone", "lights", false, nil); r.Status != StatusNotAllowed {
+		t.Fatalf("résultat = %#v", r)
+	}
+	if len(g.calls) != 0 {
+		t.Error("un appareil en lecture seule ne doit rien déclencher")
+	}
+}
+
+func TestUnknownButton(t *testing.T) {
+	e, _, _ := newEngine(t, map[string]*Button{})
+	if r := e.Press(context.Background(), "tab", "v_self_destruct", true, nil); r.Status != StatusUnknownButton {
+		t.Fatalf("un nom d'action libre ne doit jamais passer : %#v", r)
+	}
+}
+
+func TestDebounce(t *testing.T) {
+	e, g, _ := newEngine(t, map[string]*Button{"lights": {Native: "v_lights"}})
+	e.Press(context.Background(), "tab", "lights", true, nil)
+	if r := e.Press(context.Background(), "phone", "lights", true, nil); r.Status != StatusDebounced {
+		t.Fatalf("deuxième appui immédiat = %#v", r)
+	}
+	time.Sleep(30 * time.Millisecond)
+	if r := e.Press(context.Background(), "tab", "lights", true, nil); r.Status != "OK" {
+		t.Fatalf("appui après délai = %#v", r)
+	}
+	if len(g.calls) != 2 {
+		t.Errorf("%d appels", len(g.calls))
+	}
+}
+
+func TestHoldProtectionCancelled(t *testing.T) {
+	e, g, _ := newEngine(t, map[string]*Button{"eject": {Native: "v_eject", Protect: ProtectHold, HoldMs: 80}})
+	notify, results := collect()
+	if r := e.Press(context.Background(), "tab", "eject", true, notify); r.Status != StatusHolding {
+		t.Fatalf("résultat = %#v", r)
+	}
+	time.Sleep(20 * time.Millisecond)
+	e.Release("tab", "eject", notify)
+	time.Sleep(100 * time.Millisecond)
+	if rs := results(); len(rs) != 1 || rs[0].Status != StatusCancelled {
+		t.Fatalf("résultats = %#v", rs)
+	}
+	if len(g.calls) != 0 {
+		t.Error("relâché trop tôt : rien ne doit partir")
+	}
+}
+
+func TestHoldProtectionFires(t *testing.T) {
+	e, g, _ := newEngine(t, map[string]*Button{"eject": {Native: "v_eject", Protect: ProtectHold, HoldMs: 40}})
+	notify, results := collect()
+	e.Press(context.Background(), "tab", "eject", true, notify)
+	time.Sleep(90 * time.Millisecond)
+	e.Release("tab", "eject", notify) // relâché après : sans effet
+	if rs := results(); len(rs) != 1 || rs[0].Status != "OK" {
+		t.Fatalf("résultats = %#v", rs)
+	}
+	if len(g.calls) != 1 || g.calls[0] != "v_eject" {
+		t.Errorf("appels = %v", g.calls)
+	}
+}
+
+func TestConfirmProtection(t *testing.T) {
+	e, g, _ := newEngine(t, map[string]*Button{"sd": {Native: "v_self_destruct", Protect: ProtectConfirm, HoldMs: 30}})
+	notify, results := collect()
+	e.Press(context.Background(), "tab", "sd", true, notify)
+	time.Sleep(70 * time.Millisecond)
+	rs := results()
+	if len(rs) != 1 || rs[0].Status != StatusConfirmRequired || rs[0].Token == "" {
+		t.Fatalf("résultats = %#v", rs)
+	}
+	if len(g.calls) != 0 {
+		t.Fatal("rien avant la confirmation")
+	}
+	if r := e.Confirm(context.Background(), "phone", rs[0].Token); r.Status != StatusConfirmExpired {
+		t.Fatalf("un autre appareil ne peut pas confirmer : %#v", r)
+	}
+	// Le jeton a été consommé par la tentative ci-dessus : nouvel essai complet.
+	time.Sleep(30 * time.Millisecond)
+	e.Press(context.Background(), "tab", "sd", true, notify)
+	time.Sleep(70 * time.Millisecond)
+	tok := results()[1].Token
+	if r := e.Confirm(context.Background(), "tab", tok); r.Status != "OK" {
+		t.Fatalf("confirmation = %#v", r)
+	}
+	if r := e.Confirm(context.Background(), "tab", tok); r.Status != StatusConfirmExpired {
+		t.Fatalf("un jeton ne sert qu'une fois : %#v", r)
+	}
+	if len(g.calls) != 1 {
+		t.Errorf("appels = %v", g.calls)
+	}
+}
+
+func TestHoldModeKeys(t *testing.T) {
+	e, _, kb := newEngine(t, map[string]*Button{"boost": {Keys: "LShift", Mode: ModeHold}})
+	notify, results := collect()
+	if r := e.Press(context.Background(), "tab", "boost", true, notify); r.Status != StatusHolding || r.Via != "keys" {
+		t.Fatalf("résultat = %#v", r)
+	}
+	if got := kb.events(); len(got) != 1 || got[0] != "down LShift" {
+		t.Fatalf("frappes = %v", got)
+	}
+	e.Release("tab", "boost", notify)
+	if got := kb.events(); len(got) != 2 || got[1] != "up LShift" {
+		t.Fatalf("frappes = %v", got)
+	}
+	if rs := results(); len(rs) != 1 || rs[0].Status != StatusReleased {
+		t.Fatalf("résultats = %#v", rs)
+	}
+}
+
+func TestHoldModeNativeSendsDuration(t *testing.T) {
+	e, g, _ := newEngine(t, map[string]*Button{"ping": {Native: "v_invoke_ping", Mode: ModeHold}})
+	notify, _ := collect()
+	e.Press(context.Background(), "tab", "ping", true, notify)
+	time.Sleep(120 * time.Millisecond)
+	e.Release("tab", "ping", notify)
+	if len(g.holds) != 1 || g.holds[0] < 100 || g.holds[0] > 1000 {
+		t.Fatalf("durée envoyée = %v", g.holds)
+	}
+}
+
+func TestReleaseAllOnDisconnect(t *testing.T) {
+	e, _, kb := newEngine(t, map[string]*Button{"boost": {Keys: "LShift", Mode: ModeHold}})
+	e.Press(context.Background(), "tab", "boost", true, func(Result) {})
+	e.ReleaseAll("tab")
+	if got := kb.events(); len(got) != 2 || got[1] != "up LShift" {
+		t.Fatalf("une touche tenue doit être relâchée à la déconnexion : %v", got)
+	}
+}
+
+func TestMaxKeyHold(t *testing.T) {
+	g := &fakeGame{}
+	kb := &fakeKB{foreground: true}
+	e, err := NewEngine(map[string]*Button{"boost": {Keys: "LShift", Mode: ModeHold}}, g, kb, Options{MaxKeyHold: 40 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	notify, results := collect()
+	e.Press(context.Background(), "tab", "boost", true, notify)
+	time.Sleep(90 * time.Millisecond)
+	if got := kb.events(); len(got) != 2 {
+		t.Fatalf("relâchement de sécurité attendu : %v", got)
+	}
+	if rs := results(); len(rs) != 1 || rs[0].Status != StatusReleased {
+		t.Fatalf("résultats = %#v", rs)
+	}
+}
+
+func TestInvalidConfig(t *testing.T) {
+	cases := map[string]*Button{
+		"vide":       {},
+		"touche":     {Keys: "LAlt+Zorg"},
+		"protection": {Native: "x", Protect: "jamais"},
+		"mode":       {Native: "x", Mode: "turbo"},
+		"maintenu":   {Keys: "A", Mode: ModeHold, Protect: ProtectHold},
+	}
+	for name, b := range cases {
+		if _, err := NewEngine(map[string]*Button{name: b}, &fakeGame{}, &fakeKB{}, Options{}); err == nil {
+			t.Errorf("%s : erreur attendue", name)
+		}
+	}
+}
+
+func TestParseKeys(t *testing.T) {
+	cases := map[string][]string{
+		"N":          {"N"},
+		"lalt+n":     {"LAlt", "N"},
+		"RCtrl+Num5": {"RCtrl", "Num5"},
+		"F12":        {"F12"},
+		"Shift+Up":   {"LShift", "Up"},
+	}
+	for in, want := range cases {
+		got, err := ParseKeys(in)
+		if err != nil {
+			t.Errorf("%s : %v", in, err)
+			continue
+		}
+		if len(got) != len(want) {
+			t.Errorf("%s : %v", in, got)
+			continue
+		}
+		for i := range want {
+			if got[i].Name != want[i] {
+				t.Errorf("%s : touche %d = %s, attendu %s", in, i, got[i].Name, want[i])
+			}
+		}
+	}
+	up, _ := ParseKeys("Up")
+	if !up[0].Extended || up[0].Scan != 0x48 {
+		t.Errorf("Up = %#v", up[0])
+	}
+	for _, bad := range []string{"", "A+", "Zorg"} {
+		if _, err := ParseKeys(bad); err == nil {
+			t.Errorf("%q : erreur attendue", bad)
+		}
+	}
+}
