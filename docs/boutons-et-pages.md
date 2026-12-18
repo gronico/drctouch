@@ -130,8 +130,6 @@ Affiche : panneau d'énergie (PWR, WPN, THR, SHLD, COOL, RADAR, QUANTIQUE, REFRO
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
-| Allumer | `v_power_set_on` | natif |  |
-| Tout éteindre | `v_power_set_off` | natif | appui long |
 | Prêt au vol | `v_flightready` | natif |  |
 | Mode quantique | `v_set_quantum_mode` | natif |  |
 | Saut quantique | `v_toggle_qdrive_engagement` | natif, sinon touches `B` |  |
@@ -192,6 +190,8 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page. A
 | `transform` | Transformation | `v_transform_cycle` |
 | `hud` | HUD avancé | `v_flight_advanced_hud_toggle` |
 | `refuel_mode` | Mode ravitaillement | `v_set_refuel_mode` |
+| `power_on` | Allumer | `v_power_set_on` |
+| `power_off` | Tout éteindre | `v_power_set_off` |
 | `doors_close` | Fermer les portes | `v_close_all_doors` |
 | `doors_open` | Ouvrir les portes | `v_open_all_doors` |
 | `doors_lock` | Verrouiller | `v_lock_all_doors` |

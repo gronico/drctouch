@@ -62,7 +62,7 @@ Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
 Le jeu dit seulement si chaque système est alimenté, pas son niveau : il n'y a donc pas de jauge, le bouton **ON / OFF** de chaque colonne s'allume quand le système est alimenté. Les boutons plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser) ; MAX et MIN maintiennent la touche, **Répartition égale** envoie F8, et F9 et F10 règlent la puissance totale. Le quantique, le radar, le support vital et les refroidisseurs ne peuvent pas être allumés ou éteints depuis une application : le bandeau du haut montre seulement leur état.
 
-Sous le panneau, deux zones regroupent les autres boutons utiles pour l'énergie : **Allumage** (Allumer, Tout éteindre avec appui long, Prêt au vol) et **Quantique et radar** (Mode quantique, Saut quantique, Mode scan, Ping radar).
+Sous le panneau, trois zones regroupent les autres boutons utiles pour l'énergie : **Allumage** (Prêt au vol), **Quantique** (Mode quantique, Saut quantique) et **Radar** (Mode scan, Ping radar). Pour allumer ou éteindre tout le vaisseau, c'est le gros bouton éclair du bloc Vaisseau.
 
 ## Ping radar automatique
 

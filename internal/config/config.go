@@ -127,6 +127,7 @@ var previousDefaults = map[string][]string{
 		"fde57731b05562cefa6cb77d57a67e249ae6a8fb515ae6c96f731e704d8b0d66", // develop (avant 0.12.0)
 		"cb69609a31995950f7fe71e71e4e60bbd9071f7e78dd013a35e8d681233eaa80", // 0.12.0
 		"b1ef887c30d89be4500c8d875582f3b6026dcefd1edff70f296eea90ffe6f4d3", // develop (Énergie avec « Systèmes un par un »)
+		"98d16e8b8881b51a1159237dc321c06e82cfdaadc1295bc233c76f0d7a4e7974", // feature/onglet-energie (zones Allumage, Quantique et radar)
 	},
 }
 

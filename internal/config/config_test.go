@@ -388,9 +388,9 @@ func TestAllPreviousDefaultsKnown(t *testing.T) {
 }
 
 // Page Énergie : sous le panneau, les autres boutons liés à l'énergie sont
-// regroupés par zones. La zone « Systèmes un par un » (ON et OFF forcés pour
-// armes, propulseurs et boucliers) a été retirée : le bouton ON / OFF de
-// chaque colonne suffit.
+// regroupés par zones : Allumage (Prêt au vol seul), Quantique, Radar. La zone
+// « Systèmes un par un » et les boutons Allumer et Tout éteindre ont été
+// retirés : le bouton ON / OFF des colonnes et l'éclair suffisent.
 func TestEnergyPageExtraButtons(t *testing.T) {
 	s, err := Open(t.TempDir(), secret.Plain{})
 	if err != nil {
@@ -434,10 +434,11 @@ func TestEnergyPageExtraButtons(t *testing.T) {
 		}
 	}
 	want := map[string][]string{
-		"Allumage":           {"power_on", "power_off", "flightready"},
-		"Quantique et radar": {"quantum_mode", "quantum", "scan_mode", "ping"},
+		"Allumage":  {"flightready"},
+		"Quantique": {"quantum_mode", "quantum"},
+		"Radar":     {"scan_mode", "ping"},
 	}
-	if strings.Join(order, ",") != "Allumage,Quantique et radar" {
+	if strings.Join(order, ",") != "Allumage,Quantique,Radar" {
 		t.Errorf("zones : %v", order)
 	}
 	for z, ids := range want {
@@ -450,7 +451,9 @@ func TestEnergyPageExtraButtons(t *testing.T) {
 			t.Errorf("%s ne doit plus exister (zone « Systèmes un par un » retirée)", id)
 		}
 	}
-	if buttons["power_off"].Protect == actions.ProtectNone {
+	// Allumer et Tout éteindre restent disponibles hors des pages ; « Tout
+	// éteindre » doit rester protégé si quelqu'un le replace.
+	if buttons["power_off"] == nil || buttons["power_off"].Protect == actions.ProtectNone {
 		t.Error("« Tout éteindre » doit rester protégé par un appui long")
 	}
 }
