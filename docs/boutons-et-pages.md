@@ -127,8 +127,6 @@ Affiche : Santé, Oxygène, Faim, Soif, Temp. corps, Cœur, Temp. extérieure, R
 
 Affiche : panneau d'énergie (PWR, WPN, THR, SHLD, COOL, RADAR, QUANTIQUE, REFROID., CAPTEURS, SUPPORT VIE, GRAVITÉ).
 
-Le jeu dit seulement si chaque système est alimenté, pas son niveau : une jauge allumée veut dire alimenté. Plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser ; MAX et MIN maintiennent la touche, F8 répartit à égalité, F9 et F10 règlent la puissance). Quantique, radar, support vital et refroidisseurs ne s'allument ni ne s'éteignent depuis une application : le bandeau montre seulement leur état.
-
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
 | Alim. armes | `v_power_toggle_weapons` | natif, sinon touches `P` |  |

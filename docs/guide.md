@@ -59,6 +59,10 @@ Les valeurs passent en **orange** ou en **rouge** quand elles deviennent préocc
 
 Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
+## Page Énergie
+
+Le jeu dit seulement si chaque système est alimenté, pas son niveau : une jauge allumée veut dire alimenté, éteinte veut dire coupé. Les boutons plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser) ; MAX et MIN maintiennent la touche, **Répartition égale** envoie F8, et F9 et F10 règlent la puissance totale. Le quantique, le radar, le support vital et les refroidisseurs ne peuvent pas être allumés ou éteints depuis une application : le bandeau du haut montre seulement leur état.
+
 ## Image du vaisseau
 
 La page **Vaisseau** montre l'image du vaisseau que tu pilotes. Le jeu ne donne que son nom ; GroTouch cherche alors l'image principale de sa page sur le [Star Citizen Wiki](https://starcitizen.tools) (site communautaire), la télécharge une fois et la garde sur le PC. Les fois suivantes, elle s'affiche tout de suite, même sans Internet. Le nom de la page d'origine est écrit sous l'image.

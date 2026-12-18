@@ -124,7 +124,8 @@ try {
 
   // Page Énergie : systèmes alimentés, note sur les limites du jeu, boutons plus et moins.
   await page.click("#tabs button:has-text('Énergie')");
-  await waitFor(() => page.evaluate(() => document.querySelector(".page-note")?.textContent.includes("F5")), "note de la page Énergie");
+  await waitFor(() => page.evaluate(() => document.querySelector(".pp")), "panneau d'énergie");
+  if (await page.locator(".page-note").count()) fail("la page Énergie ne doit plus avoir de texte d'explication");
   for (const label of ["Armes +", "Armes −", "Moteurs +", "Boucliers −", "Boucliers max", "Répartition égale", "Vaisseau on/off", "Puissance +"]) {
     if (!(await page.locator(`.pp .btn[aria-label="${label}"]`).count())) fail("bouton absent : " + label);
   }
