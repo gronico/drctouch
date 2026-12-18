@@ -210,6 +210,8 @@ try {
   await page.click("#tabs button:has-text('Personnage')");
   await page.click(".ka-btn");
   await waitFor(() => page.evaluate(() => document.querySelector(".ka-btn").classList.contains("on") && /Actif · prochain geste dans [0-3]:\d\d/.test(document.querySelector(".ka-info").textContent)), "Keep Alive allumé");
+  const kaSize = await page.evaluate(() => { const r = document.querySelector(".ka-btn").getBoundingClientRect(), c = document.querySelector('.w[data-type="keepalive"]').getBoundingClientRect(); return [Math.round(r.height), Math.round(r.width), Math.round(c.width)]; });
+  if (kaSize[0] > 44 || kaSize[1] >= kaSize[2] * 0.8) fail("le bouton Keep Alive doit être petit (hauteur, largeur, carte) : " + JSON.stringify(kaSize));
   // Personnage : santé, oxygène, faim et soif en jauges rondes ; mesures regroupées par carte.
   const perso = await page.evaluate(() => ({
     rings: [...document.querySelectorAll('.w[data-type="ring"]')].map((c) => [c.querySelector(".lbl").textContent, c.querySelector(".ring-val").textContent, c.querySelector(".ring-arc").getAttribute("stroke-dashoffset")]),
