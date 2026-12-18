@@ -96,10 +96,19 @@ function send(msg) {
   if (app.ws && app.ws.readyState === WebSocket.OPEN) app.ws.send(JSON.stringify(msg));
 }
 
+// Numéro de version du serveur, en haut à droite : « v0.5.6 », complet au survol.
+function showVersion(v) {
+  const e = $("#version");
+  if (!e || !v) return;
+  e.textContent = "v" + String(v).split("-")[0];
+  e.title = "GroTouch " + v;
+}
+
 function onMessage(m) {
   switch (m.t) {
     case "hello":
       app.hello = m;
+      showVersion(m.version);
       app.pingTimer = setInterval(() => send({ t: "ping", ts: Date.now() }), 2000);
       buildTabs();
       showPage(pickPage());

@@ -60,6 +60,13 @@ try {
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(shots, "vol-tablette.png") });
 
+  // Version du serveur en haut à droite, après les autres pastilles.
+  const ver = await page.evaluate(() => {
+    const v = document.querySelector("#version"), r = v.getBoundingClientRect();
+    const others = [...document.querySelectorAll("#status > :not(#version)")].filter((e) => e.offsetParent);
+    return { text: v.textContent, title: v.title, right: r.right, last: others.every((e) => e.getBoundingClientRect().right <= r.left + 1), width: innerWidth };
+  });
+  if (!/^v\S+/.test(ver.text) || !ver.title.startsWith("GroTouch ") || !ver.last || ver.width - ver.right > 40) fail("version en haut à droite : " + JSON.stringify(ver));
 
   // Bouton plein écran : entre puis sort du mode plein écran.
   if (await page.isHidden("#fullscreen")) fail("bouton plein écran absent");
