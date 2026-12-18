@@ -273,3 +273,18 @@ func TestKeepAliveButtonIsSmall(t *testing.T) {
 		t.Errorf("le bouton Keep Alive doit être petit : %s", rule)
 	}
 }
+
+// L'explication sous le bouton Keep Alive dit ce qu'il fait, en une phrase.
+func TestKeepAliveExplanation(t *testing.T) {
+	b, err := staticFS.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = "Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes."
+	if !strings.Contains(string(b), want) {
+		t.Errorf("l'explication du Keep Alive doit dire : %s", want)
+	}
+	if strings.Contains(string(b), "lampe et/ou accroupi") {
+		t.Error("l'ancienne explication du Keep Alive doit avoir disparu")
+	}
+}

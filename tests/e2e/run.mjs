@@ -208,6 +208,8 @@ try {
 
   // Keep Alive (page Personnage) : allumé par la tablette, cycle lancé, puis éteint.
   await page.click("#tabs button:has-text('Personnage')");
+  const kaText = await page.evaluate(() => document.querySelector(".ka-info").textContent);
+  if (kaText !== "Arrêté. Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes.") fail("explication du Keep Alive : " + kaText);
   await page.click(".ka-btn");
   await waitFor(() => page.evaluate(() => document.querySelector(".ka-btn").classList.contains("on") && /Actif · prochain geste dans [0-3]:\d\d/.test(document.querySelector(".ka-info").textContent)), "Keep Alive allumé");
   const kaSize = await page.evaluate(() => { const r = document.querySelector(".ka-btn").getBoundingClientRect(), c = document.querySelector('.w[data-type="keepalive"]').getBoundingClientRect(); return [Math.round(r.height), Math.round(r.width), Math.round(c.width)]; });
