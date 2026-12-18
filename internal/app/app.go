@@ -92,6 +92,7 @@ func Run(ctx context.Context, opt Options) error {
 	}
 	log := opt.Logger
 	a := &App{log: log, started: time.Now(), AdminKey: randomHex(16)}
+	log.Info("GroTouch démarre", "version", Version)
 
 	var err error
 	if a.Config, err = config.Open(opt.DataDir, opt.Box); err != nil {
@@ -120,6 +121,7 @@ func Run(ctx context.Context, opt Options) error {
 	}()
 
 	gameAddr := a.Config.GameAddress()
+	log.Info("service de télémétrie du jeu", "adresse", gameAddr)
 	passphrase := func() string { p, _ := a.Config.Passphrase(); return p }
 	if opt.Fake {
 		fg, err := fakegame.Start("127.0.0.1:0", fakegame.Options{Passphrase: "faux-jeu-groTouch"})
