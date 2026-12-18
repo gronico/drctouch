@@ -1,0 +1,299 @@
+package hub
+
+import (
+	"context"
+	"encoding/json"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"grotouch/internal/actions"
+	"grotouch/internal/game"
+	"grotouch/internal/security"
+	"grotouch/internal/state"
+
+	"github.com/coder/websocket"
+)
+
+type fakeAuth map[string]security.Device
+
+func (f fakeAuth) Authenticate(tok string) (security.Device, error) {
+	d, ok := f[tok]
+	if !ok {
+		return security.Device{}, security.ErrBadToken
+	}
+	return d, nil
+}
+
+type okGame struct {
+	mu    sync.Mutex
+	calls []string
+}
+
+func (g *okGame) Trigger(_ context.Context, a string, _ uint32) (game.TriggerResult, error) {
+	g.mu.Lock()
+	g.calls = append(g.calls, a)
+	g.mu.Unlock()
+	return game.TriggerResult{Status: "OK"}, nil
+}
+
+type env struct {
+	srv   *httptest.Server
+	store *state.Store
+	game  *okGame
+	hub   *Hub
+}
+
+func newEnv(t *testing.T) *env {
+	t.Helper()
+	store := state.NewStore()
+	g := &okGame{}
+	eng, err := actions.NewEngine(map[string]*actions.Button{"lights": {Native: "v_lights"}}, g, nil, actions.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	eng.SetGameActions(true, []game.Action{{Name: "v_lights"}})
+	auth := fakeAuth{
+		"tab":   {ID: "tab", Name: "Tablette", Role: security.RoleControl},
+		"phone": {ID: "phone", Name: "Téléphone", Role: security.RoleRead},
+	}
+	h := New(store, eng, auth, Options{Interval: 20 * time.Millisecond, SkipRequestCheck: true,
+		Hello: func(security.Device) map[string]any { return map[string]any{"version": "test"} },
+		Link:  func() (string, string) { return "connected", "" }})
+	srv := httptest.NewServer(h)
+	t.Cleanup(srv.Close)
+	return &env{srv: srv, store: store, game: g, hub: h}
+}
+
+type wsClient struct {
+	t    *testing.T
+	conn *websocket.Conn
+}
+
+func (e *env) dial(t *testing.T, token string) *wsClient {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(e.srv.URL, "http"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.CloseNow() })
+	c := &wsClient{t: t, conn: conn}
+	c.send(map[string]any{"t": "auth", "token": token})
+	return c
+}
+
+func (c *wsClient) send(v any) {
+	b, _ := json.Marshal(v)
+	if err := c.conn.Write(context.Background(), websocket.MessageText, b); err != nil {
+		c.t.Fatal(err)
+	}
+}
+
+// next lit jusqu'à un message du type demandé.
+func (c *wsClient) next(typ string) map[string]any {
+	c.t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	for {
+		_, b, err := c.conn.Read(ctx)
+		if err != nil {
+			c.t.Fatalf("attente de %s : %v", typ, err)
+		}
+		var m map[string]any
+		json.Unmarshal(b, &m)
+		if m["t"] == typ {
+			return m
+		}
+	}
+}
+
+func TestBadTokenRejected(t *testing.T) {
+	e := newEnv(t)
+	c := e.dial(t, "inconnu")
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	_, _, err := c.conn.Read(ctx)
+	if websocket.CloseStatus(err) != 4001 {
+		t.Fatalf("fermeture 4001 attendue, obtenu %v", err)
+	}
+}
+
+func TestHelloStateAndDelta(t *testing.T) {
+	e := newEnv(t)
+	e.store.Publish(state.Values{"vehicle.speed": 10.0, "actor.health": 100.0}, 1)
+	c := e.dial(t, "tab")
+	h := c.next("hello")
+	if h["version"] != "test" || h["device"].(map[string]any)["role"] != "control" {
+		t.Fatalf("hello = %#v", h)
+	}
+	if l := c.next("link"); l["game"] != "connected" {
+		t.Fatalf("link = %#v", l)
+	}
+	s := c.next("state")
+	if s["values"].(map[string]any)["vehicle.speed"] != 10.0 {
+		t.Fatalf("state = %#v", s)
+	}
+	e.store.Publish(state.Values{"vehicle.speed": 20.0, "actor.health": 100.0}, 2)
+	d := c.next("delta")
+	vals := d["values"].(map[string]any)
+	if len(vals) != 1 || vals["vehicle.speed"] != 20.0 {
+		t.Fatalf("delta = %#v", d)
+	}
+	e.store.Publish(state.Values{"actor.health": 100.0}, 3)
+	d = c.next("delta")
+	if v, ok := d["values"].(map[string]any)["vehicle.speed"]; !ok || v != nil {
+		t.Fatalf("un chemin disparu doit arriver à null : %#v", d)
+	}
+}
+
+func TestTwoDevicesTwoPages(t *testing.T) {
+	e := newEnv(t)
+	e.store.Publish(state.Values{"vehicle.speed": 10.0, "actor.state.operator_mode": "MINING"}, 1)
+	vol := e.dial(t, "tab")
+	mine := e.dial(t, "phone")
+	vol.next("state")
+	mine.next("state")
+	vol.send(map[string]any{"t": "subscribe", "page": "vol", "paths": []string{"vehicle"}})
+	mine.send(map[string]any{"t": "subscribe", "page": "minage", "paths": []string{"actor.state.operator_mode"}})
+	sv := vol.next("state")["values"].(map[string]any)
+	sm := mine.next("state")["values"].(map[string]any)
+	if len(sv) != 1 || sv["vehicle.speed"] != 10.0 {
+		t.Fatalf("page vol : %#v", sv)
+	}
+	if len(sm) != 1 || sm["actor.state.operator_mode"] != "MINING" {
+		t.Fatalf("page minage : %#v", sm)
+	}
+	e.store.Publish(state.Values{"vehicle.speed": 30.0, "actor.state.operator_mode": "MINING"}, 2)
+	if d := vol.next("delta")["values"].(map[string]any); d["vehicle.speed"] != 30.0 {
+		t.Fatalf("delta vol : %#v", d)
+	}
+	// La page minage ne reçoit rien pour un changement de vitesse.
+	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer cancel()
+	for {
+		_, b, err := mine.conn.Read(ctx)
+		if err != nil {
+			break
+		}
+		if strings.Contains(string(b), `"delta"`) {
+			t.Fatalf("la page minage ne doit pas recevoir la vitesse : %s", b)
+		}
+	}
+	pages := map[string]string{}
+	for _, ci := range e.hub.Clients() {
+		pages[ci.Name] = ci.Page
+	}
+	if pages["Tablette"] != "vol" || pages["Téléphone"] != "minage" {
+		t.Errorf("pages suivies = %v", pages)
+	}
+}
+
+func TestPressAndReadOnly(t *testing.T) {
+	e := newEnv(t)
+	tab := e.dial(t, "tab")
+	tab.next("hello")
+	tab.send(map[string]any{"t": "press", "button": "lights", "id": 7})
+	r := tab.next("result")
+	if r["status"] != "OK" || r["id"] != 7.0 || r["via"] != "native" {
+		t.Fatalf("résultat = %#v", r)
+	}
+	phone := e.dial(t, "phone")
+	phone.next("hello")
+	time.Sleep(120 * time.Millisecond) // anti-rebond
+	phone.send(map[string]any{"t": "press", "button": "lights", "id": 8})
+	if r := phone.next("result"); r["status"] != actions.StatusNotAllowed {
+		t.Fatalf("lecture seule : %#v", r)
+	}
+	if len(e.game.calls) != 1 {
+		t.Errorf("appels au jeu : %v", e.game.calls)
+	}
+}
+
+func TestEventsAndPing(t *testing.T) {
+	e := newEnv(t)
+	c := e.dial(t, "tab")
+	c.next("state")
+	e.store.Emit(state.Event{Type: "TAKEOFF"})
+	if ev := c.next("event")["event"].(map[string]any); ev["type"] != "TAKEOFF" {
+		t.Fatalf("événement = %#v", ev)
+	}
+	c.send(map[string]any{"t": "ping", "ts": 123})
+	if p := c.next("pong"); p["ts"] != 123.0 {
+		t.Fatalf("pong = %#v", p)
+	}
+}
+
+// Un appareil qui ne lit plus rien ne doit pas retarder les autres.
+func TestFrozenDeviceDoesNotBlockOthers(t *testing.T) {
+	e := newEnv(t)
+	frozen := e.dial(t, "phone") // ne lira jamais
+	_ = frozen
+	live := e.dial(t, "tab")
+	live.next("state")
+	start := time.Now()
+	for i := 0; i < 200; i++ {
+		e.store.Publish(state.Values{"vehicle.speed": float64(i), "big": strings.Repeat("x", 4096)}, int64(i))
+		time.Sleep(2 * time.Millisecond)
+	}
+	e.store.Publish(state.Values{"vehicle.speed": 9999.0}, 999)
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		d := live.next("delta")
+		if d["values"].(map[string]any)["vehicle.speed"] == 9999.0 {
+			if el := time.Since(start); el > 2*time.Second {
+				t.Fatalf("trop lent : %v", el)
+			}
+			return
+		}
+	}
+	t.Fatal("l'appareil actif n'a pas reçu le dernier état")
+}
+
+func BenchmarkTenDevices(b *testing.B) {
+	store := state.NewStore()
+	auth := fakeAuth{}
+	for i := 0; i < 10; i++ {
+		auth[string(rune('a'+i))] = security.Device{ID: string(rune('a' + i)), Role: security.RoleRead}
+	}
+	h := New(store, nil, auth, Options{Interval: 5 * time.Millisecond, SkipRequestCheck: true})
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	var conns []*websocket.Conn
+	for tok := range auth {
+		conn, _, err := websocket.Dial(context.Background(), "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+		if err != nil {
+			b.Fatal(err)
+		}
+		b0, _ := json.Marshal(map[string]any{"t": "auth", "token": tok})
+		conn.Write(context.Background(), websocket.MessageText, b0)
+		go func() {
+			for {
+				if _, _, err := conn.Read(context.Background()); err != nil {
+					return
+				}
+			}
+		}()
+		conns = append(conns, conn)
+	}
+	vals := state.Values{}
+	for i := 0; i < 200; i++ {
+		vals[strings.Repeat("k", i%20)+string(rune('a'+i%26))+"."+string(rune(i))] = float64(i)
+	}
+	b.ResetTimer()
+	for i := 0; b.Loop(); i++ {
+		v := make(state.Values, len(vals))
+		for k, x := range vals {
+			v[k] = x
+		}
+		v["vehicle.speed"] = float64(i)
+		store.Publish(v, int64(i))
+	}
+	b.StopTimer()
+	for _, c := range conns {
+		c.CloseNow()
+	}
+}
