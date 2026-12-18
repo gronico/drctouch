@@ -60,13 +60,19 @@ type harness struct {
 
 func start(t *testing.T) *harness {
 	t.Helper()
+	return startIn(t, t.TempDir())
+}
+
+// startIn démarre GroTouch sur un dossier de données préparé à l'avance.
+func startIn(t *testing.T, dir string) *harness {
+	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	ready := make(chan *App, 1)
 	kb := &recKB{}
 	done := make(chan error, 1)
 	go func() {
 		done <- Run(ctx, Options{
-			DataDir: t.TempDir(), Fake: true, HTTPSAddr: "127.0.0.1:0", SetupAddr: "127.0.0.1:0",
+			DataDir: dir, Fake: true, HTTPSAddr: "127.0.0.1:0", SetupAddr: "127.0.0.1:0",
 			Box: secret.Plain{}, Keyboard: kb, Ready: func(a *App) { ready <- a },
 		})
 	}()
@@ -150,6 +156,9 @@ func (h *harness) dial(token string) *ws {
 		h.t.Fatal(err)
 	}
 	h.t.Cleanup(func() { conn.CloseNow() })
+	// Le hello (boutons, pages, partie debug) dépasse la limite de 32 Ko de
+	// la bibliothèque ; un navigateur n'en a pas.
+	conn.SetReadLimit(1 << 20)
 	c := &ws{t: h.t, conn: conn}
 	c.send(map[string]any{"t": "auth", "token": token})
 	return c
