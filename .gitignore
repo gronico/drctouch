@@ -3,3 +3,6 @@
 *.exe
 /data/
 coverage.out
+node_modules/
+/captures/
+/grotouch-test

@@ -1,0 +1,52 @@
+# Architecture
+
+```
+Star Citizen (gRPC 127.0.0.1:2942)
+        │  TelemetryStream ~20 Hz, TriggerGameAction, ListTriggerableActions
+        ▼
+internal/game      client gRPC, reconnexion automatique (2 s à 10 s)
+        │  message protobuf dynamique
+        ▼
+internal/state     aplatissement en chemins pointés, Store sans verrou, événements dérivés
+        │
+        ▼
+internal/hub       une goroutine par appareil, abonnement par page, état puis deltas toutes les 100 ms
+        │  WebSocket (wss://…:8443/ws)
+        ▼
+Page web (tablette, téléphone, PC)  ──press──►  internal/actions  ──► jeu (natif) ou touches (SendInput)
+```
+
+## Les paquets
+
+| Paquet | Rôle |
+| --- | --- |
+| `cmd/grotouch` | Programme principal, options, journal, ouverture du navigateur |
+| `internal/app` | Assemble tout : configuration, certificats, jeu, hub, serveurs HTTP |
+| `internal/schema` | Schéma `.proto` du jeu, embarqué, compilé au démarrage (pas de génération de code) |
+| `internal/game` | Client gRPC : flux de télémétrie, déclenchement d'actions, liste des actions |
+| `internal/fakegame` | Faux serveur de jeu, pour les tests et l'option `-fake` |
+| `internal/state` | Aplatissement, différences, filtrage par préfixe, événements (TAKEOFF, LANDING...) |
+| `internal/hub` | Serveur WebSocket multi-appareils |
+| `internal/actions` | Liste blanche des boutons, routage natif ou touches, protections, simulation clavier Windows |
+| `internal/security` | Appairage, jetons d'appareils, contrôle des requêtes |
+| `internal/certs` | Autorité de certification locale et certificat du serveur |
+| `internal/secret` | Chiffrement DPAPI de la phrase secrète sous Windows |
+| `internal/config` | `config.json`, `actions.json`, `layout.json`, lecture du profil Star Citizen, `USER.cfg` |
+| `internal/web` | Page web, page d'installation, administration (fichiers embarqués dans l'exe) |
+
+## Choix importants
+
+**Schéma dynamique.** Le `.proto` est compilé au démarrage avec `protocompile` et les messages sont des `dynamicpb`. Après un patch du jeu, il suffit de déposer un `.proto` plus récent dans `%APPDATA%\GroTouch\proto` : pas besoin de recompiler GroTouch.
+
+**Champs absents.** Le jeu n'envoie pas les valeurs fausses ou nulles. Un champ absent vaut donc `false` ou `0`, sauf les champs `optional` du schéma, pour lesquels absent veut dire « inconnu » (la page affiche alors un tiret).
+
+**Rien ne bloque.** Le Store publie un instantané immuable (pointeur atomique). Chaque appareil a sa propre goroutine d'écriture qui compare ce qu'elle a déjà envoyé à l'instantané courant. Un appareil figé ne ralentit ni le jeu ni les autres appareils ; au bout de 5 s d'écriture bloquée il est déconnecté. Les événements passent par des files bornées : si une file est pleine, l'événement est abandonné pour cet appareil seulement.
+
+**Une page, ses données.** Chaque page annonce les préfixes de chemins dont elle a besoin (`subscribe`). Le serveur n'envoie que ceux-là : une tablette sur la page minage ne reçoit pas les données de combat.
+
+**Actions.** La page n'envoie qu'un identifiant de bouton. Le serveur décide : action native si le jeu tourne et accepte l'action, sinon touches. Si l'action native échoue, il retombe sur les touches quand elles sont définies. Toutes les actions sont journalisées dans `journal-actions.jsonl`.
+
+## Performances mesurées
+
+- Latence jeu vers page (test `TestLatency`, faux jeu local) : environ 17 ms en moyenne, 18 ms au pire, avec un envoi groupé toutes les 100 ms.
+- Les benchmarks de `internal/state` (aplatissement et différences d'un état complet) tournent en quelques dizaines de microsecondes, très loin des 50 ms entre deux trames du jeu.

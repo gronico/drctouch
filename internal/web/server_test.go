@@ -1,0 +1,117 @@
+package web
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"grotouch/internal/security"
+)
+
+func newServer(t *testing.T) (*Server, *[]string) {
+	t.Helper()
+	reg, err := security.OpenRegistry(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cut []string
+	s := New(Deps{
+		Registry:   reg,
+		WS:         http.NotFoundHandler(),
+		CADER:      func() []byte { return []byte{0x30, 0x00} },
+		Status:     func() Status { return Status{Version: "test"} },
+		HTTPSURLs:  func() []string { return []string{"https://192.168.1.10:8443"} },
+		SetupURLs:  func() []string { return []string{"http://192.168.1.10:8080"} },
+		Disconnect: func(id string) { cut = append(cut, id) },
+		AdminKey:   "cle",
+	})
+	return s, &cut
+}
+
+func req(h http.Handler, method, target, remote, host, key, body string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, target, strings.NewReader(body))
+	r.RemoteAddr = remote
+	r.Host = host
+	if key != "" {
+		r.Header.Set("X-Admin-Key", key)
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
+}
+
+func TestSecurityHeaders(t *testing.T) {
+	s, _ := newServer(t)
+	w := req(s.HTTPSHandler(), "GET", "/", "192.168.1.20:5000", "192.168.1.10:8443", "", "")
+	if w.Code != 200 {
+		t.Fatalf("page : %d", w.Code)
+	}
+	csp := w.Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, "default-src 'self'") || !strings.Contains(csp, "frame-ancestors 'none'") {
+		t.Fatalf("CSP : %q", csp)
+	}
+	if w.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatal("nosniff absent")
+	}
+}
+
+func TestRequestChecks(t *testing.T) {
+	s, _ := newServer(t)
+	h := s.HTTPSHandler()
+	// Adresse publique refusée.
+	if w := req(h, "GET", "/", "8.8.8.8:5000", "192.168.1.10:8443", "", ""); w.Code != http.StatusForbidden {
+		t.Fatalf("adresse publique : %d", w.Code)
+	}
+	// Nom d'hôte étranger (rebinding DNS) refusé.
+	if w := req(h, "GET", "/", "192.168.1.20:5000", "evil.example.com", "", ""); w.Code != http.StatusForbidden {
+		t.Fatalf("hôte étranger : %d", w.Code)
+	}
+}
+
+func TestAdminOnlyFromPC(t *testing.T) {
+	s, _ := newServer(t)
+	h := s.SetupHandler()
+	if w := req(h, "GET", "/admin/api/status", "192.168.1.20:5000", "192.168.1.10:8080", "cle", ""); w.Code != http.StatusForbidden {
+		t.Fatalf("administration depuis la tablette : %d", w.Code)
+	}
+	if w := req(h, "GET", "/admin/api/status", "127.0.0.1:5000", "localhost:8080", "", ""); w.Code != http.StatusUnauthorized {
+		t.Fatalf("sans clé : %d", w.Code)
+	}
+	if w := req(h, "GET", "/admin/api/status", "127.0.0.1:5000", "localhost:8080", "cle", ""); w.Code != 200 {
+		t.Fatalf("avec clé : %d", w.Code)
+	}
+	// La page d'installation ne sert ni la page de jeu ni le WebSocket.
+	if w := req(h, "GET", "/ws", "192.168.1.20:5000", "192.168.1.10:8080", "", ""); w.Code == 200 {
+		t.Fatal("le WebSocket ne doit pas être servi en HTTP")
+	}
+}
+
+func TestPairRevokeDisconnects(t *testing.T) {
+	s, cut := newServer(t)
+	admin := s.SetupHandler()
+	w := req(admin, "POST", "/admin/api/pairing", "127.0.0.1:5000", "localhost:8080", "cle", `{"role":"control"}`)
+	var p map[string]any
+	json.Unmarshal(w.Body.Bytes(), &p)
+	if p["pair_qr"] == nil || p["setup_qr"] == nil {
+		t.Fatalf("QR codes absents : %v", p)
+	}
+	w = req(s.HTTPSHandler(), "POST", "/api/pair", "192.168.1.20:5000", "192.168.1.10:8443", "", `{"code":"`+p["code"].(string)+`","name":"iPad"}`)
+	if w.Code != 200 {
+		t.Fatalf("appairage : %d %s", w.Code, w.Body)
+	}
+	var r struct {
+		Device struct{ ID string } `json:"device"`
+	}
+	json.Unmarshal(w.Body.Bytes(), &r)
+	if w := req(admin, "POST", "/admin/api/devices/"+r.Device.ID+"/role", "127.0.0.1:5000", "localhost:8080", "cle", `{"role":"read"}`); w.Code != 200 {
+		t.Fatalf("rôle : %d", w.Code)
+	}
+	if w := req(admin, "POST", "/admin/api/devices/"+r.Device.ID+"/revoke", "127.0.0.1:5000", "localhost:8080", "cle", `{}`); w.Code != 200 {
+		t.Fatalf("révocation : %d", w.Code)
+	}
+	if len(*cut) != 2 || (*cut)[0] != r.Device.ID {
+		t.Fatalf("connexions coupées : %v", *cut)
+	}
+}

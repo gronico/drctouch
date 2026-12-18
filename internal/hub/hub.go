@@ -117,6 +117,7 @@ type client struct {
 	resync atomic.Bool
 	lat    atomic.Int64
 	out    chan any // résultats d'actions, réponses ping : envois ponctuels
+	cancel context.CancelFunc
 }
 
 func (c *client) info() ClientInfo {
@@ -154,7 +155,7 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	// Aucune donnée n'est envoyée avant le premier abonnement : la page
 	// annonce d'abord les chemins dont elle a besoin.
-	c := &client{h: h, conn: conn, dev: dev, since: time.Now(), out: make(chan any, 64)}
+	c := &client{h: h, conn: conn, dev: dev, since: time.Now(), out: make(chan any, 64), cancel: cancel}
 	h.mu.Lock()
 	h.clients[c] = struct{}{}
 	h.mu.Unlock()
@@ -176,6 +177,22 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.opt.Logger.Debug("appareil déconnecté", "appareil", dev.Name, "raison", err)
 	}
 	conn.Close(websocket.StatusNormalClosure, "")
+}
+
+// Disconnect ferme toutes les connexions d'un appareil (révocation ou
+// changement de rôle). L'appareil se reconnecte avec son jeton : il est
+// refusé s'il a été révoqué, ou reprend avec son nouveau rôle.
+func (h *Hub) Disconnect(deviceID string) int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	n := 0
+	for c := range h.clients {
+		if c.dev.ID == deviceID {
+			c.cancel()
+			n++
+		}
+	}
+	return n
 }
 
 func (h *Hub) authenticate(ctx context.Context, conn *websocket.Conn) (security.Device, error) {

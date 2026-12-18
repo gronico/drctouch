@@ -273,6 +273,17 @@ func TestEndToEnd(t *testing.T) {
 	if code, _ := h.do("POST", fmt.Sprintf("%s/admin/api/devices/%s/revoke", h.setup, id), map[string]any{}, h.app.AdminKey); code != 200 {
 		t.Fatal("révocation refusée")
 	}
+	// La connexion déjà ouverte est coupée tout de suite.
+	rctx, rcancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer rcancel()
+	for {
+		if _, _, err := c.conn.Read(rctx); err != nil {
+			if rctx.Err() != nil {
+				t.Fatal("la connexion de l'appareil révoqué est restée ouverte")
+			}
+			break
+		}
+	}
 	c2 := h.dial(tok)
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()

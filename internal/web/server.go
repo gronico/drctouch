@@ -62,6 +62,8 @@ type Deps struct {
 	SetPassphrase func(string) error
 	SetChannel    func(string) error
 	FixUserCfg    func() ([]string, error)
+	// Disconnect coupe les connexions d'un appareil (révocation, changement de rôle).
+	Disconnect func(deviceID string)
 	// AdminKey protège l'administration ; transmis dans l'adresse ouverte au démarrage.
 	AdminKey string
 	// SkipRequestCheck désactive les contrôles réseau (tests uniquement).
@@ -283,7 +285,14 @@ func (s *Server) apiRevoke(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
 		return
 	}
+	s.disconnect(r.PathValue("id"))
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) disconnect(id string) {
+	if s.d.Disconnect != nil {
+		s.d.Disconnect(id)
+	}
 }
 
 func (s *Server) apiRole(w http.ResponseWriter, r *http.Request) {
@@ -295,6 +304,7 @@ func (s *Server) apiRole(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
+	s.disconnect(r.PathValue("id"))
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

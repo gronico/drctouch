@@ -1,0 +1,45 @@
+# Sécurité et HTTPS
+
+GroTouch peut appuyer sur des touches de ton PC. Il faut donc que seuls tes appareils puissent s'en servir.
+
+## Les deux ports
+
+| Port | Protocole | Ce qu'il sert |
+| --- | --- | --- |
+| 8080 | HTTP | Uniquement la page d'installation et le certificat `ca.crt`. Aucune donnée du jeu, aucune action. L'administration n'y répond que depuis le PC lui-même. |
+| 8443 | HTTPS | La page GroTouch, le WebSocket, l'appairage. |
+
+## Le certificat
+
+Au premier lancement, GroTouch crée sa propre autorité de certification (valable 10 ans) et un certificat de serveur (397 jours, renouvelé tout seul, et recréé si l'adresse IP du PC change).
+
+L'autorité porte des **contraintes de noms critiques** : elle ne peut signer que pour les adresses privées (`10.x`, `172.16-31.x`, `192.168.x`, `127.x`) et les noms en `.local` ou `localhost`. Même si sa clé était volée, elle ne pourrait pas servir à usurper un site Internet. La clé privée de l'autorité est chiffrée avec DPAPI dans `%APPDATA%\GroTouch\tls`, et celle du serveur ne quitte pas la mémoire.
+
+L'empreinte SHA-256 du certificat est affichée sur la page d'installation et dans l'administration, pour vérifier que c'est bien le bon.
+
+## L'appairage
+
+1. L'administration (sur le PC seulement) crée un appairage : un code à 6 chiffres et un secret dans le QR code, valables 2 minutes, utilisables une seule fois.
+2. L'appareil l'échange contre un jeton personnel, gardé dans son navigateur.
+3. Le PC ne garde que l'empreinte SHA-256 du jeton (`devices.json`).
+4. Après 5 codes faux en une minute, l'appairage est bloqué.
+
+Chaque appareil a un rôle : **boutons** (peut déclencher des actions) ou **lecture seule**. On peut changer le rôle ou révoquer un appareil dans l'administration ; un appareil révoqué est déconnecté aussitôt.
+
+## Contrôles sur chaque requête
+
+- Adresse de l'appareil : réseau privé uniquement.
+- En-tête `Host` : uniquement les noms et adresses du PC.
+- En-tête `Origin` : doit correspondre à `Host` (bloque les pages d'autres sites).
+- WebSocket : le premier message doit être `auth` avec un jeton valide, dans les 5 secondes.
+- Administration : depuis le PC lui-même (`localhost`), avec une clé aléatoire recréée à chaque lancement et passée dans l'adresse ouverte au démarrage.
+- En-têtes de sécurité : CSP stricte, pas d'iframe, pas de référent.
+- La page n'insère jamais de texte venant du jeu en HTML (`textContent` seulement).
+
+## Les actions
+
+- Liste blanche : seuls les boutons de `actions.json` existent.
+- Les protections (appui long, confirmation) sont vérifiées par le serveur, pas seulement par la page. Le jeton de confirmation est lié à l'appareil et expire en 5 s.
+- Une touche maintenue est relâchée au bout de 10 s, et toutes les touches d'un appareil sont relâchées s'il se déconnecte.
+- Par défaut, les touches ne partent que si Star Citizen est au premier plan.
+- La phrase secrète du jeu saisie à la main est chiffrée avec DPAPI (liée à ta session Windows).

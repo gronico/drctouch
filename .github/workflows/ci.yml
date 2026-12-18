@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Format
+        run: test -z "$(gofmt -l .)"
+      - name: Vet
+        run: go vet ./... && GOOS=windows go vet ./...
+      - name: Tests (race)
+        run: go test -race -count=1 ./...
+      - name: Benchmarks (rapide)
+        run: go test -run '^$' -bench . -benchtime 200x ./internal/state/ ./internal/hub/
+
+  navigateur:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright
+        run: |
+          npm install --no-save --prefix tests/e2e playwright
+          npx --prefix tests/e2e playwright install --with-deps chromium
+      - name: Test de bout en bout
+        run: |
+          go build -o grotouch-test ./cmd/grotouch
+          node tests/e2e/run.mjs ./grotouch-test captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures
+          path: captures
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Tests sous Windows
+        run: go test -count=1 ./...
+      - name: Exe
+        run: go build -trimpath -ldflags "-s -w -X grotouch/internal/app.Version=${{ github.sha }}" -o GroTouch.exe ./cmd/grotouch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GroTouch
+          path: GroTouch.exe

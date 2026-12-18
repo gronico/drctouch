@@ -1,0 +1,46 @@
+# Tests
+
+```sh
+go vet ./...
+GOOS=windows go vet ./...
+go test -race ./...
+go test -bench . -run '^$' ./internal/state/
+```
+
+## Ce qui est testé
+
+| Type | Où | Quoi |
+| --- | --- | --- |
+| Unitaires | `internal/state` | Aplatissement, champs absents, différences, filtres, événements dérivés |
+| Unitaires | `internal/actions` | Routage natif ou touches, repli, anti-rebond, appui long, confirmation, touches maintenues, premier plan, lecture seule |
+| Unitaires | `internal/security`, `internal/certs` | Appairage, blocage après 5 échecs, jetons, révocation, contrôle Host/Origin, contraintes de noms du certificat |
+| Unitaires | `internal/web` | En-têtes de sécurité, contrôles Host et adresse, administration réservée au PC, révocation qui coupe la connexion |
+| Unitaires | `internal/config` | Lecture du profil, `USER.cfg`, cohérence entre `layout.json` et `actions.json` |
+| Intégration | `internal/game` | Client gRPC contre le faux jeu : flux, reconnexion, mauvaise phrase secrète, actions |
+| Intégration | `internal/hub` | Plusieurs appareils sur des pages différentes, appareil figé qui ne bloque pas les autres, révocation |
+| Bout en bout | `internal/app` | Programme complet avec faux jeu : appairage, page, bouton, deux appareils indépendants |
+| Performance | `internal/app` `TestLatency`, benchmarks `internal/state` | Latence jeu vers page, coût de l'aplatissement et des différences |
+| Navigateur | `tests/e2e/run.mjs` | Vraie page dans Chrome : tablette et téléphone, pages, boutons, protections, captures |
+
+## Test dans le navigateur
+
+Il faut Node et Playwright avec Chrome.
+
+```sh
+go build -o /tmp/grotouch ./cmd/grotouch
+node tests/e2e/run.mjs /tmp/grotouch /tmp/captures
+```
+
+Le script lance GroTouch avec `-fake`, appaire une tablette (boutons) et un téléphone (lecture seule), parcourt les pages, appuie sur des boutons, vérifie l'appui long et la confirmation, et enregistre des captures.
+
+## À vérifier à la main sur Windows
+
+Ce que les tests automatiques ne peuvent pas couvrir :
+
+1. Lancer `GroTouch.exe`, l'administration s'ouvre.
+2. Installer le certificat sur la tablette, appairer.
+3. Jeu lancé : l'état passe à « Jeu connecté », les valeurs bougent.
+4. Bouton **Train** : le train sort (action native).
+5. Bouton **Leurres** : la touche H part, Star Citizen au premier plan.
+6. Mettre une autre fenêtre au premier plan : **Leurres** répond « Star Citizen n'est pas au premier plan ».
+7. Bouton **Éjection** : relâcher avant la fin annule.

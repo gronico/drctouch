@@ -301,3 +301,32 @@ func BenchmarkTenDevices(b *testing.B) {
 		c.CloseNow()
 	}
 }
+
+func TestDisconnectDevice(t *testing.T) {
+	e := newEnv(t)
+	tab := e.dial(t, "tab")
+	tab.next("hello")
+	phone := e.dial(t, "phone")
+	phone.next("hello")
+	if n := e.hub.Disconnect("tab"); n != 1 {
+		t.Fatalf("1 connexion coupée attendue, obtenu %d", n)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	for {
+		if _, _, err := tab.conn.Read(ctx); err != nil {
+			if ctx.Err() != nil {
+				t.Fatal("la tablette n'a pas été déconnectée")
+			}
+			break
+		}
+	}
+	// L'autre appareil n'est pas touché.
+	phone.send(map[string]any{"t": "ping", "ts": 7})
+	if m := phone.next("pong"); m["ts"].(float64) != 7 {
+		t.Fatalf("pong inattendu : %v", m)
+	}
+	if n := e.hub.Disconnect("inconnu"); n != 0 {
+		t.Fatalf("aucune connexion attendue, obtenu %d", n)
+	}
+}

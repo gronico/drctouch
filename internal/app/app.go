@@ -105,7 +105,12 @@ func Run(ctx context.Context, opt Options) error {
 		return err
 	}
 	if a.Schema, err = schema.Load(ctx, a.Config.SchemaDir()); err != nil {
-		return err
+		// Un schéma déposé à la main mais invalide ne doit pas empêcher le
+		// démarrage : on revient au schéma intégré en le signalant.
+		a.log.Warn("schéma personnalisé ignoré, utilisation du schéma intégré", "erreur", err)
+		if a.Schema, err = schema.Load(ctx, ""); err != nil {
+			return err
+		}
 	}
 	a.auditFile, _ = os.OpenFile(filepath.Join(opt.DataDir, "journal-actions.jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	defer func() {
@@ -195,6 +200,7 @@ func Run(ctx context.Context, opt Options) error {
 		SetPassphrase: a.Config.SetPassphrase,
 		SetChannel:    func(c string) error { return a.Config.Update(func(s *config.Settings) { s.Channel = c }) },
 		FixUserCfg:    a.fixUserCfg,
+		Disconnect:    func(id string) { a.Hub.Disconnect(id) },
 		AdminKey:      a.AdminKey,
 	})
 	tlsConf := &tls.Config{
