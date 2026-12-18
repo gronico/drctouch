@@ -284,6 +284,10 @@ func (c *client) write(ctx context.Context, v any) error {
 }
 
 func (c *client) writeLoop(ctx context.Context) error {
+	// Abonnement aux événements avant « hello » : un événement émis juste
+	// après la connexion n'est pas perdu.
+	events, unsub := c.h.store.Subscribe(64)
+	defer unsub()
 	hello := map[string]any{}
 	if c.h.opt.Hello != nil {
 		hello = c.h.opt.Hello(c.dev)
@@ -293,9 +297,6 @@ func (c *client) writeLoop(ctx context.Context) error {
 	if err := c.write(ctx, hello); err != nil {
 		return err
 	}
-	events, unsub := c.h.store.Subscribe(64)
-	defer unsub()
-
 	var sent state.Values
 	var lastSeq uint64
 	lastLink := ""
