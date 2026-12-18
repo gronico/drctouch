@@ -62,7 +62,7 @@ try {
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.textContent));
   if (tabs.length !== 8) fail("8 pages attendues, obtenu " + tabs.join(", "));
   await waitFor(() => page.evaluate(() => /^\d+/.test(document.querySelector('[data-type="value"] .val')?.textContent || "")), "vitesse affichée");
-  await waitFor(() => page.evaluate(() => document.querySelector("#link").textContent === "Jeu connecté"), "liaison");
+  await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(shots, "vol-tablette.png") });
 
@@ -73,6 +73,9 @@ try {
     return { text: v.textContent, title: v.title, right: r.right, last: others.every((e) => e.getBoundingClientRect().right <= r.left + 1), width: innerWidth };
   });
   if (!/^v\S+/.test(ver.text) || !ver.title.startsWith("GroTouch ") || !ver.last || ver.width - ver.right > 40) fail("version en haut à droite : " + JSON.stringify(ver));
+  if ((await page.getAttribute("#version", "href")) !== "/docs/guide.md") fail("la version doit mener à l'aide");
+  if (await page.locator('#status a:has-text("?")').count()) fail("le bouton ? doit avoir disparu");
+  await waitFor(() => page.evaluate(() => /^\d+ ms$/.test(document.querySelector("#link #latency").textContent)), "latence sous « Jeu connecté »");
 
   // Bouton plein écran : entre puis sort du mode plein écran.
   if (await page.isHidden("#fullscreen")) fail("bouton plein écran absent");

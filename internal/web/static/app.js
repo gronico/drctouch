@@ -101,7 +101,7 @@ function showVersion(v) {
   const e = $("#version");
   if (!e || !v) return;
   e.textContent = "v" + String(v).split("-")[0];
-  e.title = "GroTouch " + v;
+  e.title = "GroTouch " + v + " · aide";
 }
 
 function onMessage(m) {
@@ -155,7 +155,7 @@ const LINK_TEXT = {
 function setLink(state, message) {
   const [text, cls] = LINK_TEXT[state] || [state, ""];
   const chip = $("#link");
-  chip.textContent = text;
+  $("#link-text").textContent = text;
   chip.className = "chip " + cls;
   chip.title = message || "";
   app.link = { state, message };
