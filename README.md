@@ -48,6 +48,10 @@ Pour essayer sans le jeu : `GroTouch.exe -fake` démarre un faux jeu intégré q
 
 ## Documentation
 
+La documentation est intégrée à `GroTouch.exe` et consultable dans le navigateur : bouton **?** en haut de la page GroTouch, ou `https://<adresse du PC>:8443/docs/` (aussi sur `http://localhost:8080/docs/` depuis le PC). Chaque page existe aussi en Markdown brut (`?format=md`) et dans le dossier `docs/`.
+
+- [Guide d'utilisation](docs/guide.md)
+- [Pages et boutons](docs/boutons-et-pages.md)
 - [Architecture](docs/architecture.md)
 - [Configuration des boutons et des pages](docs/configuration.md)
 - [Sécurité et HTTPS](docs/securite.md)

@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"grotouch/docs"
 	"grotouch/internal/security"
 
 	qrcode "github.com/skip2/go-qrcode"
@@ -109,6 +110,8 @@ func (s *Server) HTTPSHandler() http.Handler {
 		}
 		files.ServeHTTP(w, r)
 	}))
+	mux.HandleFunc("GET /docs/{$}", s.docs("/"))
+	mux.HandleFunc("GET /docs/{name}", s.docs("/"))
 	mux.Handle("GET /ws", s.d.WS)
 	mux.HandleFunc("POST /api/pair", s.pair)
 	mux.HandleFunc("GET /ca.crt", s.caCert)
@@ -132,6 +135,8 @@ func (s *Server) SetupHandler() http.Handler {
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
 		w.Write(b)
 	})
+	mux.HandleFunc("GET /docs/{$}", s.docs(""))
+	mux.HandleFunc("GET /docs/{name}", s.docs(""))
 	mux.HandleFunc("GET /admin/api/status", s.adminAPI(s.apiStatus))
 	mux.HandleFunc("POST /admin/api/pairing", s.adminAPI(s.apiPairing))
 	mux.HandleFunc("POST /admin/api/devices/{id}/revoke", s.adminAPI(s.apiRevoke))
@@ -140,6 +145,45 @@ func (s *Server) SetupHandler() http.Handler {
 	mux.HandleFunc("POST /admin/api/channel", s.adminAPI(s.apiChannel))
 	mux.HandleFunc("POST /admin/api/usercfg", s.adminAPI(s.apiUserCfg))
 	return secureHeaders(mux)
+}
+
+// docs sert la documentation : /docs/ (sommaire), /docs/guide.md rendu en
+// HTML, /docs/guide.md?format=md pour le Markdown brut. back est l'adresse
+// du lien « Retour » (vide : pas de lien).
+func (s *Server) docs(back string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !s.check(w, r) {
+			return
+		}
+		name := r.PathValue("name")
+		if name == "" {
+			name = "index.md"
+		}
+		src, ok := docs.Source(name)
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		if r.URL.Query().Get("format") == "md" {
+			w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+			w.Write(src)
+			return
+		}
+		body, ok := docs.HTML(name)
+		if !ok {
+			http.Error(w, "page illisible", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		templates.ExecuteTemplate(w, "docs.html", map[string]any{
+			"Name":  name,
+			"Title": docs.Title(src, name),
+			"Pages": docs.Pages(),
+			// Fichiers intégrés à l'exe, rendus sans HTML brut : contenu sûr.
+			"Body": template.HTML(body),
+			"Back": back,
+		})
+	}
 }
 
 func (s *Server) caCert(w http.ResponseWriter, r *http.Request) {

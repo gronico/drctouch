@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · Documentation GroTouch</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="doc">
+<div class="docs">
+<nav class="docs-nav" aria-label="Documentation">
+  <p><b>Documentation</b></p>
+  <ul>
+  {{range .Pages}}<li><a href="/docs/{{.Name}}"{{if eq .Name $.Name}} aria-current="page"{{end}}>{{.Title}}</a></li>
+  {{end}}</ul>
+  <p class="small">{{if .Back}}<a href="{{.Back}}">‹ Retour à GroTouch</a> · {{end}}<a href="/docs/{{.Name}}?format=md">Source Markdown</a></p>
+</nav>
+<article class="doc-main md">
+{{.Body}}
+</article>
+</div>
+</body>
+</html>

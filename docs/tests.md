@@ -21,6 +21,7 @@ go test -bench . -run '^$' ./internal/state/
 | Intégration | `internal/hub` | Plusieurs appareils sur des pages différentes, appareil figé qui ne bloque pas les autres, révocation |
 | Bout en bout | `internal/app` | Programme complet avec faux jeu : appairage, page, bouton, deux appareils indépendants |
 | Performance | `internal/app` `TestLatency`, benchmarks `internal/state` | Latence jeu vers page, coût de l'aplatissement et des différences |
+| Documentation | `docs` | Chaque page se rend en HTML, les liens entre pages existent, seuls les fichiers `.md` sont servis, le HTML brut n'est pas recopié, chaque bouton livré figure dans « Pages et boutons » |
 | Navigateur | `tests/e2e/run.mjs` | Vraie page dans Chrome : tablette et téléphone, pages, boutons, protections, captures |
 
 ## Test dans le navigateur

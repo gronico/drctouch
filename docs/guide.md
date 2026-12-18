@@ -1,0 +1,107 @@
+# Guide d'utilisation
+
+## Ce qu'il te faut
+
+- Le PC de jeu sous Windows, avec Star Citizen 5.0 ou plus récent.
+- Une tablette, un téléphone ou un autre ordinateur, **sur le même réseau** (Wi-Fi ou câble) que le PC.
+- `GroTouch.exe`. Il n'y a rien à installer : un seul fichier.
+
+## 1. Activer la télémétrie dans le jeu
+
+Dans Star Citizen : **Options › Comms, FOIP, VR & Head Tracking**, tout en bas de la liste.
+
+| Option | Réglage | Pourquoi |
+| --- | --- | --- |
+| Game Telemetry | **Oui** | Le jeu envoie ses données à GroTouch |
+| Game Telemetry Actions | **Oui** | GroTouch peut déclencher des actions natives (train, feux...) |
+| Game Telemetry Debug Info | Au choix | Ajoute les FPS, le ping, etc. à la page Diagnostic |
+| Local Services Access | **Local Only** | GroTouch tourne sur le même PC : inutile d'ouvrir le jeu au réseau |
+
+Tu peux aussi laisser GroTouch le faire : dans l'administration, bouton **Activer la télémétrie dans USER.cfg** (une copie de sauvegarde de `USER.cfg` est faite avant). Il faut alors relancer le jeu.
+
+La **phrase secrète** de la télémétrie est trouvée toute seule : GroTouch la lit dans `USER.cfg`, puis dans ton profil du jeu. Si tu cliques sur **Regenerate** dans le jeu, GroTouch récupère la nouvelle en quelques secondes. Tu peux aussi la copier avec le bouton **Game Telemetry Passphrase** du jeu et la coller dans l'administration.
+
+## 2. Lancer GroTouch
+
+Double-clique sur `GroTouch.exe`. Une fenêtre noire s'ouvre (le journal) et l'administration s'ouvre dans le navigateur du PC. Laisse la fenêtre ouverte pendant que tu joues ; pour arrêter GroTouch, ferme-la ou appuie sur Ctrl+C.
+
+La première fois, Windows demande peut-être l'autorisation du **pare-feu** : accepte pour les **réseaux privés**, sinon la tablette ne verra pas le PC.
+
+Pour essayer sans le jeu, lance `GroTouch.exe -fake` depuis un terminal : un faux vol est simulé.
+
+## 3. Ajouter une tablette
+
+Dans l'administration, clique sur **Appareil avec boutons** (ou **Appareil en lecture seule** pour un écran qui affiche sans rien déclencher). Deux QR codes apparaissent.
+
+1. **Premier QR code, une seule fois par appareil** : il ouvre la page d'installation du certificat. Suis les étapes pour ton appareil (iPad, Android ou PC). Le certificat permet le chiffrement HTTPS ; il ne vaut que pour ton réseau local.
+2. **Second QR code** : il appaire l'appareil. Tu peux aussi taper le code à 6 chiffres sur la page GroTouch. Le code est valable 2 minutes et ne sert qu'une fois.
+
+Sur iPad : **Partager › Sur l'écran d'accueil** pour ouvrir GroTouch en plein écran, comme une application.
+
+Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son choix : une tablette sur la page Vol, un téléphone sur la page Minage, sans que l'un gêne l'autre.
+
+## 4. Utiliser les pages
+
+En haut : les onglets des pages, puis trois pastilles.
+
+- **Auto** : quand elle est allumée, la page suit ton mode dans le jeu (vol, combat, minage, salvage). Touche-la pour choisir les pages toi-même.
+- **État du jeu** : vert « Jeu connecté » quand tout va bien. Voir plus bas pour les autres messages.
+- **Latence** : le temps d'aller-retour entre l'appareil et le PC.
+
+Les boutons bleus sont **allumés** : le système correspondant est actif dans le jeu (train sorti, G-safe actif...). Un bouton **grisé** correspond à un système absent de ton vaisseau. Un ⌨ sur un bouton indique que l'action est passée par le clavier du PC plutôt que directement par le jeu.
+
+Les valeurs passent en **orange** ou en **rouge** quand elles deviennent préoccupantes (carburant, santé, oxygène, température), avec les seuils du jeu.
+
+Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
+
+## Boutons protégés
+
+Les commandes dangereuses ont une bordure rouge.
+
+- **Appui long** (éjection, tout éteindre, ouvrir les portes...) : garde le doigt posé jusqu'à ce que la barre se remplisse. Lever le doigt avant annule.
+- **Double confirmation** (autodestruction, larguer la cargaison) : un premier appui, puis **Confirmer** dans les 5 secondes.
+
+## Actions natives et touches simulées
+
+GroTouch préfère toujours l'action **native** : le jeu la reçoit directement, même si sa fenêtre n'est pas au premier plan, et quels que soient tes raccourcis.
+
+Quand le jeu ne propose pas l'action (les actions de combat, comme les leurres, ne sont pas ouvertes aux applications), GroTouch **simule la touche** sur le clavier du PC. Deux conditions :
+
+- Star Citizen doit être la fenêtre au premier plan, sinon le bouton répond « Star Citizen n'est pas au premier plan ».
+- La touche doit correspondre à tes raccourcis. Les touches livrées sont celles par défaut du jeu ; si tu as changé les tiens, adapte `actions.json` (voir [configuration](configuration.md)).
+
+## Messages d'état
+
+| Message | Signification | Que faire |
+| --- | --- | --- |
+| Jeu connecté | Tout va bien | |
+| Jeu absent | Le jeu n'est pas lancé, ou la télémétrie est coupée | Lancer le jeu, mettre **Game Telemetry** sur **Oui** |
+| Télémétrie à activer dans le jeu | Le jeu n'a pas encore de phrase secrète | Mettre **Game Telemetry** sur **Oui** : le jeu en crée une |
+| Phrase secrète refusée | Elle a été régénérée ou mal saisie | Attendre quelques secondes, ou coller la nouvelle dans l'administration |
+| Trop d'essais | Le jeu bloque une seconde après plusieurs refus | Rien, ça repart tout seul |
+| Flux figé | Le jeu n'envoie plus rien | Rien, GroTouch se reconnecte |
+| PC injoignable | La tablette ne voit plus le PC | Vérifier le Wi-Fi, que GroTouch tourne, le pare-feu |
+
+Messages après un appui :
+
+| Message | Signification |
+| --- | --- |
+| Trop rapide | Le jeu refuse la même action deux fois en moins de 200 ms |
+| Pas disponible ici | L'action n'a pas de sens dans la situation actuelle |
+| Refusé par le jeu | Le jeu bloque les actions (menu ouvert, cinématique) |
+| Star Citizen n'est pas au premier plan | Touche simulée impossible : remettre le jeu au premier plan |
+| Appareil en lecture seule | Cet appareil n'a pas le droit de déclencher des actions |
+
+## Gérer les appareils
+
+Dans l'administration, la liste **Appareils appairés** montre chaque appareil, sa page actuelle et sa latence. Tu peux le passer en lecture seule ou le **révoquer** : il est déconnecté tout de suite et devra être appairé à nouveau.
+
+## Questions fréquentes
+
+**La tablette affiche une alerte de sécurité.** Le certificat n'est pas installé, ou pas activé (sur iPad, il faut aussi l'activer dans **Réglages › Général › Informations › Réglages des certificats**). Refais l'étape du premier QR code.
+
+**L'adresse du PC a changé.** GroTouch s'en rend compte et refait son certificat de serveur. Scanne à nouveau le QR code d'appairage pour avoir la bonne adresse ; inutile de réinstaller le certificat.
+
+**Un bouton ne fait rien dans le jeu.** Regarde le message qui s'affiche. S'il passe par les touches (⌨), vérifie tes raccourcis. Le fichier `journal-actions.jsonl` du dossier `%APPDATA%\GroTouch` garde une trace de chaque action.
+
+**Où sont mes réglages ?** Dans `%APPDATA%\GroTouch` (tape-le dans la barre d'adresse de l'explorateur Windows).

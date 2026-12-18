@@ -17,6 +17,7 @@ button { font: inherit; color: inherit; }
 #tabs button[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #001326; font-weight: 600; }
 #status { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
 .chip { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--muted); background: none; }
+a.chip { text-decoration: none; }
 .chip.ok { color: var(--ok); border-color: var(--ok); }
 .chip.warn { color: var(--warn); border-color: var(--warn); }
 .chip:empty { display: none; }
@@ -106,3 +107,20 @@ body.doc { overflow-y: auto; }
 .qr-row img { width: 220px; height: 220px; background: #fff; border-radius: 8px; padding: 6px; }
 .qr-row figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
 .code { font-size: 28px; letter-spacing: .15em; color: var(--text); }
+
+/* Documentation (/docs/) */
+.docs { display: grid; grid-template-columns: 230px 1fr; gap: 10px; max-width: 1180px; margin: 0 auto; }
+.docs-nav { position: sticky; top: 0; align-self: start; padding: 20px 10px; }
+.docs-nav ul { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 2px; }
+.docs-nav a { display: block; padding: 8px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
+.docs-nav a[aria-current="page"] { background: var(--on); }
+.docs-nav p.small a { display: inline; padding: 0; color: var(--accent); }
+.md { display: block; line-height: 1.55; }
+.md table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; }
+.md th, .md td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.md th { background: #121a22; }
+.md code { background: #121a22; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+.md pre { background: #0d1319; border: 1px solid var(--line); padding: 12px; border-radius: 8px; overflow-x: auto; }
+.md pre code { background: none; padding: 0; }
+.md blockquote { border-left: 3px solid var(--warn); margin: 10px 0; padding: 4px 12px; color: var(--muted); }
+@media (max-width: 760px) { .docs { grid-template-columns: 1fr; } .docs-nav { position: static; padding-bottom: 0; } }

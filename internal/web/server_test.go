@@ -115,3 +115,28 @@ func TestPairRevokeDisconnects(t *testing.T) {
 		t.Fatalf("connexions coupées : %v", *cut)
 	}
 }
+
+func TestDocsServed(t *testing.T) {
+	s, _ := newServer(t)
+	for _, h := range []http.Handler{s.HTTPSHandler(), s.SetupHandler()} {
+		w := req(h, "GET", "/docs/", "192.168.1.20:5000", "192.168.1.10:8443", "", "")
+		if w.Code != 200 || !strings.Contains(w.Body.String(), "guide.md") {
+			t.Fatalf("sommaire : %d", w.Code)
+		}
+		w = req(h, "GET", "/docs/guide.md", "192.168.1.20:5000", "192.168.1.10:8443", "", "")
+		if w.Code != 200 || !strings.Contains(w.Body.String(), "<table>") || !strings.Contains(w.Header().Get("Content-Type"), "text/html") {
+			t.Fatalf("guide en HTML : %d", w.Code)
+		}
+		w = req(h, "GET", "/docs/guide.md?format=md", "192.168.1.20:5000", "192.168.1.10:8443", "", "")
+		if !strings.HasPrefix(w.Body.String(), "# Guide") || !strings.Contains(w.Header().Get("Content-Type"), "markdown") {
+			t.Fatalf("source Markdown : %q", w.Header().Get("Content-Type"))
+		}
+		if w := req(h, "GET", "/docs/inconnu.md", "192.168.1.20:5000", "192.168.1.10:8443", "", ""); w.Code != 404 {
+			t.Fatalf("page inconnue : %d", w.Code)
+		}
+		// Même contrôle réseau que le reste du serveur.
+		if w := req(h, "GET", "/docs/", "8.8.8.8:5000", "192.168.1.10:8443", "", ""); w.Code != http.StatusForbidden {
+			t.Fatalf("adresse publique : %d", w.Code)
+		}
+	}
+}
