@@ -1,0 +1,540 @@
+// GroTouch : page affichée sur la tablette, le téléphone ou un autre PC.
+// Elle reçoit l'état du jeu par WebSocket et envoie les appuis de boutons.
+// Les textes venant du jeu passent toujours par textContent, jamais innerHTML.
+"use strict";
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+const TOKEN_KEY = "grotouch.token";
+const PAGE_KEY = "grotouch.page";
+const FOLLOW_KEY = "grotouch.follow";
+const STALE_MS = 1000;
+
+const app = {
+  ws: null, hello: null, values: {}, page: null, widgets: [], events: [],
+  lastUpdate: 0, reqId: 0, retry: 500, pingTimer: null, wakeLock: null,
+  follow: localStorage.getItem(FOLLOW_KEY) === "1",
+};
+
+// ---------- Appairage ----------
+
+async function pair(code, name) {
+  const r = await fetch("/api/pair", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code, name }),
+  });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error || "Appairage refusé");
+  localStorage.setItem(TOKEN_KEY, body.token);
+}
+
+function showPairing(message) {
+  $("#bar").hidden = true;
+  $("#page").hidden = true;
+  $("#pair").hidden = false;
+  $("#pair-error").textContent = message || "";
+  $("#pair-name").value ||= guessName();
+}
+
+function guessName() {
+  const ua = navigator.userAgent;
+  if (/iPad|Macintosh.*Mobile/.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua))) return "iPad";
+  if (/iPhone/.test(ua)) return "iPhone";
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? "Téléphone Android" : "Tablette Android";
+  return "Navigateur";
+}
+
+$("#pair-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    await pair($("#pair-code").value.trim(), $("#pair-name").value.trim());
+    start();
+  } catch (e) {
+    $("#pair-error").textContent = e.message;
+  }
+});
+
+// ---------- Connexion ----------
+
+function start() {
+  $("#pair").hidden = true;
+  $("#bar").hidden = false;
+  $("#page").hidden = false;
+  connect();
+}
+
+function connect() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) return showPairing();
+  const ws = new WebSocket(`wss://${location.host}/ws`);
+  app.ws = ws;
+  setLink("connecting");
+  ws.onopen = () => {
+    app.retry = 500;
+    ws.send(JSON.stringify({ t: "auth", token }));
+  };
+  ws.onmessage = (m) => onMessage(JSON.parse(m.data));
+  ws.onclose = (ev) => {
+    clearInterval(app.pingTimer);
+    if (ev.code === 4001) {
+      localStorage.removeItem(TOKEN_KEY);
+      return showPairing("Cet appareil n'est plus appairé.");
+    }
+    setLink("offline");
+    setTimeout(connect, app.retry);
+    app.retry = Math.min(app.retry * 2, 8000);
+  };
+}
+
+function send(msg) {
+  if (app.ws && app.ws.readyState === WebSocket.OPEN) app.ws.send(JSON.stringify(msg));
+}
+
+function onMessage(m) {
+  switch (m.t) {
+    case "hello":
+      app.hello = m;
+      app.pingTimer = setInterval(() => send({ t: "ping", ts: Date.now() }), 2000);
+      buildTabs();
+      showPage(pickPage());
+      break;
+    case "state":
+      app.values = m.values || {};
+      app.lastUpdate = Date.now();
+      render();
+      break;
+    case "delta":
+      for (const [k, v] of Object.entries(m.values || {})) {
+        if (v === null) delete app.values[k]; else app.values[k] = v;
+      }
+      app.lastUpdate = Date.now();
+      maybeFollow();
+      render();
+      break;
+    case "event":
+      app.events.unshift(m.event);
+      app.events.length = Math.min(app.events.length, 50);
+      renderEvents();
+      break;
+    case "result":
+      onResult(m);
+      break;
+    case "link":
+      setLink(m.game, m.message);
+      break;
+    case "pong": {
+      const ms = Date.now() - m.ts;
+      $("#latency").textContent = `${ms} ms`;
+      send({ t: "latency", ts: ms });
+      break;
+    }
+  }
+}
+
+const LINK_TEXT = {
+  connected: ["Jeu connecté", "ok"], connecting: ["Connexion…", "warn"], no_game: ["Jeu absent", "warn"],
+  bad_secret: ["Phrase secrète refusée", "bad"], error: ["Erreur jeu", "bad"], offline: ["PC injoignable", "bad"],
+};
+
+function setLink(state, message) {
+  const [text, cls] = LINK_TEXT[state] || [state, ""];
+  const chip = $("#link");
+  chip.textContent = text;
+  chip.className = "chip " + cls;
+  chip.title = message || "";
+  app.link = { state, message };
+  document.querySelectorAll('[data-type="link"] .val').forEach((v) => { v.textContent = text; });
+}
+
+// ---------- Pages ----------
+
+function pages() { return (app.hello && app.hello.layout && app.hello.layout.pages) || []; }
+
+function pickPage() {
+  const saved = localStorage.getItem(PAGE_KEY);
+  return pages().find((p) => p.id === saved) ? saved : (pages()[0] || {}).id;
+}
+
+function buildTabs() {
+  const nav = $("#tabs");
+  nav.replaceChildren();
+  for (const p of pages()) {
+    const b = el("button", "", p.title);
+    b.dataset.page = p.id;
+    b.addEventListener("click", () => {
+      if (app.follow) setFollow(false); // un choix manuel fige la page
+      showPage(p.id);
+    });
+    nav.append(b);
+  }
+}
+
+function setFollow(on) {
+  app.follow = on;
+  localStorage.setItem(FOLLOW_KEY, on ? "1" : "0");
+  $("#follow").setAttribute("aria-pressed", String(on));
+  if (on) maybeFollow();
+}
+$("#follow").addEventListener("click", () => setFollow(!app.follow));
+setFollow(app.follow);
+
+function maybeFollow() {
+  const f = app.hello && app.hello.layout && app.hello.layout.follow;
+  if (!app.follow || !f) return;
+  const target = f.pages[app.values[f.path]];
+  if (target && target !== app.page) showPage(target);
+}
+
+function showPage(id) {
+  const p = pages().find((x) => x.id === id);
+  if (!p) return;
+  app.page = id;
+  localStorage.setItem(PAGE_KEY, id);
+  document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-current", b.dataset.page === id ? "page" : "false"));
+  const root = $("#page");
+  root.replaceChildren();
+  app.widgets = p.widgets.map((w) => makeWidget(w)).filter(Boolean);
+  for (const w of app.widgets) root.append(w.node);
+
+  // Abonnement : uniquement les chemins utilisés par cette page.
+  const paths = new Set();
+  for (const w of p.widgets) for (const k of ["path", "state_path", "max_path", "level"]) if (w[k]) paths.add(w[k]);
+  const follow = app.hello.layout.follow;
+  if (follow) paths.add(follow.path);
+  send({ t: "subscribe", page: id, paths: [...paths] });
+  render();
+  renderEvents();
+}
+
+// ---------- Widgets ----------
+
+const fmt = (v, w) => {
+  if (v === undefined || v === null) return w.optional ? "—" : fmtNum(0, w);
+  if (typeof v === "number") return fmtNum(v, w);
+  if (typeof v === "boolean") return v ? "oui" : "non";
+  return String(v);
+};
+function fmtNum(v, w) {
+  const d = w.digits ?? 1;
+  return w.thousands ? Math.round(v).toLocaleString("fr-FR") : v.toFixed(d);
+}
+// Le jeu omet les valeurs nulles : un chemin absent vaut 0 / faux, sauf « optional ».
+const get = (path) => app.values[path];
+const sub = (prefix) => {
+  const out = {};
+  for (const [k, v] of Object.entries(app.values)) if (k.startsWith(prefix + ".")) out[k.slice(prefix.length + 1)] = v;
+  return out;
+};
+const ENUM_FR = {
+  SEATED: "Assis", ON_FOOT: "À pied", EVA: "EVA", NAVIGATION: "NAV", SCM: "SCM", STEALTH: "Furtif",
+  FLIGHT: "Vol", COMBAT: "Combat", TURRET: "Tourelle", MISSILE: "Missiles", SCANNING: "Scan", MINING: "Minage",
+  QUANTUM_NAVIGATION: "Navigation quantique", REFUEL: "Ravitaillement", SALVAGE: "Salvage", INACTIVE: "Inactif",
+  OFF: "Éteint", IDLE: "Prêt", ALIGNING: "Alignement", TRAVELING: "En route", COOLDOWN: "Refroidissement",
+  OPENED: "Ouvertes", CLOSED: "Fermées", LOCKED: "Verrouillées", UNLOCKED: "Déverrouillées",
+  DEPLOYED: "Sorti", RETRACTED: "Rentré", DEPLOYING: "Sortie…", RETRACTING: "Rentrée…",
+  FRONT_END: "Menu", LOADING: "Chargement", IN_GAME: "En jeu",
+};
+const EVENT_FR = {
+  ACTOR_SPAWN: "Apparition", ACTOR_DEAD: "Mort", ACTOR_ENTER_SEAT: "Assis", ACTOR_LEAVE_SEAT: "Debout",
+  ACTOR_RESPAWN: "Réapparition", ACTOR_DOWNED: "À terre", TAKEOFF: "Décollage", LANDING: "Atterrissage",
+  GEAR_DEPLOYED: "Train sorti", GEAR_RETRACTED: "Train rentré", QUANTUM_STARTED: "Saut quantique",
+  QUANTUM_ARRIVED: "Arrivée quantique", SHIELDS_DOWN: "Boucliers tombés", MASTER_MODE: "Mode",
+  OPERATOR_MODE: "Mode opérateur", VEHICLE_ENTERED: "Vaisseau", VEHICLE_LEFT: "Sortie du vaisseau",
+  ARMISTICE_ENTERED: "Zone d'armistice", ARMISTICE_LEFT: "Fin d'armistice",
+};
+
+function card(w, type) {
+  const node = el("div", "w" + (w.w > 1 ? " span" + w.w : ""));
+  node.dataset.type = type;
+  node.append(el("div", "lbl", w.label || ""));
+  return node;
+}
+
+function makeWidget(w) {
+  switch (w.type) {
+    case "heading": return { node: el("div", "heading", w.label), update() {} };
+    case "value": case "enum": {
+      const node = card(w, w.type), val = el("div", "val");
+      node.append(val);
+      return { node, update() {
+        const v = get(w.path);
+        val.textContent = w.type === "enum" ? (ENUM_FR[v] || v || "—") : fmt(v, w);
+        if (w.unit && (v !== undefined || !w.optional)) val.append(el("small", "", w.unit));
+      } };
+    }
+    case "gauge": {
+      const node = card(w, "gauge"), val = el("div", "val"), bar = el("div", "bar"), fill = el("i");
+      bar.append(fill); node.append(val, bar);
+      return { node, update() {
+        const v = get(w.path);
+        const max = w.max_path ? get(w.max_path) : w.max || 1;
+        if (v === undefined && w.optional) { val.textContent = "—"; fill.style.width = "0"; return; }
+        const pct = max ? Math.max(0, Math.min(100, ((v || 0) / max) * 100)) : 0;
+        val.textContent = `${Math.round(pct)} %`;
+        fill.style.width = pct + "%";
+        bar.className = "bar" + (pct < 20 ? " low" : pct < 40 ? " mid" : "");
+      } };
+    }
+    case "indicator": {
+      const node = card(w, "indicator"), val = el("div", "val"), dot = el("span", "dot"), txt = el("span");
+      val.append(dot, txt); node.append(val);
+      return { node, update() {
+        const on = (w.on || [true]).includes(get(w.path) ?? false);
+        dot.className = "dot" + (on ? " on" : "");
+        txt.textContent = on ? "oui" : "non";
+      } };
+    }
+    case "shields": {
+      const node = card(w, "shields"), val = el("div", "val"), faces = el("div", "faces");
+      node.append(val, faces);
+      return { node, update() {
+        const level = get(w.level) || 0;
+        val.textContent = `${Math.round(level * 100)} %`;
+        const f = get(w.path) || [];
+        faces.replaceChildren(...f.map((x) => { const i = el("i"); i.style.opacity = 0.15 + 0.85 * Math.max(0, Math.min(1, x || 0)); return i; }));
+      } };
+    }
+    case "annunciators": {
+      const node = card(w, "annunciators"), grid = el("div", "ann");
+      const keys = w.only || ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"];
+      const spans = keys.map((k) => { const s = el("span", "", k.toUpperCase()); grid.append(s); return [k, s]; });
+      node.append(grid);
+      return { node, update() { for (const [k, s] of spans) s.className = get(`${w.path}.${k}`) || "OFF"; } };
+    }
+    case "power": {
+      const node = card(w, "power"), list = el("ul", "list");
+      const names = { powerplants: "Centrale", engines: "Moteurs", weapons: "Armes", coolers: "Refroidisseurs",
+        life_support: "Support vie", gravity_generators: "Gravité", sensors: "Capteurs", shield_generators: "Gén. boucliers", shield_emitters: "Émetteurs" };
+      const rows = Object.entries(names).map(([k, n]) => {
+        const li = el("li"), dot = el("span", "dot"); li.append(el("span", "", n), dot); list.append(li); return [k, dot];
+      });
+      node.append(list);
+      return { node, update() { for (const [k, d] of rows) d.className = "dot" + (get(`${w.path}.${k}`) ? " on" : ""); } };
+    }
+    case "weapons": {
+      const node = card(w, "weapons"), list = el("ul", "list");
+      node.append(list);
+      return { node, update() {
+        const ws = get(w.path) || [];
+        list.replaceChildren(...ws.map((x) => {
+          const li = el("li"), dot = el("span", "dot" + (x.ready_to_fire ? " on" : ""));
+          li.append(el("span", "", (x.name || "").replace(/_\d+$/, "").replace(/_/g, " ")), dot);
+          if (!x.contained_in_preset) li.style.opacity = 0.5;
+          return li;
+        }));
+      } };
+    }
+    case "countermeasures": {
+      const node = card(w, "countermeasures"), list = el("ul", "list");
+      node.append(list);
+      return { node, update() {
+        const cm = get(w.path) || [];
+        list.replaceChildren(...cm.map((c) => {
+          const li = el("li");
+          li.append(el("span", "", c.type === "DECOY" ? "Leurres" : "Bruit"), el("strong", "", String(c.amount || 0)));
+          return li;
+        }));
+      } };
+    }
+    case "quantum": {
+      const node = card(w, "quantum"), val = el("div", "val"), info = el("div", "lbl");
+      node.append(val, info);
+      return { node, update() {
+        const q = sub(w.path);
+        val.textContent = ENUM_FR[q.state] || q.state || "—";
+        const parts = [];
+        if (q["destination.display_name"]) parts.push(q["destination.display_name"]);
+        if (q.eta_seconds !== undefined) parts.push(`${Math.round(q.eta_seconds)} s`);
+        if (q.remaining_distance_m !== undefined) parts.push(`${(q.remaining_distance_m / 1e6).toFixed(1)} Mm`);
+        if (q.state === "ALIGNING") parts.push(`calibrage ${Math.round((q.calibration_ratio || 0) * 100)} %`);
+        info.textContent = parts.join(" · ");
+      } };
+    }
+    case "location": {
+      const node = card(w, "location"), val = el("div", "val"), info = el("div", "lbl");
+      val.style.fontSize = "18px"; node.append(val, info);
+      return { node, update() {
+        const h = get(`${w.path}.hierarchy`) || [];
+        val.textContent = h.map((x) => x.display_name || x.id).join(" › ") || "—";
+        info.textContent = get(`${w.path}.jurisdiction.display_name`) || "";
+      } };
+    }
+    case "contract": {
+      const node = card(w, "contract"), title = el("div", "val"), obj = el("div"), prog = el("div", "lbl");
+      title.style.fontSize = "18px"; node.append(title, obj, prog);
+      return { node, update() {
+        const c = sub(`${w.path}.details`);
+        title.textContent = c.title || "Aucun contrat suivi";
+        obj.textContent = c["current_objective.text"] || "";
+        const parts = [];
+        if (c.objectives_total) parts.push(`${c.objectives_completed || 0}/${c.objectives_total} objectifs`);
+        if (c.ends_at_unix_ms) parts.push("fin " + new Date(c.ends_at_unix_ms).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
+        if (c.giver_name) parts.push(c.giver_name);
+        prog.textContent = parts.join(" · ");
+      } };
+    }
+    case "events": {
+      const node = card(w, "events"), list = el("ul", "list events");
+      node.append(list);
+      return { node, events: list, update() {} };
+    }
+    case "link": {
+      const node = card(w, "link"), val = el("div", "val");
+      node.append(val);
+      return { node, update() {
+        val.textContent = (LINK_TEXT[app.link && app.link.state] || ["—"])[0];
+        val.title = (app.link && app.link.message) || "";
+      } };
+    }
+    case "button": return makeButton(w);
+  }
+  return null;
+}
+
+function renderEvents() {
+  for (const w of app.widgets) {
+    if (!w.events) continue;
+    w.events.replaceChildren(...app.events.slice(0, 30).map((e) => {
+      const li = el("li");
+      const when = new Date(e.time_ms || Date.now()).toLocaleTimeString("fr-FR");
+      li.append(el("span", "", (EVENT_FR[e.type] || e.type) + (e.detail ? ` : ${ENUM_FR[e.detail] || e.detail}` : "")), el("span", "lbl", when));
+      return li;
+    }));
+  }
+}
+
+let renderQueued = false;
+function render() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    for (const w of app.widgets) w.update();
+  });
+}
+
+// Grise les valeurs quand le flux s'arrête plus d'une seconde.
+setInterval(() => {
+  const stale = Date.now() - app.lastUpdate > STALE_MS && app.link && app.link.state !== "connected";
+  document.querySelectorAll(".w").forEach((n) => n.classList.toggle("stale", stale));
+}, 500);
+
+// ---------- Boutons ----------
+
+const pending = new Map(); // id de requête → nœud du bouton
+
+function makeButton(w) {
+  const def = (app.hello.buttons || {})[w.button];
+  if (!def) return null;
+  const node = el("button", "btn", def.label || w.button);
+  const via = el("span", "via");
+  const fill = el("span", "fill");
+  node.append(via, fill);
+  const protectedBtn = !!def.protect;
+  if (protectedBtn) { node.classList.add("protected"); node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms"); }
+  if (app.hello.device.role !== "control") node.disabled = true;
+  let down = false;
+
+  const press = (ev) => {
+    ev.preventDefault();
+    if (down) return;
+    down = true;
+    node.classList.add("pressed");
+    if (protectedBtn) node.classList.add("holding");
+    if (navigator.vibrate) navigator.vibrate(15);
+    const id = ++app.reqId;
+    pending.set(id, node);
+    pending.set(w.button, node);
+    send({ t: "press", button: w.button, id });
+  };
+  const release = () => {
+    if (!down) return;
+    down = false;
+    node.classList.remove("pressed", "holding");
+    if (protectedBtn || def.mode === "hold") send({ t: "release", button: w.button });
+  };
+  node.addEventListener("pointerdown", (ev) => { node.setPointerCapture(ev.pointerId); press(ev); });
+  node.addEventListener("pointerup", release);
+  node.addEventListener("pointercancel", release);
+  node.addEventListener("lostpointercapture", release);
+  node.addEventListener("contextmenu", (ev) => ev.preventDefault());
+
+  return { node, update() {
+    if (!w.state_path) return;
+    const v = get(w.state_path);
+    node.classList.toggle("on", (w.on || [true]).includes(v === undefined ? null : v) || (v === undefined && (w.on || []).includes(false)));
+  } };
+}
+
+const RESULT_TEXT = {
+  OK: null, KEYS_SENT: null, HOLDING: null, RELEASED: null,
+  RATE_LIMITED: ["Trop rapide", "warn"], MAP_INACTIVE: ["Pas disponible ici", "warn"], FILTERED: ["Refusé par le jeu", "bad"],
+  UNKNOWN_ACTION: ["Action inconnue du jeu", "bad"], FAILED: ["Échec dans le jeu", "bad"], HOLD_NOT_ALLOWED: ["Appui long refusé", "bad"],
+  NOT_ALLOWED: ["Appareil en lecture seule", "bad"], DEBOUNCED: null, CANCELLED: ["Annulé : maintiens plus longtemps", "warn"],
+  CONFIRM_EXPIRED: ["Confirmation expirée", "warn"], NOT_FOREGROUND: ["Star Citizen n'est pas au premier plan", "warn"],
+  UNAVAILABLE: ["Action indisponible", "bad"], ERROR: ["Erreur", "bad"], UNKNOWN_BUTTON: ["Bouton inconnu", "bad"],
+};
+
+function onResult(m) {
+  const node = pending.get(m.id) || pending.get(m.button);
+  if (m.id) pending.delete(m.id);
+  if (m.status === "CONFIRM_REQUIRED") return askConfirm(m);
+  if (m.status === "HOLDING" || m.status === "DEBOUNCED") return;
+  const ok = ["OK", "KEYS_SENT", "RELEASED"].includes(m.status);
+  const info = ok ? null : RESULT_TEXT[m.status] || [m.status, "bad"];
+  const cls = ok ? "flash-ok" : "flash-" + info[1];
+  if (node) {
+    const via = node.querySelector(".via");
+    if (via) via.textContent = m.via === "keys" ? "⌨" : "";
+    node.classList.add(cls);
+    setTimeout(() => node.classList.remove(cls), 400);
+  }
+  if (info) toast(info[0] + (m.message ? ` (${m.message})` : ""));
+}
+
+function askConfirm(m) {
+  const def = (app.hello.buttons || {})[m.button] || {};
+  $("#confirm-text").textContent = `Confirmer : ${def.label || m.button} ?`;
+  $("#confirm").hidden = false;
+  const timer = setTimeout(close, 5000);
+  function close() { clearTimeout(timer); $("#confirm").hidden = true; }
+  $("#confirm-yes").onclick = () => { send({ t: "confirm", token: m.token, id: ++app.reqId }); close(); };
+  $("#confirm-no").onclick = close;
+}
+
+let toastTimer;
+function toast(text) {
+  const t = $("#toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+// ---------- Écran toujours allumé ----------
+
+async function keepAwake() {
+  try {
+    if ("wakeLock" in navigator && document.visibilityState === "visible") app.wakeLock = await navigator.wakeLock.request("screen");
+  } catch (_) { /* refusé : sans gravité */ }
+}
+document.addEventListener("visibilitychange", keepAwake);
+
+// ---------- Démarrage ----------
+
+(async function boot() {
+  const frag = new URLSearchParams(location.hash.slice(1));
+  const secret = frag.get("pair");
+  if (secret) {
+    history.replaceState(null, "", location.pathname);
+    try { await pair(secret, guessName()); } catch (e) { return showPairing(e.message); }
+  }
+  keepAwake();
+  if (localStorage.getItem(TOKEN_KEY)) start(); else showPairing();
+})();

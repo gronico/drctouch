@@ -1,0 +1,355 @@
+// Package web sert la page des tablettes (HTTPS), la page d'installation du
+// certificat (HTTP, sans données sensibles) et l'administration, accessible
+// seulement depuis le PC lui-même.
+package web
+
+import (
+	"crypto/subtle"
+	"embed"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"net"
+	"net/http"
+	"strings"
+	"time"
+
+	"grotouch/internal/security"
+
+	qrcode "github.com/skip2/go-qrcode"
+)
+
+//go:embed static
+var staticFS embed.FS
+
+//go:embed templates/*.html
+var templatesFS embed.FS
+
+var templates = template.Must(template.ParseFS(templatesFS, "templates/*.html"))
+
+// Status décrit l'état du serveur pour l'administration.
+type Status struct {
+	Version          string    `json:"version"`
+	Link             string    `json:"link"`
+	LinkMessage      string    `json:"link_message"`
+	PassphraseSource string    `json:"passphrase_source"`
+	Channel          string    `json:"channel"`
+	SchemaSource     string    `json:"schema_source"`
+	GameActions      int       `json:"game_actions"`
+	Buttons          int       `json:"buttons"`
+	URLs             []string  `json:"urls"`
+	SetupURLs        []string  `json:"setup_urls"`
+	CAFingerprint    string    `json:"ca_fingerprint"`
+	Clients          any       `json:"clients"`
+	Devices          any       `json:"devices"`
+	Started          time.Time `json:"started"`
+	DataDir          string    `json:"data_dir"`
+}
+
+// Deps regroupe ce dont les pages ont besoin.
+type Deps struct {
+	Registry *security.Registry
+	WS       http.Handler
+	CADER    func() []byte
+	Status   func() Status
+	// HTTPSURLs et SetupURLs renvoient les adresses à afficher (une par IP).
+	HTTPSURLs func() []string
+	SetupURLs func() []string
+	// Réglages modifiables depuis l'administration.
+	SetPassphrase func(string) error
+	SetChannel    func(string) error
+	FixUserCfg    func() ([]string, error)
+	// AdminKey protège l'administration ; transmis dans l'adresse ouverte au démarrage.
+	AdminKey string
+	// SkipRequestCheck désactive les contrôles réseau (tests uniquement).
+	SkipRequestCheck bool
+}
+
+// Server regroupe les gestionnaires HTTP.
+type Server struct{ d Deps }
+
+// New crée les gestionnaires.
+func New(d Deps) *Server { return &Server{d: d} }
+
+func secureHeaders(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hd := w.Header()
+		hd.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; connect-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'")
+		hd.Set("X-Content-Type-Options", "nosniff")
+		hd.Set("Referrer-Policy", "no-referrer")
+		hd.Set("Cache-Control", "no-cache")
+		h.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) check(w http.ResponseWriter, r *http.Request) bool {
+	if s.d.SkipRequestCheck {
+		return true
+	}
+	if err := security.CheckRequest(r); err != nil {
+		http.Error(w, err.Error(), http.StatusForbidden)
+		return false
+	}
+	return true
+}
+
+// HTTPSHandler sert la page des appareils, le WebSocket et l'appairage.
+func (s *Server) HTTPSHandler() http.Handler {
+	mux := http.NewServeMux()
+	static, _ := fs.Sub(staticFS, "static")
+	files := http.FileServer(http.FS(static))
+	mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.check(w, r) {
+			return
+		}
+		files.ServeHTTP(w, r)
+	}))
+	mux.Handle("GET /ws", s.d.WS)
+	mux.HandleFunc("POST /api/pair", s.pair)
+	mux.HandleFunc("GET /ca.crt", s.caCert)
+	return secureHeaders(mux)
+}
+
+// SetupHandler sert, en HTTP, la page d'installation du certificat et
+// l'administration (cette dernière seulement depuis le PC).
+func (s *Server) SetupHandler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", s.setupPage)
+	mux.HandleFunc("GET /ca.crt", s.caCert)
+	mux.HandleFunc("GET /admin", s.adminOnly(s.adminPage))
+	mux.HandleFunc("GET /admin.js", s.adminOnly(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := staticFS.ReadFile("static/admin.js")
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Write(b)
+	}))
+	mux.HandleFunc("GET /style.css", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := staticFS.ReadFile("static/style.css")
+		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		w.Write(b)
+	})
+	mux.HandleFunc("GET /admin/api/status", s.adminAPI(s.apiStatus))
+	mux.HandleFunc("POST /admin/api/pairing", s.adminAPI(s.apiPairing))
+	mux.HandleFunc("POST /admin/api/devices/{id}/revoke", s.adminAPI(s.apiRevoke))
+	mux.HandleFunc("POST /admin/api/devices/{id}/role", s.adminAPI(s.apiRole))
+	mux.HandleFunc("POST /admin/api/passphrase", s.adminAPI(s.apiPassphrase))
+	mux.HandleFunc("POST /admin/api/channel", s.adminAPI(s.apiChannel))
+	mux.HandleFunc("POST /admin/api/usercfg", s.adminAPI(s.apiUserCfg))
+	return secureHeaders(mux)
+}
+
+func (s *Server) caCert(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	w.Header().Set("Content-Type", "application/x-x509-ca-cert")
+	w.Header().Set("Content-Disposition", `attachment; filename="GroTouch.crt"`)
+	w.Write(s.d.CADER())
+}
+
+func (s *Server) setupPage(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	host := r.Host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	https := ""
+	for _, u := range s.d.HTTPSURLs() {
+		if strings.Contains(u, "//"+host+":") {
+			https = u
+		}
+	}
+	if https == "" && len(s.d.HTTPSURLs()) > 0 {
+		https = s.d.HTTPSURLs()[0]
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	templates.ExecuteTemplate(w, "setup.html", map[string]any{
+		"HTTPS":       https,
+		"Fingerprint": s.d.Status().CAFingerprint,
+	})
+}
+
+func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	var req struct {
+		Code string `json:"code"`
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "requête invalide"})
+		return
+	}
+	d, token, err := s.d.Registry.Pair(strings.TrimSpace(req.Code), strings.TrimSpace(req.Name))
+	if err != nil {
+		code := http.StatusUnauthorized
+		if errors.Is(err, security.ErrTooManyTries) {
+			code = http.StatusTooManyRequests
+		}
+		writeJSON(w, code, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"token": token, "device": map[string]string{"id": d.ID, "name": d.Name, "role": d.Role}})
+}
+
+// ---------- Administration ----------
+
+func isLoopback(r *http.Request) bool {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(host)
+	if ip == nil || !ip.IsLoopback() {
+		return false
+	}
+	h := r.Host
+	if hh, _, err := net.SplitHostPort(h); err == nil {
+		h = hh
+	}
+	return h == "localhost" || h == "127.0.0.1" || h == "::1" || h == "[::1]"
+}
+
+func (s *Server) adminOnly(f http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !s.d.SkipRequestCheck && !isLoopback(r) {
+			http.Error(w, "administration accessible seulement depuis le PC", http.StatusForbidden)
+			return
+		}
+		f(w, r)
+	}
+}
+
+func (s *Server) adminAPI(f http.HandlerFunc) http.HandlerFunc {
+	return s.adminOnly(func(w http.ResponseWriter, r *http.Request) {
+		if o := r.Header.Get("Origin"); o != "" && !strings.HasSuffix(o, "//"+r.Host) {
+			http.Error(w, "origine refusée", http.StatusForbidden)
+			return
+		}
+		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Admin-Key")), []byte(s.d.AdminKey)) != 1 {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "clé d'administration absente : rouvre l'administration depuis GroTouch"})
+			return
+		}
+		f(w, r)
+	})
+}
+
+func (s *Server) adminPage(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	templates.ExecuteTemplate(w, "admin.html", nil)
+}
+
+func (s *Server) apiStatus(w http.ResponseWriter, _ *http.Request) {
+	st := s.d.Status()
+	resp := map[string]any{"status": st}
+	if p, ok := s.d.Registry.CurrentPairing(); ok {
+		resp["pairing"] = s.pairingView(p)
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+func (s *Server) pairingView(p security.Pairing) map[string]any {
+	urls := s.d.HTTPSURLs()
+	setup := s.d.SetupURLs()
+	view := map[string]any{"code": p.Code, "role": p.Role, "expires": p.Expires}
+	if len(urls) > 0 {
+		pairURL := urls[0] + "#pair=" + p.Secret
+		view["pair_url"] = pairURL
+		view["pair_qr"] = qrDataURI(pairURL)
+	}
+	if len(setup) > 0 {
+		view["setup_url"] = setup[0]
+		view["setup_qr"] = qrDataURI(setup[0])
+	}
+	return view
+}
+
+func (s *Server) apiPairing(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Role string `json:"role"`
+	}
+	_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req)
+	p := s.d.Registry.NewPairing(req.Role)
+	writeJSON(w, http.StatusOK, s.pairingView(p))
+}
+
+func (s *Server) apiRevoke(w http.ResponseWriter, r *http.Request) {
+	if err := s.d.Registry.Revoke(r.PathValue("id")); err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) apiRole(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Role string `json:"role"`
+	}
+	_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req)
+	if err := s.d.Registry.SetRole(r.PathValue("id"), req.Role); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) apiPassphrase(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Passphrase string `json:"passphrase"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req); err != nil || len(req.Passphrase) > 128 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "phrase invalide (128 caractères au plus)"})
+		return
+	}
+	if err := s.d.SetPassphrase(strings.TrimSpace(req.Passphrase)); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) apiChannel(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Channel string `json:"channel"`
+	}
+	_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req)
+	if req.Channel != "LIVE" && req.Channel != "PTU" && req.Channel != "EPTU" && req.Channel != "TECH-PREVIEW" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "canal inconnu"})
+		return
+	}
+	if err := s.d.SetChannel(req.Channel); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) apiUserCfg(w http.ResponseWriter, _ *http.Request) {
+	added, err := s.d.FixUserCfg()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"added": added})
+}
+
+func qrDataURI(s string) string {
+	png, err := qrcode.Encode(s, qrcode.Medium, 320)
+	if err != nil {
+		return ""
+	}
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(code)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		fmt.Println(err)
+	}
+}

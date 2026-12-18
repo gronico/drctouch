@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GroTouch : administration</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="doc">
+<main class="doc-main">
+<h1>GroTouch</h1>
+<p id="err" class="error" role="alert"></p>
+
+<section class="w span4">
+  <div class="lbl">Jeu</div>
+  <div class="val" id="link">…</div>
+  <p id="link-msg" class="small"></p>
+  <p>Phrase secrète : <b id="pass-src">…</b> · Canal :
+    <select id="channel"><option>LIVE</option><option>PTU</option><option>EPTU</option><option>TECH-PREVIEW</option></select></p>
+  <form id="pass-form">
+    <input id="pass" type="password" maxlength="128" placeholder="Phrase secrète affichée dans le jeu (laisser vide = lecture du profil)" autocomplete="off">
+    <button type="submit">Enregistrer</button>
+  </form>
+  <p><button id="usercfg">Activer la télémétrie dans USER.cfg</button> <span id="usercfg-msg" class="small"></span></p>
+</section>
+
+<section class="w span4">
+  <div class="lbl">Ajouter un appareil</div>
+  <p><button id="pair-control">Appareil avec boutons</button> <button id="pair-read">Appareil en lecture seule</button></p>
+  <div id="pairing" hidden>
+    <div class="qr-row">
+      <figure><img id="setup-qr" alt="QR code d'installation du certificat"><figcaption>1. Première fois : installer le certificat<br><code id="setup-url"></code></figcaption></figure>
+      <figure><img id="pair-qr" alt="QR code d'appairage"><figcaption>2. Appairer<br>code <b id="code" class="code"></b> · <span id="expires"></span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="w span4">
+  <div class="lbl">Appareils appairés</div>
+  <ul id="devices" class="list"></ul>
+</section>
+
+<section class="w span4">
+  <div class="lbl">Détails</div>
+  <ul id="details" class="list"></ul>
+</section>
+</main>
+<script src="/admin.js"></script>
+</body>
+</html>

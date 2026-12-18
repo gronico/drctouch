@@ -1,0 +1,328 @@
+// Package app assemble les morceaux de GroTouch : configuration, client du
+// jeu, moteur d'actions, hub WebSocket et serveurs HTTP(S).
+package app
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/tls"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"sync"
+	"time"
+
+	"grotouch/internal/actions"
+	"grotouch/internal/certs"
+	"grotouch/internal/config"
+	"grotouch/internal/fakegame"
+	"grotouch/internal/game"
+	"grotouch/internal/hub"
+	"grotouch/internal/schema"
+	"grotouch/internal/secret"
+	"grotouch/internal/security"
+	"grotouch/internal/state"
+	"grotouch/internal/web"
+)
+
+// Version est remplacée à la compilation (-ldflags "-X grotouch/internal/app.Version=…").
+var Version = "dev"
+
+// Options règle le démarrage.
+type Options struct {
+	DataDir string
+	// Fake démarre un faux jeu intégré (développement, démonstration).
+	Fake bool
+	// HTTPSAddr / SetupAddr remplacent les ports configurés ("127.0.0.1:0" en test).
+	HTTPSAddr string
+	SetupAddr string
+	Box       secret.Box
+	Keyboard  actions.Keyboard
+	Logger    *slog.Logger
+	// Ready est appelé quand les serveurs écoutent.
+	Ready func(*App)
+}
+
+// App est GroTouch en fonctionnement.
+type App struct {
+	Config   *config.Store
+	Registry *security.Registry
+	Certs    *certs.Manager
+	Store    *state.Store
+	Game     *game.Client
+	Engine   *actions.Engine
+	Hub      *hub.Hub
+	AdminKey string
+	Schema   *schema.Schema
+
+	HTTPSAddr net.Addr
+	SetupAddr net.Addr
+
+	log         *slog.Logger
+	started     time.Time
+	mu          sync.Mutex
+	gameActions []game.Action
+	auditFile   *os.File
+}
+
+// Run démarre GroTouch et bloque jusqu'à l'annulation de ctx.
+func Run(ctx context.Context, opt Options) error {
+	if opt.Logger == nil {
+		opt.Logger = slog.Default()
+	}
+	if opt.Box == nil {
+		opt.Box = secret.System()
+	}
+	if opt.Keyboard == nil {
+		opt.Keyboard = actions.NewSystemKeyboard()
+	}
+	if opt.DataDir == "" {
+		d, err := config.DefaultDir()
+		if err != nil {
+			return err
+		}
+		opt.DataDir = d
+	}
+	log := opt.Logger
+	a := &App{log: log, started: time.Now(), AdminKey: randomHex(16)}
+
+	var err error
+	if a.Config, err = config.Open(opt.DataDir, opt.Box); err != nil {
+		return err
+	}
+	st := a.Config.Settings()
+	if a.Registry, err = security.OpenRegistry(opt.DataDir); err != nil {
+		return err
+	}
+	if a.Certs, err = certs.Open(filepath.Join(opt.DataDir, "tls"), opt.Box); err != nil {
+		return err
+	}
+	if a.Schema, err = schema.Load(ctx, a.Config.SchemaDir()); err != nil {
+		return err
+	}
+	a.auditFile, _ = os.OpenFile(filepath.Join(opt.DataDir, "journal-actions.jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	defer func() {
+		if a.auditFile != nil {
+			a.auditFile.Close()
+		}
+	}()
+
+	gameAddr := st.GameAddress
+	passphrase := func() string { p, _ := a.Config.Passphrase(); return p }
+	if opt.Fake {
+		fg, err := fakegame.Start("127.0.0.1:0", fakegame.Options{Passphrase: "faux-jeu-groTouch"})
+		if err != nil {
+			return err
+		}
+		defer fg.Stop()
+		gameAddr = fg.Addr()
+		passphrase = func() string { return "faux-jeu-groTouch" }
+		log.Info("faux jeu démarré", "adresse", gameAddr)
+	}
+
+	a.Store = state.NewStore()
+	if a.Game, err = game.New(game.Options{Address: gameAddr, Passphrase: passphrase, Mapping: state.DefaultMapping, Logger: log}, a.Schema, a.Store); err != nil {
+		return err
+	}
+	defer a.Game.Close()
+
+	buttons, err := a.Config.Buttons()
+	if err != nil {
+		return err
+	}
+	if a.Engine, err = actions.NewEngine(buttons, a.Game, opt.Keyboard, actions.Options{
+		RequireForeground: st.RequireForeground && !opt.Fake,
+		Logger:            log,
+		Audit:             a.audit,
+	}); err != nil {
+		return err
+	}
+	a.Game.OnLink(func(l game.Link, msg string) {
+		log.Info("liaison avec le jeu", "état", l, "détail", msg)
+		if l == game.LinkConnected {
+			go a.refreshActions(ctx)
+		} else {
+			a.Engine.SetGameActions(false, nil)
+		}
+	})
+
+	layout, err := a.Config.Layout()
+	if err != nil {
+		return err
+	}
+	a.Hub = hub.New(a.Store, a.Engine, a.Registry, hub.Options{
+		Interval: time.Duration(st.IntervalMs) * time.Millisecond,
+		Logger:   log,
+		Link:     func() (string, string) { l, m := a.Game.Link(); return string(l), m },
+		Hello: func(security.Device) map[string]any {
+			return map[string]any{"version": Version, "buttons": a.Engine.Buttons(), "layout": json.RawMessage(layout)}
+		},
+	})
+
+	httpsAddr := opt.HTTPSAddr
+	if httpsAddr == "" {
+		httpsAddr = ":" + strconv.Itoa(st.HTTPSPort)
+	}
+	setupAddr := opt.SetupAddr
+	if setupAddr == "" {
+		setupAddr = ":" + strconv.Itoa(st.SetupPort)
+	}
+	httpsLn, err := net.Listen("tcp", httpsAddr)
+	if err != nil {
+		return fmt.Errorf("port HTTPS %s occupé ? %w", httpsAddr, err)
+	}
+	setupLn, err := net.Listen("tcp", setupAddr)
+	if err != nil {
+		httpsLn.Close()
+		return fmt.Errorf("port %s occupé ? %w", setupAddr, err)
+	}
+	a.HTTPSAddr, a.SetupAddr = httpsLn.Addr(), setupLn.Addr()
+
+	srv := web.New(web.Deps{
+		Registry:      a.Registry,
+		WS:            a.Hub,
+		CADER:         a.Certs.CADER,
+		Status:        a.status,
+		HTTPSURLs:     func() []string { return a.urls("https", a.HTTPSAddr) },
+		SetupURLs:     func() []string { return a.urls("http", a.SetupAddr) },
+		SetPassphrase: a.Config.SetPassphrase,
+		SetChannel:    func(c string) error { return a.Config.Update(func(s *config.Settings) { s.Channel = c }) },
+		FixUserCfg:    a.fixUserCfg,
+		AdminKey:      a.AdminKey,
+	})
+	tlsConf := &tls.Config{
+		MinVersion: tls.VersionTLS12,
+		GetCertificate: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+			ips := append(certs.LocalIPs(), net.ParseIP("127.0.0.1"))
+			return a.Certs.ServerCert([]string{"grotouch.local", "localhost"}, ips)
+		},
+	}
+	httpsSrv := &http.Server{Handler: srv.HTTPSHandler(), TLSConfig: tlsConf, ReadHeaderTimeout: 10 * time.Second, ErrorLog: slogStd(log)}
+	setupSrv := &http.Server{Handler: srv.SetupHandler(), ReadHeaderTimeout: 10 * time.Second, ErrorLog: slogStd(log)}
+
+	errc := make(chan error, 3)
+	go func() { errc <- ignoreClosed(httpsSrv.ServeTLS(httpsLn, "", "")) }()
+	go func() { errc <- ignoreClosed(setupSrv.Serve(setupLn)) }()
+	gameCtx, stopGame := context.WithCancel(ctx)
+	defer stopGame()
+	go a.Game.Run(gameCtx)
+
+	for _, u := range a.urls("https", a.HTTPSAddr) {
+		log.Info("page des tablettes", "adresse", u)
+	}
+	log.Info("administration", "adresse", a.AdminURL())
+	if opt.Ready != nil {
+		opt.Ready(a)
+	}
+
+	saveTick := time.NewTicker(time.Minute)
+	defer saveTick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			shut, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			httpsSrv.Shutdown(shut)
+			setupSrv.Shutdown(shut)
+			cancel()
+			a.Registry.Save()
+			return nil
+		case err := <-errc:
+			if err != nil {
+				return err
+			}
+		case <-saveTick.C:
+			a.Registry.Save()
+		}
+	}
+}
+
+// AdminURL renvoie l'adresse de l'administration, clé comprise.
+func (a *App) AdminURL() string {
+	_, port, _ := net.SplitHostPort(a.SetupAddr.String())
+	return fmt.Sprintf("http://localhost:%s/admin#k=%s", port, a.AdminKey)
+}
+
+func (a *App) refreshActions(ctx context.Context) {
+	acts, err := a.Game.ListActions(ctx)
+	if err != nil {
+		a.log.Warn("liste des actions du jeu indisponible", "erreur", err)
+		a.Engine.SetGameActions(true, nil)
+		return
+	}
+	a.mu.Lock()
+	a.gameActions = acts
+	a.mu.Unlock()
+	a.Engine.SetGameActions(true, acts)
+	a.log.Info("actions natives disponibles", "nombre", len(acts))
+	b, _ := json.MarshalIndent(map[string]any{"date": time.Now(), "actions": acts}, "", "  ")
+	_ = os.WriteFile(filepath.Join(a.Config.Dir, "actions-du-jeu.json"), b, 0o644)
+}
+
+func (a *App) audit(device, button string, r actions.Result) {
+	if a.auditFile == nil {
+		return
+	}
+	b, _ := json.Marshal(map[string]any{"t": time.Now().Format(time.RFC3339Nano), "device": device, "button": button, "status": r.Status, "via": r.Via, "message": r.Message})
+	a.mu.Lock()
+	a.auditFile.Write(append(b, '\n'))
+	a.mu.Unlock()
+}
+
+func (a *App) status() web.Status {
+	l, msg := a.Game.Link()
+	_, src := a.Config.Passphrase()
+	a.mu.Lock()
+	n := len(a.gameActions)
+	a.mu.Unlock()
+	return web.Status{
+		Version: Version, Link: string(l), LinkMessage: msg, PassphraseSource: src,
+		Channel: a.Config.Settings().Channel, SchemaSource: a.Schema.Source,
+		GameActions: n, Buttons: len(a.Engine.Buttons()),
+		URLs: a.urls("https", a.HTTPSAddr), SetupURLs: a.urls("http", a.SetupAddr),
+		CAFingerprint: a.Certs.CAFingerprint(), Clients: a.Hub.Clients(), Devices: a.Registry.Devices(),
+		Started: a.started, DataDir: a.Config.Dir,
+	}
+}
+
+func (a *App) fixUserCfg() ([]string, error) {
+	st := a.Config.Settings()
+	for _, root := range config.StarCitizenDirs(st.StarCitizenDir) {
+		if fi, err := os.Stat(filepath.Join(root, st.Channel)); err == nil && fi.IsDir() {
+			return config.EnsureUserCfg(root, st.Channel)
+		}
+	}
+	return nil, errors.New("dossier Star Citizen introuvable : renseigne star_citizen_dir dans config.json")
+}
+
+// urls renvoie une adresse par IP locale (ou localhost à défaut).
+func (a *App) urls(scheme string, addr net.Addr) []string {
+	_, port, _ := net.SplitHostPort(addr.String())
+	var out []string
+	for _, ip := range certs.LocalIPs() {
+		out = append(out, fmt.Sprintf("%s://%s:%s/", scheme, ip, port))
+	}
+	if len(out) == 0 {
+		out = append(out, fmt.Sprintf("%s://localhost:%s/", scheme, port))
+	}
+	return out
+}
+
+func ignoreClosed(err error) error {
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
+}
+
+func randomHex(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>GroTouch</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header id="bar">
+  <nav id="tabs" aria-label="Pages"></nav>
+  <div id="status">
+    <button id="follow" class="chip" title="Suivre le mode opérateur du jeu">Auto</button>
+    <span id="link" class="chip">…</span>
+    <span id="latency" class="chip"></span>
+  </div>
+</header>
+<main id="page"></main>
+
+<section id="pair" hidden>
+  <h1>Appairer cet appareil</h1>
+  <p>Sur le PC, ouvre l'administration de GroTouch et lis le code à 6 chiffres, ou scanne le QR code.</p>
+  <form id="pair-form">
+    <label>Code<input id="pair-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
+    <label>Nom de l'appareil<input id="pair-name" maxlength="40" placeholder="iPad salon"></label>
+    <button type="submit">Appairer</button>
+  </form>
+  <p id="pair-error" class="error" role="alert"></p>
+</section>
+
+<div id="confirm" hidden role="dialog" aria-modal="true">
+  <div class="box">
+    <p id="confirm-text"></p>
+    <button id="confirm-yes" class="danger">Confirmer</button>
+    <button id="confirm-no">Annuler</button>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>

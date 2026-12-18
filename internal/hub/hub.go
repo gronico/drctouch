@@ -152,9 +152,9 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		conn.Close(4001, "appareil non appairé")
 		return
 	}
+	// Aucune donnée n'est envoyée avant le premier abonnement : la page
+	// annonce d'abord les chemins dont elle a besoin.
 	c := &client{h: h, conn: conn, dev: dev, since: time.Now(), out: make(chan any, 64)}
-	all := func(string) bool { return true }
-	c.filter.Store(&all)
 	h.mu.Lock()
 	h.clients[c] = struct{}{}
 	h.mu.Unlock()
@@ -285,8 +285,12 @@ func (c *client) writeLoop(ctx context.Context) error {
 	tick := time.NewTicker(c.h.opt.Interval)
 	defer tick.Stop()
 	flush := func() error {
+		fp := c.filter.Load()
+		if fp == nil {
+			return nil
+		}
+		f := *fp
 		snap := c.h.store.Current()
-		f := *c.filter.Load()
 		// Premier envoi ou changement de page : état complet de la page.
 		if c.resync.Swap(false) || sent == nil {
 			sent = state.Select(snap.Values, f)

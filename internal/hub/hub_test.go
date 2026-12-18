@@ -126,6 +126,7 @@ func TestHelloStateAndDelta(t *testing.T) {
 	e := newEnv(t)
 	e.store.Publish(state.Values{"vehicle.speed": 10.0, "actor.health": 100.0}, 1)
 	c := e.dial(t, "tab")
+	c.send(map[string]any{"t": "subscribe", "page": "tout"})
 	h := c.next("hello")
 	if h["version"] != "test" || h["device"].(map[string]any)["role"] != "control" {
 		t.Fatalf("hello = %#v", h)
@@ -155,8 +156,8 @@ func TestTwoDevicesTwoPages(t *testing.T) {
 	e.store.Publish(state.Values{"vehicle.speed": 10.0, "actor.state.operator_mode": "MINING"}, 1)
 	vol := e.dial(t, "tab")
 	mine := e.dial(t, "phone")
-	vol.next("state")
-	mine.next("state")
+	vol.next("hello")
+	mine.next("hello")
 	vol.send(map[string]any{"t": "subscribe", "page": "vol", "paths": []string{"vehicle"}})
 	mine.send(map[string]any{"t": "subscribe", "page": "minage", "paths": []string{"actor.state.operator_mode"}})
 	sv := vol.next("state")["values"].(map[string]any)
@@ -216,7 +217,7 @@ func TestPressAndReadOnly(t *testing.T) {
 func TestEventsAndPing(t *testing.T) {
 	e := newEnv(t)
 	c := e.dial(t, "tab")
-	c.next("state")
+	c.next("hello")
 	e.store.Emit(state.Event{Type: "TAKEOFF"})
 	if ev := c.next("event")["event"].(map[string]any); ev["type"] != "TAKEOFF" {
 		t.Fatalf("événement = %#v", ev)
@@ -230,9 +231,10 @@ func TestEventsAndPing(t *testing.T) {
 // Un appareil qui ne lit plus rien ne doit pas retarder les autres.
 func TestFrozenDeviceDoesNotBlockOthers(t *testing.T) {
 	e := newEnv(t)
-	frozen := e.dial(t, "phone") // ne lira jamais
-	_ = frozen
+	frozen := e.dial(t, "phone") // abonné à tout, mais ne lira jamais
+	frozen.send(map[string]any{"t": "subscribe"})
 	live := e.dial(t, "tab")
+	live.send(map[string]any{"t": "subscribe", "paths": []string{"vehicle"}})
 	live.next("state")
 	start := time.Now()
 	for i := 0; i < 200; i++ {
@@ -270,6 +272,8 @@ func BenchmarkTenDevices(b *testing.B) {
 		}
 		b0, _ := json.Marshal(map[string]any{"t": "auth", "token": tok})
 		conn.Write(context.Background(), websocket.MessageText, b0)
+		b1, _ := json.Marshal(map[string]any{"t": "subscribe"})
+		conn.Write(context.Background(), websocket.MessageText, b1)
 		go func() {
 			for {
 				if _, _, err := conn.Read(context.Background()); err != nil {
