@@ -66,6 +66,12 @@ Le jeu dit seulement si chaque système est alimenté, pas son niveau : une jaug
 
 Un appui court sur **Ping radar** envoie un ping. Un **appui long** (0,7 s, la barre se remplit) lance le **ping automatique** : le PC envoie un ping toutes les 3 secondes, et tous les boutons Ping radar pulsent pour le montrer, sur toutes les tablettes. Un nouvel appui long l'arrête ; il s'arrête aussi quand GroTouch s'arrête.
 
+## Page Personnage
+
+- **Santé, oxygène, faim et soif** sont des jauges rondes de 0 à 100 %. Elles passent en orange puis en rouge quand la santé ou l'oxygène baissent (50, 25 et 10 %), et sous 40 et 20 % pour la faim et la soif.
+- **Corps** regroupe la température du corps et le rythme cardiaque.
+- **Environnement** regroupe la température extérieure, les radiations, la pression, la gravité et l'air respirable. Chaque ligne se colore seule quand une valeur devient dangereuse.
+
 ## Keep Alive (page Personnage)
 
 Le bouton **Keep Alive** évite que le jeu se mette en pause ou en veille pendant une longue attente. Tant qu'il est allumé, GroTouch fait un geste toutes les **2 à 3 minutes, au hasard** : allumer puis éteindre la lampe (T), s'accroupir puis se relever (C), ou les deux dans un ordre au hasard, avec des pauses variables entre les appuis. Un premier geste part dès que tu l'allumes, et la carte affiche le temps avant le suivant. C'est le PC qui le fait : la tablette peut se mettre en veille, ça continue. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand GroTouch s'arrête.

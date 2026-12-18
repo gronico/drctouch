@@ -272,3 +272,23 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
   .pp .btn.pp-bolt .pp-ico svg { width: 48px; height: 48px; }
   .w[data-type="ship"] canvas.holo { height: 62vh; }
 }
+/* Jauges rondes (Personnage : santé, oxygène, faim, soif). */
+.ring { position: relative; width: min(100%, 120px); aspect-ratio: 1; margin: 6px auto 0; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; overflow: visible; filter: drop-shadow(0 0 4px rgba(63, 224, 255, .6)); }
+.ring-track { fill: none; stroke: rgba(63, 224, 255, .12); stroke-width: 9; }
+.ring-arc { fill: none; stroke: var(--cy, var(--accent)); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
+.ring.warn .ring-arc { stroke: var(--warn); } .ring.bad .ring-arc { stroke: var(--bad); }
+.ring.warn svg { filter: drop-shadow(0 0 4px rgba(240, 165, 49, .6)); } .ring.bad svg { filter: drop-shadow(0 0 4px rgba(239, 75, 75, .6)); }
+.ring-val { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 600;
+  font-variant-numeric: tabular-nums; color: #e9fbff; text-shadow: 0 0 10px rgba(63, 224, 255, .35); }
+.ring-val small { font-size: 13px; color: var(--muted); margin-left: 2px; font-weight: 400; }
+.ring.warn .ring-val { color: var(--warn); } .ring.bad .ring-val { color: var(--bad); }
+/* Carte groupée : plusieurs mesures, une par ligne. */
+.grp { display: grid; gap: 2px; margin-top: 6px; }
+.grp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--cy-dim, var(--line)); }
+.grp-row:last-child { border-bottom: 0; }
+.grp-name { color: var(--muted); font-size: 13px; }
+.grp-val { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; color: #e9fbff; display: inline-flex; align-items: center; gap: 6px; }
+.grp-val small { font-size: 12px; color: var(--muted); font-weight: 400; }
+.grp-row.warn .grp-val { color: var(--warn); } .grp-row.bad .grp-val { color: var(--bad); }
+@media (orientation: landscape) and (max-height: 520px) { .ring { width: min(100%, 90px); } .ring-val { font-size: 20px; } }

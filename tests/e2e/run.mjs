@@ -178,6 +178,15 @@ try {
   await page.click("#tabs button:has-text('Personnage')");
   await page.click(".ka-btn");
   await waitFor(() => page.evaluate(() => document.querySelector(".ka-btn").classList.contains("on") && /Actif · prochain geste dans [0-3]:\d\d/.test(document.querySelector(".ka-info").textContent)), "Keep Alive allumé");
+  // Personnage : santé, oxygène, faim et soif en jauges rondes ; mesures regroupées par carte.
+  const perso = await page.evaluate(() => ({
+    rings: [...document.querySelectorAll('.w[data-type="ring"]')].map((c) => [c.querySelector(".lbl").textContent, c.querySelector(".ring-val").textContent, c.querySelector(".ring-arc").getAttribute("stroke-dashoffset")]),
+    groups: [...document.querySelectorAll('.w[data-type="group"]')].map((c) => [c.querySelector(".lbl").textContent, [...c.querySelectorAll(".grp-name")].map((n) => n.textContent)]),
+  }));
+  if (perso.rings.map((r) => r[0]).join() !== "Santé,Oxygène,Faim,Soif" || !perso.rings.every((r) => /^\d+%$/.test(r[1])))
+    fail("jauges rondes du Personnage : " + JSON.stringify(perso.rings));
+  if (JSON.stringify(perso.groups) !== JSON.stringify([["Corps", ["Temp. corps", "Cœur"]], ["Environnement", ["Temp. extérieure", "Radiations", "Pression", "Gravité", "Air respirable"]]]))
+    fail("cartes groupées du Personnage : " + JSON.stringify(perso.groups));
   await page.screenshot({ path: join(shots, "perso-tablette.png") });
   await page.click(".ka-btn");
   await waitFor(() => page.evaluate(() => !document.querySelector(".ka-btn").classList.contains("on") && document.querySelector(".ka-info").textContent.startsWith("Arrêté")), "Keep Alive éteint");
@@ -188,7 +197,7 @@ try {
   await phone.goto(await pairing("read"));
   await phone.waitForSelector("#tabs button");
   await phone.click("#tabs button:has-text('Personnage')");
-  await waitFor(() => phone.evaluate(() => [...document.querySelectorAll(".w .val")].some((v) => v.textContent.includes("%"))), "constantes vitales");
+  await waitFor(() => phone.evaluate(() => [...document.querySelectorAll(".w .val, .ring-val")].some((v) => v.textContent.includes("%"))), "constantes vitales");
   const disabled = await phone.$$eval(".btn", (bs) => bs.length > 0 && bs.every((b) => b.disabled));
   if (!disabled) fail("les boutons doivent être désactivés en lecture seule");
   await phone.screenshot({ path: join(shots, "perso-telephone.png") });

@@ -242,6 +242,7 @@ function showPage(id) {
   // Pour un réglage { enabled, active }, il faut aussi « enabled » (système installé ?).
   for (const w of p.widgets) if (w.state_path && w.state_path.endsWith(".active")) paths.add(availPath(w.state_path));
   for (const w of p.widgets) if (w.type === "power_panel") {
+    for (const x of w.items || []) paths.add(x.path);
     for (const x of w.strip || []) paths.add(x.path);
     for (const c of w.columns || []) paths.add(c.state_path);
     if (w.global && w.global.state_path) paths.add(w.global.state_path);
@@ -401,6 +402,31 @@ function card(w, type) {
   return node;
 }
 
+// Jauge ronde de 0 à 100 % (santé, oxygène, faim, soif).
+function makeRing(w) {
+  const NS = "http://www.w3.org/2000/svg", R = 42, C = 2 * Math.PI * R;
+  const node = card(w, "ring"), wrap = el("div", "ring"), svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  const circle = (cls) => { const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", 50); c.setAttribute("cy", 50); c.setAttribute("r", R); c.setAttribute("class", cls); svg.append(c); return c; };
+  circle("ring-track");
+  const arc = circle("ring-arc");
+  arc.setAttribute("stroke-dasharray", C.toFixed(2));
+  arc.setAttribute("stroke-dashoffset", C.toFixed(2));
+  const val = el("div", "ring-val");
+  wrap.append(svg, val); node.append(wrap);
+  return { node, update() {
+    const v = get(w.path);
+    const max = w.max_path ? get(w.max_path) : w.max || 1;
+    if (v === undefined && w.optional) { val.textContent = "—"; arc.setAttribute("stroke-dashoffset", C.toFixed(2)); return; }
+    const pct = max ? Math.max(0, Math.min(100, ((v || 0) / max) * 100)) : 0;
+    val.textContent = String(Math.round(pct));
+    val.append(el("small", "", "%"));
+    arc.setAttribute("stroke-dashoffset", (C * (1 - pct / 100)).toFixed(2));
+    const lv = w.low || w.high ? level(pct, w) : pct < 20 ? "bad" : pct < 40 ? "warn" : "";
+    wrap.className = "ring " + lv;
+  } };
+}
+
 function makeWidget(w) {
   switch (w.type) {
     case "heading": return { node: el("div", "heading", w.label), update() {} };
@@ -465,6 +491,7 @@ function makeWidget(w) {
       } };
     }
     case "gauge": {
+      if (w.style === "ring") return makeRing(w);
       const node = card(w, "gauge"), val = el("div", "val"), bar = el("div", "bar"), fill = el("i");
       bar.append(fill); node.append(val, bar);
       return { node, update() {
@@ -477,6 +504,30 @@ function makeWidget(w) {
         // Seuils officiels si la page en donne (en %), sinon 20 % et 40 %.
         const lv = w.low || w.high ? level(pct, w) : pct < 20 ? "bad" : pct < 40 ? "warn" : "";
         bar.className = "bar" + (lv === "bad" ? " low" : lv === "warn" ? " mid" : "");
+      } };
+    }
+    case "group": {
+      // Plusieurs mesures dans la même carte : une ligne « nom … valeur » chacune.
+      const node = card(w, "group"), rows = el("div", "grp");
+      node.append(rows);
+      const lines = (w.items || []).map((x) => {
+        const row = el("div", "grp-row"), name = el("span", "grp-name", x.label || ""), val = el("span", "grp-val");
+        row.append(name, val); rows.append(row);
+        return { x, row, val };
+      });
+      return { node, update() {
+        for (const { x, row, val } of lines) {
+          const v = get(x.path);
+          if (x.kind === "indicator") {
+            const on = (x.on || [true]).includes(v ?? false), dot = el("span", "dot" + (on ? " on" : ""));
+            val.replaceChildren(dot, document.createTextNode(on ? "oui" : "non"));
+            row.className = "grp-row";
+            continue;
+          }
+          val.textContent = fmt(v, x);
+          if (x.unit && (v !== undefined || !x.optional) && !isSentinel(v, x)) val.append(el("small", "", x.unit));
+          row.className = "grp-row " + (isSentinel(v, x) ? "" : level(shown(v, x), x));
+        }
       } };
     }
     case "indicator": {

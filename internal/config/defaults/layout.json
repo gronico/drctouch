@@ -118,17 +118,21 @@
     {
       "id": "perso", "title": "Personnage",
       "widgets": [
-        {"type": "gauge", "label": "Santé", "path": "actor.vitals.health.current", "max_path": "actor.vitals.health.max", "low": {"warning": 50, "danger": 25, "critical": 10}, "w": 1},
-        {"type": "gauge", "label": "Oxygène", "path": "actor.vitals.oxygen.current", "max_path": "actor.vitals.oxygen.max", "low": {"warning": 50, "danger": 25, "critical": 10}, "w": 1},
-        {"type": "gauge", "label": "Faim", "path": "actor.vitals.hunger.current", "max_path": "actor.vitals.hunger.max", "w": 1},
-        {"type": "gauge", "label": "Soif", "path": "actor.vitals.thirst.current", "max_path": "actor.vitals.thirst.max", "w": 1},
-        {"type": "value", "label": "Temp. corps", "path": "actor.vitals.body_temperature.current", "unit": "°C", "digits": 1, "low": {"warning": 35.5, "danger": 35, "critical": 34}, "high": {"warning": 38, "danger": 39, "critical": 40}, "w": 1},
-        {"type": "value", "label": "Cœur", "path": "actor.vitals.heart_rate", "unit": "bpm", "digits": 0, "w": 1},
-        {"type": "value", "label": "Temp. extérieure", "path": "actor.environment.external_temperature", "unit": "°C", "digits": 0, "low": {"warning": -20}, "high": {"warning": 40}, "w": 1},
-        {"type": "value", "label": "Radiations", "path": "actor.environment.ambient_radiation_rate", "digits": 3, "high": {"warning": 0.3, "danger": 0.7, "critical": 1.5}, "w": 1},
-        {"type": "value", "label": "Pression", "path": "actor.vitals.pressure", "unit": "hPa", "digits": 0, "scale": 1013.25, "w": 1},
-        {"type": "value", "label": "Gravité", "path": "actor.vitals.gravity", "unit": "G", "digits": 2, "w": 1},
-        {"type": "indicator", "label": "Air respirable", "path": "actor.environment.breathable_atmosphere", "on": [true], "w": 1},
+        {"type": "gauge", "style": "ring", "label": "Santé", "path": "actor.vitals.health.current", "max_path": "actor.vitals.health.max", "low": {"warning": 50, "danger": 25, "critical": 10}, "w": 1},
+        {"type": "gauge", "style": "ring", "label": "Oxygène", "path": "actor.vitals.oxygen.current", "max_path": "actor.vitals.oxygen.max", "low": {"warning": 50, "danger": 25, "critical": 10}, "w": 1},
+        {"type": "gauge", "style": "ring", "label": "Faim", "path": "actor.vitals.hunger.current", "max_path": "actor.vitals.hunger.max", "w": 1},
+        {"type": "gauge", "style": "ring", "label": "Soif", "path": "actor.vitals.thirst.current", "max_path": "actor.vitals.thirst.max", "w": 1},
+        {"type": "group", "label": "Corps", "w": 2, "items": [
+          {"label": "Temp. corps", "path": "actor.vitals.body_temperature.current", "unit": "°C", "digits": 1, "low": {"warning": 35.5, "danger": 35, "critical": 34}, "high": {"warning": 38, "danger": 39, "critical": 40}},
+          {"label": "Cœur", "path": "actor.vitals.heart_rate", "unit": "bpm", "digits": 0}
+        ]},
+        {"type": "group", "label": "Environnement", "w": 2, "items": [
+          {"label": "Temp. extérieure", "path": "actor.environment.external_temperature", "unit": "°C", "digits": 0, "low": {"warning": -20}, "high": {"warning": 40}},
+          {"label": "Radiations", "path": "actor.environment.ambient_radiation_rate", "digits": 3, "high": {"warning": 0.3, "danger": 0.7, "critical": 1.5}},
+          {"label": "Pression", "path": "actor.vitals.pressure", "unit": "hPa", "digits": 0, "scale": 1013.25},
+          {"label": "Gravité", "path": "actor.vitals.gravity", "unit": "G", "digits": 2},
+          {"kind": "indicator", "label": "Air respirable", "path": "actor.environment.breathable_atmosphere", "on": [true]}
+        ]},
         {"type": "value", "label": "Pilote", "path": "actor.state.player_name", "w": 1},
         {"type": "value", "label": "Solde", "path": "actor.state.uec_balance", "unit": "aUEC", "digits": 0, "thousands": true, "w": 1},
         {"type": "value", "label": "CrimeStat", "path": "actor.state.crime_stat", "digits": 0, "w": 1},

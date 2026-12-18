@@ -19,7 +19,7 @@ out = ["# Pages et boutons", "",
 seen = set()
 for p in lay["pages"]:
     out += [f"## {p['title']}", ""]
-    labels = [w["label"] for w in p["widgets"] if w["type"] not in ("button", "heading") and w.get("label")]
+    labels = [w["label"] + (" (" + ", ".join(x["label"] for x in w["items"]) + ")" if w["type"] == "group" else "") for w in p["widgets"] if w["type"] not in ("button", "heading") and w.get("label")]
     labels += ["panneau d'énergie (" + ", ".join(x["label"] for x in w["strip"]) + ")" for w in p["widgets"] if w["type"] == "power_panel"]
     if labels:
         out += ["Affiche : " + ", ".join(labels) + ".", ""]

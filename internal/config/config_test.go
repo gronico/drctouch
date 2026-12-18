@@ -70,6 +70,9 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 				StatePath string `json:"state_path"`
 				MaxPath   string `json:"max_path"`
 				Level     string
+				Style     string
+				// group
+				Items []struct{ Kind, Path string }
 				// power_panel
 				Strip   []struct{ Path string }
 				Columns []struct {
@@ -98,6 +101,20 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 				btns = append(btns, w.Button)
 			}
 			paths := []string{w.Path, w.StatePath, w.MaxPath, w.Level}
+			if w.Type == "group" {
+				if len(w.Items) == 0 {
+					t.Errorf("page %s : groupe vide", p.ID)
+				}
+				for _, x := range w.Items {
+					if x.Path == "" || (x.Kind != "" && x.Kind != "value" && x.Kind != "indicator") {
+						t.Errorf("page %s : ligne de groupe invalide %+v", p.ID, x)
+					}
+					paths = append(paths, x.Path)
+				}
+			}
+			if w.Style != "" && (w.Type != "gauge" || w.Style != "ring") {
+				t.Errorf("page %s : style %q inconnu pour %s", p.ID, w.Style, w.Type)
+			}
 			if w.Type == "power_panel" {
 				if len(w.Columns) != 3 || w.Global == nil || len(w.Strip) == 0 {
 					t.Fatalf("page %s : panneau d'énergie incomplet", p.ID)
