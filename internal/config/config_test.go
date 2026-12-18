@@ -1,7 +1,10 @@
 package config
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os/exec"
+	"slices"
 
 	"grotouch/internal/schema"
 
@@ -291,5 +294,27 @@ func TestDetectsPTUChannel(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, "PTU", "USER.cfg")); err != nil {
 		t.Fatal("USER.cfg doit être écrit dans le canal détecté (PTU)")
+	}
+}
+
+// Chaque ancienne version des fichiers par défaut (historique git) doit être
+// connue, sinon un joueur qui ne les a pas modifiés ne reçoit pas les nouveautés.
+func TestAllPreviousDefaultsKnown(t *testing.T) {
+	for _, name := range []string{"actions.json", "layout.json"} {
+		out, err := exec.Command("git", "log", "--format=%H", "--", "defaults/"+name).Output()
+		if err != nil || len(out) == 0 {
+			t.Skip("historique git indisponible")
+		}
+		current, _ := defaults.ReadFile("defaults/" + name)
+		for _, c := range strings.Fields(string(out)) {
+			old, err := exec.Command("git", "show", c+":internal/config/defaults/"+name).Output()
+			if err != nil || string(old) == string(current) {
+				continue
+			}
+			sum := sha256.Sum256(old)
+			if !slices.Contains(previousDefaults[name], hex.EncodeToString(sum[:])) {
+				t.Errorf("%s : version du commit %s absente de previousDefaults (%x)", name, c[:7], sum)
+			}
+		}
 	}
 }

@@ -106,8 +106,14 @@ func Open(dir string, box secret.Box) (*Store, error) {
 // fichiers par défaut. Un fichier identique à l'une d'elles n'a pas été
 // modifié par le joueur : il est remplacé par la nouvelle version.
 var previousDefaults = map[string][]string{
-	"actions.json": {"2ac52bf9dad224efeeaf8f6d461d2a90e7ab6c73bb5b6bbbce3db44f1bc8c7f2"},
-	"layout.json":  {"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31"},
+	"actions.json": {
+		"2ac52bf9dad224efeeaf8f6d461d2a90e7ab6c73bb5b6bbbce3db44f1bc8c7f2", // 0.1
+		"601c98a1eba5a652b34d12e8f003b57a7d9c85aa25755bd7d770ee90ed0ca337", // 0.2 à 0.4
+	},
+	"layout.json": {
+		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1
+		"de61909a892001bc23468e7a4ba8fd9b302a55a7666f785f3478fd6d5718a5eb", // 0.2 à 0.4
+	},
 }
 
 // installDefault écrit un fichier par défaut absent, ou met à jour un
