@@ -133,30 +133,36 @@
           {"label": "Gravité", "path": "actor.vitals.gravity", "unit": "G", "digits": 2},
           {"kind": "indicator", "label": "Air respirable", "path": "actor.environment.breathable_atmosphere", "on": [true]}
         ]},
-        {"type": "value", "label": "Pilote", "path": "actor.state.player_name", "w": 1},
-        {"type": "value", "label": "Solde", "path": "actor.state.uec_balance", "unit": "aUEC", "digits": 0, "thousands": true, "w": 1},
-        {"type": "value", "label": "CrimeStat", "path": "actor.state.crime_stat", "digits": 0, "w": 1},
-        {"type": "indicator", "label": "Armistice", "path": "actor.state.location.armistice_zone", "on": [true], "w": 1},
-        {"type": "location", "label": "Position", "path": "actor.state.location", "w": 2},
-        {"type": "contract", "label": "Contrat suivi", "path": "actor.state.tracked_contract", "w": 2},
+        {"type": "contract", "label": "Pilote", "path": "actor.state.tracked_contract", "w": 2, "items": [
+          {"label": "Nom", "path": "actor.state.player_name"},
+          {"label": "Solde", "path": "actor.state.uec_balance", "unit": "aUEC", "digits": 0, "thousands": true},
+          {"label": "CrimeStat", "path": "actor.state.crime_stat", "digits": 0, "high": {"warning": 1, "danger": 3}}
+        ]},
+        {"type": "location", "label": "Position", "path": "actor.state.location", "w": 2, "items": [
+          {"kind": "indicator", "label": "Zone d'armistice", "path": "actor.state.location.armistice_zone", "on": [true]}
+        ]},
         {"type": "keepalive", "label": "Keep Alive", "w": 2},
-        {"type": "button", "button": "mobiglas"},
-        {"type": "button", "button": "starmap"},
-        {"type": "button", "button": "flashlight"},
-        {"type": "button", "button": "crouch"},
-        {"type": "button", "button": "visor_wipe"},
-        {"type": "button", "button": "helmet"},
-        {"type": "button", "button": "ptt"},
-        {"type": "button", "button": "ptt_proximity"},
-        {"type": "button", "button": "headtrack_recenter"},
-        {"type": "button", "button": "emote_wave"},
-        {"type": "button", "button": "emote_salute"},
-        {"type": "button", "button": "emote_clap"},
-        {"type": "button", "button": "emote_dance"},
-        {"type": "button", "button": "emote_cheer"},
-        {"type": "button", "button": "emote_point"},
-        {"type": "button", "button": "emote_sit"},
-        {"type": "button", "button": "emote_wait"},
+        {"type": "panel", "label": "Interface", "w": 2, "widgets": [
+          {"type": "button", "button": "mobiglas"},
+          {"type": "button", "button": "starmap"}
+        ]},
+        {"type": "panel", "label": "Interactions", "w": 4, "widgets": [
+          {"type": "button", "button": "flashlight"},
+          {"type": "button", "button": "crouch"},
+          {"type": "button", "button": "visor_wipe"},
+          {"type": "button", "button": "helmet"},
+          {"type": "button", "button": "ptt"},
+          {"type": "button", "button": "ptt_proximity"},
+          {"type": "button", "button": "headtrack_recenter"},
+          {"type": "button", "button": "emote_wave"},
+          {"type": "button", "button": "emote_salute"},
+          {"type": "button", "button": "emote_clap"},
+          {"type": "button", "button": "emote_dance"},
+          {"type": "button", "button": "emote_cheer"},
+          {"type": "button", "button": "emote_point"},
+          {"type": "button", "button": "emote_sit"},
+          {"type": "button", "button": "emote_wait"}
+        ]},
         {"type": "events", "label": "Journal", "w": 4}
       ]
     },

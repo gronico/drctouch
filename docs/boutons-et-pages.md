@@ -102,7 +102,7 @@ Affiche : Mode opérateur, Boucliers, Coque.
 
 ## Personnage
 
-Affiche : Santé, Oxygène, Faim, Soif, Corps (Temp. corps, Cœur), Environnement (Temp. extérieure, Radiations, Pression, Gravité, Air respirable), Pilote, Solde, CrimeStat, Armistice, Position, Contrat suivi, Keep Alive, Journal.
+Affiche : Santé, Oxygène, Faim, Soif, Corps (Temp. corps, Cœur), Environnement (Temp. extérieure, Radiations, Pression, Gravité, Air respirable), Pilote, Position, Keep Alive, Journal.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |

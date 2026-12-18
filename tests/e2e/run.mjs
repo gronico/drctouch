@@ -187,6 +187,13 @@ try {
     fail("jauges rondes du Personnage : " + JSON.stringify(perso.rings));
   if (JSON.stringify(perso.groups) !== JSON.stringify([["Corps", ["Temp. corps", "Cœur"]], ["Environnement", ["Temp. extérieure", "Radiations", "Pression", "Gravité", "Air respirable"]]]))
     fail("cartes groupées du Personnage : " + JSON.stringify(perso.groups));
+  const zones = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].map((z) => [z.querySelector(".lbl").textContent, z.querySelectorAll(".btn").length]));
+  if (JSON.stringify(zones) !== JSON.stringify([["Interface", 2], ["Interactions", 15]])) fail("zones de boutons du Personnage : " + JSON.stringify(zones));
+  const loc = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="location"] .grp-name')].map((n) => n.textContent).join());
+  const pil = await page.evaluate(() => { const c = document.querySelector('.w[data-type="contract"]'); return c && [c.querySelector(".lbl").textContent, [...c.querySelectorAll(".grp-name")].map((n) => n.textContent).join(), c.textContent.includes("Contrat suivi"), c.querySelector(".val").textContent, c.querySelector(".grp-val").textContent, c.querySelectorAll(".grp-val")[1].textContent.replace(/\D/g, "")]; });
+  if (!pil || pil[0] !== "Pilote" || pil[1] !== "Nom,Solde,CrimeStat" || !pil[2] || !pil[3] || !pil[4].startsWith("Testeur") || pil[5] === "0") fail("carte Pilote (nom, solde, CrimeStat, contrat) : " + JSON.stringify(pil));
+  if (loc !== "Zone d'armistice") fail("l'armistice doit être dans la carte Position : " + loc);
+  if (await page.$('.w[data-type="value"] .lbl >> text=/^Pilote$/i')) fail("le pilote doit être dans une carte groupée");
   await page.screenshot({ path: join(shots, "perso-tablette.png") });
   await page.click(".ka-btn");
   await waitFor(() => page.evaluate(() => !document.querySelector(".ka-btn").classList.contains("on") && document.querySelector(".ka-info").textContent.startsWith("Arrêté")), "Keep Alive éteint");

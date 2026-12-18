@@ -238,11 +238,14 @@ function showPage(id) {
 
   // Abonnement : uniquement les chemins utilisés par cette page.
   const paths = new Set();
-  for (const w of p.widgets) for (const k of ["path", "state_path", "max_path", "level", "name_path"]) if (w[k]) paths.add(w[k]);
+  // Une zone (« panel ») contient d'autres widgets : on les compte aussi.
+  const all = p.widgets.flatMap((w) => (w.type === "panel" ? [w, ...(w.widgets || [])] : [w]));
+  for (const w of all) for (const k of ["path", "state_path", "max_path", "level", "name_path"]) if (w[k]) paths.add(w[k]);
   // Pour un réglage { enabled, active }, il faut aussi « enabled » (système installé ?).
-  for (const w of p.widgets) if (w.state_path && w.state_path.endsWith(".active")) paths.add(availPath(w.state_path));
-  for (const w of p.widgets) if (w.type === "power_panel") {
-    for (const x of w.items || []) paths.add(x.path);
+  for (const w of all) if (w.state_path && w.state_path.endsWith(".active")) paths.add(availPath(w.state_path));
+  // Lignes des cartes groupées (et lignes en plus sous la position ou le contrat).
+  for (const w of all) for (const x of w.items || []) paths.add(x.path);
+  for (const w of all) if (w.type === "power_panel") {
     for (const x of w.strip || []) paths.add(x.path);
     for (const c of w.columns || []) paths.add(c.state_path);
     if (w.global && w.global.state_path) paths.add(w.global.state_path);
@@ -427,6 +430,32 @@ function makeRing(w) {
   } };
 }
 
+// Lignes « nom … valeur » (cartes groupées, et lignes en plus sous la position).
+// Chaque ligne est comme un widget value, ou un voyant avec « kind »: "indicator".
+function groupRows(items, node) {
+  const rows = el("div", "grp");
+  node.append(rows);
+  const lines = (items || []).map((x) => {
+    const row = el("div", "grp-row"), name = el("span", "grp-name", x.label || ""), val = el("span", "grp-val");
+    row.append(name, val); rows.append(row);
+    return { x, row, val };
+  });
+  return () => {
+    for (const { x, row, val } of lines) {
+      const v = get(x.path);
+      if (x.kind === "indicator") {
+        const on = (x.on || [true]).includes(v ?? false), dot = el("span", "dot" + (on ? " on" : ""));
+        val.replaceChildren(dot, document.createTextNode(on ? "oui" : "non"));
+        row.className = "grp-row";
+        continue;
+      }
+      val.textContent = fmt(v, x);
+      if (x.unit && (v !== undefined || !x.optional) && !isSentinel(v, x)) val.append(el("small", "", x.unit));
+      row.className = "grp-row " + (isSentinel(v, x) ? "" : level(shown(v, x), x));
+    }
+  };
+}
+
 function makeWidget(w) {
   switch (w.type) {
     case "heading": return { node: el("div", "heading", w.label), update() {} };
@@ -508,27 +537,8 @@ function makeWidget(w) {
     }
     case "group": {
       // Plusieurs mesures dans la même carte : une ligne « nom … valeur » chacune.
-      const node = card(w, "group"), rows = el("div", "grp");
-      node.append(rows);
-      const lines = (w.items || []).map((x) => {
-        const row = el("div", "grp-row"), name = el("span", "grp-name", x.label || ""), val = el("span", "grp-val");
-        row.append(name, val); rows.append(row);
-        return { x, row, val };
-      });
-      return { node, update() {
-        for (const { x, row, val } of lines) {
-          const v = get(x.path);
-          if (x.kind === "indicator") {
-            const on = (x.on || [true]).includes(v ?? false), dot = el("span", "dot" + (on ? " on" : ""));
-            val.replaceChildren(dot, document.createTextNode(on ? "oui" : "non"));
-            row.className = "grp-row";
-            continue;
-          }
-          val.textContent = fmt(v, x);
-          if (x.unit && (v !== undefined || !x.optional) && !isSentinel(v, x)) val.append(el("small", "", x.unit));
-          row.className = "grp-row " + (isSentinel(v, x) ? "" : level(shown(v, x), x));
-        }
-      } };
+      const node = card(w, "group"), rows = groupRows(w.items, node);
+      return { node, update: rows };
     }
     case "indicator": {
       const node = card(w, "indicator"), val = el("div", "val"), dot = el("span", "dot"), txt = el("span");
@@ -608,7 +618,9 @@ function makeWidget(w) {
     case "location": {
       const node = card(w, "location"), val = el("div", "val"), info = el("div", "lbl");
       val.style.fontSize = "18px"; node.append(val, info);
+      const rows = w.items ? groupRows(w.items, node) : () => {};
       return { node, update() {
+        rows();
         const h = get(`${w.path}.hierarchy`) || [];
         val.textContent = h.map((x) => x.display_name || x.id).join(" › ") || "—";
         info.textContent = get(`${w.path}.jurisdiction.display_name`) || "";
@@ -616,8 +628,12 @@ function makeWidget(w) {
     }
     case "contract": {
       const node = card(w, "contract"), title = el("div", "val"), obj = el("div"), prog = el("div", "lbl");
+      // Lignes en plus (pilote, solde, CrimeStat) au-dessus du contrat.
+      const rows = w.items ? groupRows(w.items, node) : () => {};
+      if (w.items) node.append(el("div", "lbl sub-lbl", w.contract_label || "Contrat suivi"));
       title.style.fontSize = "18px"; node.append(title, obj, prog);
       return { node, update() {
+        rows();
         const c = sub(`${w.path}.details`);
         title.textContent = c.title || "Aucun contrat suivi";
         obj.textContent = c["current_objective.text"] || "";
@@ -644,6 +660,14 @@ function makeWidget(w) {
     case "button": return makeButton(w);
     case "power_panel": return makePowerPanel(w);
     case "keepalive": return makeKeepAlive(w);
+    case "panel": {
+      // Zone encadrée qui regroupe des boutons (ou d'autres widgets) sous un titre.
+      const node = card(w, "panel"), grid = el("div", "panel-grid");
+      const kids = (w.widgets || []).map((x) => makeWidget(x)).filter(Boolean);
+      for (const k of kids) grid.append(k.node);
+      node.append(grid);
+      return { node, update() { for (const k of kids) k.update(); } };
+    }
   }
   return null;
 }

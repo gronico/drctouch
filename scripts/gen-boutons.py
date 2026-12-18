@@ -19,13 +19,14 @@ out = ["# Pages et boutons", "",
 seen = set()
 for p in lay["pages"]:
     out += [f"## {p['title']}", ""]
-    labels = [w["label"] + (" (" + ", ".join(x["label"] for x in w["items"]) + ")" if w["type"] == "group" else "") for w in p["widgets"] if w["type"] not in ("button", "heading") and w.get("label")]
+    labels = [w["label"] + (" (" + ", ".join(x["label"] for x in w["items"]) + ")" if w["type"] == "group" else "") for w in p["widgets"] if w["type"] not in ("button", "heading", "panel") and w.get("label")]
     labels += ["panneau d'énergie (" + ", ".join(x["label"] for x in w["strip"]) + ")" for w in p["widgets"] if w["type"] == "power_panel"]
     if labels:
         out += ["Affiche : " + ", ".join(labels) + ".", ""]
     if p.get("note"):
         out += [p["note"], ""]
-    btns = [w for w in p["widgets"] if w["type"] == "button"]
+    flat = [x for w in p["widgets"] for x in ([w] + w.get("widgets", []) if w["type"] == "panel" else [w])]
+    btns = [w for w in flat if w["type"] == "button"]
     for w in p["widgets"]:
         if w["type"] == "power_panel":  # boutons du panneau d'énergie
             for c in w["columns"]:

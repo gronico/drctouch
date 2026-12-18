@@ -292,3 +292,9 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
 .grp-val small { font-size: 12px; color: var(--muted); font-weight: 400; }
 .grp-row.warn .grp-val { color: var(--warn); } .grp-row.bad .grp-val { color: var(--bad); }
 @media (orientation: landscape) and (max-height: 520px) { .ring { width: min(100%, 90px); } .ring-val { font-size: 20px; } }
+.w .sub-lbl { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--cy-dim, var(--line)); }
+/* Zone de boutons regroupés (Personnage : Interface, Interactions). */
+.w[data-type="panel"] { padding-bottom: 12px; }
+.panel-grid { display: grid; gap: 8px; margin-top: 8px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.panel-grid > .w { min-height: 64px; }
+@media (max-width: 520px) { .panel-grid { grid-template-columns: repeat(2, 1fr); } }

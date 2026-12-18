@@ -81,14 +81,15 @@ Types de widgets :
 | `weapons` | Les armes et leurs munitions |
 | `countermeasures` | Leurres et bruit |
 | `quantum` | L'état du voyage quantique |
-| `location` | Système, planète, lieu |
-| `contract` | Le contrat suivi |
+| `location` | Système, planète, lieu ; `items` ajoute des lignes dessous (comme `group`) |
+| `contract` | Le contrat suivi ; `items` ajoute des lignes au-dessus (pilote, solde…) |
 | `events` | Les derniers événements (décollage, atterrissage...) |
 | `link` | L'état de la connexion au jeu |
 | `ship` | L'image du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` (voir le [guide](guide.md#image-du-vaisseau)) |
 | `power_panel` | Le panneau d'énergie : `strip` (voyants en haut, `kind` = `ann` pour un voyant du jeu, `quantum` pour le quantique, rien pour un booléen), `columns` (armes, moteurs, boucliers : `state_path`, `toggle`, `up`, `down`, `max`, `min`), `global` (`power`, `state_path`, `reset`, `throttle_up`, `throttle_down`) |
 | `keepalive` | Le bouton Keep Alive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes (boutons `flashlight` et `crouch`) |
 | `heading` | Un titre de section |
+| `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets, en général des boutons : `widgets` = leur liste |
 | `button` | Un bouton de `actions.json` ; `state_path` et `on` l'allument selon l'état du jeu ; `long` = automatisme lancé par un appui long (`autoping`) |
 
 `w` donne la largeur en colonnes (1 par défaut).

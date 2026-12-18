@@ -42,6 +42,36 @@ func TestOpenWritesDefaults(t *testing.T) {
 	}
 }
 
+// layoutWidget décrit un widget de layout.json pour les tests ; une zone
+// (« panel ») en contient d'autres.
+type layoutWidget struct {
+	Type      string
+	Label     string
+	Button    string
+	Path      string
+	StatePath string `json:"state_path"`
+	MaxPath   string `json:"max_path"`
+	Level     string
+	Style     string
+	// group
+	Items []struct{ Kind, Path string }
+	// power_panel
+	Strip   []struct{ Path string }
+	Columns []struct {
+		StatePath                  string `json:"state_path"`
+		Toggle, Up, Down, Max, Min string
+	}
+	Global *struct {
+		Power, Reset string
+		StatePath    string `json:"state_path"`
+		ThrottleUp   string `json:"throttle_up"`
+		ThrottleDown string `json:"throttle_down"`
+	}
+
+	// panel
+	Widgets []layoutWidget
+}
+
 // Les fichiers par défaut doivent être valides : boutons acceptés par le
 // moteur, et chaque bouton cité par une page doit exister.
 func TestDefaultFilesAreConsistent(t *testing.T) {
@@ -63,29 +93,7 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 	var layout struct {
 		Pages []struct {
 			ID      string
-			Widgets []struct {
-				Type      string
-				Button    string
-				Path      string
-				StatePath string `json:"state_path"`
-				MaxPath   string `json:"max_path"`
-				Level     string
-				Style     string
-				// group
-				Items []struct{ Kind, Path string }
-				// power_panel
-				Strip   []struct{ Path string }
-				Columns []struct {
-					StatePath                  string `json:"state_path"`
-					Toggle, Up, Down, Max, Min string
-				}
-				Global *struct {
-					Power, Reset string
-					StatePath    string `json:"state_path"`
-					ThrottleUp   string `json:"throttle_up"`
-					ThrottleDown string `json:"throttle_down"`
-				}
-			}
+			Widgets []layoutWidget
 		}
 	}
 	if err := json.Unmarshal(raw, &layout); err != nil {
@@ -95,13 +103,23 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 		t.Fatalf("%d pages", len(layout.Pages))
 	}
 	for _, p := range layout.Pages {
+		widgets := []layoutWidget{}
 		for _, w := range p.Widgets {
+			widgets = append(widgets, w)
+			if w.Type == "panel" {
+				if len(w.Widgets) == 0 {
+					t.Errorf("page %s : zone %q vide", p.ID, w.Label)
+				}
+				widgets = append(widgets, w.Widgets...)
+			}
+		}
+		for _, w := range widgets {
 			btns := []string{}
 			if w.Type == "button" {
 				btns = append(btns, w.Button)
 			}
 			paths := []string{w.Path, w.StatePath, w.MaxPath, w.Level}
-			if w.Type == "group" {
+			if w.Type == "group" || len(w.Items) > 0 {
 				if len(w.Items) == 0 {
 					t.Errorf("page %s : groupe vide", p.ID)
 				}
