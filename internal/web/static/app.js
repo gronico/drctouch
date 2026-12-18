@@ -576,3 +576,44 @@ document.addEventListener("visibilitychange", keepAwake);
   keepAwake();
   if (localStorage.getItem(TOKEN_KEY)) start(); else showPairing();
 })();
+
+// ---------- Plein écran ----------
+// API Fullscreen (préfixée webkit sur iPad). Sur iPhone, elle n'existe pas
+// pour une page : on explique l'ajout à l'écran d'accueil, qui ouvre
+// GroTouch sans barre du navigateur (manifest display: fullscreen).
+const fs = {
+  element: () => document.fullscreenElement || document.webkitFullscreenElement || null,
+  supported: () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen),
+  standalone: () => window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true,
+  enter() {
+    const el = document.documentElement;
+    const r = el.requestFullscreen ? el.requestFullscreen({ navigationUI: "hide" }) : el.webkitRequestFullscreen();
+    return Promise.resolve(r);
+  },
+  exit() {
+    const r = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+    return Promise.resolve(r);
+  },
+};
+function fullscreenTip() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return ios
+    ? "Plein écran indisponible ici : touche Partager › Sur l'écran d'accueil, puis ouvre GroTouch depuis son icône."
+    : "Plein écran indisponible dans ce navigateur : ajoute GroTouch à l'écran d'accueil (menu du navigateur).";
+}
+function updateFullscreenButton() {
+  const b = $("#fullscreen");
+  // Déjà sans barre (ouvert depuis l'écran d'accueil) : bouton inutile.
+  b.hidden = fs.standalone() && !fs.element();
+  const on = !!fs.element();
+  b.setAttribute("aria-pressed", String(on));
+  b.title = on ? "Quitter le plein écran" : "Plein écran";
+}
+$("#fullscreen").addEventListener("click", () => {
+  if (fs.element()) { fs.exit().catch(() => {}); return; }
+  if (!fs.supported()) { toast(fullscreenTip()); return; }
+  fs.enter().catch(() => toast(fullscreenTip()));
+});
+document.addEventListener("fullscreenchange", updateFullscreenButton);
+document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+updateFullscreenButton();

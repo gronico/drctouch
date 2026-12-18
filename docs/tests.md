@@ -33,7 +33,7 @@ go build -o /tmp/grotouch ./cmd/grotouch
 node tests/e2e/run.mjs /tmp/grotouch /tmp/captures
 ```
 
-Le script lance GroTouch avec `-fake`, appaire une tablette (boutons) et un téléphone (lecture seule), parcourt les pages, appuie sur des boutons, vérifie l'appui long et la confirmation, et enregistre des captures.
+Le script lance GroTouch avec `-fake`, appaire une tablette (boutons) et un téléphone (lecture seule), parcourt les pages, appuie sur des boutons, vérifie l'appui long, la confirmation, l'entrée et la sortie du plein écran (et le conseil affiché quand le navigateur ne le permet pas), et enregistre des captures.
 
 ## À vérifier à la main sur Windows
 

@@ -57,6 +57,20 @@ try {
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(shots, "vol-tablette.png") });
 
+  // Bouton plein écran : entre puis sort du mode plein écran.
+  if (await page.isHidden("#fullscreen")) fail("bouton plein écran absent");
+  await page.click("#fullscreen");
+  await waitFor(() => page.evaluate(() => !!document.fullscreenElement && document.querySelector("#fullscreen").getAttribute("aria-pressed") === "true"), "plein écran activé");
+  await page.click("#fullscreen");
+  await waitFor(() => page.evaluate(() => !document.fullscreenElement && document.querySelector("#fullscreen").getAttribute("aria-pressed") === "false"), "plein écran quitté");
+  // Navigateur sans API plein écran (iPhone) : message d'aide au lieu d'une erreur.
+  await page.evaluate(() => {
+    Object.defineProperty(document.documentElement, "requestFullscreen", { value: undefined, configurable: true });
+    Object.defineProperty(document.documentElement, "webkitRequestFullscreen", { value: undefined, configurable: true });
+  });
+  await page.click("#fullscreen");
+  await waitFor(() => page.evaluate(() => /écran d'accueil/.test(document.querySelector("#toast").textContent)), "conseil écran d'accueil");
+
   // Le bouton Train bascule réellement le train du faux jeu.
   const gear = page.locator(".btn", { hasText: "Train" });
   const before = await gear.evaluate((b) => b.classList.contains("on"));

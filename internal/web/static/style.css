@@ -22,7 +22,7 @@ a.chip { text-decoration: none; }
 .chip.warn { color: var(--warn); border-color: var(--warn); }
 .chip:empty { display: none; }
 .chip.bad { color: var(--bad); border-color: var(--bad); }
-#follow[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+#follow[aria-pressed="true"], #fullscreen[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
 
 #page { display: grid; gap: var(--gap); padding: var(--gap); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .w { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; min-height: 76px; }
