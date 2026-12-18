@@ -167,21 +167,30 @@ func Run(ctx context.Context, opt Options) error {
 	if err != nil {
 		return err
 	}
-	// Keep Alive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes,
-	// piloté depuis la page Personnage ; les appuis passent par le moteur.
-	ka := &keepalive.Runner{Press: func(ctx context.Context, button string) string {
-		return string(a.Engine.Press(ctx, "keepalive", button, true, nil).Status)
-	}}
+	// Automatismes pilotés depuis les tablettes ; les appuis passent par le
+	// moteur comme les autres.
+	//   keepalive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes ;
+	//   autoping  : ping radar toutes les 3 secondes (appui long sur Ping radar).
+	press := func(device string) func(context.Context, string) string {
+		return func(ctx context.Context, button string) string {
+			return string(a.Engine.Press(ctx, device, button, true, nil).Status)
+		}
+	}
+	ka := &keepalive.Runner{Press: press("keepalive")}
+	ap := &keepalive.Runner{Min: 3 * time.Second, Max: 3 * time.Second, Fixed: []string{"ping"}, Press: press("autoping")}
 	defer ka.Stop()
+	defer ap.Stop()
+	mode := func(name string, r *keepalive.Runner) hub.Mode {
+		return hub.Mode{Status: func() any { return r.Status() }, Set: func(on bool) {
+			log.Info("automatisme", "nom", name, "actif", on)
+			r.Set(on)
+		}}
+	}
 	a.Hub = hub.New(a.Store, a.Engine, a.Registry, hub.Options{
-		Interval:  time.Duration(st.IntervalMs) * time.Millisecond,
-		Logger:    log,
-		KeepAlive: func() any { return ka.Status() },
-		SetKeepAlive: func(on bool) {
-			log.Info("Keep Alive", "actif", on)
-			ka.Set(on)
-		},
-		Link: func() (string, string) { l, m := a.Game.Link(); return string(l), m },
+		Interval: time.Duration(st.IntervalMs) * time.Millisecond,
+		Logger:   log,
+		Modes:    map[string]hub.Mode{"keepalive": mode("keepalive", ka), "autoping": mode("autoping", ap)},
+		Link:     func() (string, string) { l, m := a.Game.Link(); return string(l), m },
 		Hello: func(security.Device) map[string]any {
 			return map[string]any{"version": Version, "buttons": a.Engine.Buttons(), "layout": json.RawMessage(layout)}
 		},

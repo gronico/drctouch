@@ -37,6 +37,9 @@ type Runner struct {
 	// Pause entre deux appuis, tirée entre PauseMin et PauseMax (0,8 et 2 s).
 	PauseMin, PauseMax time.Duration
 	Gestures           []Gesture // DefaultGestures par défaut
+	// Fixed, s'il est donné, remplace les gestes : ces boutons, dans cet
+	// ordre, à chaque cycle (ping radar automatique).
+	Fixed []string
 	// Rand renvoie un nombre dans [0, 1) ; math/rand par défaut (tests).
 	Rand func() float64
 	// Press appuie sur un bouton de actions.json et renvoie son statut.
@@ -82,6 +85,9 @@ func (r *Runner) pause() time.Duration {
 // Plan tire les appuis d'un cycle : un geste seul, ou tous dans un ordre au
 // hasard. Chaque geste est fait de deux appuis du même bouton.
 func (r *Runner) Plan() []string {
+	if r.Fixed != nil {
+		return r.Fixed
+	}
 	g := r.Gestures
 	if g == nil {
 		g = DefaultGestures

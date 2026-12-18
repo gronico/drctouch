@@ -20,6 +20,7 @@ const app = {
   ws: null, hello: null, values: {}, page: null, widgets: [], events: [],
   lastUpdate: 0, reqId: 0, retry: 500, pingTimer: null, wakeLock: null,
   follow: localStorage.getItem(FOLLOW_KEY) === "1",
+  modes: {}, // automatismes du PC : keepalive, autoping
 };
 
 // ---------- Appairage ----------
@@ -137,8 +138,8 @@ function onMessage(m) {
     case "link":
       setLink(m.game, m.message);
       break;
-    case "keepalive":
-      app.keepalive = m.state;
+    case "mode":
+      app.modes[m.name] = m.state;
       render();
       break;
     case "pong": {
@@ -623,13 +624,13 @@ function makeKeepAlive(w) {
   node.append(btn, info);
   if (app.hello.device.role !== "control") btn.disabled = true;
   btn.addEventListener("click", () => {
-    const on = !(app.keepalive && app.keepalive.on);
+    const on = !(app.modes.keepalive && app.modes.keepalive.on);
     if (navigator.vibrate) navigator.vibrate(15);
-    send({ t: "keepalive", on, id: ++app.reqId });
+    send({ t: "mode", name: "keepalive", on, id: ++app.reqId });
   });
   const tick = () => {
     if (!node.isConnected) return clearInterval(timer);
-    const st = app.keepalive || {};
+    const st = app.modes.keepalive || {};
     btn.classList.toggle("on", !!st.on);
     if (!st.on) { info.textContent = "Arrêté. Allumé : lampe et/ou accroupi, au hasard toutes les 2 à 3 minutes."; info.className = "ka-info"; return; }
     const left = Math.max(0, Math.round((Date.parse(st.next) - Date.now()) / 1000));
@@ -727,6 +728,8 @@ function makePowerPanel(w) {
   } };
 }
 
+const LONG_MS = 700; // appui long des boutons à automatisme
+
 function makeButton(w) {
   const def = (app.hello.buttons || {})[w.button];
   if (!def) return null;
@@ -758,16 +761,54 @@ function makeButton(w) {
     node.classList.remove("pressed", "holding");
     if (protectedBtn || def.mode === "hold") send({ t: "release", button: w.button });
   };
-  node.addEventListener("pointerdown", (ev) => {
-    try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }
-    press(ev);
-  });
-  node.addEventListener("pointerup", release);
-  node.addEventListener("pointercancel", release);
-  node.addEventListener("lostpointercapture", release);
+  if (w.long) {
+    // Appui court : le bouton normal. Appui long : allume ou éteint un
+    // automatisme du PC (ex. ping radar toutes les 3 s).
+    node.classList.add("has-long");
+    node.style.setProperty("--hold", LONG_MS + "ms");
+    let timer = null, fired = false;
+    node.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
+      try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }
+      if (timer) return;
+      fired = false;
+      node.classList.add("pressed", "holding");
+      timer = setTimeout(() => {
+        timer = null; fired = true;
+        node.classList.remove("pressed", "holding");
+        if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
+        const on = !(app.modes[w.long] && app.modes[w.long].on);
+        send({ t: "mode", name: w.long, on, id: ++app.reqId });
+        toast(on ? "Automatique : activé" : "Automatique : arrêté");
+      }, LONG_MS);
+    });
+    const up = (ev) => {
+      node.classList.remove("pressed", "holding");
+      if (!timer) return; // appui long déjà traité, ou rien en cours
+      clearTimeout(timer); timer = null;
+      if (fired || ev.type !== "pointerup") return;
+      down = false; press(ev); release();
+    };
+    node.addEventListener("pointerup", up);
+    node.addEventListener("pointercancel", up);
+    node.addEventListener("lostpointercapture", up);
+  } else {
+    node.addEventListener("pointerdown", (ev) => {
+      try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }
+      press(ev);
+    });
+    node.addEventListener("pointerup", release);
+    node.addEventListener("pointercancel", release);
+    node.addEventListener("lostpointercapture", release);
+  }
   node.addEventListener("contextmenu", (ev) => ev.preventDefault());
 
   return { node, update() {
+    if (w.long) {
+      const on = !!(app.modes[w.long] && app.modes[w.long].on);
+      node.classList.toggle("auto", on);
+      node.title = on ? "Automatique : appui long pour arrêter" : "Appui long : automatique";
+    }
     if (!w.state_path) return;
     const v = get(w.state_path);
     node.classList.toggle("on", (w.on || [true]).includes(v === undefined ? null : v) || (v === undefined && (w.on || []).includes(false)));

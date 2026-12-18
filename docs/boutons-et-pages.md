@@ -32,7 +32,7 @@ Affiche : Vitesse, Cap, Altitude, Alt. radar, Vit. verticale, Hydrogène, Quanti
 | Saut quantique | `v_toggle_qdrive_engagement` | natif, sinon touches `B` | s'allume selon l'état du jeu |
 | Demande ATC | `v_atc_request` | natif, sinon touches `LAlt+N` |  |
 | Amarrage | `v_toggle_docking_request` | natif |  |
-| Ping radar | `v_invoke_ping` | natif | maintenir le doigt |
+| Ping radar | `v_invoke_ping` | natif | appui long : ping automatique toutes les 3 s (appui long à nouveau pour l'arrêter) |
 
 ## Combat
 
@@ -50,7 +50,7 @@ Affiche : Boucliers, Coque, Groupe, Contre-mesures, Armes, Alertes.
 | Lignes de visée | `v_weapon_pip_prec_line_toggle` | natif | s'allume selon l'état du jeu |
 | Leurres | — | touches `H` |  |
 | Bruit | — | touches `J` |  |
-| Ping radar | `v_invoke_ping` | natif | maintenir le doigt |
+| Ping radar | `v_invoke_ping` | natif | appui long : ping automatique toutes les 3 s (appui long à nouveau pour l'arrêter) |
 | Héler | `v_target_hail` | natif |  |
 | Tourelle 1 | `v_enter_remote_turret_1` | natif |  |
 | Tourelle 2 | `v_enter_remote_turret_2` | natif |  |
@@ -72,7 +72,7 @@ Affiche : Mode opérateur, Hydrogène, Boucliers, Alertes.
 | Focus scan + | `v_inc_scan_focus_level` | natif |  |
 | Mode vol | `v_set_flight_mode` | natif | s'allume selon l'état du jeu |
 | Mode scan | `v_set_scan_mode` | natif | s'allume selon l'état du jeu |
-| Ping radar | `v_invoke_ping` | natif | maintenir le doigt |
+| Ping radar | `v_invoke_ping` | natif | appui long : ping automatique toutes les 3 s (appui long à nouveau pour l'arrêter) |
 | Feux | `v_lights` | natif, sinon touches `L` | s'allume selon l'état du jeu |
 | Train | `v_toggle_landing_system` | natif, sinon touches `N` | s'allume selon l'état du jeu |
 

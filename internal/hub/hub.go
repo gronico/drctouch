@@ -32,6 +32,7 @@ type inMsg struct {
 	ID     int64    `json:"id,omitempty"`
 	TS     int64    `json:"ts,omitempty"`
 	On     bool     `json:"on,omitempty"`
+	Name   string   `json:"name,omitempty"`
 }
 
 // Authenticator retrouve un appareil à partir de son jeton.
@@ -51,13 +52,19 @@ type Options struct {
 	// (version, boutons, disposition des pages).
 	Hello func(security.Device) map[string]any
 	Link  LinkFunc
-	// KeepAlive renvoie l'état du mode Keep Alive (envoyé aux appareils quand
-	// il change) ; SetKeepAlive l'allume ou l'éteint. nil = pas de mode.
-	KeepAlive    func() any
-	SetKeepAlive func(on bool)
-	Logger       *slog.Logger
+	// Modes : automatismes allumés ou éteints depuis les appareils (Keep
+	// Alive, ping radar automatique). Leur état est envoyé à tous les
+	// appareils quand il change.
+	Modes  map[string]Mode
+	Logger *slog.Logger
 	// SkipRequestCheck désactive CheckRequest (tests uniquement).
 	SkipRequestCheck bool
+}
+
+// Mode est un automatisme : son état et de quoi l'allumer ou l'éteindre.
+type Mode struct {
+	Status func() any
+	Set    func(on bool)
 }
 
 // ClientInfo décrit un appareil connecté, pour la page Diagnostic.
@@ -260,15 +267,16 @@ func (c *client) readLoop(ctx context.Context) {
 					c.send(resultMsg(r, m.ID))
 				}(m)
 			}
-		case "keepalive":
-			if c.h.opt.SetKeepAlive == nil {
+		case "mode":
+			md, ok := c.h.opt.Modes[m.Name]
+			if !ok {
 				continue
 			}
 			if !c.dev.CanAct() {
-				c.send(map[string]any{"t": "result", "id": m.ID, "button": "keepalive", "status": actions.StatusNotAllowed})
+				c.send(map[string]any{"t": "result", "id": m.ID, "button": m.Name, "status": actions.StatusNotAllowed})
 				continue
 			}
-			go c.h.opt.SetKeepAlive(m.On)
+			go md.Set(m.On)
 		case "ping":
 			c.send(map[string]any{"t": "pong", "ts": m.TS})
 		case "latency":
@@ -318,7 +326,8 @@ func (c *client) writeLoop(ctx context.Context) error {
 	}
 	var sent state.Values
 	var lastSeq, lastGen uint64
-	lastLink, lastKA := "", ""
+	lastLink := ""
+	lastModes := map[string]string{}
 	tick := time.NewTicker(c.h.opt.Interval)
 	defer tick.Stop()
 	flush := func() error {
@@ -366,16 +375,18 @@ func (c *client) writeLoop(ctx context.Context) error {
 		return c.write(ctx, map[string]any{"t": "link", "game": st, "message": msg})
 	}
 	kaMsg := func() error {
-		if c.h.opt.KeepAlive == nil {
-			return nil
+		for name, md := range c.h.opt.Modes {
+			st := md.Status()
+			b, _ := json.Marshal(st)
+			if string(b) == lastModes[name] {
+				continue
+			}
+			lastModes[name] = string(b)
+			if err := c.write(ctx, map[string]any{"t": "mode", "name": name, "state": st}); err != nil {
+				return err
+			}
 		}
-		st := c.h.opt.KeepAlive()
-		b, _ := json.Marshal(st)
-		if string(b) == lastKA {
-			return nil
-		}
-		lastKA = string(b)
-		return c.write(ctx, map[string]any{"t": "keepalive", "state": st})
+		return nil
 	}
 	if err := linkMsg(); err != nil {
 		return err

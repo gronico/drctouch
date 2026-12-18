@@ -342,26 +342,29 @@ func TestKeepAlive(t *testing.T) {
 	e := newEnv(t)
 	var on atomic.Bool
 	var sets atomic.Int32
-	e.hub.opt.KeepAlive = func() any { return map[string]bool{"on": on.Load()} }
-	e.hub.opt.SetKeepAlive = func(v bool) { sets.Add(1); on.Store(v) }
+	e.hub.opt.Modes = map[string]Mode{"keepalive": {
+		Status: func() any { return map[string]bool{"on": on.Load()} },
+		Set:    func(v bool) { sets.Add(1); on.Store(v) },
+	}}
 	tab := e.dial(t, "tab")
 	tab.next("hello")
-	if st := tab.next("keepalive")["state"].(map[string]any); st["on"] != false {
-		t.Fatalf("état initial = %v", st)
+	if m := tab.next("mode"); m["name"] != "keepalive" || m["state"].(map[string]any)["on"] != false {
+		t.Fatalf("état initial = %v", m)
 	}
 	phone := e.dial(t, "phone")
 	phone.next("hello")
-	phone.next("keepalive")
-	phone.send(map[string]any{"t": "keepalive", "on": true, "id": 3})
+	phone.next("mode")
+	phone.send(map[string]any{"t": "mode", "name": "keepalive", "on": true, "id": 3})
 	if r := phone.next("result"); r["status"] != actions.StatusNotAllowed {
 		t.Fatalf("lecture seule : %v", r)
 	}
 	if sets.Load() != 0 {
 		t.Fatal("la lecture seule a changé le mode")
 	}
-	tab.send(map[string]any{"t": "keepalive", "on": true})
+	tab.send(map[string]any{"t": "mode", "name": "inconnu", "on": true}) // ignoré
+	tab.send(map[string]any{"t": "mode", "name": "keepalive", "on": true})
 	for _, c := range []*wsClient{tab, phone} {
-		if st := c.next("keepalive")["state"].(map[string]any); st["on"] != true {
+		if st := c.next("mode")["state"].(map[string]any); st["on"] != true {
 			t.Fatalf("état diffusé = %v", st)
 		}
 	}

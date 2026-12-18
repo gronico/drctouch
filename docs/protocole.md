@@ -11,7 +11,7 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `press` | `button`, `id` | Appui sur un bouton |
 | `release` | `button` | Doigt levé (boutons `mode: hold` et protections par appui long) |
 | `confirm` | `token`, `id` | Second appui d'un bouton `protect: confirm` |
-| `keepalive` | `on` | Allume ou éteint le mode Keep Alive (appareils avec boutons seulement) |
+| `mode` | `name`, `on` | Allume ou éteint un automatisme du PC : `keepalive` (Keep Alive), `autoping` (ping radar toutes les 3 s). Appareils avec boutons seulement |
 | `ping` | `ts` | Mesure de latence, le serveur répond `pong` |
 | `latency` | `ts` | Latence mesurée (ms), affichée dans l'administration |
 
@@ -25,7 +25,7 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `delta` | `seq`, `time_ms`, `values` | Changements depuis le dernier envoi ; `null` = chemin disparu |
 | `event` | `event` | Événement dérivé (TAKEOFF, LANDING, GEAR_DEPLOYED, QUANTUM_ARRIVED, SHIELDS_DOWN...) |
 | `result` | `id`, `button`, `status`, `via`, `message`, `token` | Résultat d'un appui |
-| `keepalive` | `state` (`on`, `next`, `last`, `result`) | État du mode Keep Alive, à la connexion puis à chaque changement |
+| `mode` | `name`, `state` (`on`, `next`, `last`, `result`) | État d'un automatisme, à la connexion puis à chaque changement |
 | `pong` | `ts` | Réponse au `ping` |
 
 `values` est un objet plat dont les clés sont des chemins pointés, par exemple `"vehicle.flight.instruments.speed": 53.2`.

@@ -88,7 +88,7 @@ Types de widgets :
 | `power_panel` | Le panneau d'énergie : `strip` (voyants en haut, `kind` = `ann` pour un voyant du jeu, `quantum` pour le quantique, rien pour un booléen), `columns` (armes, moteurs, boucliers : `state_path`, `toggle`, `up`, `down`, `max`, `min`), `global` (`power`, `state_path`, `reset`, `throttle_up`, `throttle_down`) |
 | `keepalive` | Le bouton Keep Alive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes (boutons `flashlight` et `crouch`) |
 | `heading` | Un titre de section |
-| `button` | Un bouton de `actions.json` ; `state_path` et `on` l'allument selon l'état du jeu |
+| `button` | Un bouton de `actions.json` ; `state_path` et `on` l'allument selon l'état du jeu ; `long` = automatisme lancé par un appui long (`autoping`) |
 
 `w` donne la largeur en colonnes (1 par défaut).
 

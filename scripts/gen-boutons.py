@@ -49,6 +49,8 @@ for p in lay["pages"]:
                 notes.append(prot[b["protect"]])
             if b.get("mode") == "hold":
                 notes.append("maintenir le doigt")
+            if w.get("long") == "autoping":
+                notes.append("appui long : ping automatique toutes les 3 s (appui long à nouveau pour l'arrêter)")
             if b.get("tap_ms", 0) >= 300:
                 notes.append(f"touche tenue {b['tap_ms']} ms")
             if w.get("state_path"):

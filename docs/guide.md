@@ -62,6 +62,10 @@ Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
 Le jeu dit seulement si chaque système est alimenté, pas son niveau : une jauge allumée veut dire alimenté, éteinte veut dire coupé. Les boutons plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser) ; MAX et MIN maintiennent la touche, **Répartition égale** envoie F8, et F9 et F10 règlent la puissance totale. Le quantique, le radar, le support vital et les refroidisseurs ne peuvent pas être allumés ou éteints depuis une application : le bandeau du haut montre seulement leur état.
 
+## Ping radar automatique
+
+Un appui court sur **Ping radar** envoie un ping. Un **appui long** (0,7 s, la barre se remplit) lance le **ping automatique** : le PC envoie un ping toutes les 3 secondes, et tous les boutons Ping radar pulsent pour le montrer, sur toutes les tablettes. Un nouvel appui long l'arrête ; il s'arrête aussi quand GroTouch s'arrête.
+
 ## Keep Alive (page Personnage)
 
 Le bouton **Keep Alive** évite que le jeu se mette en pause ou en veille pendant une longue attente. Tant qu'il est allumé, GroTouch fait un geste toutes les **2 à 3 minutes, au hasard** : allumer puis éteindre la lampe (T), s'accroupir puis se relever (C), ou les deux dans un ordre au hasard, avec des pauses variables entre les appuis. Un premier geste part dès que tu l'allumes, et la carte affiche le temps avant le suivant. C'est le PC qui le fait : la tablette peut se mettre en veille, ça continue. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand GroTouch s'arrête.

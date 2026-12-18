@@ -110,6 +110,7 @@ var previousDefaults = map[string][]string{
 		"2ac52bf9dad224efeeaf8f6d461d2a90e7ab6c73bb5b6bbbce3db44f1bc8c7f2", // 0.1
 		"601c98a1eba5a652b34d12e8f003b57a7d9c85aa25755bd7d770ee90ed0ca337", // 0.2 à 0.4
 		"67ded5cff7de099cdfa3156cbc7ca1f707c1a0afc4185438308d988591f96f9e", // 0.5 à 0.8
+		"732ad430dbe5d77b26e4bc656c3112764bf77935ae77465f82deb196a72b3c94", // 0.9.0
 	},
 	"layout.json": {
 		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1
@@ -118,6 +119,7 @@ var previousDefaults = map[string][]string{
 		"db7e9d3f8fb9aa1a5b89dea5412c2c3b20e249b5557d273cbb3513bf7c2f1b8b", // 0.5.5 à 0.5.12
 		"dec8e1c5b94850fca877d05ab6656d2321bcb1d04571f67195900d13744069ba", // 0.6.0
 		"5265ca581ee06377c847a0908b7f40770560157a97bdf1502ccef8a3b7bd09eb", // 0.6.1 à 0.8
+		"2585164f70497ddf4621230c2154b9fc1615042755255c150a6b4ccdd28a8f54", // 0.9.0
 	},
 }
 

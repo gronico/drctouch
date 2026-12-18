@@ -170,3 +170,17 @@ func TestPlanIsRandom(t *testing.T) {
 		t.Errorf("tirage 0,99 : %v", p)
 	}
 }
+
+// Ping radar automatique : le même bouton à intervalle fixe.
+func TestFixedPlan(t *testing.T) {
+	rec := &recorder{}
+	r := &Runner{Min: 30 * time.Millisecond, Max: 30 * time.Millisecond, Fixed: []string{"ping_tap"}, Press: rec.press}
+	r.Set(true)
+	wait(t, func() bool { return len(rec.got()) >= 3 }, "trois pings")
+	r.Stop()
+	for _, b := range rec.got() {
+		if b != "ping_tap" {
+			t.Fatalf("appuis = %v", rec.got())
+		}
+	}
+}

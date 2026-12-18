@@ -39,7 +39,7 @@
         {"type": "button", "button": "quantum", "state_path": "vehicle.quantum_travel.state", "on": ["ALIGNING", "TRAVELING"]},
         {"type": "button", "button": "atc"},
         {"type": "button", "button": "docking"},
-        {"type": "button", "button": "ping"}
+        {"type": "button", "button": "ping", "long": "autoping"}
       ]
     },
     {
@@ -61,7 +61,7 @@
         {"type": "button", "button": "prec_lines", "state_path": "weapons.settings.precision_lines", "on": [true]},
         {"type": "button", "button": "decoy"},
         {"type": "button", "button": "noise"},
-        {"type": "button", "button": "ping"},
+        {"type": "button", "button": "ping", "long": "autoping"},
         {"type": "button", "button": "hail"},
         {"type": "button", "button": "turret1"},
         {"type": "button", "button": "turret2"},
@@ -85,7 +85,7 @@
         {"type": "button", "button": "scan_focus_up"},
         {"type": "button", "button": "flight_mode", "state_path": "actor.state.operator_mode", "on": ["FLIGHT"]},
         {"type": "button", "button": "scan_mode", "state_path": "actor.state.operator_mode", "on": ["SCANNING"]},
-        {"type": "button", "button": "ping"},
+        {"type": "button", "button": "ping", "long": "autoping"},
         {"type": "button", "button": "lights", "state_path": "vehicle.lights_enabled", "on": [true]},
         {"type": "button", "button": "gear", "state_path": "vehicle.flight.state.gear", "on": ["DEPLOYED", "DEPLOYING"]}
       ]

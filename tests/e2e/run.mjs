@@ -158,6 +158,22 @@ try {
   await waitFor(() => page.evaluate(() => document.querySelector('.pp .btn[aria-label="Armes +"] .via')?.textContent === "⌨"), "appui Armes +");
   await page.screenshot({ path: join(shots, "energie-tablette.png") });
 
+  // Ping radar : appui long = ping automatique (le bouton pulse), appui long à nouveau = arrêt.
+  await page.click("#tabs button:has-text('Vol')");
+  const ping = page.locator(".btn", { hasText: "Ping radar" });
+  await ping.dispatchEvent("pointerdown", { pointerId: 7 });
+  await page.waitForTimeout(900);
+  await ping.dispatchEvent("pointerup", { pointerId: 7 });
+  await waitFor(() => page.evaluate(() => [...document.querySelectorAll(".btn.has-long")].some((b) => b.classList.contains("auto"))), "ping automatique allumé");
+  await ping.dispatchEvent("pointerdown", { pointerId: 8 });
+  await page.waitForTimeout(900);
+  await ping.dispatchEvent("pointerup", { pointerId: 8 });
+  await waitFor(() => page.evaluate(() => ![...document.querySelectorAll(".btn.has-long")].some((b) => b.classList.contains("auto"))), "ping automatique arrêté");
+  // Appui court : un ping normal (résultat OK du faux jeu).
+  await ping.dispatchEvent("pointerdown", { pointerId: 9 });
+  await ping.dispatchEvent("pointerup", { pointerId: 9 });
+  await waitFor(() => page.evaluate(() => document.querySelector(".btn.has-long.flash-ok")), "ping court");
+
   // Keep Alive (page Personnage) : allumé par la tablette, cycle lancé, puis éteint.
   await page.click("#tabs button:has-text('Personnage')");
   await page.click(".ka-btn");

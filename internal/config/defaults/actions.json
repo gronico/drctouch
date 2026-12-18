@@ -17,7 +17,7 @@
     "atc":           {"label": "Demande ATC", "native": "v_atc_request", "keys": "LAlt+N"},
     "docking":       {"label": "Amarrage", "native": "v_toggle_docking_request"},
     "lights":        {"label": "Feux", "native": "v_lights", "keys": "L"},
-    "ping":          {"label": "Ping radar", "native": "v_invoke_ping", "mode": "hold"},
+    "ping":          {"label": "Ping radar", "native": "v_invoke_ping"},
     "hail":          {"label": "Héler", "native": "v_target_hail"},
 
     "power_weapons": {"label": "Alim. armes", "native": "v_power_toggle_weapons", "keys": "P"},
