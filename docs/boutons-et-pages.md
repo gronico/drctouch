@@ -206,6 +206,10 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page. A
 | `gmeter_reset` | Remise à zéro G max | `v_ifcs_reset_gmeter_max` |
 | `jettison` | Larguer la cargaison | `v_jettison_volatile_cargo` |
 
+## Debug
+
+Onglet ajouté par GroTouch après les pages de `layout.json`, toujours présent. Il affiche en vrac toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG), les automatismes du PC et le journal. Voir le [guide](guide.md#onglet-debug).
+
 ## Protections
 
 - **Appui long** : garde le doigt posé jusqu'à ce que la barre rouge se remplisse (1,5 s par défaut). Lever le doigt avant annule.

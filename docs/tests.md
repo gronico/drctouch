@@ -4,7 +4,7 @@
 go vet ./...
 GOOS=windows go vet ./...
 go test -race ./...
-go test -bench . -run '^$' ./internal/state/
+go test -bench . -run '^$' ./internal/state/ ./internal/actions/ ./internal/app/
 ```
 
 ## Ce qui est testé
@@ -30,6 +30,11 @@ go test -bench . -run '^$' ./internal/state/
 | Réseau réel | `internal/ships` `TestLiveRSI` | Huit modèles cherchés sur le vrai site de RSI ; seulement avec `GROTOUCH_LIVE_RSI=1` |
 | Réseau réel | `internal/ships` `TestLiveWiki` | Huit vaisseaux cherchés sur le vrai Star Citizen Wiki ; seulement avec `GROTOUCH_LIVE_WIKI=1` |
 | Navigateur | `tests/e2e/run.mjs` | Vraie page dans Chrome : tablette et téléphone, pages, boutons, protections, captures |
+| Unitaires | `internal/state` `TestSchemaPaths*` | Onglet Debug : chaque valeur envoyée par le faux jeu figure dans la liste du schéma ; liste triée, sans `events`, renommage `vehicle.state` appliqué, types, valeurs d'énumération, champs des listes, commentaires |
+| Unitaires | `internal/actions` `TestWithDebugButtons`, `TestDebugButtonsThroughEngine` | Boutons `sdk:` : un par action, sans doublon, action native seule, protections reprises d'`actions.json`, actions dangereuses toujours protégées, refus en lecture seule, action absente du jeu indisponible |
+| Intégration | `internal/app` `TestDebugTab` | Programme complet avec faux jeu : partie `debug` du `hello`, chaque action a son bouton, action de la dernière liste du jeu ajoutée, abonnement à tout l'état, appui `sdk:` qui agit, autodestruction protégée, compteur de l'administration inchangé |
+| Unitaires | `internal/web` `TestDebugTabServed` | `debug.js` servi et chargé après `app.js`, pas de HTML brut, abonnement à tout |
+| Performance | `internal/state` `BenchmarkSchemaPaths`, `internal/actions` `BenchmarkWithDebugButtons`, `internal/app` `BenchmarkDebugHello`, `TestDebugHelloSize`, `tests/e2e/run.mjs` | Coût de la liste des chemins (≈ 0,3 ms) et des boutons `sdk:`, partie `debug` du `hello` sous 120 Ko (≈ 45 Ko), onglet Debug dessiné en moins de 800 ms (≈ 150 ms) et mis à jour en moins de 25 ms (≈ 0,5 ms) |
 
 ## Test dans le navigateur
 
@@ -42,7 +47,7 @@ node tests/e2e/run.mjs /tmp/grotouch /tmp/captures
 
 Avec `E2E_RSI=1`, le script charge aussi le vrai modèle 3D depuis le site de RSI et vérifie qu'il s'affiche (WebGL logiciel). Sans, GroTouch est lancé hors ligne (`GROTOUCH_HORS_LIGNE=1`).
 
-Le script lance GroTouch avec `-fake`, appaire une tablette (boutons) et un téléphone (lecture seule), parcourt les pages, appuie sur des boutons, vérifie l'appui long, la confirmation, l'entrée et la sortie du plein écran (et le conseil affiché quand le navigateur ne le permet pas), vérifie la fiche du vaisseau (liste RSI déposée à l'avance), l'absence de voyants et de boutons en double, les jauges rondes et les cartes groupées du Personnage, la page Énergie sans jauges avec ses trois zones de boutons (et son temps d'affichage), fait tourner le téléphone (portrait puis paysage puis portrait) en vérifiant que la mise en page suit, et enregistre des captures.
+Le script lance GroTouch avec `-fake`, appaire une tablette (boutons) et un téléphone (lecture seule), parcourt les pages, appuie sur des boutons, vérifie l'appui long, la confirmation, l'entrée et la sortie du plein écran (et le conseil affiché quand le navigateur ne le permet pas), vérifie la fiche du vaisseau (liste RSI déposée à l'avance), l'absence de voyants et de boutons en double, les jauges rondes et les cartes groupées du Personnage, la page Énergie sans jauges avec ses trois zones de boutons (et son temps d'affichage), l'onglet Debug (toutes les valeurs, tous les boutons et toutes les actions du jeu, le filtre, une action du jeu qui agit, l'autodestruction protégée, le téléphone en lecture seule, ses temps d'affichage et de mise à jour), fait tourner le téléphone (portrait puis paysage puis portrait) en vérifiant que la mise en page suit, et enregistre des captures.
 
 ## À vérifier à la main sur Windows
 
