@@ -270,3 +270,26 @@ func TestDefaultsUpgrade(t *testing.T) {
 		t.Fatal("un fichier modifié à la main ne doit pas être remplacé")
 	}
 }
+
+func TestDetectsPTUChannel(t *testing.T) {
+	root := t.TempDir()
+	s, _ := Open(t.TempDir(), secret.Plain{})
+	s.Update(func(st *Settings) { st.StarCitizenDir = root }) // canal LIVE par défaut
+	os.MkdirAll(filepath.Join(root, "LIVE"), 0o755)
+	prof := ProfilePath(root, "PTU")
+	os.MkdirAll(filepath.Dir(prof), 0o755)
+	os.WriteFile(prof, []byte(`<Attributes><Attr name="GameTelemetryPassphrase" value="phrase-ptu"/></Attributes>`), 0o644)
+	if r, c := s.Install(); r != root || c != "PTU" {
+		t.Fatalf("installation détectée : %s %s", r, c)
+	}
+	if p, src := s.Passphrase(); p != "phrase-ptu" || src != "profil PTU" {
+		t.Fatalf("phrase : %q (%s)", p, src)
+	}
+	changed, err := EnsureUserCfg(s.Install())
+	if err != nil || len(changed) != 2 {
+		t.Fatal(changed, err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "PTU", "USER.cfg")); err != nil {
+		t.Fatal("USER.cfg doit être écrit dans le canal détecté (PTU)")
+	}
+}

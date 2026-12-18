@@ -121,7 +121,8 @@ func Run(ctx context.Context, opt Options) error {
 	}()
 
 	gameAddr := a.Config.GameAddress()
-	log.Info("service de télémétrie du jeu", "adresse", gameAddr)
+	root, channel := a.Config.Install()
+	log.Info("service de télémétrie du jeu", "adresse", gameAddr, "installation", root, "canal", channel)
 	passphrase := func() string { p, _ := a.Config.Passphrase(); return p }
 	if opt.Fake {
 		fg, err := fakegame.Start("127.0.0.1:0", fakegame.Options{Passphrase: "faux-jeu-groTouch"})
@@ -291,7 +292,7 @@ func (a *App) status() web.Status {
 	a.mu.Unlock()
 	return web.Status{
 		Version: Version, Link: string(l), LinkMessage: msg, PassphraseSource: src,
-		Channel: a.Config.Settings().Channel, SchemaSource: a.Schema.Source,
+		Channel: channelShown(a.Config), SchemaSource: a.Schema.Source,
 		GameActions: n, Buttons: len(a.Engine.Buttons()),
 		URLs: a.urls("https", a.HTTPSAddr), SetupURLs: a.urls("http", a.SetupAddr),
 		CAFingerprint: a.Certs.CAFingerprint(), Clients: a.Hub.Clients(), Devices: a.Registry.Devices(),
@@ -299,12 +300,17 @@ func (a *App) status() web.Status {
 	}
 }
 
+// channelShown renvoie le canal réellement utilisé (détecté), sinon celui configuré.
+func channelShown(c *config.Store) string {
+	if _, ch := c.Install(); ch != "" {
+		return ch
+	}
+	return c.Settings().Channel
+}
+
 func (a *App) fixUserCfg() ([]string, error) {
-	st := a.Config.Settings()
-	for _, root := range config.StarCitizenDirs(st.StarCitizenDir) {
-		if fi, err := os.Stat(filepath.Join(root, st.Channel)); err == nil && fi.IsDir() {
-			return config.EnsureUserCfg(root, st.Channel)
-		}
+	if root, channel := a.Config.Install(); root != "" {
+		return config.EnsureUserCfg(root, channel)
 	}
 	return nil, errors.New("dossier Star Citizen introuvable : renseigne star_citizen_dir dans config.json")
 }

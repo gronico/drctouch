@@ -203,15 +203,52 @@ func (s *Store) Passphrase() (string, string) {
 			}
 		}
 	}
-	for _, root := range StarCitizenDirs(st.StarCitizenDir) {
-		if cfg, err := ReadUserCfg(root, st.Channel); err == nil && cfg[CfgPassphrase] != "" {
-			return cfg[CfgPassphrase], "USER.cfg " + st.Channel
-		}
-		if p, err := ReadProfilePassphrase(root, st.Channel); err == nil && p != "" {
-			return p, "profil " + st.Channel
-		}
+	root, channel := s.Install()
+	if root == "" {
+		return "", ""
+	}
+	if cfg, err := ReadUserCfg(root, channel); err == nil && cfg[CfgPassphrase] != "" {
+		return cfg[CfgPassphrase], "USER.cfg " + channel
+	}
+	if p, err := ReadProfilePassphrase(root, channel); err == nil && p != "" {
+		return p, "profil " + channel
 	}
 	return "", ""
+}
+
+// Channels sont les canaux de Star Citizen, essayés après celui configuré.
+var Channels = []string{"LIVE", "PTU", "EPTU", "TECH-PREVIEW"}
+
+// Install trouve le dossier et le canal du jeu à utiliser : d'abord celui
+// dont le profil contient une phrase secrète (le canal configuré en
+// premier), sinon le premier canal installé. Un joueur sur le PTU n'a donc
+// rien à régler.
+func (s *Store) Install() (root, channel string) {
+	st := s.Settings()
+	channels := []string{st.Channel}
+	for _, c := range Channels {
+		if c != st.Channel {
+			channels = append(channels, c)
+		}
+	}
+	firstRoot, firstChannel := "", ""
+	for _, r := range StarCitizenDirs(st.StarCitizenDir) {
+		for _, c := range channels {
+			if fi, err := os.Stat(filepath.Join(r, c)); err != nil || !fi.IsDir() {
+				continue
+			}
+			if firstRoot == "" {
+				firstRoot, firstChannel = r, c
+			}
+			if cfg, err := ReadUserCfg(r, c); err == nil && cfg[CfgPassphrase] != "" {
+				return r, c
+			}
+			if p, err := ReadProfilePassphrase(r, c); err == nil && p != "" {
+				return r, c
+			}
+		}
+	}
+	return firstRoot, firstChannel
 }
 
 // Buttons lit actions.json.
@@ -249,13 +286,11 @@ func (s *Store) GameAddress() string {
 	if st.GameAddress != "" && st.GameAddress != Defaults().GameAddress {
 		return st.GameAddress
 	}
-	for _, root := range StarCitizenDirs(st.StarCitizenDir) {
-		cfg, err := ReadUserCfg(root, st.Channel)
-		if err != nil {
-			continue
-		}
-		if port, err := strconv.Atoi(cfg[CfgPort]); err == nil && port >= 1024 && port <= 65535 {
-			return net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	if root, channel := s.Install(); root != "" {
+		if cfg, err := ReadUserCfg(root, channel); err == nil {
+			if port, err := strconv.Atoi(cfg[CfgPort]); err == nil && port >= 1024 && port <= 65535 {
+				return net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+			}
 		}
 	}
 	return Defaults().GameAddress
