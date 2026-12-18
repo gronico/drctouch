@@ -63,9 +63,11 @@ Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
 Le jeu dit seulement si chaque système est alimenté, pas son niveau : une jauge allumée veut dire alimenté, éteinte veut dire coupé. Les boutons plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser) ; MAX et MIN maintiennent la touche, **Répartition égale** envoie F8, et F9 et F10 règlent la puissance totale. Le quantique, le radar, le support vital et les refroidisseurs ne peuvent pas être allumés ou éteints depuis une application : le bandeau du haut montre seulement leur état.
 
-## Image du vaisseau
+## Modèle 3D et image du vaisseau
 
-La page **Vaisseau** montre l'image du vaisseau que tu pilotes. Le jeu ne donne que son nom ; GroTouch cherche alors l'image principale de sa page sur le [Star Citizen Wiki](https://starcitizen.tools) (site communautaire), la télécharge une fois et la garde sur le PC. Les fois suivantes, elle s'affiche tout de suite, même sans Internet. Le nom de la page d'origine est écrit sous l'image.
+La page **Vaisseau** montre le **modèle 3D officiel** du vaisseau que tu pilotes, en hologramme qui tourne, celui de la vue holographique du site de RSI. Fais-le pivoter avec le doigt ; il reprend sa rotation tout seul au bout de 3 secondes. GroTouch trouve l'adresse du modèle sur le site de RSI (gardée dans `vaisseaux\auto\<classe>.rsi.json`) et la tablette charge le modèle directement depuis le site de RSI à chaque affichage : il n'est jamais copié sur le PC. Il faut donc qu'Internet marche sur la tablette.
+
+Si RSI n'a pas de modèle pour ce vaisseau, ou si la tablette ne peut pas l'afficher, la page montre une image à la place. Pour l'image, le jeu ne donne que le nom ; GroTouch cherche alors l'image principale de sa page sur le [Star Citizen Wiki](https://starcitizen.tools) (site communautaire), la télécharge une fois et la garde sur le PC. Les fois suivantes, elle s'affiche tout de suite, même sans Internet. Le nom de la page d'origine est écrit sous l'image.
 
 Les images sont rangées dans `%APPDATA%\GroTouch\vaisseaux\auto\`, sous le nom de classe du vaisseau (par exemple `RSI_Aurora_MR.jpg`).
 

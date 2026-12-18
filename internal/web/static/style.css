@@ -210,3 +210,5 @@ body:not(.doc) #confirm .box { background: #0a1820; }
 body:not(.doc) .pp { background: rgba(6, 16, 22, .55); }
 body:not(.doc) #tabs button { padding: 8px 10px; font-size: 12px; letter-spacing: .04em; gap: 5px; }
 @media (max-width: 1100px) { body:not(.doc) #tabs button .pp-ico { display: none; } }
+.w[data-type="ship"] canvas.holo { display: block; width: 100%; height: 300px; margin-top: 4px; touch-action: none; cursor: grab;
+  background: radial-gradient(ellipse at 50% 60%, rgba(63, 224, 255, .12), transparent 65%); border-radius: 8px; }

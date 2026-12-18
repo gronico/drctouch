@@ -42,7 +42,7 @@ Le service du jeu n'est pas chiffré. Laisse **Local Services Access** sur **Loc
 
 ## Connexions sortantes
 
-GroTouch ne contacte qu'un site sur Internet : le Star Citizen Wiki (`starcitizen.tools`), pour trouver l'image d'un vaisseau qu'il n'a pas encore. Il envoie le nom du vaisseau, rien d'autre (ni phrase secrète, ni nom de joueur). L'adresse de l'image renvoyée doit être en HTTPS, la réponse doit être une image JPEG, PNG ou WebP de moins de 8 Mo, et le nom de fichier vient de la classe du vaisseau filtrée (`A-Z`, `a-z`, `0-9`, `_`, `-`). Les tablettes ne contactent jamais Internet : l'image leur est servie par GroTouch (la CSP n'autorise que `'self'`).
+GroTouch ne contacte que deux sites sur Internet : le site de RSI (`robertsspaceindustries.com`), pour trouver l'adresse du modèle 3D d'un vaisseau, et le Star Citizen Wiki (`starcitizen.tools`), pour trouver l'image d'un vaisseau qu'il n'a pas encore. Il envoie le nom du vaisseau, rien d'autre (ni phrase secrète, ni nom de joueur). L'adresse de l'image renvoyée doit être en HTTPS, la réponse doit être une image JPEG, PNG ou WebP de moins de 8 Mo, et le nom de fichier vient de la classe du vaisseau filtrée (`A-Z`, `a-z`, `0-9`, `_`, `-`). Les tablettes ne contactent Internet que pour charger le modèle 3D, et seulement sur le site de RSI : la CSP n'autorise que `'self'`, `robertsspaceindustries.com` et `media.robertsspaceindustries.com` en `connect-src`, la requête part sans cookie ni référent, l'adresse doit finir en `.ctm` et le fichier peser moins de 40 Mo. Le décodage se fait dans un worker, avec le décodeur OpenCTM livré dans l'exe (`static/vendor/openctm`, licences MIT et zlib). L'image du vaisseau, elle, est servie par GroTouch.
 
 ## Les actions
 

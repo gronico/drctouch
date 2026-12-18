@@ -195,3 +195,28 @@ func TestSetupPageAdminLinkOnlyOnPC(t *testing.T) {
 		}
 	}
 }
+
+func TestShipModel(t *testing.T) {
+	s, _ := newServer(t)
+	dir := t.TempDir()
+	s.d.Ships = &ships.Finder{Dir: dir, Offline: true}
+	h := s.HTTPSHandler()
+	const tab, host = "192.168.1.20:5000", "192.168.1.10:8443"
+	w := req(h, "GET", "/api/vaisseau/modele?c=AEGS_Gladius&n=Aegis+Gladius", tab, host, "", "")
+	if w.Code != 200 || strings.Contains(w.Body.String(), "ctm") {
+		t.Fatalf("sans modèle : %d %s", w.Code, w.Body)
+	}
+	os.MkdirAll(filepath.Join(dir, "auto"), 0o755)
+	os.WriteFile(filepath.Join(dir, "auto", "AEGS_Gladius.rsi.json"), []byte(`{"name":"Gladius","ctm":"https://robertsspaceindustries.com/media/x/source/G.ctm","page":"https://robertsspaceindustries.com/pledge/ships/gladius/Gladius"}`), 0o644)
+	w = req(h, "GET", "/api/vaisseau/modele?c=AEGS_Gladius", tab, host, "", "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"ctm":"https://robertsspaceindustries.com/media/x/source/G.ctm"`) {
+		t.Fatalf("modèle : %d %s", w.Code, w.Body)
+	}
+	if w := req(h, "GET", "/api/vaisseau/modele?c=..%2Fx", tab, host, "", ""); w.Code != 404 {
+		t.Errorf("classe invalide : %d", w.Code)
+	}
+	csp := w.Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, "connect-src 'self' https://robertsspaceindustries.com https://media.robertsspaceindustries.com;") {
+		t.Errorf("CSP : %s", csp)
+	}
+}

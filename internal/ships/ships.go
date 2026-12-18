@@ -61,7 +61,10 @@ type Finder struct {
 	API     string        // API MediaWiki ; WikiAPI si vide
 	Client  *http.Client  // client HTTP ; délai de 15 s si nil
 	Retry   time.Duration // délai avant de rechercher à nouveau après un échec ; 10 min si nul
-	Offline bool          // n'interroge jamais le wiki
+	Offline bool          // n'interroge jamais Internet
+	RSI     string        // site de RSI ; RSISite si vide (tests)
+
+	modelMu sync.Mutex
 
 	mu     sync.Mutex
 	failed map[string]time.Time
@@ -354,7 +357,7 @@ func (f *Finder) getJSON(ctx context.Context, u string, v any) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "GroTouch (tableau de bord local pour Star Citizen)")
+	req.Header.Set("User-Agent", userAgent)
 	res, err := f.client().Do(req)
 	if err != nil {
 		return err
@@ -375,7 +378,7 @@ func (f *Finder) download(ctx context.Context, class, src string) (string, error
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "GroTouch (tableau de bord local pour Star Citizen)")
+	req.Header.Set("User-Agent", userAgent)
 	res, err := f.client().Do(req)
 	if err != nil {
 		return "", err

@@ -195,7 +195,7 @@ func Run(ctx context.Context, opt Options) error {
 	a.HTTPSAddr, a.SetupAddr = httpsLn.Addr(), setupLn.Addr()
 
 	srv := web.New(web.Deps{
-		Ships:         &ships.Finder{Dir: filepath.Join(a.Config.Dir, "vaisseaux")},
+		Ships:         &ships.Finder{Dir: filepath.Join(a.Config.Dir, "vaisseaux"), Offline: os.Getenv("GROTOUCH_HORS_LIGNE") == "1"},
 		Registry:      a.Registry,
 		WS:            a.Hub,
 		CADER:         a.Certs.CADER,

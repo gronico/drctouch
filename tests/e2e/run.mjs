@@ -21,7 +21,11 @@ const data = mkdtempSync(join(tmpdir(), "grotouch-e2e-"));
 // Image du vaisseau du faux jeu déposée par « le joueur » : pas besoin d'Internet.
 mkdirSync(join(data, "vaisseaux"), { recursive: true });
 writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGNgYPj/n4GBgQEADvsB/xVwDrUAAAAASUVORK5CYII=", "base64"));
-const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"], { stdio: ["ignore", "pipe", "pipe"] });
+// Sans E2E_RSI=1, GroTouch ne va pas sur Internet : la page montre l'image du joueur.
+// Avec E2E_RSI=1, le vrai modèle 3D est chargé depuis le site de RSI.
+const live = process.env.E2E_RSI === "1";
+const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
+  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GROTOUCH_HORS_LIGNE: live ? "" : "1" } });
 let out = "";
 proc.stdout.on("data", (d) => { out += d; });
 proc.stderr.on("data", (d) => { out += d; });
@@ -44,13 +48,15 @@ try {
     return `https://localhost:18443/#pair=${new URL(j.pair_url).hash.split("=")[1]}`;
   };
 
-  browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+  const proxy = live && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: "localhost,127.0.0.1" } : undefined;
+  browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, proxy,
+    args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] }); // WebGL sans carte graphique
   // Tablette (iPad paysage) avec boutons.
   const tab = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1180, height: 820 }, hasTouch: true });
   const page = await tab.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); else if (m.type() === "warning") console.log("console :", m.text()); });
   await page.goto(await pairing("control"));
   await page.waitForSelector("#tabs button", { timeout: 10000 });
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.textContent));
@@ -110,11 +116,21 @@ try {
 
   // Appui long annulé sur l'éjection : rien ne part, message d'annulation.
   await page.click("#tabs button:has-text('Vaisseau')");
-  // Image du vaisseau : celle du joueur, avec sa mention.
-  await waitFor(() => page.evaluate(() => {
-    const img = document.querySelector('[data-type="ship"] img');
-    return img && !img.hidden && img.naturalWidth === 2 && document.querySelector('[data-type="ship"] .credit').textContent.includes("la tienne");
-  }), "image du vaisseau");
+  if (live) {
+    // Modèle 3D officiel : le canevas s'affiche et la mention cite RSI.
+    await waitFor(() => page.evaluate(() => {
+      const c = document.querySelector('[data-type="ship"] canvas.holo');
+      return c && !c.hidden && c.width > 0 && document.querySelector('[data-type="ship"] .credit').textContent.includes("RSI");
+    }), "modèle 3D du vaisseau", 60000);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: join(shots, "vaisseau-3d.png") });
+  } else {
+    // Image du vaisseau : celle du joueur, avec sa mention.
+    await waitFor(() => page.evaluate(() => {
+      const img = document.querySelector('[data-type="ship"] img');
+      return img && !img.hidden && img.naturalWidth === 2 && document.querySelector('[data-type="ship"] .credit').textContent.includes("la tienne");
+    }), "image du vaisseau");
+  }
   const eject = page.locator(".btn", { hasText: "Éjection" });
   await eject.dispatchEvent("pointerdown", { pointerId: 2 });
   await page.waitForTimeout(300);

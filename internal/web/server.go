@@ -85,7 +85,7 @@ func New(d Deps) *Server { return &Server{d: d} }
 func secureHeaders(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hd := w.Header()
-		hd.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; connect-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'")
+		hd.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; connect-src 'self' https://robertsspaceindustries.com https://media.robertsspaceindustries.com; worker-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'")
 		hd.Set("X-Content-Type-Options", "nosniff")
 		hd.Set("Referrer-Policy", "no-referrer")
 		hd.Set("Cache-Control", "no-cache")
@@ -121,6 +121,7 @@ func (s *Server) HTTPSHandler() http.Handler {
 	mux.HandleFunc("POST /api/pair", s.pair)
 	mux.HandleFunc("GET /api/vaisseau/image", s.shipImage)
 	mux.HandleFunc("GET /api/vaisseau/info", s.shipInfo)
+	mux.HandleFunc("GET /api/vaisseau/modele", s.shipModel)
 	mux.HandleFunc("GET /ca.crt", s.caCert)
 	return secureHeaders(mux)
 }
@@ -506,4 +507,24 @@ func (s *Server) shipInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, img)
+}
+
+// shipModel renvoie l'adresse du modèle 3D officiel (site de RSI) : ?c=classe&n=nom.
+// La tablette charge ensuite le modèle elle-même depuis RSI.
+func (s *Server) shipModel(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	class, name := r.URL.Query().Get("c"), r.URL.Query().Get("n")
+	if s.d.Ships == nil || !ships.ValidClass(class) || len(name) > 120 {
+		http.NotFound(w, r)
+		return
+	}
+	m, err := s.d.Ships.Model(r.Context(), class, name)
+	if err != nil {
+		// 200 sans « ctm » : pas une erreur de la page, elle affiche l'image.
+		writeJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, m)
 }
