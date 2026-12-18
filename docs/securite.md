@@ -32,7 +32,7 @@ Chaque appareil a un rôle : **boutons** (peut déclencher des actions) ou **lec
 - En-tête `Host` : uniquement les noms et adresses du PC.
 - En-tête `Origin` : doit correspondre à `Host` (bloque les pages d'autres sites).
 - WebSocket : le premier message doit être `auth` avec un jeton valide, dans les 5 secondes.
-- Administration : depuis le PC lui-même (`localhost`), avec une clé aléatoire recréée à chaque lancement et passée dans l'adresse ouverte au démarrage.
+- Administration : depuis le PC lui-même (`localhost`), avec une clé aléatoire passée dans l'adresse ouverte au démarrage. La clé est gardée dans `%APPDATA%\GroTouch\admin.key` (accessible à ta seule session Windows) pour qu'un onglet déjà ouvert marche encore après un redémarrage ou une mise à jour. Pour la changer, efface ce fichier et relance GroTouch.
 - En-têtes de sécurité : CSP stricte, pas d'iframe, pas de référent.
 - La page n'insère jamais de texte venant du jeu en HTML (`textContent` seulement).
 

@@ -43,6 +43,15 @@ func main() {
 		os.Exit(1)
 	}
 
+	// GroTouch tourne déjà (double-clic sur l'exe) : on rouvre son administration.
+	if u := app.RunningAdminURL(*dataDir); u != "" && !*fake {
+		fmt.Println("GroTouch tourne déjà. Administration :", u)
+		if !*noBrowser {
+			openBrowser(u)
+		}
+		return
+	}
+
 	level := slog.LevelInfo
 	if *verbose {
 		level = slog.LevelDebug

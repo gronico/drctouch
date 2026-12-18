@@ -25,6 +25,8 @@ La **phrase secrète** de la télémétrie est trouvée toute seule : GroTouch l
 
 Double-clique sur `GroTouch.exe`. Une fenêtre noire s'ouvre (le journal) et l'administration s'ouvre dans le navigateur du PC. Laisse la fenêtre ouverte pendant que tu joues ; pour arrêter GroTouch, ferme-la ou appuie sur Ctrl+C.
 
+**Rouvrir l'administration** : double-clique à nouveau sur `GroTouch.exe`. S'il tourne déjà, il ne se lance pas une deuxième fois, il rouvre juste l'administration dans le navigateur. Le message « clé d'administration absente » veut dire que l'onglet n'a pas la bonne clé : rouvre l'administration de cette façon.
+
 La première fois, Windows demande peut-être l'autorisation du **pare-feu** : accepte pour les **réseaux privés**, sinon la tablette ne verra pas le PC.
 
 Pour essayer sans le jeu, lance `GroTouch.exe -fake` depuis un terminal : un faux vol est simulé.

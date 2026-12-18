@@ -92,7 +92,7 @@ func Run(ctx context.Context, opt Options) error {
 		opt.DataDir = d
 	}
 	log := opt.Logger
-	a := &App{log: log, started: time.Now(), AdminKey: randomHex(16)}
+	a := &App{log: log, started: time.Now(), AdminKey: LoadAdminKey(opt.DataDir)}
 	log.Info("GroTouch démarre", "version", Version)
 
 	var err error
@@ -229,6 +229,8 @@ func Run(ctx context.Context, opt Options) error {
 		log.Info("page des tablettes", "adresse", u)
 	}
 	log.Info("administration", "adresse", a.AdminURL())
+	saveAdminURL(opt.DataDir, a.AdminURL())
+	defer removeAdminURL(opt.DataDir)
 	if opt.Ready != nil {
 		opt.Ready(a)
 	}
