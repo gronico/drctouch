@@ -156,33 +156,29 @@
     },
     {
       "id": "energie", "title": "Énergie",
-      "note": "Le jeu ne donne pas aux applications les niveaux d'énergie de chaque système, seulement s'il est allumé. Les boutons plus, moins, min et max passent donc par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser, F8 pour tout remettre à égalité, F9 et F10 pour la puissance totale). Le quantique, le radar, le support vital et les refroidisseurs ne peuvent être ni allumés ni éteints depuis une application : le jeu n'a pas d'action ni de raccourci pour ça. On voit seulement s'ils sont allumés.",
+      "note": "Le jeu dit seulement si chaque système est alimenté, pas son niveau : une jauge allumée veut dire alimenté. Plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser ; MAX et MIN maintiennent la touche, F8 répartit à égalité, F9 et F10 règlent la puissance). Quantique, radar, support vital et refroidisseurs ne s'allument ni ne s'éteignent depuis une application : le bandeau montre seulement leur état.",
       "widgets": [
-        {"type": "power", "label": "Systèmes alimentés", "path": "vehicle.power", "w": 4},
-        {"type": "annunciators", "label": "Alertes", "path": "vehicle.annunciators", "only": ["pwr", "cool", "wpn", "thr", "shld", "qdrv", "radr"], "w": 2},
-        {"type": "heading", "label": "Armes"},
-        {"type": "button", "button": "power_weapons", "state_path": "vehicle.power.weapons", "on": [true]},
-        {"type": "button", "button": "weapons_min"},
-        {"type": "button", "button": "weapons_down"},
-        {"type": "button", "button": "weapons_up"},
-        {"type": "button", "button": "weapons_max"},
-        {"type": "heading", "label": "Moteurs"},
-        {"type": "button", "button": "power_thrusters", "state_path": "vehicle.power.engines", "on": [true]},
-        {"type": "button", "button": "engines_min"},
-        {"type": "button", "button": "engines_down"},
-        {"type": "button", "button": "engines_up"},
-        {"type": "button", "button": "engines_max"},
-        {"type": "heading", "label": "Boucliers"},
-        {"type": "button", "button": "power_shields", "state_path": "vehicle.power.shield_generators", "on": [true]},
-        {"type": "button", "button": "shields_min"},
-        {"type": "button", "button": "shields_down"},
-        {"type": "button", "button": "shields_up"},
-        {"type": "button", "button": "shields_max"},
-        {"type": "heading", "label": "Ensemble"},
-        {"type": "button", "button": "power", "state_path": "vehicle.power.powerplants", "on": [true]},
-        {"type": "button", "button": "power_reset"},
-        {"type": "button", "button": "power_throttle_down"},
-        {"type": "button", "button": "power_throttle_up"}
+        {"type": "power_panel", "w": 4,
+          "strip": [
+            {"label": "PWR", "path": "vehicle.annunciators.pwr", "kind": "ann"},
+            {"label": "WPN", "path": "vehicle.annunciators.wpn", "kind": "ann"},
+            {"label": "THR", "path": "vehicle.annunciators.thr", "kind": "ann"},
+            {"label": "SHLD", "path": "vehicle.annunciators.shld", "kind": "ann"},
+            {"label": "COOL", "path": "vehicle.annunciators.cool", "kind": "ann"},
+            {"label": "RADAR", "path": "vehicle.annunciators.radr", "kind": "ann"},
+            {"label": "QUANTIQUE", "path": "vehicle.quantum_travel.state", "kind": "quantum"},
+            {"label": "REFROID.", "path": "vehicle.power.coolers"},
+            {"label": "CAPTEURS", "path": "vehicle.power.sensors"},
+            {"label": "SUPPORT VIE", "path": "vehicle.power.life_support"},
+            {"label": "GRAVITÉ", "path": "vehicle.power.gravity_generators"}
+          ],
+          "columns": [
+            {"label": "Armes", "icon": "weapons", "state_path": "vehicle.power.weapons", "toggle": "power_weapons", "up": "weapons_up", "down": "weapons_down", "max": "weapons_max", "min": "weapons_min"},
+            {"label": "Moteurs", "icon": "engines", "state_path": "vehicle.power.engines", "toggle": "power_thrusters", "up": "engines_up", "down": "engines_down", "max": "engines_max", "min": "engines_min"},
+            {"label": "Boucliers", "icon": "shields", "state_path": "vehicle.power.shield_generators", "toggle": "power_shields", "up": "shields_up", "down": "shields_down", "max": "shields_max", "min": "shields_min"}
+          ],
+          "global": {"power": "power", "state_path": "vehicle.power.powerplants", "reset": "power_reset", "throttle_up": "power_throttle_up", "throttle_down": "power_throttle_down"}
+        }
       ]
     },
     {

@@ -83,6 +83,7 @@ Types de widgets :
 | `events` | Les derniers événements (décollage, atterrissage...) |
 | `link` | L'état de la connexion au jeu |
 | `ship` | L'image du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` (voir le [guide](guide.md#image-du-vaisseau)) |
+| `power_panel` | Le panneau d'énergie : `strip` (voyants en haut, `kind` = `ann` pour un voyant du jeu, `quantum` pour le quantique, rien pour un booléen), `columns` (armes, moteurs, boucliers : `state_path`, `toggle`, `up`, `down`, `max`, `min`), `global` (`power`, `state_path`, `reset`, `throttle_up`, `throttle_down`) |
 | `heading` | Un titre de section |
 | `button` | Un bouton de `actions.json` ; `state_path` et `on` l'allument selon l'état du jeu |
 

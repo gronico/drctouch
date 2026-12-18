@@ -20,11 +20,18 @@ seen = set()
 for p in lay["pages"]:
     out += [f"## {p['title']}", ""]
     labels = [w["label"] for w in p["widgets"] if w["type"] not in ("button", "heading") and w.get("label")]
+    labels += ["panneau d'énergie (" + ", ".join(x["label"] for x in w["strip"]) + ")" for w in p["widgets"] if w["type"] == "power_panel"]
     if labels:
         out += ["Affiche : " + ", ".join(labels) + ".", ""]
     if p.get("note"):
         out += [p["note"], ""]
     btns = [w for w in p["widgets"] if w["type"] == "button"]
+    for w in p["widgets"]:
+        if w["type"] == "power_panel":  # boutons du panneau d'énergie
+            for c in w["columns"]:
+                btns += [{"button": c[k]} for k in ("toggle", "up", "down", "max", "min")]
+            g = w["global"]
+            btns += [{"button": g[k]} for k in ("power", "reset", "throttle_down", "throttle_up")]
     if btns:
         out += ["| Bouton | Action du jeu | Voie | Particularité |", "| --- | --- | --- | --- |"]
         for w in btns:

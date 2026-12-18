@@ -114,6 +114,7 @@ var previousDefaults = map[string][]string{
 		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1
 		"de61909a892001bc23468e7a4ba8fd9b302a55a7666f785f3478fd6d5718a5eb", // 0.2 à 0.4
 		"c04af6ed32dc5513acd788a8ace887f6622d1593a8cc2efdb7e497ff503b762b", // 0.5
+		"db7e9d3f8fb9aa1a5b89dea5412c2c3b20e249b5557d273cbb3513bf7c2f1b8b", // 0.5.5 à 0.5.12
 	},
 }
 

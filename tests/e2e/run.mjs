@@ -125,10 +125,17 @@ try {
   // Page Énergie : systèmes alimentés, note sur les limites du jeu, boutons plus et moins.
   await page.click("#tabs button:has-text('Énergie')");
   await waitFor(() => page.evaluate(() => document.querySelector(".page-note")?.textContent.includes("F5")), "note de la page Énergie");
-  for (const label of ["Armes +", "Armes −", "Moteurs +", "Boucliers −", "Répartition égale"]) {
-    if (!(await page.locator(".btn", { hasText: label }).count())) fail("bouton absent : " + label);
+  for (const label of ["Armes +", "Armes −", "Moteurs +", "Boucliers −", "Boucliers max", "Répartition égale", "Vaisseau on/off", "Puissance +"]) {
+    if (!(await page.locator(`.pp .btn[aria-label="${label}"]`).count())) fail("bouton absent : " + label);
   }
-  await waitFor(() => page.evaluate(() => document.querySelectorAll('[data-type="power"] .dot.on').length >= 5), "systèmes alimentés affichés");
+  // Jauges allumées pour les systèmes alimentés, bandeau des voyants.
+  await waitFor(() => page.evaluate(() => document.querySelectorAll(".pp-col:not(.off) .pp-gauge").length === 3), "trois jauges allumées");
+  await waitFor(() => page.evaluate(() => document.querySelectorAll(".pp-pill.ON, .pp-pill.NOMINAL").length >= 6), "bandeau des systèmes");
+  if (!(await page.locator(".pp .btn.pp-bolt.on").count())) fail("bouton éclair non allumé");
+  // Appui sur « Armes + » : la touche part (⌨).
+  await page.locator('.pp .btn[aria-label="Armes +"]').dispatchEvent("pointerdown", { pointerId: 5 });
+  await page.locator('.pp .btn[aria-label="Armes +"]').dispatchEvent("pointerup", { pointerId: 5 });
+  await waitFor(() => page.evaluate(() => document.querySelector('.pp .btn[aria-label="Armes +"] .via')?.textContent === "⌨"), "appui Armes +");
   await page.screenshot({ path: join(shots, "energie-tablette.png") });
 
   // Téléphone en lecture seule, sur une autre page en même temps.

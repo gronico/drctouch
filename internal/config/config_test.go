@@ -70,6 +70,18 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 				StatePath string `json:"state_path"`
 				MaxPath   string `json:"max_path"`
 				Level     string
+				// power_panel
+				Strip   []struct{ Path string }
+				Columns []struct {
+					StatePath                  string `json:"state_path"`
+					Toggle, Up, Down, Max, Min string
+				}
+				Global *struct {
+					Power, Reset string
+					StatePath    string `json:"state_path"`
+					ThrottleUp   string `json:"throttle_up"`
+					ThrottleDown string `json:"throttle_down"`
+				}
 			}
 		}
 	}
@@ -81,10 +93,31 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 	}
 	for _, p := range layout.Pages {
 		for _, w := range p.Widgets {
-			if w.Type == "button" && buttons[w.Button] == nil {
-				t.Errorf("page %s : bouton %q absent d'actions.json", p.ID, w.Button)
+			btns := []string{}
+			if w.Type == "button" {
+				btns = append(btns, w.Button)
 			}
-			for _, path := range []string{w.Path, w.StatePath, w.MaxPath, w.Level} {
+			paths := []string{w.Path, w.StatePath, w.MaxPath, w.Level}
+			if w.Type == "power_panel" {
+				if len(w.Columns) != 3 || w.Global == nil || len(w.Strip) == 0 {
+					t.Fatalf("page %s : panneau d'énergie incomplet", p.ID)
+				}
+				for _, x := range w.Strip {
+					paths = append(paths, x.Path)
+				}
+				for _, c := range w.Columns {
+					paths = append(paths, c.StatePath)
+					btns = append(btns, c.Toggle, c.Up, c.Down, c.Max, c.Min)
+				}
+				paths = append(paths, w.Global.StatePath)
+				btns = append(btns, w.Global.Power, w.Global.Reset, w.Global.ThrottleUp, w.Global.ThrottleDown)
+			}
+			for _, b := range btns {
+				if buttons[b] == nil {
+					t.Errorf("page %s : bouton %q absent d'actions.json", p.ID, b)
+				}
+			}
+			for _, path := range paths {
 				if path != "" && !schemaHasPath(path) {
 					t.Errorf("page %s : chemin %q absent du schéma officiel", p.ID, path)
 				}
