@@ -36,7 +36,9 @@ func LoadAdminKey(dir string) string {
 
 // saveAdminURL écrit l'adresse de l'administration pour qu'un second
 // lancement de GroTouch.exe puisse la rouvrir.
-func saveAdminURL(dir, u string) { _ = os.WriteFile(filepath.Join(dir, adminURLFile), []byte(u+"\n"), 0o600) }
+func saveAdminURL(dir, u string) {
+	_ = os.WriteFile(filepath.Join(dir, adminURLFile), []byte(u+"\n"), 0o600)
+}
 
 func removeAdminURL(dir string) { _ = os.Remove(filepath.Join(dir, adminURLFile)) }
 

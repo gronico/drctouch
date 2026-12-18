@@ -185,7 +185,7 @@ func TestSetupPageAdminLinkOnlyOnPC(t *testing.T) {
 		want         bool
 	}{
 		{"127.0.0.1:5000", "localhost:8080", true},
-		{"192.168.1.10:5000", "192.168.1.10:8080", true}, // le PC par son adresse réseau
+		{"192.168.1.10:5000", "192.168.1.10:8080", true},  // le PC par son adresse réseau
 		{"192.168.1.20:5000", "192.168.1.10:8080", false}, // une tablette
 	} {
 		w := req(h, "GET", "/", c.remote, c.host, "", "")
