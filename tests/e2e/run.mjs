@@ -208,8 +208,12 @@ try {
 
   // Keep Alive (page Personnage) : allumé par la tablette, cycle lancé, puis éteint.
   await page.click("#tabs button:has-text('Personnage')");
+  const kaText = await page.evaluate(() => document.querySelector(".ka-info").textContent);
+  if (kaText !== "Arrêté. Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes.") fail("explication du Keep Alive : " + kaText);
   await page.click(".ka-btn");
   await waitFor(() => page.evaluate(() => document.querySelector(".ka-btn").classList.contains("on") && /Actif · prochain geste dans [0-3]:\d\d/.test(document.querySelector(".ka-info").textContent)), "Keep Alive allumé");
+  const kaSize = await page.evaluate(() => { const r = document.querySelector(".ka-btn").getBoundingClientRect(), c = document.querySelector('.w[data-type="keepalive"]').getBoundingClientRect(); return [Math.round(r.height), Math.round(r.width), Math.round(c.width)]; });
+  if (kaSize[0] > 44 || kaSize[1] >= kaSize[2] * 0.8) fail("le bouton Keep Alive doit être petit (hauteur, largeur, carte) : " + JSON.stringify(kaSize));
   // Personnage : santé, oxygène, faim et soif en jauges rondes ; mesures regroupées par carte.
   const perso = await page.evaluate(() => ({
     rings: [...document.querySelectorAll('.w[data-type="ring"]')].map((c) => [c.querySelector(".lbl").textContent, c.querySelector(".ring-val").textContent, c.querySelector(".ring-arc").getAttribute("stroke-dashoffset")]),
@@ -220,13 +224,25 @@ try {
   if (JSON.stringify(perso.groups) !== JSON.stringify([["Corps", ["Temp. corps", "Cœur"]], ["Environnement", ["Temp. extérieure", "Radiations", "Pression", "Gravité", "Air respirable"]]]))
     fail("cartes groupées du Personnage : " + JSON.stringify(perso.groups));
   const zones = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].map((z) => [z.querySelector(".lbl").textContent, z.querySelectorAll(".btn").length]));
-  if (JSON.stringify(zones) !== JSON.stringify([["Interface", 2], ["Interactions", 15]])) fail("zones de boutons du Personnage : " + JSON.stringify(zones));
+  if (JSON.stringify(zones) !== JSON.stringify([["Interface", 3], ["Communication", 2], ["Interactions", 12]])) fail("zones de boutons du Personnage : " + JSON.stringify(zones));
+  const iface = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].find((z) => z.querySelector(".lbl").textContent === "Interface")?.querySelector(".btn:last-child")?.textContent || "");
+  if (!/Lampe/.test(iface)) fail("la lampe doit être dans la zone Interface : " + iface);
+  const comm = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].find((z) => z.querySelector(".lbl").textContent === "Communication")?.textContent || "");
+  if (!/Parler \(radio\)/.test(comm) || !/Parler \(proximité\)/.test(comm)) fail("radio et proximité doivent être dans la zone Communication : " + comm);
   const loc = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="location"] .grp-name')].map((n) => n.textContent).join());
   const pil = await page.evaluate(() => { const c = document.querySelector('.w[data-type="contract"]'); return c && [c.querySelector(".lbl").textContent, [...c.querySelectorAll(".grp-name")].map((n) => n.textContent).join(), c.textContent.includes("Contrat suivi"), c.querySelector(".val").textContent, c.querySelector(".grp-val").textContent, c.querySelectorAll(".grp-val")[1].textContent.replace(/\D/g, "")]; });
   if (!pil || pil[0] !== "Pilote" || pil[1] !== "Nom,Solde,CrimeStat" || !pil[2] || !pil[3] || !pil[4].startsWith("Testeur") || pil[5] === "0") fail("carte Pilote (nom, solde, CrimeStat, contrat) : " + JSON.stringify(pil));
   if (loc !== "Zone d'armistice") fail("l'armistice doit être dans la carte Position : " + loc);
   if (await page.$('.w[data-type="value"] .lbl >> text=/^Pilote$/i')) fail("le pilote doit être dans une carte groupée");
   await page.screenshot({ path: join(shots, "perso-tablette.png") });
+  // Performance : aller-retour vers la page Personnage, les deux zones de boutons dessinées en moins de 300 ms.
+  await page.click("#tabs button:has-text('Vol')");
+  const tp = Date.now();
+  await page.click("#tabs button:has-text('Personnage')");
+  await page.waitForFunction(() => document.querySelectorAll('.w[data-type="panel"] .btn').length === 17);
+  const dtp = Date.now() - tp;
+  if (dtp > 300) fail("page Personnage trop lente à s'afficher : " + dtp + " ms");
+  console.log("page Personnage affichée en", dtp, "ms");
   await page.click(".ka-btn");
   await waitFor(() => page.evaluate(() => !document.querySelector(".ka-btn").classList.contains("on") && document.querySelector(".ka-info").textContent.startsWith("Arrêté")), "Keep Alive éteint");
 

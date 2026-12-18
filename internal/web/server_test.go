@@ -252,3 +252,39 @@ func TestEnergyPanelHasNoGauges(t *testing.T) {
 		t.Error("le bouton ON / OFF de chaque colonne doit rester")
 	}
 }
+
+// Le bouton Keep Alive reste petit : pas toute la largeur de la carte, pas
+// plus haut qu'un bouton ordinaire.
+func TestKeepAliveButtonIsSmall(t *testing.T) {
+	b, err := staticFS.ReadFile("static/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rule string
+	for _, line := range strings.Split(string(b), "\n") {
+		if strings.HasPrefix(line, `.w[data-type="keepalive"] .ka-btn {`) {
+			rule = line
+		}
+	}
+	if rule == "" {
+		t.Fatal("règle du bouton Keep Alive introuvable")
+	}
+	if strings.Contains(rule, "width: 100%") || strings.Contains(rule, "min-height: 64px") {
+		t.Errorf("le bouton Keep Alive doit être petit : %s", rule)
+	}
+}
+
+// L'explication sous le bouton Keep Alive dit ce qu'il fait, en une phrase.
+func TestKeepAliveExplanation(t *testing.T) {
+	b, err := staticFS.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = "Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes."
+	if !strings.Contains(string(b), want) {
+		t.Errorf("l'explication du Keep Alive doit dire : %s", want)
+	}
+	if strings.Contains(string(b), "lampe et/ou accroupi") {
+		t.Error("l'ancienne explication du Keep Alive doit avoir disparu")
+	}
+}

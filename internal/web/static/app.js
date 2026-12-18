@@ -752,6 +752,7 @@ const pending = new Map(); // id de requête → nœud du bouton
 // Toutes les 2 à 3 minutes (au hasard), lampe ou accroupi ou les deux, joué
 // par le PC même si la tablette se met en veille : le jeu ne passe ni en
 // pause ni en veille.
+const KA_TEXT = "Arrêté. Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes.";
 function makeKeepAlive(w) {
   const node = card(w, "keepalive");
   const btn = el("button", "btn ka-btn", "KEEP ALIVE");
@@ -767,7 +768,7 @@ function makeKeepAlive(w) {
     if (!node.isConnected) return clearInterval(timer);
     const st = app.modes.keepalive || {};
     btn.classList.toggle("on", !!st.on);
-    if (!st.on) { info.textContent = "Arrêté. Allumé : lampe et/ou accroupi, au hasard toutes les 2 à 3 minutes."; info.className = "ka-info"; return; }
+    if (!st.on) { info.textContent = KA_TEXT; info.className = "ka-info"; return; }
     const left = Math.max(0, Math.round((Date.parse(st.next) - Date.now()) / 1000));
     let txt = `Actif · prochain geste dans ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
     const bad = st.result && st.result !== "OK";
