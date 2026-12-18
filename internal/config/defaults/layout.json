@@ -1,0 +1,167 @@
+{
+  "follow": {
+    "path": "actor.state.operator_mode",
+    "pages": {"FLIGHT": "vol", "QUANTUM_NAVIGATION": "vol", "COMBAT": "combat", "MISSILE": "combat", "TURRET": "combat", "MINING": "minage", "SALVAGE": "salvage"}
+  },
+  "pages": [
+    {
+      "id": "vol", "title": "Vol",
+      "widgets": [
+        {"type": "value", "label": "Vitesse", "path": "vehicle.flight.instruments.speed", "unit": "m/s", "digits": 0, "w": 1},
+        {"type": "value", "label": "Cap", "path": "vehicle.flight.instruments.heading", "unit": "°", "digits": 0, "w": 1},
+        {"type": "value", "label": "Altitude", "path": "vehicle.flight.instruments.altitude", "unit": "m", "digits": 0, "optional": true, "w": 1},
+        {"type": "value", "label": "Alt. radar", "path": "vehicle.flight.instruments.radar_altitude", "unit": "m", "digits": 0, "w": 1},
+        {"type": "value", "label": "Vit. verticale", "path": "vehicle.flight.instruments.vertical_speed_indicator", "unit": "m/s", "digits": 1, "w": 1},
+        {"type": "gauge", "label": "Hydrogène", "path": "vehicle.flight.instruments.hydrogen_fuel", "max": 1, "w": 1},
+        {"type": "gauge", "label": "Quantique", "path": "vehicle.flight.instruments.quantum_fuel", "max": 1, "optional": true, "w": 1},
+        {"type": "gauge", "label": "Boost", "path": "vehicle.flight.instruments.boost.reserves", "max": 1, "w": 1},
+        {"type": "value", "label": "G", "path": "vehicle.flight.instruments.g_meter.current", "digits": 1, "w": 1},
+        {"type": "shields", "label": "Boucliers", "path": "vehicle.shields.faces", "level": "vehicle.shields.level", "w": 1},
+        {"type": "gauge", "label": "Coque", "path": "vehicle.health", "max": 1, "optional": true, "w": 1},
+        {"type": "enum", "label": "Mode", "path": "vehicle.master_mode.mode", "w": 1},
+        {"type": "quantum", "label": "Voyage quantique", "path": "vehicle.quantum_travel", "w": 2},
+        {"type": "annunciators", "label": "Alertes", "path": "vehicle.annunciators", "w": 2},
+        {"type": "button", "button": "flightready"},
+        {"type": "button", "button": "gear", "state_path": "vehicle.flight.state.gear", "on": ["DEPLOYED", "DEPLOYING"]},
+        {"type": "button", "button": "vtol", "state_path": "vehicle.flight.state.vtol", "on": ["DEPLOYED", "DEPLOYING"]},
+        {"type": "button", "button": "lights", "state_path": "vehicle.lights_enabled", "on": [true]},
+        {"type": "button", "button": "nav", "state_path": "vehicle.master_mode.mode", "on": ["NAVIGATION"]},
+        {"type": "button", "button": "scm", "state_path": "vehicle.master_mode.mode", "on": ["SCM"]},
+        {"type": "button", "button": "decoupled", "state_path": "vehicle.flight.settings.ifcs_coupled.enabled", "on": [false, null]},
+        {"type": "button", "button": "gsafe", "state_path": "vehicle.flight.settings.ifcs_g_safe.enabled", "on": [true]},
+        {"type": "button", "button": "esp", "state_path": "vehicle.flight.settings.ifcs_esp.enabled", "on": [true]},
+        {"type": "button", "button": "proximity", "state_path": "vehicle.flight.settings.ifcs_proximity_assist.enabled", "on": [true]},
+        {"type": "button", "button": "quantum", "state_path": "vehicle.quantum_travel.state", "on": ["ALIGNING", "TRAVELING"]},
+        {"type": "button", "button": "atc"},
+        {"type": "button", "button": "docking"},
+        {"type": "button", "button": "ping"}
+      ]
+    },
+    {
+      "id": "combat", "title": "Combat",
+      "widgets": [
+        {"type": "shields", "label": "Boucliers", "path": "vehicle.shields.faces", "level": "vehicle.shields.level", "w": 1},
+        {"type": "gauge", "label": "Coque", "path": "vehicle.health", "max": 1, "optional": true, "w": 1},
+        {"type": "value", "label": "Groupe", "path": "weapons.preset_name", "w": 1},
+        {"type": "countermeasures", "label": "Contre-mesures", "path": "weapons.countermeasures", "w": 1},
+        {"type": "weapons", "label": "Armes", "path": "weapons.weapons", "w": 2},
+        {"type": "annunciators", "label": "Alertes", "path": "vehicle.annunciators", "only": ["hit", "misl", "prox", "shld", "wpn"], "w": 2},
+        {"type": "button", "button": "power_weapons", "state_path": "vehicle.power.weapons", "on": [true]},
+        {"type": "button", "button": "power_shields", "state_path": "vehicle.power.shield_generators", "on": [true]},
+        {"type": "button", "button": "power_thrusters", "state_path": "vehicle.power.engines", "on": [true]},
+        {"type": "button", "button": "guns_mode", "state_path": "actor.state.operator_mode", "on": ["COMBAT"]},
+        {"type": "button", "button": "scan_mode", "state_path": "actor.state.operator_mode", "on": ["SCANNING"]},
+        {"type": "button", "button": "decoy"},
+        {"type": "button", "button": "noise"},
+        {"type": "button", "button": "ping"},
+        {"type": "button", "button": "hail"},
+        {"type": "button", "button": "turret1"},
+        {"type": "button", "button": "turret2"},
+        {"type": "button", "button": "turret3"}
+      ]
+    },
+    {
+      "id": "minage", "title": "Minage",
+      "widgets": [
+        {"type": "enum", "label": "Mode opérateur", "path": "actor.state.operator_mode", "w": 2},
+        {"type": "gauge", "label": "Hydrogène", "path": "vehicle.flight.instruments.hydrogen_fuel", "max": 1, "w": 1},
+        {"type": "shields", "label": "Boucliers", "path": "vehicle.shields.faces", "level": "vehicle.shields.level", "w": 1},
+        {"type": "annunciators", "label": "Alertes", "path": "vehicle.annunciators", "only": ["pwr", "cool", "thr", "shld"], "w": 2},
+        {"type": "button", "button": "mining_mode", "state_path": "actor.state.operator_mode", "on": ["MINING"]},
+        {"type": "button", "button": "flight_mode", "state_path": "actor.state.operator_mode", "on": ["FLIGHT"]},
+        {"type": "button", "button": "scan_mode", "state_path": "actor.state.operator_mode", "on": ["SCANNING"]},
+        {"type": "button", "button": "ping"},
+        {"type": "button", "button": "lights", "state_path": "vehicle.lights_enabled", "on": [true]},
+        {"type": "button", "button": "gear", "state_path": "vehicle.flight.state.gear", "on": ["DEPLOYED", "DEPLOYING"]}
+      ]
+    },
+    {
+      "id": "salvage", "title": "Salvage",
+      "widgets": [
+        {"type": "enum", "label": "Mode opérateur", "path": "actor.state.operator_mode", "w": 2},
+        {"type": "shields", "label": "Boucliers", "path": "vehicle.shields.faces", "level": "vehicle.shields.level", "w": 1},
+        {"type": "gauge", "label": "Coque", "path": "vehicle.health", "max": 1, "optional": true, "w": 1},
+        {"type": "button", "button": "salvage_mode", "state_path": "actor.state.operator_mode", "on": ["SALVAGE"]},
+        {"type": "button", "button": "flight_mode", "state_path": "actor.state.operator_mode", "on": ["FLIGHT"]},
+        {"type": "button", "button": "lights", "state_path": "vehicle.lights_enabled", "on": [true]},
+        {"type": "button", "button": "gear", "state_path": "vehicle.flight.state.gear", "on": ["DEPLOYED", "DEPLOYING"]}
+      ]
+    },
+    {
+      "id": "perso", "title": "Personnage",
+      "widgets": [
+        {"type": "gauge", "label": "Santé", "path": "actor.vitals.health.current", "max_path": "actor.vitals.health.max", "w": 1},
+        {"type": "gauge", "label": "Oxygène", "path": "actor.vitals.oxygen.current", "max_path": "actor.vitals.oxygen.max", "w": 1},
+        {"type": "gauge", "label": "Faim", "path": "actor.vitals.hunger.current", "max_path": "actor.vitals.hunger.max", "w": 1},
+        {"type": "gauge", "label": "Soif", "path": "actor.vitals.thirst.current", "max_path": "actor.vitals.thirst.max", "w": 1},
+        {"type": "value", "label": "Temp. corps", "path": "actor.vitals.body_temperature.current", "unit": "°C", "digits": 1, "w": 1},
+        {"type": "value", "label": "Cœur", "path": "actor.vitals.heart_rate", "unit": "bpm", "digits": 0, "w": 1},
+        {"type": "value", "label": "Temp. extérieure", "path": "actor.environment.external_temperature", "unit": "°C", "digits": 0, "w": 1},
+        {"type": "indicator", "label": "Air respirable", "path": "actor.environment.breathable_atmosphere", "on": [true], "w": 1},
+        {"type": "value", "label": "Pilote", "path": "actor.state.player_name", "w": 1},
+        {"type": "value", "label": "Solde", "path": "actor.state.uec_balance", "unit": "aUEC", "digits": 0, "thousands": true, "w": 1},
+        {"type": "value", "label": "CrimeStat", "path": "actor.state.crime_stat", "digits": 0, "w": 1},
+        {"type": "indicator", "label": "Armistice", "path": "actor.state.location.armistice_zone", "on": [true], "w": 1},
+        {"type": "location", "label": "Position", "path": "actor.state.location", "w": 2},
+        {"type": "contract", "label": "Contrat suivi", "path": "actor.state.tracked_contract", "w": 2},
+        {"type": "button", "button": "mobiglas"},
+        {"type": "button", "button": "starmap"},
+        {"type": "button", "button": "flashlight"},
+        {"type": "button", "button": "visor_wipe"},
+        {"type": "button", "button": "emote_wave"},
+        {"type": "button", "button": "emote_salute"},
+        {"type": "button", "button": "emote_clap"},
+        {"type": "button", "button": "emote_dance"},
+        {"type": "button", "button": "emote_cheer"},
+        {"type": "button", "button": "emote_point"},
+        {"type": "button", "button": "emote_sit"},
+        {"type": "button", "button": "emote_wait"},
+        {"type": "events", "label": "Journal", "w": 4}
+      ]
+    },
+    {
+      "id": "vaisseau", "title": "Vaisseau",
+      "widgets": [
+        {"type": "value", "label": "Modèle", "path": "vehicle.class_name", "w": 2},
+        {"type": "power", "label": "Alimentation", "path": "vehicle.power", "w": 2},
+        {"type": "enum", "label": "Portes", "path": "vehicle.doors.open_state", "w": 1},
+        {"type": "enum", "label": "Verrous", "path": "vehicle.doors.lock_state", "w": 1},
+        {"type": "indicator", "label": "Feux", "path": "vehicle.lights_enabled", "on": [true], "w": 1},
+        {"type": "indicator", "label": "Vision nocturne", "path": "vehicle.flight.settings.flight_light_amplification", "on": [true], "w": 1},
+        {"type": "button", "button": "power", "state_path": "vehicle.power.powerplants", "on": [true]},
+        {"type": "button", "button": "power_on"},
+        {"type": "button", "button": "doors_close", "state_path": "vehicle.doors.open_state", "on": ["CLOSED"]},
+        {"type": "button", "button": "doors_lock", "state_path": "vehicle.doors.lock_state", "on": ["LOCKED"]},
+        {"type": "button", "button": "ports_lock"},
+        {"type": "button", "button": "nightvision"},
+        {"type": "button", "button": "op_prev"},
+        {"type": "button", "button": "op_next"},
+        {"type": "heading", "label": "Commandes protégées (appui long)"},
+        {"type": "button", "button": "power_off"},
+        {"type": "button", "button": "doors_open"},
+        {"type": "button", "button": "doors_unlock"},
+        {"type": "button", "button": "ports_unlock"},
+        {"type": "button", "button": "emergency_exit"},
+        {"type": "button", "button": "eject"},
+        {"type": "button", "button": "self_destruct"}
+      ]
+    },
+    {
+      "id": "diag", "title": "Diagnostic",
+      "widgets": [
+        {"type": "link", "label": "Liaison", "w": 2},
+        {"type": "enum", "label": "État du jeu", "path": "game.state", "w": 1},
+        {"type": "value", "label": "Mode de jeu", "path": "game.game_mode", "w": 1},
+        {"type": "value", "label": "FPS", "path": "game.debug.fps", "digits": 0, "w": 1},
+        {"type": "value", "label": "Trame", "path": "game.debug.frame_time_ms", "unit": "ms", "digits": 1, "w": 1},
+        {"type": "value", "label": "GPU", "path": "game.debug.gpu_ms", "unit": "ms", "digits": 1, "optional": true, "w": 1},
+        {"type": "value", "label": "VRAM", "path": "game.debug.vram.used_mb", "unit": "Mo", "digits": 0, "w": 1},
+        {"type": "value", "label": "Ping", "path": "game.debug.network.ping_ms", "unit": "ms", "digits": 0, "w": 1},
+        {"type": "value", "label": "Pertes", "path": "game.debug.network.packet_loss_percent", "unit": "%", "digits": 1, "w": 1},
+        {"type": "value", "label": "FPS serveur", "path": "game.debug.server.fps", "digits": 0, "w": 1},
+        {"type": "value", "label": "Shard", "path": "game.debug.shard_name", "optional": true, "w": 1},
+        {"type": "events", "label": "Journal", "w": 4}
+      ]
+    }
+  ]
+}
