@@ -459,3 +459,50 @@ func TestEnergyPageExtraButtons(t *testing.T) {
 		t.Error("« Tout éteindre » doit rester protégé par un appui long")
 	}
 }
+
+// Page Personnage : la lampe est rangée avec l'interface (mobiGlas, carte
+// stellaire) ; la zone Interactions ne garde que les gestes du personnage.
+func TestCharacterPageZones(t *testing.T) {
+	s, err := Open(t.TempDir(), secret.Plain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := s.Layout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var layout struct {
+		Pages []struct {
+			ID      string
+			Widgets []layoutWidget
+		}
+	}
+	if err := json.Unmarshal(raw, &layout); err != nil {
+		t.Fatal(err)
+	}
+	zones := map[string]string{}
+	for _, p := range layout.Pages {
+		if p.ID != "perso" {
+			continue
+		}
+		for _, w := range p.Widgets {
+			if w.Type != "panel" {
+				continue
+			}
+			ids := []string{}
+			for _, x := range w.Widgets {
+				ids = append(ids, x.Button)
+			}
+			zones[w.Label] = strings.Join(ids, ",")
+		}
+	}
+	if zones["Interface"] != "mobiglas,starmap,flashlight" {
+		t.Errorf("zone Interface : %s", zones["Interface"])
+	}
+	if strings.Contains(zones["Interactions"], "flashlight") {
+		t.Error("la lampe ne doit plus être dans la zone Interactions")
+	}
+	if !strings.HasPrefix(zones["Interactions"], "crouch,") {
+		t.Errorf("zone Interactions : %s", zones["Interactions"])
+	}
+}

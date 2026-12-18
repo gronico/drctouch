@@ -141,10 +141,10 @@
         {"type": "keepalive", "label": "Keep Alive", "w": 2},
         {"type": "panel", "label": "Interface", "w": 2, "widgets": [
           {"type": "button", "button": "mobiglas"},
-          {"type": "button", "button": "starmap"}
+          {"type": "button", "button": "starmap"},
+          {"type": "button", "button": "flashlight"}
         ]},
         {"type": "panel", "label": "Interactions", "w": 4, "widgets": [
-          {"type": "button", "button": "flashlight"},
           {"type": "button", "button": "crouch"},
           {"type": "button", "button": "visor_wipe"},
           {"type": "button", "button": "helmet"},
