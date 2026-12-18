@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -332,5 +333,36 @@ func TestDisconnectDevice(t *testing.T) {
 	}
 	if n := e.hub.Disconnect("inconnu"); n != 0 {
 		t.Fatalf("aucune connexion attendue, obtenu %d", n)
+	}
+}
+
+// Keep Alive : un appareil avec boutons l'allume, tous les appareils voient
+// l'état ; un appareil en lecture seule ne peut pas le changer.
+func TestKeepAlive(t *testing.T) {
+	e := newEnv(t)
+	var on atomic.Bool
+	var sets atomic.Int32
+	e.hub.opt.KeepAlive = func() any { return map[string]bool{"on": on.Load()} }
+	e.hub.opt.SetKeepAlive = func(v bool) { sets.Add(1); on.Store(v) }
+	tab := e.dial(t, "tab")
+	tab.next("hello")
+	if st := tab.next("keepalive")["state"].(map[string]any); st["on"] != false {
+		t.Fatalf("état initial = %v", st)
+	}
+	phone := e.dial(t, "phone")
+	phone.next("hello")
+	phone.next("keepalive")
+	phone.send(map[string]any{"t": "keepalive", "on": true, "id": 3})
+	if r := phone.next("result"); r["status"] != actions.StatusNotAllowed {
+		t.Fatalf("lecture seule : %v", r)
+	}
+	if sets.Load() != 0 {
+		t.Fatal("la lecture seule a changé le mode")
+	}
+	tab.send(map[string]any{"t": "keepalive", "on": true})
+	for _, c := range []*wsClient{tab, phone} {
+		if st := c.next("keepalive")["state"].(map[string]any); st["on"] != true {
+			t.Fatalf("état diffusé = %v", st)
+		}
 	}
 }

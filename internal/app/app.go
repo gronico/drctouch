@@ -25,6 +25,7 @@ import (
 	"grotouch/internal/fakegame"
 	"grotouch/internal/game"
 	"grotouch/internal/hub"
+	"grotouch/internal/keepalive"
 	"grotouch/internal/schema"
 	"grotouch/internal/secret"
 	"grotouch/internal/security"
@@ -166,10 +167,21 @@ func Run(ctx context.Context, opt Options) error {
 	if err != nil {
 		return err
 	}
+	// Keep Alive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes,
+	// piloté depuis la page Personnage ; les appuis passent par le moteur.
+	ka := &keepalive.Runner{Press: func(ctx context.Context, button string) string {
+		return string(a.Engine.Press(ctx, "keepalive", button, true, nil).Status)
+	}}
+	defer ka.Stop()
 	a.Hub = hub.New(a.Store, a.Engine, a.Registry, hub.Options{
-		Interval: time.Duration(st.IntervalMs) * time.Millisecond,
-		Logger:   log,
-		Link:     func() (string, string) { l, m := a.Game.Link(); return string(l), m },
+		Interval:  time.Duration(st.IntervalMs) * time.Millisecond,
+		Logger:    log,
+		KeepAlive: func() any { return ka.Status() },
+		SetKeepAlive: func(on bool) {
+			log.Info("Keep Alive", "actif", on)
+			ka.Set(on)
+		},
+		Link: func() (string, string) { l, m := a.Game.Link(); return string(l), m },
 		Hello: func(security.Device) map[string]any {
 			return map[string]any{"version": Version, "buttons": a.Engine.Buttons(), "layout": json.RawMessage(layout)}
 		},

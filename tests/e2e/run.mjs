@@ -158,6 +158,14 @@ try {
   await waitFor(() => page.evaluate(() => document.querySelector('.pp .btn[aria-label="Armes +"] .via')?.textContent === "⌨"), "appui Armes +");
   await page.screenshot({ path: join(shots, "energie-tablette.png") });
 
+  // Keep Alive (page Personnage) : allumé par la tablette, cycle lancé, puis éteint.
+  await page.click("#tabs button:has-text('Personnage')");
+  await page.click(".ka-btn");
+  await waitFor(() => page.evaluate(() => document.querySelector(".ka-btn").classList.contains("on") && /Actif · prochain geste dans [0-3]:\d\d/.test(document.querySelector(".ka-info").textContent)), "Keep Alive allumé");
+  await page.screenshot({ path: join(shots, "perso-tablette.png") });
+  await page.click(".ka-btn");
+  await waitFor(() => page.evaluate(() => !document.querySelector(".ka-btn").classList.contains("on") && document.querySelector(".ka-info").textContent.startsWith("Arrêté")), "Keep Alive éteint");
+
   // Téléphone en lecture seule, sur une autre page en même temps.
   const ph = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const phone = await ph.newPage();

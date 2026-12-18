@@ -24,6 +24,8 @@ go test -bench . -run '^$' ./internal/state/
 | Documentation | `docs` | Chaque page se rend en HTML, les liens entre pages existent, seuls les fichiers `.md` sont servis, le HTML brut n'est pas recopié, chaque bouton livré figure dans « Pages et boutons » |
 | Intégration | `internal/ships` | Image du vaisseau contre un faux wiki : titre exact et redirection d'abord, pages hors sujet écartées, vignette plutôt qu'original, image du joueur prioritaire, une seule recherche pour 20 tablettes, échecs retenus, fichiers non image refusés, noms de classe filtrés |
 | Intégration | `internal/ships` (RSI) | Modèle 3D contre un faux site de RSI : liste des vaisseaux, identifiant de la page, requête GetShip, adresses étrangères refusées, une seule recherche pour 10 tablettes, choix du bon vaisseau (constructeur, mots du nom) |
+| Unitaire | `internal/keepalive` | Délai tiré entre 2 et 3 minutes, gestes au hasard (lampe, accroupi, les deux dans un ordre au hasard), arrêt immédiat même pendant une pause, résultat remonté |
+| Intégration | `internal/hub` `TestKeepAlive` | Allumé par une tablette, état envoyé à tous, refusé en lecture seule |
 | Réseau réel | `internal/ships` `TestLiveRSI` | Huit modèles cherchés sur le vrai site de RSI ; seulement avec `GROTOUCH_LIVE_RSI=1` |
 | Réseau réel | `internal/ships` `TestLiveWiki` | Huit vaisseaux cherchés sur le vrai Star Citizen Wiki ; seulement avec `GROTOUCH_LIVE_WIKI=1` |
 | Navigateur | `tests/e2e/run.mjs` | Vraie page dans Chrome : tablette et téléphone, pages, boutons, protections, captures |

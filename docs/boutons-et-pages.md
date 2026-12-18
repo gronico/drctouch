@@ -102,13 +102,14 @@ Affiche : Mode opérateur, Boucliers, Coque.
 
 ## Personnage
 
-Affiche : Santé, Oxygène, Faim, Soif, Temp. corps, Cœur, Temp. extérieure, Radiations, Pression, Gravité, Air respirable, Pilote, Solde, CrimeStat, Armistice, Position, Contrat suivi, Journal.
+Affiche : Santé, Oxygène, Faim, Soif, Temp. corps, Cœur, Temp. extérieure, Radiations, Pression, Gravité, Air respirable, Pilote, Solde, CrimeStat, Armistice, Position, Contrat suivi, Keep Alive, Journal.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
 | mobiGlas | `mobiglas` | natif, sinon touches `F1` |  |
 | Carte stellaire | `v_starmap` | natif, sinon touches `F2` |  |
 | Lampe | `toggle_flashlight` | natif, sinon touches `T` |  |
+| Accroupi / debout | — | touches `C` |  |
 | Essuyer la visière | `visor_wipe` | natif |  |
 | Casque | `toggleEquipHelmet` | natif |  |
 | Parler (radio) | `foip_pushtotalk` | natif | maintenir le doigt |

@@ -137,6 +137,10 @@ function onMessage(m) {
     case "link":
       setLink(m.game, m.message);
       break;
+    case "keepalive":
+      app.keepalive = m.state;
+      render();
+      break;
     case "pong": {
       const ms = Date.now() - m.ts;
       $("#latency").textContent = `${ms} ms`;
@@ -570,6 +574,7 @@ function makeWidget(w) {
     }
     case "button": return makeButton(w);
     case "power_panel": return makePowerPanel(w);
+    case "keepalive": return makeKeepAlive(w);
   }
   return null;
 }
@@ -605,6 +610,38 @@ setInterval(() => {
 // ---------- Boutons ----------
 
 const pending = new Map(); // id de requête → nœud du bouton
+
+// ---------- Keep Alive ----------
+
+// Toutes les 2 à 3 minutes (au hasard), lampe ou accroupi ou les deux, joué
+// par le PC même si la tablette se met en veille : le jeu ne passe ni en
+// pause ni en veille.
+function makeKeepAlive(w) {
+  const node = card(w, "keepalive");
+  const btn = el("button", "btn ka-btn", "KEEP ALIVE");
+  const info = el("div", "ka-info");
+  node.append(btn, info);
+  if (app.hello.device.role !== "control") btn.disabled = true;
+  btn.addEventListener("click", () => {
+    const on = !(app.keepalive && app.keepalive.on);
+    if (navigator.vibrate) navigator.vibrate(15);
+    send({ t: "keepalive", on, id: ++app.reqId });
+  });
+  const tick = () => {
+    if (!node.isConnected) return clearInterval(timer);
+    const st = app.keepalive || {};
+    btn.classList.toggle("on", !!st.on);
+    if (!st.on) { info.textContent = "Arrêté. Allumé : lampe et/ou accroupi, au hasard toutes les 2 à 3 minutes."; info.className = "ka-info"; return; }
+    const left = Math.max(0, Math.round((Date.parse(st.next) - Date.now()) / 1000));
+    let txt = `Actif · prochain geste dans ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    const bad = st.result && st.result !== "OK";
+    if (bad) txt += " · dernier geste : " + ((RESULT_TEXT[st.result] || [st.result])[0]);
+    info.textContent = txt;
+    info.className = "ka-info" + (bad ? " warn" : "");
+  };
+  const timer = setInterval(tick, 1000);
+  return { node, update: tick };
+}
 
 // ---------- Panneau d'énergie ----------
 

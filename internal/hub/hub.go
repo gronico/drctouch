@@ -31,6 +31,7 @@ type inMsg struct {
 	Button string   `json:"button,omitempty"`
 	ID     int64    `json:"id,omitempty"`
 	TS     int64    `json:"ts,omitempty"`
+	On     bool     `json:"on,omitempty"`
 }
 
 // Authenticator retrouve un appareil à partir de son jeton.
@@ -48,9 +49,13 @@ type Options struct {
 	AuthTimeout  time.Duration // délai pour envoyer le jeton (5 s)
 	// Hello renvoie le contenu du message d'accueil pour un appareil
 	// (version, boutons, disposition des pages).
-	Hello  func(security.Device) map[string]any
-	Link   LinkFunc
-	Logger *slog.Logger
+	Hello func(security.Device) map[string]any
+	Link  LinkFunc
+	// KeepAlive renvoie l'état du mode Keep Alive (envoyé aux appareils quand
+	// il change) ; SetKeepAlive l'allume ou l'éteint. nil = pas de mode.
+	KeepAlive    func() any
+	SetKeepAlive func(on bool)
+	Logger       *slog.Logger
 	// SkipRequestCheck désactive CheckRequest (tests uniquement).
 	SkipRequestCheck bool
 }
@@ -255,6 +260,15 @@ func (c *client) readLoop(ctx context.Context) {
 					c.send(resultMsg(r, m.ID))
 				}(m)
 			}
+		case "keepalive":
+			if c.h.opt.SetKeepAlive == nil {
+				continue
+			}
+			if !c.dev.CanAct() {
+				c.send(map[string]any{"t": "result", "id": m.ID, "button": "keepalive", "status": actions.StatusNotAllowed})
+				continue
+			}
+			go c.h.opt.SetKeepAlive(m.On)
 		case "ping":
 			c.send(map[string]any{"t": "pong", "ts": m.TS})
 		case "latency":
@@ -304,7 +318,7 @@ func (c *client) writeLoop(ctx context.Context) error {
 	}
 	var sent state.Values
 	var lastSeq, lastGen uint64
-	lastLink := ""
+	lastLink, lastKA := "", ""
 	tick := time.NewTicker(c.h.opt.Interval)
 	defer tick.Stop()
 	flush := func() error {
@@ -351,7 +365,22 @@ func (c *client) writeLoop(ctx context.Context) error {
 		lastLink = st + msg
 		return c.write(ctx, map[string]any{"t": "link", "game": st, "message": msg})
 	}
+	kaMsg := func() error {
+		if c.h.opt.KeepAlive == nil {
+			return nil
+		}
+		st := c.h.opt.KeepAlive()
+		b, _ := json.Marshal(st)
+		if string(b) == lastKA {
+			return nil
+		}
+		lastKA = string(b)
+		return c.write(ctx, map[string]any{"t": "keepalive", "state": st})
+	}
 	if err := linkMsg(); err != nil {
+		return err
+	}
+	if err := kaMsg(); err != nil {
 		return err
 	}
 	if err := flush(); err != nil {
@@ -374,6 +403,9 @@ func (c *client) writeLoop(ctx context.Context) error {
 			}
 		case <-tick.C:
 			if err := linkMsg(); err != nil {
+				return err
+			}
+			if err := kaMsg(); err != nil {
 				return err
 			}
 			if err := flush(); err != nil {
