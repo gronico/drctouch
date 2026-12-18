@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -32,7 +33,10 @@ const (
 	LinkConnecting Link = "connecting" // tentative de connexion
 	LinkConnected  Link = "connected"  // flux reçu
 	LinkNoGame     Link = "no_game"    // jeu absent ou télémétrie désactivée
-	LinkBadSecret  Link = "bad_secret" // phrase secrète refusée
+	LinkBadSecret  Link = "bad_secret" // phrase secrète refusée ou régénérée dans le jeu
+	LinkNoSecret   Link = "no_secret"  // le jeu n'a pas encore de phrase secrète
+	LinkTooMany    Link = "too_many"   // trop d'essais refusés : le jeu bloque une seconde
+	LinkStalled    Link = "stalled"    // plus aucune trame : flux figé, reconnexion
 	LinkError      Link = "error"      // autre erreur
 )
 
@@ -59,6 +63,16 @@ type Options struct {
 	MaxBackoff time.Duration
 	// CallTimeout borne chaque appel TriggerGameAction ou ListTriggerableActions.
 	CallTimeout time.Duration
+	// StallTimeout : sans nouvelle trame pendant ce délai, le flux est
+	// considéré comme figé et rouvert (3 s par défaut ; le jeu en envoie 20 par seconde).
+	StallTimeout time.Duration
+	// SecretPoll : après un refus de la phrase secrète, intervalle de
+	// vérification d'une nouvelle phrase (2 s par défaut). On ne réessaie pas
+	// avec la même phrase : le jeu la refuserait encore et finirait par bloquer.
+	SecretPoll time.Duration
+	// SecretRetry : délai maximal avant de réessayer quand même la même phrase
+	// (30 s par défaut), au cas où le joueur l'aurait remise dans le jeu.
+	SecretRetry time.Duration
 	Logger      *slog.Logger
 }
 
@@ -88,6 +102,15 @@ func New(opt Options, sch *schema.Schema, store *state.Store) (*Client, error) {
 	}
 	if opt.CallTimeout == 0 {
 		opt.CallTimeout = 500 * time.Millisecond
+	}
+	if opt.StallTimeout == 0 {
+		opt.StallTimeout = 3 * time.Second
+	}
+	if opt.SecretPoll == 0 {
+		opt.SecretPoll = 2 * time.Second
+	}
+	if opt.SecretRetry == 0 {
+		opt.SecretRetry = 30 * time.Second
 	}
 	if opt.Logger == nil {
 		opt.Logger = slog.Default()
@@ -142,6 +165,7 @@ func (c *Client) Run(ctx context.Context) {
 	backoff := c.opt.MinBackoff
 	for ctx.Err() == nil {
 		c.setLink(LinkConnecting, "")
+		secret := c.opt.Passphrase()
 		received, err := c.streamOnce(ctx)
 		if ctx.Err() != nil {
 			return
@@ -149,10 +173,19 @@ func (c *Client) Run(ctx context.Context) {
 		if received {
 			backoff = c.opt.MinBackoff
 		}
-		c.setLink(classify(err))
-		c.opt.Logger.Info("flux de télémétrie interrompu", "erreur", err, "nouvel essai dans", backoff)
+		link, msg := classify(err)
+		c.setLink(link, msg)
+		c.opt.Logger.Info("flux de télémétrie interrompu", "liaison", link, "erreur", err, "nouvel essai dans", backoff)
 		// Le jeu n'est plus là : on vide l'état pour ne pas afficher de vieilles valeurs.
 		c.store.Publish(state.Values{}, time.Now().UnixMilli())
+		if link == LinkBadSecret {
+			// Phrase refusée (ou régénérée dans le jeu) : attendre qu'elle change
+			// dans le profil ou l'administration plutôt que d'insister.
+			if !c.waitNewSecret(ctx, secret) {
+				return
+			}
+			continue
+		}
 		select {
 		case <-ctx.Done():
 			return
@@ -162,9 +195,31 @@ func (c *Client) Run(ctx context.Context) {
 	}
 }
 
+// waitNewSecret attend une phrase secrète différente de old, ou SecretRetry.
+func (c *Client) waitNewSecret(ctx context.Context, old string) bool {
+	deadline := time.After(c.opt.SecretRetry)
+	tick := time.NewTicker(c.opt.SecretPoll)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return false
+		case <-deadline:
+			return true
+		case <-tick.C:
+			if c.opt.Passphrase() != old {
+				return true
+			}
+		}
+	}
+}
+
+// errStalled signale un flux ouvert qui n'envoie plus rien.
+var errStalled = errors.New("aucune trame reçue : flux figé")
+
 func (c *Client) streamOnce(ctx context.Context) (bool, error) {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
 	desc := &grpc.StreamDesc{StreamName: "TelemetryStream", ServerStreams: true}
 	st, err := c.conn.NewStream(c.authCtx(ctx), desc, schema.MethodStream)
 	if err != nil {
@@ -176,19 +231,29 @@ func (c *Client) streamOnce(ctx context.Context) (bool, error) {
 	if err := st.CloseSend(); err != nil {
 		return false, err
 	}
+	// Chien de garde : sans trame pendant StallTimeout, on coupe et on rouvre.
+	watchdog := time.AfterFunc(c.opt.StallTimeout, func() { cancel(errStalled) })
+	defer watchdog.Stop()
+
 	var prev state.Values
+	var keep contractKeeper
 	received := false
 	for {
 		m := dynamicpb.NewMessage(c.schema.StreamResponse)
 		if err := st.RecvMsg(m); err != nil {
+			if errors.Is(context.Cause(ctx), errStalled) {
+				return received, errStalled
+			}
 			return received, err
 		}
+		watchdog.Reset(c.opt.StallTimeout)
 		if !received {
 			received = true
 			c.setLink(LinkConnected, "")
 		}
 		timeMs := gameTime(m)
 		v := state.Flatten(m, c.opt.Mapping)
+		keep.apply(v)
 		c.store.Publish(v, timeMs)
 		for _, ev := range state.GameEvents(m, timeMs) {
 			c.store.Emit(ev)
@@ -198,6 +263,52 @@ func (c *Client) streamOnce(ctx context.Context) (bool, error) {
 		}
 		prev = v
 	}
+}
+
+// Chemins du contrat suivi. Le jeu n'envoie details qu'une fois par
+// revision : il faut garder la dernière copie tant que revision ne change pas.
+const (
+	contractPrefix   = "actor.state.tracked_contract"
+	contractRevision = contractPrefix + ".revision"
+	contractDetails  = contractPrefix + ".details"
+)
+
+type contractKeeper struct {
+	revision any
+	details  state.Values
+}
+
+func (k *contractKeeper) apply(v state.Values) {
+	if !hasAnyPrefix(v, contractPrefix) {
+		// Plus de contrat suivi : le message entier est absent.
+		k.revision, k.details = nil, nil
+		return
+	}
+	rev := v[contractRevision]
+	got := state.Values{}
+	for p, x := range v {
+		if p == contractDetails || strings.HasPrefix(p, contractDetails+".") {
+			got[p] = x
+		}
+	}
+	if len(got) > 0 {
+		k.revision, k.details = rev, got
+		return
+	}
+	if k.details != nil && rev == k.revision {
+		for p, x := range k.details {
+			v[p] = x
+		}
+	}
+}
+
+func hasAnyPrefix(v state.Values, prefix string) bool {
+	for p := range v {
+		if strings.HasPrefix(p, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 // gameTime lit header.game_time_unix_ms (5.0) ou prend l'heure du PC (4.10.3).
@@ -215,6 +326,9 @@ func classify(err error) (Link, string) {
 	if err == nil {
 		return LinkNoGame, ""
 	}
+	if errors.Is(err, errStalled) {
+		return LinkStalled, err.Error()
+	}
 	s, ok := status.FromError(err)
 	if !ok {
 		return LinkError, err.Error()
@@ -222,7 +336,16 @@ func classify(err error) (Link, string) {
 	switch s.Code() {
 	case codes.Unauthenticated, codes.PermissionDenied:
 		return LinkBadSecret, s.Message()
-	case codes.Unavailable, codes.DeadlineExceeded, codes.Canceled:
+	case codes.ResourceExhausted:
+		return LinkTooMany, s.Message()
+	case codes.Unavailable:
+		// Le jeu répond UNAVAILABLE quand il n'a pas encore de phrase secrète ;
+		// gRPC renvoie le même code quand le jeu est absent. Le message les distingue.
+		if m := strings.ToLower(s.Message()); strings.Contains(m, "passphrase") {
+			return LinkNoSecret, s.Message()
+		}
+		return LinkNoGame, s.Message()
+	case codes.DeadlineExceeded, codes.Canceled:
 		return LinkNoGame, s.Message()
 	}
 	return LinkError, s.Message()

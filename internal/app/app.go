@@ -119,7 +119,7 @@ func Run(ctx context.Context, opt Options) error {
 		}
 	}()
 
-	gameAddr := st.GameAddress
+	gameAddr := a.Config.GameAddress()
 	passphrase := func() string { p, _ := a.Config.Passphrase(); return p }
 	if opt.Fake {
 		fg, err := fakegame.Start("127.0.0.1:0", fakegame.Options{Passphrase: "faux-jeu-groTouch"})

@@ -82,7 +82,7 @@ type Game interface {
 
 // Options règle le moteur.
 type Options struct {
-	Debounce          time.Duration // 100 ms par défaut
+	Debounce          time.Duration // 200 ms par défaut : le jeu refuse la même action à moins de 200 ms
 	ConfirmWindow     time.Duration // 5 s par défaut
 	MaxKeyHold        time.Duration // sécurité : relâche après 10 s
 	RequireForeground bool          // touches seulement si le jeu est au premier plan
@@ -101,6 +101,7 @@ type Engine struct {
 
 	mu        sync.Mutex
 	available map[string]bool // actions natives proposées par le jeu
+	holdable  map[string]bool // actions natives qui acceptent hold_ms
 	gameUp    bool
 	lastPress map[string]time.Time
 	pending   map[string]*pendingPress // device/button → appui en cours
@@ -123,7 +124,7 @@ type confirmToken struct {
 // NewEngine valide les boutons et prépare le moteur.
 func NewEngine(buttons map[string]*Button, g Game, kb Keyboard, opt Options) (*Engine, error) {
 	if opt.Debounce == 0 {
-		opt.Debounce = 100 * time.Millisecond
+		opt.Debounce = 200 * time.Millisecond
 	}
 	if opt.ConfirmWindow == 0 {
 		opt.ConfirmWindow = 5 * time.Second
@@ -168,6 +169,7 @@ func NewEngine(buttons map[string]*Button, g Game, kb Keyboard, opt Options) (*E
 	return &Engine{
 		opt: opt, buttons: buttons, game: g, kb: kb,
 		available: map[string]bool{},
+		holdable:  map[string]bool{},
 		lastPress: map[string]time.Time{},
 		pending:   map[string]*pendingPress{},
 		confirms:  map[string]confirmToken{},
@@ -185,10 +187,23 @@ func (e *Engine) SetGameActions(up bool, acts []game.Action) {
 	e.gameUp = up
 	if acts != nil {
 		e.available = make(map[string]bool, len(acts))
+		e.holdable = make(map[string]bool)
 		for _, a := range acts {
 			e.available[a.Name] = true
+			if a.Holdable {
+				e.holdable[a.Name] = true
+			}
 		}
 	}
+}
+
+// MaxNativeHoldMs est la durée maximale d'un appui long natif accepté par le jeu.
+const MaxNativeHoldMs = 10000
+
+func (e *Engine) isHoldable(action string) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.holdable[action]
 }
 
 // route choisit la voie d'un bouton : "native", "keys" ou "".
@@ -269,6 +284,15 @@ func (e *Engine) Press(ctx context.Context, device, button string, canAct bool, 
 
 	case b.Mode == ModeHold:
 		via := e.route(b)
+		if via == "native" && !e.isHoldable(b.Native) {
+			// Le jeu refuse hold_ms sur cette action : touches si possible,
+			// sinon simple appui natif.
+			if b.keys != nil {
+				via = "keys"
+			} else {
+				return e.execute(ctx, device, button, b)
+			}
+		}
 		p := &pendingPress{device: device, button: button, start: now}
 		if via == "keys" {
 			if r, ok := e.checkForeground(button); !ok {
@@ -321,7 +345,7 @@ func (e *Engine) Release(device, button string, notify func(Result)) {
 	}
 	// Action native maintenue : le jeu reçoit la durée réelle d'appui.
 	held := uint32(time.Since(p.start).Milliseconds())
-	notify(e.native(context.Background(), device, button, b, max(held, 50)))
+	notify(e.native(context.Background(), device, button, b, min(max(held, 50), MaxNativeHoldMs)))
 }
 
 // Confirm exécute un bouton protégé après son deuxième appui.

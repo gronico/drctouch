@@ -19,7 +19,9 @@ async function api(path, body) {
   return j;
 }
 
-const LINK = { connected: "Connecté", connecting: "Connexion…", no_game: "Jeu absent ou télémétrie désactivée", bad_secret: "Phrase secrète refusée", error: "Erreur" };
+const LINK = { connected: "Connecté", connecting: "Connexion…", no_game: "Jeu absent ou télémétrie désactivée", bad_secret: "Phrase secrète refusée : copie la nouvelle depuis le jeu (Options › Comms, FOIP, VR & Head Tracking) ou laisse GroTouch la relire dans le profil",
+  no_secret: "Le jeu n'a pas encore de phrase secrète : mets « Game Telemetry » sur Oui dans les options du jeu",
+  too_many: "Trop d'essais refusés : le jeu bloque une seconde", stalled: "Le jeu n'envoie plus rien : reconnexion", error: "Erreur" };
 
 function showPairing(p) {
   if (!p) { $("#pairing").hidden = true; return; }

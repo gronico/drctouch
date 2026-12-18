@@ -32,6 +32,9 @@ type Options struct {
 	Frames func(i int) string
 	// Actions autorisées ; par défaut une petite liste réaliste.
 	Actions []ActionDef
+	// NoPassphrase simule un jeu qui n'a pas encore de phrase secrète :
+	// chaque appel répond UNAVAILABLE, comme le vrai jeu.
+	NoPassphrase bool
 }
 
 // ActionDef décrit une action acceptée par le faux jeu.
@@ -55,10 +58,14 @@ type Server struct {
 	grpc   *grpc.Server
 	lis    net.Listener
 
-	mu    sync.Mutex
-	calls []Call
-	last  map[string]time.Time
-	state map[string]bool // états basculés par les actions (train, feux…)
+	mu       sync.Mutex
+	calls    []Call
+	last     map[string]time.Time
+	holdEnd  map[string]time.Time
+	state    map[string]bool // états basculés par les actions (train, feux…)
+	failures []time.Time     // phrases refusées récentes
+	blocked  time.Time       // fin du blocage après trop d'échecs
+	streams  map[chan struct{}]struct{}
 }
 
 // DefaultActions est la liste d'actions du faux jeu (extrait de la liste 5.0).
@@ -71,6 +78,11 @@ var DefaultActions = []ActionDef{
 	{"v_master_mode_set_nav", "spaceship_movement", false},
 	{"v_master_mode_set_scm", "spaceship_movement", false},
 	{"v_ifcs_toggle_esp", "spaceship_movement", false},
+	{"v_ifcs_vector_decoupling_toggle", "spaceship_movement", false},
+	{"v_ifcs_toggle_gforce_safety", "spaceship_movement", false},
+	{"v_ifcs_gravity_compensation_toggle", "spaceship_movement", false},
+	{"v_ifcs_speed_limiter_toggle", "spaceship_movement", false},
+	{"v_ifcs_speed_limiter_up", "spaceship_movement", true},
 	{"v_toggle_qdrive_engagement", "spaceship_quantum", false},
 	{"v_invoke_ping", "spaceship_radar", true},
 	{"v_power_toggle", "spaceship_power", false},
@@ -82,6 +94,19 @@ var DefaultActions = []ActionDef{
 	{"mobiglas", "player", false},
 	{"toggle_flashlight", "player", false},
 	{"emote_wave", "player_emotes", false},
+}
+
+// RateLimit est le délai minimal entre deux déclenchements d'une même action
+// (documentation officielle du service).
+const RateLimit = 200 * time.Millisecond
+
+// toggles associe les actions de bascule à l'état qu'elles inversent.
+var toggles = map[string]string{
+	"v_ifcs_vector_decoupling_toggle":    "coupled",
+	"v_ifcs_toggle_esp":                  "esp",
+	"v_ifcs_toggle_gforce_safety":        "gsafe",
+	"v_ifcs_gravity_compensation_toggle": "gravity",
+	"v_ifcs_speed_limiter_toggle":        "limiter",
 }
 
 // Start lance le faux jeu sur addr ("127.0.0.1:0" pour un port libre).
@@ -97,11 +122,13 @@ func Start(addr string, opt Options) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{
-		opt:    opt,
-		schema: schema.MustEmbedded(),
-		lis:    lis,
-		last:   map[string]time.Time{},
-		state:  map[string]bool{"gear": true, "lights": false, "power": true},
+		opt:     opt,
+		schema:  schema.MustEmbedded(),
+		lis:     lis,
+		last:    map[string]time.Time{},
+		holdEnd: map[string]time.Time{},
+		state:   map[string]bool{"gear": true, "lights": false, "power": true, "coupled": true, "esp": true, "gsafe": true, "gravity": true},
+		streams: map[chan struct{}]struct{}{},
 	}
 	s.grpc = grpc.NewServer()
 	s.grpc.RegisterService(&grpc.ServiceDesc{
@@ -134,9 +161,22 @@ func (s *Server) Calls() []Call {
 	return append([]Call(nil), s.calls...)
 }
 
+// Nombre de phrases refusées en une seconde avant blocage (le vrai jeu ne
+// publie pas son seuil ; il bloque « jusqu'à une seconde »).
+const burstLimit = 5
+
 func (s *Server) checkAuth(ctx context.Context) error {
+	if s.opt.NoPassphrase {
+		return status.Error(codes.Unavailable, "No telemetry passphrase set yet. Turn on Game Telemetry in the game options.")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.opt.Passphrase == "" {
 		return nil
+	}
+	now := time.Now()
+	if now.Before(s.blocked) {
+		return status.Error(codes.ResourceExhausted, "Too many wrong passphrases. Try again later.")
 	}
 	md, _ := metadata.FromIncomingContext(ctx)
 	for _, v := range md.Get("authorization") {
@@ -144,7 +184,30 @@ func (s *Server) checkAuth(ctx context.Context) error {
 			return nil
 		}
 	}
+	recent := s.failures[:0]
+	for _, t := range s.failures {
+		if now.Sub(t) < time.Second {
+			recent = append(recent, t)
+		}
+	}
+	s.failures = append(recent, now)
+	if len(s.failures) >= burstLimit {
+		s.blocked = now.Add(time.Second)
+		s.failures = nil
+	}
 	return status.Error(codes.Unauthenticated, "Missing or wrong telemetry passphrase. Send 'authorization: Bearer <passphrase>'.")
+}
+
+// SetPassphrase simule « Regenerate » dans le jeu : la phrase change et les
+// flux ouverts se ferment avec UNAUTHENTICATED.
+func (s *Server) SetPassphrase(p string) {
+	s.mu.Lock()
+	s.opt.Passphrase = p
+	for ch := range s.streams {
+		close(ch)
+	}
+	s.streams = map[chan struct{}]struct{}{}
+	s.mu.Unlock()
 }
 
 func (s *Server) handleStream(_ any, st grpc.ServerStream) error {
@@ -155,6 +218,15 @@ func (s *Server) handleStream(_ any, st grpc.ServerStream) error {
 	if err := st.RecvMsg(req); err != nil {
 		return err
 	}
+	kicked := make(chan struct{})
+	s.mu.Lock()
+	s.streams[kicked] = struct{}{}
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		delete(s.streams, kicked)
+		s.mu.Unlock()
+	}()
 	t := time.NewTicker(s.opt.Interval)
 	defer t.Stop()
 	for i := 0; ; i++ {
@@ -169,6 +241,8 @@ func (s *Server) handleStream(_ any, st grpc.ServerStream) error {
 		select {
 		case <-st.Context().Done():
 			return nil
+		case <-kicked:
+			return status.Error(codes.Unauthenticated, "Telemetry passphrase was regenerated.")
 		case <-t.C:
 		}
 	}
@@ -211,16 +285,28 @@ func (s *Server) apply(name string, hold uint32) (string, string) {
 		}
 	}
 	if def == nil {
-		return "FILTERED", "action not in allow-list"
+		return "UNKNOWN_ACTION", ""
 	}
 	if hold > 0 && !def.Holdable {
 		return "HOLD_NOT_ALLOWED", ""
 	}
-	if t, ok := s.last[name]; ok && now.Sub(t) < 100*time.Millisecond {
+	// Comme le vrai jeu : même action à moins de 200 ms, ou appui long de
+	// la même action encore en cours.
+	if t, ok := s.last[name]; ok && now.Sub(t) < RateLimit {
 		return "RATE_LIMITED", ""
 	}
+	if now.Before(s.holdEnd[name]) {
+		return "RATE_LIMITED", ""
+	}
+	if hold > 10000 {
+		hold = 10000
+	}
 	s.last[name] = now
+	s.holdEnd[name] = now.Add(time.Duration(hold) * time.Millisecond)
 	s.calls = append(s.calls, Call{Action: name, HoldMs: hold, At: now})
+	if k, ok := toggles[name]; ok {
+		s.state[k] = !s.state[k]
+	}
 	switch name {
 	case "v_toggle_landing_system":
 		s.state["gear"] = !s.state["gear"]
@@ -266,14 +352,42 @@ func (s *Server) frameJSON(i int) string {
 		return s.opt.Frames(i)
 	}
 	s.mu.Lock()
-	gear, lights, power := s.state["gear"], s.state["lights"], s.state["power"]
+	st := make(map[string]bool, len(s.state))
+	for k, v := range s.state {
+		st[k] = v
+	}
 	s.mu.Unlock()
-	return Scenario(i, gear, lights, power)
+	return ScenarioState(i, st)
 }
 
 // Scenario produit la trame i d'un vol simulé : un Aurora en vol stationnaire
 // au-dessus d'une station, vitesse et cap qui varient, boucliers pleins.
 func Scenario(i int, gear, lights, power bool) string {
+	return ScenarioState(i, map[string]bool{"gear": gear, "lights": lights, "power": power, "coupled": true, "esp": true, "gsafe": true, "gravity": true})
+}
+
+// ContractRevisionFrames : le contrat simulé change de révision toutes les
+// 400 trames (20 s). Comme le vrai jeu, details n'est envoyé que dans la
+// première trame d'un flux et à chaque nouvelle révision.
+const ContractRevisionFrames = 400
+
+func contractJSON(i int) string {
+	rev := 1 + i/ContractRevisionFrames
+	if i%ContractRevisionFrames != 0 {
+		return fmt.Sprintf(`{"revision": %d}`, rev)
+	}
+	done := rev % 6
+	return fmt.Sprintf(`{"revision": %d, "details": {"contractId": "delivery_area18", "title": "Livraison vers Area18",
+    "giverName": "Covalex", "currentObjective": {"text": "Livrer %d/5 caisses à Area18"}, "objectivesCompleted": %d, "objectivesTotal": 5}}`, rev, done, done)
+}
+
+func avail(on bool) string {
+	return fmt.Sprintf(`{"enabled": true, "active": %v}`, on)
+}
+
+// ScenarioState produit la trame i à partir de l'état des bascules.
+func ScenarioState(i int, st map[string]bool) string {
+	gear, lights, power := st["gear"], st["lights"], st["power"]
 	t := float64(i) / 20
 	speed := 40 + 30*math.Sin(t/3)
 	heading := math.Mod(t*6, 360)
@@ -297,7 +411,7 @@ func Scenario(i int, gear, lights, power bool) string {
     "annunciators": {"pwr": %q, "wpn": %q, "thr": %q, "shld": %q, "cool": %q, "qdrv": %q, "radr": %q, "prox": "ANNUNCIATOR_STATE_NOMINAL", "hit": "ANNUNCIATOR_STATE_NOMINAL", "misl": "ANNUNCIATOR_STATE_NOMINAL"},
     "flight": {
       "state": {"gear": %q},
-      "settings": {"ifcsCoupled": {"enabled": true}, "ifcsEsp": {"enabled": true, "active": true}, "ifcsGSafe": {"enabled": true}},
+      "settings": {"ifcsCoupled": %s, "ifcsEsp": %s, "ifcsGSafe": %s, "ifcsGravityCompensation": %s, "ifcsSpeedLimiter": %s, "ifcsProximityAssist": {"enabled": true}, "ifcsCore": {"enabled": true, "active": true}},
       "instruments": {"speed": %.3f, "hydrogenFuel": 0.82, "quantumFuel": 0.64, "gMeter": {"current": 1.1, "max": 7.07},
         "boost": {"reserves": 0.9}, "altitude": %.2f, "radarAltitude": %.2f, "verticalSpeedIndicator": %.2f, "heading": %.2f}
     },
@@ -316,18 +430,19 @@ func Scenario(i int, gear, lights, power bool) string {
       "thirst": {"current": 64, "max": 100}, "bodyTemperature": {"current": 36.5, "max": 100}, "heartRate": %.1f, "gravity": 1, "pressure": 1},
     "state": {"locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", "crewRole": "ACTOR_CREW_ROLE_PILOT", "seatName": "pilot_seat",
       "uecBalance": "1284355", "operatorMode": "ACTOR_OPERATOR_MODE_FLIGHT", "playerName": "Testeur",
-      "location": {"hierarchy": [{"id": "stanton", "displayName": "Stanton"}, {"id": "crusader", "displayName": "Crusader"}], "armisticeZone": false}},
+      "location": {"hierarchy": [{"id": "stanton", "displayName": "Stanton"}, {"id": "crusader", "displayName": "Crusader"}], "armisticeZone": false},
+      "trackedContract": %s},
     "environment": {"externalTemperature": -12, "breathableAtmosphere": false}
   },
   "game": {"state": "GAME_STATE_IN_GAME", "gameMode": "PU"}
 }`,
 		i, time.Now().UnixMilli(), lights,
 		annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann),
-		gearState, speed, alt, alt-4, 3*math.Cos(t/5), heading,
+		gearState, avail(st["coupled"]), avail(st["esp"]), avail(st["gsafe"]), avail(st["gravity"]), avail(st["limiter"]), speed, alt, alt-4, 3*math.Cos(t/5), heading,
 		power, power, power, power, power, power, power,
 		shield, shield, shield*0.9, shield*0.95, shield,
 		power, power, power, power,
-		72+5*math.Sin(t),
+		72+5*math.Sin(t), contractJSON(i),
 	)
 }
 

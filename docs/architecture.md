@@ -46,6 +46,17 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 
 **Actions.** La page n'envoie qu'un identifiant de bouton. Le serveur décide : action native si le jeu tourne et accepte l'action, sinon touches. Si l'action native échoue, il retombe sur les touches quand elles sont définies. Toutes les actions sont journalisées dans `journal-actions.jsonl`.
 
+## Règles du service officiel appliquées
+
+D'après la documentation du SDK 5.0.4 de CIG :
+
+- **Phrase secrète** envoyée à chaque appel (`authorization: Bearer …`). Après un refus (`UNAUTHENTICATED`, par exemple après « Regenerate » dans le jeu), GroTouch ne réessaie pas la même phrase : il attend qu'elle change (profil relu toutes les 2 s, ou saisie), au plus 30 s. `RESOURCE_EXHAUSTED` (trop de refus) et `UNAVAILABLE` sans phrase sont affichés à part.
+- **Limite de débit** : le jeu refuse la même action à moins de 200 ms, ou pendant qu'un appui long de cette action est en cours. L'anti-rebond de GroTouch est donc de 200 ms par bouton, tous appareils confondus.
+- **Appui long natif** (`hold_ms`, 10 s au plus) seulement pour les actions que `ListTriggerableActions` déclare maintenables.
+- **Contrat suivi** : `details` n'arrive qu'une fois par `revision`. GroTouch garde la dernière copie tant que la révision ne change pas.
+- **Flux figé** : sans trame pendant 3 s (le jeu en envoie 20 par seconde), le flux est rouvert. Une trame sans `actor` veut dire « pas de personnage » (menu), pas une coupure.
+- **Actions** seulement en réponse à un appui du joueur, jamais en boucle ni sur un événement de télémétrie.
+
 ## Performances mesurées
 
 - Latence jeu vers page (test `TestLatency`, faux jeu local) : environ 17 ms en moyenne, 18 ms au pire, avec un envoi groupé toutes les 100 ms.

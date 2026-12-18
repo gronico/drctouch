@@ -1,7 +1,12 @@
 package config
 
 import (
+	"os/exec"
+
+	"grotouch/internal/schema"
+
 	"encoding/json"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	"os"
 	"path/filepath"
 	"strings"
@@ -56,9 +61,12 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 		Pages []struct {
 			ID      string
 			Widgets []struct {
-				Type   string
-				Button string
-				Path   string
+				Type      string
+				Button    string
+				Path      string
+				StatePath string `json:"state_path"`
+				MaxPath   string `json:"max_path"`
+				Level     string
 			}
 		}
 	}
@@ -72,6 +80,11 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 		for _, w := range p.Widgets {
 			if w.Type == "button" && buttons[w.Button] == nil {
 				t.Errorf("page %s : bouton %q absent d'actions.json", p.ID, w.Button)
+			}
+			for _, path := range []string{w.Path, w.StatePath, w.MaxPath, w.Level} {
+				if path != "" && !schemaHasPath(path) {
+					t.Errorf("page %s : chemin %q absent du schéma officiel", p.ID, path)
+				}
 			}
 		}
 	}
@@ -128,5 +141,132 @@ func TestEnsureUserCfg(t *testing.T) {
 	}
 	if again, _ := EnsureUserCfg(root, "LIVE"); len(again) != 0 {
 		t.Error("rien à ajouter la deuxième fois")
+	}
+}
+
+func TestEnsureUserCfgFixesZero(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, "LIVE"), 0o755)
+	p := filepath.Join(root, "LIVE", "USER.cfg")
+	os.WriteFile(p, []byte("server.game.telemetry.enabled = 0\r\nserver.game.telemetry.trigger.actions.enabled 0\r\nr_displayInfo = 1\r\n"), 0o644)
+	changed, err := EnsureUserCfg(root, "LIVE")
+	if err != nil || len(changed) != 2 {
+		t.Fatalf("corrections = %v, %v", changed, err)
+	}
+	cfg, _ := ReadUserCfg(root, "LIVE")
+	if cfg[CfgEnabled] != "1" || cfg[CfgActions] != "1" || cfg["r_displayinfo"] != "1" {
+		t.Fatalf("USER.cfg après correction : %v", cfg)
+	}
+	b, _ := os.ReadFile(p)
+	if strings.Count(string(b), "telemetry.enabled") != 1 {
+		t.Fatalf("ligne dupliquée : %q", b)
+	}
+}
+
+func TestParseUserCfg(t *testing.T) {
+	cfg := ParseUserCfg([]byte("; commentaire\nServer.Game.Telemetry.Passphrase = Ma Phrase 42 \ngrpc.client.server.port 3000\n-- autre\n"))
+	if cfg[CfgPassphrase] != "Ma Phrase 42" || cfg[CfgPort] != "3000" || len(cfg) != 2 {
+		t.Fatalf("lecture : %#v", cfg)
+	}
+}
+
+func TestPassphraseAndPortFromUserCfg(t *testing.T) {
+	root := t.TempDir()
+	dir := t.TempDir()
+	s, err := Open(dir, secret.Plain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Update(func(st *Settings) { st.StarCitizenDir = root })
+	os.MkdirAll(filepath.Join(root, "LIVE"), 0o755)
+	if a := s.GameAddress(); a != "127.0.0.1:2942" {
+		t.Fatalf("adresse par défaut : %s", a)
+	}
+	os.WriteFile(filepath.Join(root, "LIVE", "USER.cfg"), []byte("server.game.telemetry.passphrase = depuis-cfg\ngrpc.client.server.port = 3001\n"), 0o644)
+	if p, src := s.Passphrase(); p != "depuis-cfg" || !strings.HasPrefix(src, "USER.cfg") {
+		t.Fatalf("phrase : %q (%s)", p, src)
+	}
+	if a := s.GameAddress(); a != "127.0.0.1:3001" {
+		t.Fatalf("port de USER.cfg ignoré : %s", a)
+	}
+	// Une adresse choisie dans config.json reste prioritaire.
+	s.Update(func(st *Settings) { st.GameAddress = "192.168.1.5:2942" })
+	if a := s.GameAddress(); a != "192.168.1.5:2942" {
+		t.Fatalf("adresse configurée ignorée : %s", a)
+	}
+}
+
+// schemaHasPath vérifie qu'un chemin de la page existe dans le schéma
+// officiel (avec le raccourci vehicle = vehicle.state).
+func schemaHasPath(path string) bool {
+	if strings.HasPrefix(path, "vehicle.") {
+		path = "vehicle.state." + strings.TrimPrefix(path, "vehicle.")
+	}
+	md := schema.MustEmbedded().StreamResponse
+	parts := strings.Split(path, ".")
+	for i, part := range parts {
+		fd := md.Fields().ByName(protoreflect.Name(part))
+		if fd == nil {
+			return false
+		}
+		if i == len(parts)-1 {
+			return true
+		}
+		if fd.Message() == nil || fd.IsList() {
+			return false
+		}
+		md = fd.Message()
+	}
+	return true
+}
+
+func TestButtonsMatchOfficialActions(t *testing.T) {
+	official := map[string]OfficialAction{}
+	for _, a := range OfficialActions() {
+		official[a.Name] = a
+	}
+	if len(official) < 190 {
+		t.Fatalf("liste officielle incomplète : %d actions", len(official))
+	}
+	s, _ := Open(t.TempDir(), secret.Plain{})
+	buttons, _ := s.Buttons()
+	for id, b := range buttons {
+		if b.Native == "" {
+			continue
+		}
+		a, ok := official[b.Native]
+		if !ok {
+			t.Errorf("%s : action %q absente de la liste officielle", id, b.Native)
+			continue
+		}
+		if b.Mode == actions.ModeHold && !a.Holdable && b.Keys == "" {
+			t.Errorf("%s : %q n'accepte pas l'appui long dans le jeu", id, b.Native)
+		}
+	}
+}
+
+func TestDefaultsUpgrade(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "actions.json")
+	// Ancien fichier par défaut, jamais modifié : remplacé.
+	old, _ := exec.Command("git", "show", "5ded24f:internal/config/defaults/actions.json").Output()
+	if len(old) == 0 {
+		t.Skip("historique git indisponible")
+	}
+	os.WriteFile(p, old, 0o644)
+	if _, err := Open(dir, secret.Plain{}); err != nil {
+		t.Fatal(err)
+	}
+	now, _ := os.ReadFile(p)
+	want, _ := defaults.ReadFile("defaults/actions.json")
+	if string(now) != string(want) {
+		t.Fatal("l'ancien fichier par défaut aurait dû être mis à jour")
+	}
+	// Fichier modifié par le joueur : jamais touché.
+	os.WriteFile(p, append(old, ' '), 0o644)
+	Open(dir, secret.Plain{})
+	now, _ = os.ReadFile(p)
+	if string(now) != string(old)+" " {
+		t.Fatal("un fichier modifié à la main ne doit pas être remplacé")
 	}
 }

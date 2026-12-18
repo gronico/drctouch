@@ -2,7 +2,7 @@
 
 GroTouch transforme une tablette, un téléphone ou un autre PC en tableau de bord tactile pour **Star Citizen**.
 
-Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie locale du jeu (gRPC, environ 20 fois par seconde), l'envoie en direct à une page web, et transforme chaque bouton touché sur la page en action dans le jeu : action native du jeu quand elle existe, sinon frappe de touches simulée sur le PC.
+Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie locale officielle du jeu ([SDK Star Citizen de CIG](https://developers.robertsspaceindustries.com/), service gRPC `sc.game.telemetry.v1`, environ 20 fois par seconde), l'envoie en direct à une page web, et transforme chaque bouton touché sur la page en action dans le jeu : action native du jeu quand elle existe, sinon frappe de touches simulée sur le PC.
 
 - Un seul programme `GroTouch.exe`, sans installation, sans dépendance.
 - HTTPS dès le départ, avec une autorité de certification locale propre à ton PC.
@@ -14,7 +14,7 @@ Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie locale du jeu 
 
 1. Lance `GroTouch.exe` sur le PC de jeu. La page d'administration s'ouvre dans le navigateur du PC.
 2. Si Windows demande l'autorisation du pare-feu, accepte pour les **réseaux privés** (ports 8080 et 8443).
-3. Dans l'administration, clique sur **Activer la télémétrie dans USER.cfg** : GroTouch ajoute les deux lignes nécessaires (une copie de sauvegarde est faite avant). Relance le jeu s'il tournait. La phrase secrète est lue toute seule dans ton profil ; tu peux aussi la saisir à la main.
+3. Active la télémétrie dans le jeu : **Options › Comms, FOIP, VR & Head Tracking**, tout en bas, mets **Game Telemetry** et **Game Telemetry Actions** sur **Oui**. Laisse **Local Services Access** sur **Local Only** : GroTouch tourne sur le même PC et n'a pas besoin d'autre chose. Tu peux aussi cliquer dans l'administration sur **Activer la télémétrie dans USER.cfg**, qui fait la même chose (avec une copie de sauvegarde). La phrase secrète est lue toute seule (USER.cfg puis profil du jeu), et relue si tu la régénères ; tu peux aussi la coller à la main.
 4. Clique sur **Appareil avec boutons** (ou **lecture seule**). Deux QR codes apparaissent. Sur la tablette, scanne le premier pour installer le certificat (une seule fois par appareil), puis le second pour appairer l'appareil (ou tape le code à 6 chiffres, valable 2 minutes).
 5. C'est prêt. La page suit automatiquement le mode opérateur du jeu (bouton **Auto**), ou tu choisis la page à la main.
 
@@ -64,9 +64,13 @@ go test -race ./...
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X grotouch/internal/app.Version=0.1.0" -o dist/GroTouch.exe ./cmd/grotouch
 ```
 
+## Projet indépendant
+
+GroTouch est un projet indépendant, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Il utilise l'interface de télémétrie que CIG publie pour les applications compagnons et le matériel. Le schéma `.proto` intégré vient du SDK officiel 5.0.4, sous la licence « Star Citizen Developer Terms » (voir `internal/schema/proto/`). Les données du jeu restent sur ton réseau local et ne sont envoyées nulle part ailleurs. Chaque action part d'un appui de ta part : GroTouch ne déclenche jamais rien tout seul.
+
 ## Limites connues
 
 - Les touches par défaut de `actions.json` correspondent aux raccourcis par défaut du jeu. Si tu as changé tes raccourcis, adapte `actions.json`.
 - La simulation de touches n'agit que si Star Citizen est au premier plan (réglable avec `require_foreground`).
-- Une partie des actions natives de la 5.0 n'a pas encore de nom connu : `actions-du-jeu.json` liste celles que ton jeu accepte réellement.
+- Le jeu n'accepte en natif que les 193 actions de sa liste officielle, sans les actions de combat (tir, leurres...). Celles-ci passent par la simulation de touches. `actions-du-jeu.json` liste ce que ton jeu accepte réellement.
 - Pas encore d'icône dans la zone de notification ni de découverte automatique (mDNS) : l'adresse est donnée par le QR code.

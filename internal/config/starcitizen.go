@@ -63,31 +63,100 @@ func ParseAttributes(b []byte) (string, error) {
 
 // TelemetrySettings sont les lignes USER.cfg nécessaires à GroTouch.
 var TelemetrySettings = []string{
-	"server.game.telemetry.enabled = 1",
-	"server.game.telemetry.trigger.actions.enabled = 1",
+	CfgEnabled + " = 1",
+	CfgActions + " = 1",
 }
 
-// EnsureUserCfg ajoute les lignes manquantes à USER.cfg (après une copie de
-// sauvegarde) et renvoie celles qui ont été ajoutées.
+// Variables de USER.cfg documentées par CIG (SDK 5.0.4).
+const (
+	CfgEnabled    = "server.game.telemetry.enabled"
+	CfgActions    = "server.game.telemetry.trigger.actions.enabled"
+	CfgPassphrase = "server.game.telemetry.passphrase"
+	CfgPort       = "grpc.client.server.port"
+)
+
+// ParseUserCfg lit les variables d'un USER.cfg. Les deux formes sont
+// acceptées : « nom = valeur » et « nom valeur » (forme de la console).
+// Les noms sont rendus en minuscules ; les commentaires (; -- //) ignorés.
+func ParseUserCfg(b []byte) map[string]string {
+	out := map[string]string{}
+	for _, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, ";") || strings.HasPrefix(line, "--") || strings.HasPrefix(line, "//") {
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if !ok {
+			k, v, _ = strings.Cut(line, " ")
+		}
+		k = strings.ToLower(strings.TrimSpace(k))
+		if k != "" {
+			out[k] = strings.TrimSpace(v)
+		}
+	}
+	return out
+}
+
+// UserCfgPath renvoie le chemin de USER.cfg d'un canal.
+func UserCfgPath(root, channel string) string { return filepath.Join(root, channel, "USER.cfg") }
+
+// ReadUserCfg lit USER.cfg ; un fichier absent donne une table vide.
+func ReadUserCfg(root, channel string) (map[string]string, error) {
+	b, err := os.ReadFile(UserCfgPath(root, channel))
+	if errors.Is(err, os.ErrNotExist) {
+		return map[string]string{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return ParseUserCfg(b), nil
+}
+
+// EnsureUserCfg met à 1 les variables nécessaires à GroTouch dans USER.cfg
+// (après une copie de sauvegarde) : les lignes absentes sont ajoutées, celles
+// qui valent 0 sont corrigées. Renvoie les lignes ajoutées ou modifiées.
 func EnsureUserCfg(root, channel string) ([]string, error) {
-	p := filepath.Join(root, channel, "USER.cfg")
+	p := UserCfgPath(root, channel)
 	old, err := os.ReadFile(p)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
-	have := map[string]bool{}
-	for _, line := range strings.Split(string(old), "\n") {
-		k, _, _ := strings.Cut(strings.TrimSpace(line), "=")
-		have[strings.ToLower(strings.TrimSpace(k))] = true
-	}
-	var added []string
+	want := map[string]string{}
 	for _, s := range TelemetrySettings {
 		k, _, _ := strings.Cut(s, "=")
-		if !have[strings.ToLower(strings.TrimSpace(k))] {
-			added = append(added, s)
+		want[strings.ToLower(strings.TrimSpace(k))] = s
+	}
+	var changed []string
+	lines := strings.Split(strings.ReplaceAll(string(old), "\r\n", "\n"), "\n")
+	seen := map[string]bool{}
+	for i, line := range lines {
+		t := strings.TrimSpace(line)
+		k, v, ok := strings.Cut(t, "=")
+		if !ok {
+			k, v, _ = strings.Cut(t, " ")
+		}
+		k = strings.ToLower(strings.TrimSpace(k))
+		target, needed := want[k]
+		if !needed {
+			continue
+		}
+		seen[k] = true
+		if strings.TrimSpace(v) != "1" {
+			lines[i] = target
+			changed = append(changed, target)
 		}
 	}
-	if len(added) == 0 {
+	for _, s := range TelemetrySettings {
+		k, _, _ := strings.Cut(s, "=")
+		if !seen[strings.ToLower(strings.TrimSpace(k))] {
+			if n := len(lines); n > 0 && lines[n-1] == "" {
+				lines = lines[:n-1]
+			}
+			lines = append(lines, s)
+			changed = append(changed, s)
+		}
+	}
+	if len(changed) == 0 {
 		return nil, nil
 	}
 	if len(old) > 0 {
@@ -95,10 +164,9 @@ func EnsureUserCfg(root, channel string) ([]string, error) {
 			return nil, err
 		}
 	}
-	content := string(old)
-	if content != "" && !strings.HasSuffix(content, "\n") {
+	content := strings.Join(lines, "\r\n")
+	if !strings.HasSuffix(content, "\r\n") {
 		content += "\r\n"
 	}
-	content += strings.Join(added, "\r\n") + "\r\n"
-	return added, os.WriteFile(p, []byte(content), 0o644)
+	return changed, os.WriteFile(p, []byte(content), 0o644)
 }

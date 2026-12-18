@@ -2,11 +2,13 @@
 
 Les fichiers sont dans `%APPDATA%\GroTouch`. Ils sont créés au premier lancement à partir des valeurs par défaut. Après une modification, relance GroTouch.
 
+Quand une nouvelle version de GroTouch apporte de nouveaux boutons ou pages, `actions.json` et `layout.json` sont mis à jour tout seuls, sauf si tu les as modifiés : un fichier modifié à la main n'est jamais écrasé.
+
 ## config.json
 
 | Clé | Défaut | Rôle |
 | --- | --- | --- |
-| `game_address` | `127.0.0.1:2942` | Adresse gRPC du jeu |
+| `game_address` | `127.0.0.1:2942` | Adresse gRPC du jeu. Si elle n'est pas changée, le port `grpc.client.server.port` de USER.cfg est utilisé |
 | `channel` | `LIVE` | Canal du jeu (`LIVE`, `PTU`, `EPTU`, `TECH-PREVIEW`) : sert à trouver le profil et `USER.cfg` |
 | `star_citizen_dir` | (détecté) | Dossier `StarCitizen` si la détection automatique échoue |
 | `https_port` | `8443` | Port de la page en HTTPS |
@@ -34,10 +36,10 @@ Chaque bouton a un identifiant. La page ne peut déclencher que les boutons de c
 | Champ | Rôle |
 | --- | --- |
 | `label` | Texte du bouton |
-| `native` | Nom de l'action du jeu (voir `actions-du-jeu.json` pour celles que ton jeu accepte) |
+| `native` | Nom de l'action du jeu : une des 193 de la liste officielle (`internal/config/defaults/actions-officielles.json`) ; `actions-du-jeu.json` donne celles que ton jeu accepte réellement |
 | `keys` | Touches à simuler, par exemple `N`, `LAlt+N`, `RCtrl+F5` |
 | `prefer` | `keys` pour toujours utiliser les touches même si l'action native existe |
-| `mode` | `hold` : la touche reste enfoncée tant que le doigt est posé (10 s maximum) |
+| `mode` | `hold` : maintenu tant que le doigt est posé (10 s maximum). En natif, seulement pour les actions que le jeu déclare maintenables (`holdable`) ; sinon touches, ou simple appui |
 | `protect` | `hold` : appui long exigé ; `confirm` : un second appui dans les 5 s exigé |
 | `hold_ms` | Durée de l'appui long pour `protect: hold` (1500 ms par défaut) |
 | `tap_ms` | Durée d'une frappe simple (60 ms par défaut) |
@@ -83,4 +85,16 @@ Types de widgets :
 | `heading` | Un titre de section |
 | `button` | Un bouton de `actions.json` ; `state_path` et `on` l'allument selon l'état du jeu |
 
-`w` donne la largeur en colonnes (1 par défaut). La liste complète des chemins lisibles est dans le document « Données et actions par page ».
+`w` donne la largeur en colonnes (1 par défaut).
+
+Options d'affichage, reprises du catalogue officiel de CIG (`fields.toml` du SDK) :
+
+| Option | Rôle |
+| --- | --- |
+| `digits` | Nombre de décimales |
+| `scale` | Multiplie la valeur avant affichage (ex. `1013.25` pour une pression en hPa) |
+| `sentinel` | Valeur à partir de laquelle il n'y a pas de mesure : affiche « — » (ex. `1000000` pour l'altitude dans l'espace) |
+| `low`, `high` | Seuils `{"warning": …, "danger": …, "critical": …}` : orange ou rouge à la valeur ou en dessous (`low`), au-dessus (`high`). Pour une jauge, en % |
+| `optional` | Absence = « inconnu » (affiche « — ») au lieu de zéro |
+
+Un bouton dont `state_path` se termine par `.active` (réglages IFCS du type `{ enabled, active }`) est grisé quand `enabled` est faux : le système n'existe pas ou n'est pas pilotable sur ce vaisseau. La liste complète des chemins lisibles est dans le document « Données et actions par page ».

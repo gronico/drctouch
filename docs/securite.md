@@ -36,6 +36,10 @@ Chaque appareil a un rôle : **boutons** (peut déclencher des actions) ou **lec
 - En-têtes de sécurité : CSP stricte, pas d'iframe, pas de référent.
 - La page n'insère jamais de texte venant du jeu en HTML (`textContent` seulement).
 
+## Côté jeu
+
+Le service du jeu n'est pas chiffré. Laisse **Local Services Access** sur **Local Only** : seul GroTouch, sur le même PC, parle au jeu ; les tablettes passent par GroTouch en HTTPS. Mettre **External** exposerait la phrase secrète et les actions à tout le réseau.
+
 ## Les actions
 
 - Liste blanche : seuls les boutons de `actions.json` existent.

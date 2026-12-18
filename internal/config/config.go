@@ -3,13 +3,18 @@
 package config
 
 import (
+	"crypto/sha256"
 	"embed"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"sync"
 
 	"grotouch/internal/actions"
@@ -76,12 +81,8 @@ func Open(dir string, box secret.Box) (*Store, error) {
 	}
 	s := &Store{Dir: dir, box: box, settings: Defaults()}
 	for _, name := range []string{"actions.json", "layout.json"} {
-		p := filepath.Join(dir, name)
-		if _, err := os.Stat(p); errors.Is(err, os.ErrNotExist) {
-			b, _ := defaults.ReadFile("defaults/" + name)
-			if err := os.WriteFile(p, b, 0o644); err != nil {
-				return nil, err
-			}
+		if err := installDefault(dir, name); err != nil {
+			return nil, err
 		}
 	}
 	p := filepath.Join(dir, "config.json")
@@ -99,6 +100,52 @@ func Open(dir string, box secret.Box) (*Store, error) {
 		}
 	}
 	return s, nil
+}
+
+// previousDefaults liste les empreintes SHA-256 des versions précédentes des
+// fichiers par défaut. Un fichier identique à l'une d'elles n'a pas été
+// modifié par le joueur : il est remplacé par la nouvelle version.
+var previousDefaults = map[string][]string{
+	"actions.json": {"2ac52bf9dad224efeeaf8f6d461d2a90e7ab6c73bb5b6bbbce3db44f1bc8c7f2"},
+	"layout.json":  {"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31"},
+}
+
+// installDefault écrit un fichier par défaut absent, ou met à jour un
+// fichier resté tel que GroTouch l'avait écrit. Un fichier modifié à la main
+// n'est jamais touché.
+func installDefault(dir, name string) error {
+	p := filepath.Join(dir, name)
+	want, _ := defaults.ReadFile("defaults/" + name)
+	have, err := os.ReadFile(p)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+	case err != nil:
+		return err
+	default:
+		sum := sha256.Sum256(have)
+		if !slices.Contains(previousDefaults[name], hex.EncodeToString(sum[:])) {
+			return nil
+		}
+	}
+	return os.WriteFile(p, want, 0o644)
+}
+
+// OfficialAction est une action de la liste publiée par CIG.
+type OfficialAction struct {
+	Name     string `json:"name"`
+	Category string `json:"category"`
+	Holdable bool   `json:"holdable"`
+}
+
+// OfficialActions renvoie la liste des actions déclenchables publiée par CIG
+// (copie intégrée ; le jeu reste l'autorité à l'exécution).
+func OfficialActions() []OfficialAction {
+	b, _ := defaults.ReadFile("defaults/actions-officielles.json")
+	var f struct {
+		Actions []OfficialAction `json:"actions"`
+	}
+	_ = json.Unmarshal(b, &f)
+	return f.Actions
 }
 
 // Settings renvoie une copie des réglages.
@@ -143,7 +190,10 @@ func (s *Store) SetPassphrase(p string) error {
 }
 
 // Passphrase renvoie la phrase secrète du jeu et d'où elle vient : saisie à
-// la main, sinon lue dans le profil Star Citizen (attributes.xml).
+// la main, sinon USER.cfg (server.game.telemetry.passphrase), sinon le profil
+// Star Citizen (attributes.xml), où le jeu enregistre celle qu'il génère.
+// Elle est relue à chaque appel : après « Regenerate » dans le jeu, la
+// nouvelle phrase est prise en compte sans rien faire.
 func (s *Store) Passphrase() (string, string) {
 	st := s.Settings()
 	if st.PassphraseSealed != "" {
@@ -154,6 +204,9 @@ func (s *Store) Passphrase() (string, string) {
 		}
 	}
 	for _, root := range StarCitizenDirs(st.StarCitizenDir) {
+		if cfg, err := ReadUserCfg(root, st.Channel); err == nil && cfg[CfgPassphrase] != "" {
+			return cfg[CfgPassphrase], "USER.cfg " + st.Channel
+		}
 		if p, err := ReadProfilePassphrase(root, st.Channel); err == nil && p != "" {
 			return p, "profil " + st.Channel
 		}
@@ -186,6 +239,26 @@ func (s *Store) Layout() (Layout, error) {
 		return nil, errors.New("layout.json n'est pas du JSON valide")
 	}
 	return b, nil
+}
+
+// GameAddress renvoie l'adresse du service du jeu : celle de config.json si
+// elle a été changée, sinon 127.0.0.1 et le port de USER.cfg
+// (grpc.client.server.port), sinon 127.0.0.1:2942.
+func (s *Store) GameAddress() string {
+	st := s.Settings()
+	if st.GameAddress != "" && st.GameAddress != Defaults().GameAddress {
+		return st.GameAddress
+	}
+	for _, root := range StarCitizenDirs(st.StarCitizenDir) {
+		cfg, err := ReadUserCfg(root, st.Channel)
+		if err != nil {
+			continue
+		}
+		if port, err := strconv.Atoi(cfg[CfgPort]); err == nil && port >= 1024 && port <= 65535 {
+			return net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+		}
+	}
+	return Defaults().GameAddress
 }
 
 // SchemaDir est le dossier où déposer un schéma .proto plus récent.

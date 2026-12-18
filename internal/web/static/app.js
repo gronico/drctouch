@@ -139,7 +139,8 @@ function onMessage(m) {
 
 const LINK_TEXT = {
   connected: ["Jeu connecté", "ok"], connecting: ["Connexion…", "warn"], no_game: ["Jeu absent", "warn"],
-  bad_secret: ["Phrase secrète refusée", "bad"], error: ["Erreur jeu", "bad"], offline: ["PC injoignable", "bad"],
+  bad_secret: ["Phrase secrète refusée", "bad"], no_secret: ["Télémétrie à activer dans le jeu", "warn"],
+  too_many: ["Trop d'essais", "warn"], stalled: ["Flux figé", "warn"], error: ["Erreur jeu", "bad"], offline: ["PC injoignable", "bad"],
 };
 
 function setLink(state, message) {
@@ -205,6 +206,8 @@ function showPage(id) {
   // Abonnement : uniquement les chemins utilisés par cette page.
   const paths = new Set();
   for (const w of p.widgets) for (const k of ["path", "state_path", "max_path", "level"]) if (w[k]) paths.add(w[k]);
+  // Pour un réglage { enabled, active }, il faut aussi « enabled » (système installé ?).
+  for (const w of p.widgets) if (w.state_path && w.state_path.endsWith(".active")) paths.add(availPath(w.state_path));
   const follow = app.hello.layout.follow;
   if (follow) paths.add(follow.path);
   send({ t: "subscribe", page: id, paths: [...paths] });
@@ -214,7 +217,26 @@ function showPage(id) {
 
 // ---------- Widgets ----------
 
+// Seuils au format du catalogue officiel de CIG : { warning, danger, critical }.
+// « low » se déclenche à la valeur ou en dessous, « high » à la valeur ou au-dessus.
+function level(v, w) {
+  if (typeof v !== "number") return "";
+  const hit = (t, cmp) => t !== undefined && cmp(v, t);
+  for (const [name, cls] of [["critical", "bad"], ["danger", "bad"], ["warning", "warn"]]) {
+    if (w.low && hit(w.low[name], (a, b) => a <= b)) return cls;
+    if (w.high && hit(w.high[name], (a, b) => a >= b)) return cls;
+  }
+  return "";
+}
+// Valeur affichée : multipliée par « scale » ; « sentinel » = valeur qui veut
+// dire « pas de mesure » (ex. altitude dans l'espace).
+const shown = (v, w) => (typeof v === "number" && w.scale ? v * w.scale : v);
+const isSentinel = (v, w) => typeof v === "number" && w.sentinel !== undefined && (Math.abs(v) >= w.sentinel || !Number.isFinite(v));
+const availPath = (p) => p.slice(0, -".active".length) + ".enabled";
+
 const fmt = (v, w) => {
+  if (isSentinel(v, w)) return "—";
+  v = shown(v, w);
   if (v === undefined || v === null) return w.optional ? "—" : fmtNum(0, w);
   if (typeof v === "number") return fmtNum(v, w);
   if (typeof v === "boolean") return v ? "oui" : "non";
@@ -265,7 +287,8 @@ function makeWidget(w) {
       return { node, update() {
         const v = get(w.path);
         val.textContent = w.type === "enum" ? (ENUM_FR[v] || v || "—") : fmt(v, w);
-        if (w.unit && (v !== undefined || !w.optional)) val.append(el("small", "", w.unit));
+        if (w.unit && (v !== undefined || !w.optional) && !isSentinel(v, w)) val.append(el("small", "", w.unit));
+        val.className = "val " + (isSentinel(v, w) ? "" : level(shown(v, w), w));
       } };
     }
     case "gauge": {
@@ -278,7 +301,9 @@ function makeWidget(w) {
         const pct = max ? Math.max(0, Math.min(100, ((v || 0) / max) * 100)) : 0;
         val.textContent = `${Math.round(pct)} %`;
         fill.style.width = pct + "%";
-        bar.className = "bar" + (pct < 20 ? " low" : pct < 40 ? " mid" : "");
+        // Seuils officiels si la page en donne (en %), sinon 20 % et 40 %.
+        const lv = w.low || w.high ? level(pct, w) : pct < 20 ? "bad" : pct < 40 ? "warn" : "";
+        bar.className = "bar" + (lv === "bad" ? " low" : lv === "warn" ? " mid" : "");
       } };
     }
     case "indicator": {
@@ -472,6 +497,16 @@ function makeButton(w) {
     if (!w.state_path) return;
     const v = get(w.state_path);
     node.classList.toggle("on", (w.on || [true]).includes(v === undefined ? null : v) || (v === undefined && (w.on || []).includes(false)));
+    // Réglage { enabled, active } : enabled faux = système absent ou non pilotable.
+    if (w.state_path.endsWith(".active")) {
+      // Le jeu omet un réglage entièrement faux : on juge sur la présence
+      // du groupe parent (ex. vehicle.flight.settings), donc d'un vaisseau.
+      const parent = w.state_path.split(".").slice(0, -2).join(".");
+      const known = Object.keys(app.values).some((k) => k.startsWith(parent + "."));
+      const na = known && get(availPath(w.state_path)) !== true;
+      node.classList.toggle("na", na);
+      node.title = na ? "Non disponible sur ce vaisseau" : "";
+    }
   } };
 }
 

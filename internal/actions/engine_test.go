@@ -356,3 +356,34 @@ func TestParseKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestHoldModeNonHoldableAction(t *testing.T) {
+	// v_lights n'accepte pas hold_ms : avec des touches, on tient la touche...
+	e, g, kb := newEngine(t, map[string]*Button{
+		"lights_k": {Native: "v_lights", Keys: "L", Mode: ModeHold},
+		"eject_n":  {Native: "v_eject", Mode: ModeHold},
+	})
+	notify, _ := collect()
+	if r := e.Press(context.Background(), "tab", "lights_k", true, notify); r.Via != "keys" {
+		t.Fatalf("action non maintenable avec touches : %+v", r)
+	}
+	e.Release("tab", "lights_k", notify)
+	if got := kb.events(); len(got) != 2 {
+		t.Fatalf("touches : %v", got)
+	}
+	// ... sans touches, un simple appui natif, sans hold_ms.
+	r := e.Press(context.Background(), "tab", "eject_n", true, notify)
+	if r.Status != "OK" || len(g.holds) != 1 || g.holds[0] != 0 {
+		t.Fatalf("appui natif simple attendu : %+v, maintiens %v", r, g.holds)
+	}
+}
+
+func TestDefaultDebounceMatchesGameLimit(t *testing.T) {
+	e, err := NewEngine(map[string]*Button{"x": {Native: "v_lights"}}, &fakeGame{}, &fakeKB{}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.opt.Debounce < 200*time.Millisecond {
+		t.Fatalf("anti-rebond %v : le jeu refuse la même action à moins de 200 ms", e.opt.Debounce)
+	}
+}
