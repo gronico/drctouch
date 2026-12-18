@@ -108,22 +108,30 @@ func (h *Hub) Clients() []ClientInfo {
 }
 
 type client struct {
-	h      *Hub
-	conn   *websocket.Conn
-	dev    security.Device
-	since  time.Time
-	filter atomic.Pointer[func(string) bool]
-	page   atomic.Pointer[string]
-	resync atomic.Bool
+	h     *Hub
+	conn  *websocket.Conn
+	dev   security.Device
+	since time.Time
+	// sub est remplacé d'un bloc à chaque « subscribe » : filtre, page et
+	// numéro changent ensemble, sans fenêtre où l'écrivain verrait l'un sans l'autre.
+	sub    atomic.Pointer[subscription]
+	subGen atomic.Uint64
 	lat    atomic.Int64
 	out    chan any // résultats d'actions, réponses ping : envois ponctuels
 	cancel context.CancelFunc
 }
 
+// subscription est l'abonnement courant d'un appareil.
+type subscription struct {
+	filter func(string) bool
+	page   string
+	gen    uint64
+}
+
 func (c *client) info() ClientInfo {
 	p := ""
-	if pp := c.page.Load(); pp != nil {
-		p = *pp
+	if sp := c.sub.Load(); sp != nil {
+		p = sp.page
 	}
 	return ClientInfo{Device: c.dev.ID, Name: c.dev.Name, Page: p, Since: c.since, LatencyMs: c.lat.Load()}
 }
@@ -225,10 +233,7 @@ func (c *client) readLoop(ctx context.Context) {
 			if f == nil {
 				f = func(string) bool { return true }
 			}
-			c.filter.Store(&f)
-			page := m.Page
-			c.page.Store(&page)
-			c.resync.Store(true)
+			c.sub.Store(&subscription{filter: f, page: m.Page, gen: c.subGen.Add(1)})
 		case "press":
 			if c.h.engine == nil {
 				continue
@@ -298,19 +303,20 @@ func (c *client) writeLoop(ctx context.Context) error {
 		return err
 	}
 	var sent state.Values
-	var lastSeq uint64
+	var lastSeq, lastGen uint64
 	lastLink := ""
 	tick := time.NewTicker(c.h.opt.Interval)
 	defer tick.Stop()
 	flush := func() error {
-		fp := c.filter.Load()
-		if fp == nil {
+		sp := c.sub.Load()
+		if sp == nil {
 			return nil
 		}
-		f := *fp
+		f := sp.filter
 		snap := c.h.store.Current()
 		// Premier envoi ou changement de page : état complet de la page.
-		if c.resync.Swap(false) || sent == nil {
+		if sp.gen != lastGen || sent == nil {
+			lastGen = sp.gen
 			sent = state.Select(snap.Values, f)
 			lastSeq = snap.Seq
 			return c.write(ctx, map[string]any{"t": "state", "seq": snap.Seq, "time_ms": snap.TimeMs, "values": sent})

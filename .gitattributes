@@ -1,0 +1,5 @@
+# Fichiers texte en LF partout : les fichiers par défaut intégrés à l exe
+# et leurs empreintes doivent être identiques sous Windows et Linux.
+* text=auto eol=lf
+*.exe binary
+*.png binary
