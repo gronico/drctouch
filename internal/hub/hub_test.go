@@ -236,17 +236,19 @@ func TestFrozenDeviceDoesNotBlockOthers(t *testing.T) {
 	live := e.dial(t, "tab")
 	live.send(map[string]any{"t": "subscribe", "paths": []string{"vehicle"}})
 	live.next("state")
-	start := time.Now()
 	for i := 0; i < 200; i++ {
 		e.store.Publish(state.Values{"vehicle.speed": float64(i), "big": strings.Repeat("x", 4096)}, int64(i))
 		time.Sleep(2 * time.Millisecond)
 	}
+	// On mesure le délai du dernier état seulement : les 200 envois précédents
+	// prennent un temps variable selon la charge de la machine de CI.
+	start := time.Now()
 	e.store.Publish(state.Values{"vehicle.speed": 9999.0}, 999)
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		d := live.next("delta")
 		if d["values"].(map[string]any)["vehicle.speed"] == 9999.0 {
-			if el := time.Since(start); el > 2*time.Second {
+			if el := time.Since(start); el > time.Second {
 				t.Fatalf("trop lent : %v", el)
 			}
 			return

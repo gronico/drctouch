@@ -188,7 +188,11 @@ func TestNotFoundIsRemembered(t *testing.T) {
 	if w.searches.Load() != first {
 		t.Fatal("recherche répétée")
 	}
-	f.Retry = time.Nanosecond
+	// Délai écoulé : on vieillit l'échec plutôt que d'attendre (l'horloge de
+	// Windows avance par pas de 15 ms environ).
+	f.mu.Lock()
+	f.failed["XXXX_Inconnu"] = time.Now().Add(-time.Hour)
+	f.mu.Unlock()
 	f.Find(context.Background(), "XXXX_Inconnu", "Vaisseau inconnu")
 	if w.searches.Load() == first {
 		t.Fatal("pas de nouvel essai après le délai")
