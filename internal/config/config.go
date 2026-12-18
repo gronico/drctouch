@@ -112,6 +112,7 @@ var previousDefaults = map[string][]string{
 		"67ded5cff7de099cdfa3156cbc7ca1f707c1a0afc4185438308d988591f96f9e", // 0.5 à 0.8
 		"732ad430dbe5d77b26e4bc656c3112764bf77935ae77465f82deb196a72b3c94", // 0.9.0
 		"f701d37fc7b425b16765baaf8618f053b41b4de85ab9e3338370bb48d75aa250", // 0.10.0 à 0.12.0
+		"7145085fbb56ff180da46a08cbf9ba2cac77a0a6a9086d9a54ac33845309f60d", // develop (boutons ON et OFF un par un)
 	},
 	"layout.json": {
 		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1
@@ -125,6 +126,7 @@ var previousDefaults = map[string][]string{
 		"a7b23164e24e69c3c07336c7f5e4363f9d11b431f14a4c5e35ca280f5fd054da", // 0.11.0
 		"fde57731b05562cefa6cb77d57a67e249ae6a8fb515ae6c96f731e704d8b0d66", // develop (avant 0.12.0)
 		"cb69609a31995950f7fe71e71e4e60bbd9071f7e78dd013a35e8d681233eaa80", // 0.12.0
+		"b1ef887c30d89be4500c8d875582f3b6026dcefd1edff70f296eea90ffe6f4d3", // develop (Énergie avec « Systèmes un par un »)
 	},
 }
 

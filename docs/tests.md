@@ -17,7 +17,7 @@ go test -bench . -run '^$' ./internal/state/
 | Unitaires | `internal/web` | En-têtes de sécurité, contrôles Host et adresse, administration réservée au PC, révocation qui coupe la connexion |
 | Conformité | `internal/config` | Chaque action native est dans la liste officielle de CIG ; chaque chemin des pages existe dans le schéma officiel ; un bouton maintenu natif est maintenable |
 | Unitaires | `internal/config` | Lecture du profil, `USER.cfg`, cohérence entre `layout.json` et `actions.json` |
-| Unitaires | `internal/config` `TestEnergyPageExtraButtons`, `internal/web` `TestEnergyPanelHasNoGauges` | Page Énergie : plus de jauges, zones Allumage, Quantique et radar, Systèmes un par un, boutons ON et OFF reliés aux actions officielles, « Tout éteindre » protégé |
+| Unitaires | `internal/config` `TestEnergyPageExtraButtons`, `internal/web` `TestEnergyPanelHasNoGauges` | Page Énergie : plus de jauges, zones Allumage et Quantique et radar, plus de boutons ON et OFF un par un, « Tout éteindre » protégé |
 | Intégration | `internal/game` | Client gRPC contre le faux jeu : flux, reconnexion, mauvaise phrase secrète, phrase régénérée, blocage après trop de refus, jeu sans phrase, flux figé, contrat gardé entre deux révisions, limite de 200 ms, appui long en cours |
 | Intégration | `internal/hub` | Plusieurs appareils sur des pages différentes, appareil figé qui ne bloque pas les autres, révocation |
 | Bout en bout | `internal/app` | Programme complet avec faux jeu : appairage, page, bouton, deux appareils indépendants |
@@ -42,7 +42,7 @@ node tests/e2e/run.mjs /tmp/grotouch /tmp/captures
 
 Avec `E2E_RSI=1`, le script charge aussi le vrai modèle 3D depuis le site de RSI et vérifie qu'il s'affiche (WebGL logiciel). Sans, GroTouch est lancé hors ligne (`GROTOUCH_HORS_LIGNE=1`).
 
-Le script lance GroTouch avec `-fake`, appaire une tablette (boutons) et un téléphone (lecture seule), parcourt les pages, appuie sur des boutons, vérifie l'appui long, la confirmation, l'entrée et la sortie du plein écran (et le conseil affiché quand le navigateur ne le permet pas), vérifie la fiche du vaisseau (liste RSI déposée à l'avance), l'absence de voyants et de boutons en double, les jauges rondes et les cartes groupées du Personnage, la page Énergie sans jauges avec ses trois zones de boutons (et son temps d'affichage), fait tourner le téléphone (portrait puis paysage puis portrait) en vérifiant que la mise en page suit, et enregistre des captures.
+Le script lance GroTouch avec `-fake`, appaire une tablette (boutons) et un téléphone (lecture seule), parcourt les pages, appuie sur des boutons, vérifie l'appui long, la confirmation, l'entrée et la sortie du plein écran (et le conseil affiché quand le navigateur ne le permet pas), vérifie la fiche du vaisseau (liste RSI déposée à l'avance), l'absence de voyants et de boutons en double, les jauges rondes et les cartes groupées du Personnage, la page Énergie sans jauges avec ses deux zones de boutons (et son temps d'affichage), fait tourner le téléphone (portrait puis paysage puis portrait) en vérifiant que la mise en page suit, et enregistre des captures.
 
 ## À vérifier à la main sur Windows
 

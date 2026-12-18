@@ -174,10 +174,9 @@ try {
   await page.locator('.pp .btn[aria-label="Armes +"]').dispatchEvent("pointerdown", { pointerId: 5 });
   await page.locator('.pp .btn[aria-label="Armes +"]').dispatchEvent("pointerup", { pointerId: 5 });
   await waitFor(() => page.evaluate(() => document.querySelector('.pp .btn[aria-label="Armes +"] .via')?.textContent === "⌨"), "appui Armes +");
-  // Sous le panneau : les autres boutons liés à l'énergie, en trois zones.
+  // Sous le panneau : les autres boutons liés à l'énergie, en deux zones (plus de « Systèmes un par un »).
   const ezones = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].map((z) => [z.querySelector(".lbl").textContent, [...z.querySelectorAll(".btn")].map((b) => b.childNodes[0].textContent)]));
-  const ewant = [["Allumage", ["Allumer", "Tout éteindre", "Prêt au vol"]], ["Quantique et radar", ["Mode quantique", "Saut quantique", "Mode scan", "Ping radar"]],
-    ["Systèmes un par un", ["Armes ON", "Armes OFF", "Propulseurs ON", "Propulseurs OFF", "Boucliers ON", "Boucliers OFF"]]];
+  const ewant = [["Allumage", ["Allumer", "Tout éteindre", "Prêt au vol"]], ["Quantique et radar", ["Mode quantique", "Saut quantique", "Mode scan", "Ping radar"]]];
   if (JSON.stringify(ezones) !== JSON.stringify(ewant)) fail("zones de boutons de la page Énergie : " + JSON.stringify(ezones));
   if (!(await page.locator('.w[data-type="panel"] .btn.protected', { hasText: "Tout éteindre" }).count())) fail("« Tout éteindre » doit être protégé");
   await page.screenshot({ path: join(shots, "energie-tablette.png"), fullPage: true });
@@ -185,7 +184,7 @@ try {
   await page.click("#tabs button:has-text('Vol')");
   const t0 = Date.now();
   await page.click("#tabs button:has-text('Énergie')");
-  await page.waitForFunction(() => document.querySelectorAll(".pp .btn").length >= 19 && document.querySelectorAll('.w[data-type="panel"] .btn').length === 13);
+  await page.waitForFunction(() => document.querySelectorAll(".pp .btn").length >= 19 && document.querySelectorAll('.w[data-type="panel"] .btn').length === 7);
   const dt = Date.now() - t0;
   if (dt > 300) fail("page Énergie trop lente à s'afficher : " + dt + " ms");
   console.log("page Énergie affichée en", dt, "ms");

@@ -137,12 +137,6 @@ Affiche : panneau d'énergie (PWR, WPN, THR, SHLD, COOL, RADAR, QUANTIQUE, REFRO
 | Saut quantique | `v_toggle_qdrive_engagement` | natif, sinon touches `B` |  |
 | Mode scan | `v_set_scan_mode` | natif |  |
 | Ping radar | `v_invoke_ping` | natif |  |
-| Armes ON | `v_power_set_weapons_on` | natif |  |
-| Armes OFF | `v_power_set_weapons_off` | natif |  |
-| Propulseurs ON | `v_power_set_thrusters_on` | natif |  |
-| Propulseurs OFF | `v_power_set_thrusters_off` | natif |  |
-| Boucliers ON | `v_power_set_shields_on` | natif |  |
-| Boucliers OFF | `v_power_set_shields_off` | natif |  |
 | Alim. armes | `v_power_toggle_weapons` | natif, sinon touches `P` |  |
 | Armes + | — | touches `F5` |  |
 | Armes − | — | touches `LAlt+F5` |  |

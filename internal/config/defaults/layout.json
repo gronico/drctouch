@@ -197,14 +197,6 @@
           {"type": "button", "button": "quantum"},
           {"type": "button", "button": "scan_mode"},
           {"type": "button", "button": "ping"}
-        ]},
-        {"type": "panel", "label": "Systèmes un par un", "w": 4, "widgets": [
-          {"type": "button", "button": "weapons_on"},
-          {"type": "button", "button": "weapons_off"},
-          {"type": "button", "button": "thrusters_on"},
-          {"type": "button", "button": "thrusters_off"},
-          {"type": "button", "button": "shields_on"},
-          {"type": "button", "button": "shields_off"}
         ]}
       ]
     },

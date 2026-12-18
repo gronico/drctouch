@@ -388,8 +388,9 @@ func TestAllPreviousDefaultsKnown(t *testing.T) {
 }
 
 // Page Énergie : sous le panneau, les autres boutons liés à l'énergie sont
-// regroupés par zones, et les boutons « un par un » visent bien l'action
-// officielle qui allume ou éteint ce système.
+// regroupés par zones. La zone « Systèmes un par un » (ON et OFF forcés pour
+// armes, propulseurs et boucliers) a été retirée : le bouton ON / OFF de
+// chaque colonne suffit.
 func TestEnergyPageExtraButtons(t *testing.T) {
 	s, err := Open(t.TempDir(), secret.Plain{})
 	if err != nil {
@@ -435,9 +436,8 @@ func TestEnergyPageExtraButtons(t *testing.T) {
 	want := map[string][]string{
 		"Allumage":           {"power_on", "power_off", "flightready"},
 		"Quantique et radar": {"quantum_mode", "quantum", "scan_mode", "ping"},
-		"Systèmes un par un": {"weapons_on", "weapons_off", "thrusters_on", "thrusters_off", "shields_on", "shields_off"},
 	}
-	if strings.Join(order, ",") != "Allumage,Quantique et radar,Systèmes un par un" {
+	if strings.Join(order, ",") != "Allumage,Quantique et radar" {
 		t.Errorf("zones : %v", order)
 	}
 	for z, ids := range want {
@@ -445,14 +445,9 @@ func TestEnergyPageExtraButtons(t *testing.T) {
 			t.Errorf("zone %s : %v, attendu %v", z, zones[z], ids)
 		}
 	}
-	natives := map[string]string{
-		"weapons_on": "v_power_set_weapons_on", "weapons_off": "v_power_set_weapons_off",
-		"thrusters_on": "v_power_set_thrusters_on", "thrusters_off": "v_power_set_thrusters_off",
-		"shields_on": "v_power_set_shields_on", "shields_off": "v_power_set_shields_off",
-	}
-	for id, n := range natives {
-		if buttons[id] == nil || buttons[id].Native != n {
-			t.Errorf("%s doit appeler %s", id, n)
+	for _, id := range []string{"weapons_on", "weapons_off", "thrusters_on", "thrusters_off", "shields_on", "shields_off"} {
+		if buttons[id] != nil {
+			t.Errorf("%s ne doit plus exister (zone « Systèmes un par un » retirée)", id)
 		}
 	}
 	if buttons["power_off"].Protect == actions.ProtectNone {
