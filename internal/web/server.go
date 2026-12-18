@@ -70,6 +70,8 @@ type Deps struct {
 	Ships *ships.Finder
 	// AdminKey protège l'administration ; transmis dans l'adresse ouverte au démarrage.
 	AdminKey string
+	// LocalIPs liste les adresses du PC ; nil = cartes réseau réelles (tests).
+	LocalIPs func() []net.IP
 	// SkipRequestCheck désactive les contrôles réseau (tests uniquement).
 	SkipRequestCheck bool
 }
@@ -221,6 +223,7 @@ func (s *Server) setupPage(w http.ResponseWriter, r *http.Request) {
 	templates.ExecuteTemplate(w, "setup.html", map[string]any{
 		"HTTPS":       https,
 		"Fingerprint": s.d.Status().CAFingerprint,
+		"Admin":       s.adminLink(r),
 	})
 }
 
@@ -249,6 +252,61 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 }
 
 // ---------- Administration ----------
+
+// adminLink renvoie le lien vers l'administration, clé comprise, quand la page
+// est ouverte sur le PC lui-même ; "" depuis un autre appareil.
+//
+// La clé ne part que dans une page lue par un navigateur du PC : un site
+// Internet ne peut pas lire cette page (pas de CORS, Host contrôlé par check).
+func (s *Server) adminLink(r *http.Request) string {
+	if !s.fromThisPC(r) {
+		return ""
+	}
+	port := "8080"
+	if a, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr); ok {
+		if _, p, err := net.SplitHostPort(a.String()); err == nil {
+			port = p
+		}
+	}
+	return "http://localhost:" + port + "/admin#k=" + s.d.AdminKey
+}
+
+// fromThisPC : la requête vient d'un navigateur du PC (boucle locale, ou une
+// des adresses de ses cartes réseau).
+func (s *Server) fromThisPC(r *http.Request) bool {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(host)
+	if ip == nil {
+		return false
+	}
+	if ip.IsLoopback() {
+		return true
+	}
+	local := s.d.LocalIPs
+	if local == nil {
+		local = localIPs
+	}
+	for _, l := range local() {
+		if l.Equal(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+func localIPs() []net.IP {
+	addrs, _ := net.InterfaceAddrs()
+	var out []net.IP
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok {
+			out = append(out, n.IP)
+		}
+	}
+	return out
+}
 
 func isLoopback(r *http.Request) bool {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)

@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -172,5 +173,25 @@ func TestShipImage(t *testing.T) {
 	// Depuis Internet : refusé comme le reste.
 	if w := req(h, "GET", "/api/vaisseau/image?c=RSI_Aurora_MR", "8.8.8.8:5000", host, "", ""); w.Code != 403 {
 		t.Errorf("hors réseau local : %d", w.Code)
+	}
+}
+
+func TestSetupPageAdminLinkOnlyOnPC(t *testing.T) {
+	s, _ := newServer(t)
+	s.d.LocalIPs = func() []net.IP { return []net.IP{net.ParseIP("192.168.1.10")} }
+	h := s.SetupHandler()
+	for _, c := range []struct {
+		remote, host string
+		want         bool
+	}{
+		{"127.0.0.1:5000", "localhost:8080", true},
+		{"192.168.1.10:5000", "192.168.1.10:8080", true}, // le PC par son adresse réseau
+		{"192.168.1.20:5000", "192.168.1.10:8080", false}, // une tablette
+	} {
+		w := req(h, "GET", "/", c.remote, c.host, "", "")
+		has := strings.Contains(w.Body.String(), "/admin#k=cle")
+		if w.Code != 200 || has != c.want {
+			t.Errorf("%s : code %d, lien %v", c.remote, w.Code, has)
+		}
 	}
 }
