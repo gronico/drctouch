@@ -174,7 +174,21 @@ try {
   await page.locator('.pp .btn[aria-label="Armes +"]').dispatchEvent("pointerdown", { pointerId: 5 });
   await page.locator('.pp .btn[aria-label="Armes +"]').dispatchEvent("pointerup", { pointerId: 5 });
   await waitFor(() => page.evaluate(() => document.querySelector('.pp .btn[aria-label="Armes +"] .via')?.textContent === "⌨"), "appui Armes +");
-  await page.screenshot({ path: join(shots, "energie-tablette.png") });
+  // Sous le panneau : les autres boutons liés à l'énergie, en trois zones.
+  const ezones = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].map((z) => [z.querySelector(".lbl").textContent, [...z.querySelectorAll(".btn")].map((b) => b.childNodes[0].textContent)]));
+  const ewant = [["Allumage", ["Allumer", "Tout éteindre", "Prêt au vol"]], ["Quantique et radar", ["Mode quantique", "Saut quantique", "Mode scan", "Ping radar"]],
+    ["Systèmes un par un", ["Armes ON", "Armes OFF", "Propulseurs ON", "Propulseurs OFF", "Boucliers ON", "Boucliers OFF"]]];
+  if (JSON.stringify(ezones) !== JSON.stringify(ewant)) fail("zones de boutons de la page Énergie : " + JSON.stringify(ezones));
+  if (!(await page.locator('.w[data-type="panel"] .btn.protected', { hasText: "Tout éteindre" }).count())) fail("« Tout éteindre » doit être protégé");
+  await page.screenshot({ path: join(shots, "energie-tablette.png"), fullPage: true });
+  // Performance : aller-retour vers la page Énergie, tout est dessiné en moins de 300 ms.
+  await page.click("#tabs button:has-text('Vol')");
+  const t0 = Date.now();
+  await page.click("#tabs button:has-text('Énergie')");
+  await page.waitForFunction(() => document.querySelectorAll(".pp .btn").length >= 19 && document.querySelectorAll('.w[data-type="panel"] .btn').length === 13);
+  const dt = Date.now() - t0;
+  if (dt > 300) fail("page Énergie trop lente à s'afficher : " + dt + " ms");
+  console.log("page Énergie affichée en", dt, "ms");
 
   // Ping radar : appui long = ping automatique (le bouton pulse), appui long à nouveau = arrêt.
   await page.click("#tabs button:has-text('Vol')");
