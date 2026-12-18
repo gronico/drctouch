@@ -172,6 +172,15 @@ func TestTwoDevicesTwoPages(t *testing.T) {
 	if d := vol.next("delta")["values"].(map[string]any); d["vehicle.speed"] != 30.0 {
 		t.Fatalf("delta vol : %#v", d)
 	}
+	// Pages suivies : vérifiées avant la lecture avec délai ci-dessous, qui
+	// ferme la connexion du téléphone quand le délai expire.
+	pages := map[string]string{}
+	for _, ci := range e.hub.Clients() {
+		pages[ci.Name] = ci.Page
+	}
+	if pages["Tablette"] != "vol" || pages["Téléphone"] != "minage" {
+		t.Errorf("pages suivies = %v", pages)
+	}
 	// La page minage ne reçoit rien pour un changement de vitesse.
 	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
 	defer cancel()
@@ -183,13 +192,6 @@ func TestTwoDevicesTwoPages(t *testing.T) {
 		if strings.Contains(string(b), `"delta"`) {
 			t.Fatalf("la page minage ne doit pas recevoir la vitesse : %s", b)
 		}
-	}
-	pages := map[string]string{}
-	for _, ci := range e.hub.Clients() {
-		pages[ci.Name] = ci.Page
-	}
-	if pages["Tablette"] != "vol" || pages["Téléphone"] != "minage" {
-		t.Errorf("pages suivies = %v", pages)
 	}
 }
 
