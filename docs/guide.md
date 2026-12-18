@@ -60,7 +60,7 @@ Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
 ## Page Énergie
 
-Le jeu dit seulement si chaque système est alimenté, pas son niveau : une jauge allumée veut dire alimenté, éteinte veut dire coupé. Les boutons plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser) ; MAX et MIN maintiennent la touche, **Répartition égale** envoie F8, et F9 et F10 règlent la puissance totale. Le quantique, le radar, le support vital et les refroidisseurs ne peuvent pas être allumés ou éteints depuis une application : le bandeau du haut montre seulement leur état.
+Le jeu dit seulement si chaque système est alimenté, pas son niveau : il n'y a donc pas de jauge, le bouton **ON / OFF** de chaque colonne s'allume quand le système est alimenté. Les boutons plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser) ; MAX et MIN maintiennent la touche, **Répartition égale** envoie F8, et F9 et F10 règlent la puissance totale. Le quantique, le radar, le support vital et les refroidisseurs ne peuvent pas être allumés ou éteints depuis une application : le bandeau du haut montre seulement leur état.
 
 ## Ping radar automatique
 
@@ -108,7 +108,7 @@ La mise en page suit toute seule la rotation du téléphone ou de la tablette, s
 
 - **Téléphone debout** : l'état du jeu est en haut, les onglets passent sur leur propre ligne en dessous et défilent du doigt ; l'onglet ouvert reste toujours visible. La page Énergie garde ses trois colonnes côte à côte, le bloc Vaisseau passe dessous.
 - **Téléphone couché** : la barre du haut et les cartes sont plus compactes pour laisser la place au contenu ; le panneau d'énergie retrouve sa disposition en quatre colonnes.
-- **Tablette debout** : les jauges d'énergie et le modèle 3D du vaisseau sont plus hauts pour profiter de l'écran.
+- **Tablette debout** : le modèle 3D du vaisseau est plus haut pour profiter de l'écran.
 - **Tablette couchée** : disposition habituelle.
 
 Si la page ne tourne pas, vérifie que le verrouillage de rotation de l'appareil est coupé.

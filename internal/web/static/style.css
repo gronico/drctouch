@@ -155,12 +155,6 @@ body.doc { overflow-y: auto; }
 .pp .btn.pp-toggle { font-size: 12px; letter-spacing: .1em; }
 .pp .btn.on { background: var(--cy); color: #032029; border-color: var(--cy); box-shadow: 0 0 14px rgba(63, 224, 255, .45); }
 .pp .btn.pressed { transform: scale(.97); background: rgba(63, 224, 255, .25); }
-.pp-gauge { position: relative; flex: 1; min-height: 140px; border: 1px solid rgba(63, 224, 255, .45); border-radius: 6px; overflow: hidden;
-  background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(63, 224, 255, .07) 6px 8px); }
-.pp-gauge i { position: absolute; inset: 4px; border-radius: 3px; transition: opacity .3s, box-shadow .3s;
-  background: repeating-linear-gradient(0deg, rgba(190, 245, 255, .9) 0 4px, rgba(63, 224, 255, .35) 4px 6px);
-  box-shadow: 0 0 18px rgba(63, 224, 255, .8), inset 0 0 12px rgba(63, 224, 255, .9); }
-.pp-col.off .pp-gauge { border-color: #23414c; } .pp-col.off .pp-gauge i { opacity: 0; }
 .pp-center { justify-content: flex-start; }
 .pp .btn.pp-bolt { min-height: 180px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
   background: linear-gradient(180deg, rgba(63, 224, 255, .12), rgba(63, 224, 255, .03)); }
@@ -172,7 +166,6 @@ body.doc { overflow-y: auto; }
   .pp-cols { grid-template-columns: repeat(3, 1fr); }
   .pp-center { grid-column: 1 / -1; }
   .pp .btn.pp-bolt { min-height: 110px; }
-  .pp-gauge { min-height: 90px; }
 }
 
 /* Thème cockpit (cyan) pour toutes les pages des tablettes, dans l'esprit du panneau d'énergie. */
@@ -251,7 +244,6 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
 }
 @media (orientation: portrait) and (min-height: 900px) {
   /* Tablette debout : on profite de la hauteur. */
-  .pp-gauge { min-height: 24vh; }
   .w[data-type="ship"] canvas.holo { height: 38vh; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -267,7 +259,6 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
   .pp .btn { min-height: 34px; }
   .pp .btn.pp-step { min-height: 40px; font-size: 24px; }
   .pp .btn.pp-small { min-height: 28px; }
-  .pp-gauge { min-height: 56px; }
   .pp .btn.pp-bolt { min-height: 90px; }
   .pp .btn.pp-bolt .pp-ico svg { width: 48px; height: 48px; }
   .w[data-type="ship"] canvas.holo { height: 62vh; }

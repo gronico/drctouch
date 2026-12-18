@@ -798,8 +798,8 @@ const PP_ICONS = {
 };
 const svgIcon = (name) => { const s = el("span", "pp-ico"); s.innerHTML = PP_ICONS[name] || ""; return s; };
 
-// Le jeu dit seulement si chaque système est alimenté : la jauge s'allume ou
-// s'éteint, elle ne prétend pas montrer un niveau.
+// Le jeu dit seulement si chaque système est alimenté, pas son niveau : pas de
+// jauge, seul le bouton ON / OFF s'allume quand le système est alimenté.
 function makePowerPanel(w) {
   const node = el("div", "w span4 pp");
   node.dataset.type = "power_panel";
@@ -820,13 +820,10 @@ function makePowerPanel(w) {
     const head = el("div", "pp-head");
     const state = el("span", "pp-state");
     head.append(svgIcon(c.icon), el("span", "pp-name", c.label), state);
-    const gauge = el("div", "pp-gauge");
-    gauge.append(el("i"));
     col.append(
       head,
       btn({ button: c.max, text: "MAX", cls: "pp-small" }),
       btn({ button: c.up, text: "+", cls: "pp-step" }),
-      gauge,
       btn({ button: c.down, text: "−", cls: "pp-step" }),
       btn({ button: c.min, text: "MIN", cls: "pp-small" }),
       btn({ button: c.toggle, state_path: c.state_path, on: [true], text: "ON / OFF", cls: "pp-toggle" }),

@@ -165,8 +165,9 @@ try {
   for (const label of ["Armes +", "Armes −", "Moteurs +", "Boucliers −", "Boucliers max", "Répartition égale", "Vaisseau on/off", "Puissance +"]) {
     if (!(await page.locator(`.pp .btn[aria-label="${label}"]`).count())) fail("bouton absent : " + label);
   }
-  // Jauges allumées pour les systèmes alimentés, bandeau des voyants.
-  await waitFor(() => page.evaluate(() => document.querySelectorAll(".pp-col:not(.off) .pp-gauge").length === 3), "trois jauges allumées");
+  // Plus de jauges (le jeu ne donne pas les niveaux) : le bouton ON / OFF de chaque système alimenté s'allume.
+  if (await page.locator(".pp-gauge").count()) fail("la page Énergie ne doit plus avoir de jauges");
+  await waitFor(() => page.evaluate(() => document.querySelectorAll(".pp-col:not(.off) .btn.pp-toggle.on").length === 3), "trois systèmes alimentés");
   await waitFor(() => page.evaluate(() => document.querySelectorAll(".pp-pill.ON, .pp-pill.NOMINAL").length >= 6), "bandeau des systèmes");
   if (!(await page.locator(".pp .btn.pp-bolt.on").count())) fail("bouton éclair non allumé");
   // Appui sur « Armes + » : la touche part (⌨).
