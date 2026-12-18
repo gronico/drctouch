@@ -234,3 +234,21 @@ func TestShipModel(t *testing.T) {
 		t.Errorf("CSP : %s", csp)
 	}
 }
+
+// Le jeu ne donne que l'état allumé ou éteint des systèmes, pas leur niveau :
+// la page Énergie ne doit plus dessiner de jauges dans ses colonnes.
+func TestEnergyPanelHasNoGauges(t *testing.T) {
+	for _, f := range []string{"static/app.js", "static/style.css"} {
+		b, err := staticFS.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), "pp-gauge") {
+			t.Errorf("%s : les jauges du panneau d'énergie doivent avoir disparu", f)
+		}
+	}
+	b, _ := staticFS.ReadFile("static/app.js")
+	if !strings.Contains(string(b), `cls: "pp-toggle"`) {
+		t.Error("le bouton ON / OFF de chaque colonne doit rester")
+	}
+}

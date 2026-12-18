@@ -386,3 +386,76 @@ func TestAllPreviousDefaultsKnown(t *testing.T) {
 		}
 	}
 }
+
+// Page Énergie : sous le panneau, les autres boutons liés à l'énergie sont
+// regroupés par zones, et les boutons « un par un » visent bien l'action
+// officielle qui allume ou éteint ce système.
+func TestEnergyPageExtraButtons(t *testing.T) {
+	s, err := Open(t.TempDir(), secret.Plain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	buttons, err := s.Buttons()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := s.Layout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var layout struct {
+		Pages []struct {
+			ID      string
+			Widgets []layoutWidget
+		}
+	}
+	if err := json.Unmarshal(raw, &layout); err != nil {
+		t.Fatal(err)
+	}
+	zones := map[string][]string{}
+	order := []string{}
+	for _, p := range layout.Pages {
+		if p.ID != "energie" {
+			continue
+		}
+		if len(p.Widgets) == 0 || p.Widgets[0].Type != "power_panel" {
+			t.Fatal("le panneau d'énergie doit rester en haut de la page")
+		}
+		for _, w := range p.Widgets[1:] {
+			if w.Type != "panel" {
+				t.Errorf("widget %q inattendu sous le panneau", w.Type)
+				continue
+			}
+			order = append(order, w.Label)
+			for _, x := range w.Widgets {
+				zones[w.Label] = append(zones[w.Label], x.Button)
+			}
+		}
+	}
+	want := map[string][]string{
+		"Allumage":           {"power_on", "power_off", "flightready"},
+		"Quantique et radar": {"quantum_mode", "quantum", "scan_mode", "ping"},
+		"Systèmes un par un": {"weapons_on", "weapons_off", "thrusters_on", "thrusters_off", "shields_on", "shields_off"},
+	}
+	if strings.Join(order, ",") != "Allumage,Quantique et radar,Systèmes un par un" {
+		t.Errorf("zones : %v", order)
+	}
+	for z, ids := range want {
+		if strings.Join(zones[z], ",") != strings.Join(ids, ",") {
+			t.Errorf("zone %s : %v, attendu %v", z, zones[z], ids)
+		}
+	}
+	natives := map[string]string{
+		"weapons_on": "v_power_set_weapons_on", "weapons_off": "v_power_set_weapons_off",
+		"thrusters_on": "v_power_set_thrusters_on", "thrusters_off": "v_power_set_thrusters_off",
+		"shields_on": "v_power_set_shields_on", "shields_off": "v_power_set_shields_off",
+	}
+	for id, n := range natives {
+		if buttons[id] == nil || buttons[id].Native != n {
+			t.Errorf("%s doit appeler %s", id, n)
+		}
+	}
+	if buttons["power_off"].Protect == actions.ProtectNone {
+		t.Error("« Tout éteindre » doit rester protégé par un appui long")
+	}
+}
