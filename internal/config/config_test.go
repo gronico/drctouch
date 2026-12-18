@@ -461,7 +461,8 @@ func TestEnergyPageExtraButtons(t *testing.T) {
 }
 
 // Page Personnage : la lampe est rangée avec l'interface (mobiGlas, carte
-// stellaire) ; la zone Interactions ne garde que les gestes du personnage.
+// stellaire), la radio et la proximité ont leur propre zone Communication ;
+// la zone Interactions ne garde que les gestes du personnage.
 func TestCharacterPageZones(t *testing.T) {
 	s, err := Open(t.TempDir(), secret.Plain{})
 	if err != nil {
@@ -499,8 +500,13 @@ func TestCharacterPageZones(t *testing.T) {
 	if zones["Interface"] != "mobiglas,starmap,flashlight" {
 		t.Errorf("zone Interface : %s", zones["Interface"])
 	}
-	if strings.Contains(zones["Interactions"], "flashlight") {
-		t.Error("la lampe ne doit plus être dans la zone Interactions")
+	if zones["Communication"] != "ptt,ptt_proximity" {
+		t.Errorf("zone Communication : %s", zones["Communication"])
+	}
+	for _, id := range []string{"flashlight", "ptt", "ptt_proximity"} {
+		if slices.Contains(strings.Split(zones["Interactions"], ","), id) {
+			t.Errorf("%s ne doit plus être dans la zone Interactions", id)
+		}
 	}
 	if !strings.HasPrefix(zones["Interactions"], "crouch,") {
 		t.Errorf("zone Interactions : %s", zones["Interactions"])

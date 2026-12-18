@@ -18,7 +18,7 @@ go test -bench . -run '^$' ./internal/state/
 | Conformité | `internal/config` | Chaque action native est dans la liste officielle de CIG ; chaque chemin des pages existe dans le schéma officiel ; un bouton maintenu natif est maintenable |
 | Unitaires | `internal/config` | Lecture du profil, `USER.cfg`, cohérence entre `layout.json` et `actions.json` |
 | Unitaires | `internal/config` `TestEnergyPageExtraButtons`, `internal/web` `TestEnergyPanelHasNoGauges` | Page Énergie : plus de jauges, zones Allumage, Quantique et radar, Systèmes un par un, boutons ON et OFF reliés aux actions officielles, « Tout éteindre » protégé |
-| Unitaires | `internal/config` `TestCharacterPageZones` | Page Personnage : la lampe est dans la zone Interface avec mobiGlas et la carte stellaire, plus dans Interactions |
+| Unitaires | `internal/config` `TestCharacterPageZones` | Page Personnage : la lampe est dans la zone Interface avec mobiGlas et la carte stellaire, radio et proximité dans la zone Communication, plus rien de tout ça dans Interactions |
 | Intégration | `internal/game` | Client gRPC contre le faux jeu : flux, reconnexion, mauvaise phrase secrète, phrase régénérée, blocage après trop de refus, jeu sans phrase, flux figé, contrat gardé entre deux révisions, limite de 200 ms, appui long en cours |
 | Intégration | `internal/hub` | Plusieurs appareils sur des pages différentes, appareil figé qui ne bloque pas les autres, révocation |
 | Bout en bout | `internal/app` | Programme complet avec faux jeu : appairage, page, bouton, deux appareils indépendants |

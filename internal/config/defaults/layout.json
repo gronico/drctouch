@@ -144,12 +144,14 @@
           {"type": "button", "button": "starmap"},
           {"type": "button", "button": "flashlight"}
         ]},
+        {"type": "panel", "label": "Communication", "w": 2, "widgets": [
+          {"type": "button", "button": "ptt"},
+          {"type": "button", "button": "ptt_proximity"}
+        ]},
         {"type": "panel", "label": "Interactions", "w": 4, "widgets": [
           {"type": "button", "button": "crouch"},
           {"type": "button", "button": "visor_wipe"},
           {"type": "button", "button": "helmet"},
-          {"type": "button", "button": "ptt"},
-          {"type": "button", "button": "ptt_proximity"},
           {"type": "button", "button": "headtrack_recenter"},
           {"type": "button", "button": "emote_wave"},
           {"type": "button", "button": "emote_salute"},
