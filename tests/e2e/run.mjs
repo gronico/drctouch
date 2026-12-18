@@ -70,6 +70,19 @@ try {
   });
   await page.click("#fullscreen");
   await waitFor(() => page.evaluate(() => /écran d'accueil/.test(document.querySelector("#toast").textContent)), "conseil écran d'accueil");
+  // iPad avec Chrome pour iOS : le conseil est d'ouvrir GroTouch dans Safari.
+  const ipadChrome = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1024, height: 768 }, hasTouch: true,
+    userAgent: "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1" });
+  const ip = await ipadChrome.newPage();
+  await ip.goto(await pairing("read"));
+  await ip.waitForSelector("#fullscreen");
+  await ip.evaluate(() => {
+    Object.defineProperty(document.documentElement, "requestFullscreen", { value: undefined, configurable: true });
+    Object.defineProperty(document.documentElement, "webkitRequestFullscreen", { value: undefined, configurable: true });
+  });
+  await ip.click("#fullscreen");
+  await waitFor(() => ip.evaluate(() => /Safari/.test(document.querySelector("#toast").textContent)), "conseil Safari sur iPad");
+  await ipadChrome.close();
 
   // Le bouton Train bascule réellement le train du faux jeu.
   const gear = page.locator(".btn", { hasText: "Train" });

@@ -47,7 +47,7 @@ En haut : les onglets des pages, puis quelques pastilles.
 - **Auto** : quand elle est allumée, la page suit ton mode dans le jeu (vol, combat, minage, salvage). Touche-la pour choisir les pages toi-même.
 - **État du jeu** : vert « Jeu connecté » quand tout va bien. Voir plus bas pour les autres messages.
 - **Latence** : le temps d'aller-retour entre l'appareil et le PC.
-- **⛶ Plein écran** : cache les barres du navigateur ; touche-le à nouveau pour en sortir. Il marche sur iPad, Android et PC. Sur iPhone, le navigateur ne le permet pas : GroTouch te propose alors l'autre solution, **Partager › Sur l'écran d'accueil**, qui ouvre GroTouch sans barre depuis son icône. Ouvert ainsi, le bouton disparaît, puisqu'il ne sert plus.
+- **⛶ Plein écran** : cache les barres du navigateur ; touche-le à nouveau pour en sortir. Il marche sur Android, sur PC et sur iPad **dans Safari**. Sur iPad et iPhone, ouvre GroTouch dans **Safari** : Chrome, Firefox et Edge pour iOS ne permettent pas le plein écran. Sur iPhone, même Safari ne le permet pas pour une page : GroTouch te propose alors d'installer son icône (**Partager › Sur l'écran d'accueil** dans Safari), qui l'ouvre sans barre. Ouvert ainsi, le bouton disparaît, puisqu'il ne sert plus.
 - **?** : cette documentation.
 
 Les boutons bleus sont **allumés** : le système correspondant est actif dans le jeu (train sorti, G-safe actif...). Un bouton **grisé** correspond à un système absent de ton vaisseau. Un ⌨ sur un bouton indique que l'action est passée par le clavier du PC plutôt que directement par le jeu.

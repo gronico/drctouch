@@ -596,11 +596,14 @@ const fs = {
     return Promise.resolve(r);
   },
 };
+// Sur iPad et iPhone, seul Safari sait passer une page en plein écran ou
+// l'installer sur l'écran d'accueil : Chrome, Firefox ou Edge pour iOS non.
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isIOSSafari = () => isIOS() && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(navigator.userAgent);
 function fullscreenTip() {
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  return ios
-    ? "Plein écran indisponible ici : touche Partager › Sur l'écran d'accueil, puis ouvre GroTouch depuis son icône."
-    : "Plein écran indisponible dans ce navigateur : ajoute GroTouch à l'écran d'accueil (menu du navigateur).";
+  if (isIOS() && !isIOSSafari()) return "Plein écran impossible dans ce navigateur sur iPad ou iPhone : ouvre GroTouch dans Safari.";
+  if (isIOS()) return "Plein écran impossible ici : dans Safari, touche Partager puis « Sur l'écran d'accueil », et ouvre GroTouch depuis son icône.";
+  return "Plein écran indisponible dans ce navigateur : ajoute GroTouch à l'écran d'accueil (menu du navigateur).";
 }
 function updateFullscreenButton() {
   const b = $("#fullscreen");
