@@ -10,7 +10,7 @@ Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.
 
 ## Vol
 
-Affiche : Vitesse, Cap, Altitude, Alt. radar, Vit. verticale, Hydrogène, Quantique, Boost, G, Boucliers, Coque, Mode, Voyage quantique, Alertes.
+Affiche : Vitesse, Cap, Altitude, Alt. radar, Vit. verticale, Hydrogène, Quantique, Boost, G, Boucliers, Coque, Voyage quantique, Alertes.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Affiche : Boucliers, Coque, Groupe, Contre-mesures, Armes, Alertes.
 
 ## Minage
 
-Affiche : Mode opérateur, Hydrogène, Boucliers, Alertes.
+Affiche : Hydrogène, Boucliers, Alertes.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ Affiche : Mode opérateur, Hydrogène, Boucliers, Alertes.
 
 ## Salvage
 
-Affiche : Mode opérateur, Boucliers, Coque.
+Affiche : Boucliers, Coque.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
@@ -152,24 +152,19 @@ Affiche : panneau d'énergie (PWR, WPN, THR, SHLD, COOL, RADAR, QUANTIQUE, REFRO
 
 ## Vaisseau
 
-Affiche : Vaisseau, Modèle, Alimentation, Portes, Verrous, Feux, Vision nocturne.
+Affiche : Vaisseau, Modèle, Alimentation.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
 | Vaisseau on/off | `v_power_toggle` | natif, sinon touches `U` | s'allume selon l'état du jeu |
-| Allumer | `v_power_set_on` | natif |  |
 | Portes | `v_toggle_all_doors` | natif | s'allume selon l'état du jeu |
 | Verrous | `v_toggle_all_doorlocks` | natif | s'allume selon l'état du jeu |
-| Fermer les portes | `v_close_all_doors` | natif | s'allume selon l'état du jeu |
-| Verrouiller | `v_lock_all_doors` | natif | s'allume selon l'état du jeu |
+| Feux | `v_lights` | natif, sinon touches `L` | s'allume selon l'état du jeu |
 | ATC zone de chargement | `v_atc_loading_area_request` | natif |  |
 | Verrouiller les sas | `v_lock_all_ports` | natif |  |
 | Vision nocturne | `v_light_amplification_toggle` | natif | s'allume selon l'état du jeu |
 | Mode précédent | `v_operator_mode_cycle_back` | natif |  |
 | Mode suivant | `v_operator_mode_cycle_forward` | natif |  |
-| Tout éteindre | `v_power_set_off` | natif | appui long |
-| Ouvrir les portes | `v_open_all_doors` | natif | appui long |
-| Déverrouiller | `v_unlock_all_doors` | natif | appui long |
 | Déverrouiller les sas | `v_unlock_all_ports` | natif | appui long |
 | Sortie d'urgence | `v_emergency_exit` | natif | appui long |
 | Éjection | `v_eject` | natif | appui long |
@@ -191,6 +186,12 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page. A
 | `hud` | HUD avancé | `v_flight_advanced_hud_toggle` |
 | `quantum_mode` | Mode quantique | `v_set_quantum_mode` |
 | `refuel_mode` | Mode ravitaillement | `v_set_refuel_mode` |
+| `power_on` | Allumer | `v_power_set_on` |
+| `power_off` | Tout éteindre | `v_power_set_off` |
+| `doors_close` | Fermer les portes | `v_close_all_doors` |
+| `doors_open` | Ouvrir les portes | `v_open_all_doors` |
+| `doors_lock` | Verrouiller | `v_lock_all_doors` |
+| `doors_unlock` | Déverrouiller | `v_unlock_all_doors` |
 | `stability` | Stabilité | `v_ifcs_stability_toggle` |
 | `gmeter_reset` | Remise à zéro G max | `v_ifcs_reset_gmeter_max` |
 | `jettison` | Larguer la cargaison | `v_jettison_volatile_cargo` |

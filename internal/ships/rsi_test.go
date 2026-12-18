@@ -3,6 +3,7 @@ package ships
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -25,7 +26,11 @@ func newFakeRSI(t *testing.T) *fakeRSI {
 		case q.URL.Path == "/ship-matrix/index":
 			r.index.Add(1)
 			io.WriteString(w, `{"success":1,"data":[
-				{"name":"Gladius","url":"/pledge/ships/gladius/Gladius","manufacturer":{"code":"AEGS"}},
+				{"name":"Gladius","url":"/pledge/ships/gladius/Gladius","manufacturer":{"code":"AEGS","name":"Aegis Dynamics"},
+				 "focus":"Light Fighter","type":"Combat","size":"Small","production_status":"flight-ready","length":21,"beam":"17.5","height":5.5,
+				 "mass":48552.06,"cargocapacity":0,"min_crew":1,"max_crew":1,"scm_speed":226,"afterburner_speed":1193,"xaxis_acceleration":null,
+				 "compiled":{"RSIWeapon":{"weapons":[{"size":"3","mounts":1,"quantity":1},{"size":"3","mounts":2,"quantity":1}],"turrets":[],
+				 "missiles":[{"size":"3","mounts":2,"quantity":1},{"size":"2","mounts":1,"quantity":2}]}}},
 				{"name":"Gladius Valiant","url":"/pledge/ships/gladius/Gladius-Valiant","manufacturer":{"code":"AEGS"}},
 				{"name":"Aurora Mk I MR","url":"/pledge/ships/rsi-aurora/Aurora-Mk-I-MR","manufacturer":{"code":"RSI"}},
 				{"name":"Hors liste","url":"/autre/chose","manufacturer":{"code":"AEGS"}}]}`)
@@ -141,9 +146,9 @@ func TestModelConcurrent(t *testing.T) {
 
 func TestMatchRSIShip(t *testing.T) {
 	list := []RSIShip{
-		{"Aurora Mk I MR", "/a", "RSI"}, {"Aurora Mk I LN", "/b", "RSI"}, {"Aurora Mk II", "/c", "RSI"},
-		{"Gladius", "/g", "AEGS"}, {"Gladius Valiant", "/gv", "AEGS"}, {"Ares Ion", "/i", "CRUS"},
-		{"Carrack", "/k", "ANVL"}, {"Carrack Expedition", "/ke", "ANVL"}, {"300i", "/3", "ORIG"}, {"Ion", "/x", "XXXX"},
+		{Name: "Aurora Mk I MR", URL: "/a", Code: "RSI"}, {Name: "Aurora Mk I LN", URL: "/b", Code: "RSI"}, {Name: "Aurora Mk II", URL: "/c", Code: "RSI"},
+		{Name: "Gladius", URL: "/g", Code: "AEGS"}, {Name: "Gladius Valiant", URL: "/gv", Code: "AEGS"}, {Name: "Ares Ion", URL: "/i", Code: "CRUS"},
+		{Name: "Carrack", URL: "/k", Code: "ANVL"}, {Name: "Carrack Expedition", URL: "/ke", Code: "ANVL"}, {Name: "300i", URL: "/3", Code: "ORIG"}, {Name: "Ion", URL: "/x", Code: "XXXX"},
 	}
 	for _, c := range []struct{ class, name, want string }{
 		{"RSI_Aurora_MR", "RSI Aurora Mk I MR", "/a"},
@@ -158,6 +163,46 @@ func TestMatchRSIShip(t *testing.T) {
 		s, ok := MatchRSIShip(list, c.class, c.name)
 		if (c.want == "" && ok) || (c.want != "" && s.URL != c.want) {
 			t.Errorf("%s : %+v %v", c.class, s, ok)
+		}
+	}
+}
+
+func TestStatsFromRSI(t *testing.T) {
+	r := newFakeRSI(t)
+	f := r.finder(t)
+	st, err := f.Stats(context.Background(), "AEGS_Gladius", "Aegis Gladius")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Name != "Gladius" || st.Manufacturer != "Aegis Dynamics" || st.Focus != "Light Fighter" || st.Size != "Small" ||
+		st.Length != 21 || st.Beam != 17.5 || st.MaxCrew != 1 || st.SCMSpeed != 226 || st.MaxSpeed != 1193 || st.Cargo != 0 ||
+		st.Page != RSISite+"/pledge/ships/gladius/Gladius" {
+		t.Fatalf("caractéristiques = %+v", st)
+	}
+	if fmt.Sprint(st.Weapons) != "[{3 3}]" || fmt.Sprint(st.Missiles) != "[{3 2} {2 2}]" || len(st.Turrets) != 0 {
+		t.Fatalf("armes %v, missiles %v, tourelles %v", st.Weapons, st.Missiles, st.Turrets)
+	}
+	// La liste est gardée : pas de nouvelle requête, même hors ligne ensuite pour le modèle.
+	f.Stats(context.Background(), "AEGS_Gladius", "Aegis Gladius")
+	if r.index.Load() != 1 {
+		t.Fatalf("liste demandée %d fois", r.index.Load())
+	}
+	if _, err := f.Stats(context.Background(), "XNAA_Inconnu", "Inconnu"); err != ErrNoModel {
+		t.Fatalf("vaisseau inconnu : %v", err)
+	}
+	if _, err := (&Finder{Dir: t.TempDir(), Offline: true}).Stats(context.Background(), "AEGS_Gladius", ""); err == nil {
+		t.Fatal("hors ligne sans liste : doit échouer")
+	}
+	if _, err := f.Stats(context.Background(), "../x", ""); err != ErrBadClass {
+		t.Fatalf("classe invalide : %v", err)
+	}
+}
+
+func TestFlexNum(t *testing.T) {
+	for in, want := range map[string]float64{`21`: 21, `"17.5"`: 17.5, `null`: 0, `""`: 0, `"n/a"`: 0} {
+		var n flexNum
+		if err := json.Unmarshal([]byte(in), &n); err != nil || float64(n) != want {
+			t.Errorf("%s : %v %v", in, n, err)
 		}
 	}
 }

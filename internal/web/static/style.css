@@ -298,3 +298,6 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
 .panel-grid { display: grid; gap: 8px; margin-top: 8px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 .panel-grid > .w { min-height: 64px; }
 @media (max-width: 520px) { .panel-grid { grid-template-columns: repeat(2, 1fr); } }
+.w[data-type="ship_stats"] .grp-val { font-size: 15px; text-align: right; }
+.w[data-type="ship_stats"] .grp-row { padding: 4px 0; }
+.w .credit { font-size: 11px; color: var(--muted); margin-top: 6px; }

@@ -94,6 +94,14 @@ Les images sont rangées dans `%APPDATA%\GroTouch\vaisseaux\auto\`, sous le nom 
 
 Si rien n'est trouvé, la carte affiche « Pas d'image » ; GroTouch réessaie au bout de 10 minutes.
 
+## Caractéristiques du vaisseau
+
+À côté du modèle 3D, la case **Modèle** affiche la fiche officielle du vaisseau piloté, tirée du site de RSI : constructeur, rôle, taille, dimensions, masse, équipage, soute, vitesses SCM et maximale, armes, tourelles et lance-missiles par taille (par exemple « 3 × S3 »), et statut. GroTouch récupère la liste des vaisseaux de RSI une fois par semaine et la garde sur le PC (`vaisseaux\rsi-vaisseaux-2.json`) : la fiche s'affiche ensuite même sans Internet. Ce sont les chiffres publiés par RSI, pas ceux de ton équipement en jeu.
+
+## Un bouton, pas de voyant en double
+
+Quand un bouton bascule existe (portes, verrous des portes, feux, vision nocturne, vaisseau on/off, modes), c'est lui qui montre l'état : il est allumé quand c'est activé. Il n'y a donc plus de case « oui / non » à côté, ni de boutons séparés « allumer », « éteindre », « fermer » ou « verrouiller » qui faisaient la même chose. Les sas extérieurs gardent deux boutons, **Verrouiller les sas** et **Déverrouiller les sas** (ce dernier en appui long), parce que le jeu ne donne pas leur état.
+
 ## Portrait ou paysage
 
 La mise en page suit toute seule la rotation du téléphone ou de la tablette, sans réglage :

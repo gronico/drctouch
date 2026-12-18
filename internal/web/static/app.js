@@ -456,6 +456,48 @@ function groupRows(items, node) {
   };
 }
 
+// Caractéristiques officielles du vaisseau piloté (fiche RSI, cherchée par le PC).
+const SIZE_FR = { Vehicle: "Véhicule", Snub: "Très petit", Small: "Petit", Medium: "Moyen", Large: "Grand", Capital: "Capital" };
+const STATUS_FR = { "flight-ready": "En service", "in-concept": "Concept", "in-production": "En production" };
+function makeShipStats(w) {
+  const node = card(w, "ship_stats"), val = el("div", "val"), rows = el("div", "grp"), credit = el("div", "credit");
+  val.style.fontSize = "20px";
+  node.append(val, rows, credit);
+  let shown = null;
+  const nf = (v, d = 0) => v.toLocaleString("fr-FR", { maximumFractionDigits: d });
+  const mounts = (list, what) => (list || []).map((m) => `${m.count} × S${m.size}`).join(", ") + (list && list.length ? what : "");
+  function fill(st) {
+    const lines = [
+      ["Constructeur", st.manufacturer],
+      ["Rôle", st.focus],
+      ["Taille", SIZE_FR[st.size] || st.size],
+      ["Dimensions", st.length ? `${nf(st.length, 1)} × ${nf(st.beam, 1)} × ${nf(st.height, 1)} m` : ""],
+      ["Masse", st.mass ? `${nf(st.mass / 1000, 1)} t` : ""],
+      ["Équipage", st.max_crew ? (st.min_crew && st.min_crew !== st.max_crew ? `${st.min_crew} à ${st.max_crew}` : String(st.max_crew)) : ""],
+      ["Soute", st.cargo ? `${nf(st.cargo)} SCU` : st.cargo === undefined ? "" : "aucune"],
+      ["Vitesse SCM / max", st.scm_speed ? `${nf(st.scm_speed)} / ${nf(st.max_speed || 0)} m/s` : ""],
+      ["Armes", mounts(st.weapons, "")],
+      ["Tourelles", mounts(st.turrets, "")],
+      ["Missiles", mounts(st.missiles, " (lanceurs)")],
+      ["Statut", STATUS_FR[st.status] || st.status],
+    ].filter((l) => l[1]);
+    rows.replaceChildren(...lines.map(([k, v]) => { const r = el("div", "grp-row"); r.append(el("span", "grp-name", k), el("span", "grp-val", v)); return r; }));
+    credit.textContent = st.name ? "Fiche : RSI (" + st.name + ")" : "";
+  }
+  return { node, update() {
+    const c = get(w.path) || "", n = (w.name_path ? get(w.name_path) : "") || "";
+    val.textContent = n || c || "—";
+    const key = c + "|" + n;
+    if (!c || key === shown) return;
+    shown = key;
+    rows.replaceChildren(); credit.textContent = "";
+    fetch(`/api/vaisseau/stats?c=${encodeURIComponent(c)}&n=${encodeURIComponent(n)}`, { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((st) => { if (shown === key && st && !st.error) fill(st); })
+      .catch(() => {});
+  } };
+}
+
 function makeWidget(w) {
   switch (w.type) {
     case "heading": return { node: el("div", "heading", w.label), update() {} };
@@ -660,6 +702,7 @@ function makeWidget(w) {
     case "button": return makeButton(w);
     case "power_panel": return makePowerPanel(w);
     case "keepalive": return makeKeepAlive(w);
+    case "ship_stats": return makeShipStats(w);
     case "panel": {
       // Zone encadrée qui regroupe des boutons (ou d'autres widgets) sous un titre.
       const node = card(w, "panel"), grid = el("div", "panel-grid");

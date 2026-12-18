@@ -212,6 +212,20 @@ func TestShipModel(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `"ctm":"https://robertsspaceindustries.com/media/x/source/G.ctm"`) {
 		t.Fatalf("modèle : %d %s", w.Code, w.Body)
 	}
+	// Caractéristiques : tirées de la liste RSI gardée sur le PC.
+	w = req(h, "GET", "/api/vaisseau/stats?c=AEGS_Gladius&n=Aegis+Gladius", tab, host, "", "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"error"`) {
+		t.Fatalf("sans liste : %d %s", w.Code, w.Body)
+	}
+	os.WriteFile(filepath.Join(dir, "rsi-vaisseaux-2.json"), []byte(`[{"name":"Gladius","url":"/pledge/ships/gladius/Gladius","code":"AEGS","stats":{"manufacturer":"Aegis Dynamics","length":21,"weapons":[{"size":3,"count":3}]}}]`), 0o644)
+	s.d.Ships = &ships.Finder{Dir: dir, Offline: true} // nouveau démarrage : l'échec précédent est oublié
+	w = req(h, "GET", "/api/vaisseau/stats?c=AEGS_Gladius&n=Aegis+Gladius", tab, host, "", "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"manufacturer":"Aegis Dynamics"`) || !strings.Contains(w.Body.String(), `"name":"Gladius"`) {
+		t.Fatalf("caractéristiques : %d %s", w.Code, w.Body)
+	}
+	if w := req(h, "GET", "/api/vaisseau/stats?c=..%2Fx", tab, host, "", ""); w.Code != 404 {
+		t.Errorf("stats, classe invalide : %d", w.Code)
+	}
 	if w := req(h, "GET", "/api/vaisseau/modele?c=..%2Fx", tab, host, "", ""); w.Code != 404 {
 		t.Errorf("classe invalide : %d", w.Code)
 	}

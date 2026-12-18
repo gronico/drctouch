@@ -20,6 +20,10 @@ const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; th
 const data = mkdtempSync(join(tmpdir(), "grotouch-e2e-"));
 // Image du vaisseau du faux jeu déposée par « le joueur » : pas besoin d'Internet.
 mkdirSync(join(data, "vaisseaux"), { recursive: true });
+// Liste RSI déjà gardée (comme après une première recherche) : caractéristiques sans Internet.
+writeFileSync(join(data, "vaisseaux", "rsi-vaisseaux-2.json"), JSON.stringify([{ name: "Aurora Mk I MR", url: "/pledge/ships/rsi-aurora/Aurora-Mk-I-MR", code: "RSI",
+  stats: { manufacturer: "Roberts Space Industries", focus: "Light Fighter", size: "Small", length: 18, beam: 10.5, height: 4, mass: 25000, cargo: 3, min_crew: 1, max_crew: 1,
+    scm_speed: 190, max_speed: 1140, weapons: [{ size: 1, count: 4 }], missiles: [{ size: 2, count: 1 }], status: "flight-ready" } }]));
 writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGNgYPj/n4GBgQEADvsB/xVwDrUAAAAASUVORK5CYII=", "base64"));
 // Sans E2E_RSI=1, GroTouch ne va pas sur Internet : la page montre l'image du joueur.
 // Avec E2E_RSI=1, le vrai modèle 3D est chargé depuis le site de RSI.
@@ -134,6 +138,19 @@ try {
       return img && !img.hidden && img.naturalWidth === 2 && document.querySelector('[data-type="ship"] .credit').textContent.includes("la tienne");
     }), "image du vaisseau");
   }
+  // Case Modèle : caractéristiques officielles (liste RSI gardée), plus d'indicateurs en double.
+  await waitFor(() => page.evaluate(() => {
+    const c = document.querySelector('[data-type="ship_stats"]');
+    const t = c ? c.textContent : "";
+    return t.includes("Roberts Space Industries") && t.includes("4 × S1") && t.includes("3 SCU") && t.includes("Fiche : RSI (Aurora Mk I MR)");
+  }), "caractéristiques du vaisseau");
+  const dup = await page.evaluate(() => [...document.querySelectorAll(".w .lbl")].map((l) => l.textContent).filter((t) => ["Portes", "Verrous", "Feux", "Vision nocturne"].includes(t)));
+  if (dup.length) fail("indicateurs en double sur la page Vaisseau : " + dup.join());
+  const vbtn = await page.$$eval(".btn", (bs) => bs.map((b) => b.childNodes[0].textContent.trim()));
+  for (const gone of ["Allumer", "Tout éteindre", "Fermer les portes", "Verrouiller", "Ouvrir les portes", "Déverrouiller"])
+    if (vbtn.includes(gone)) fail("bouton en double sur la page Vaisseau : " + gone);
+  for (const keep of ["Portes", "Verrous", "Feux", "Vision nocturne", "Verrouiller les sas", "Déverrouiller les sas"])
+    if (!vbtn.includes(keep)) fail("bouton manquant sur la page Vaisseau : " + keep + " (" + vbtn.join(", ") + ")");
   const eject = page.locator(".btn", { hasText: "Éjection" });
   await eject.dispatchEvent("pointerdown", { pointerId: 2 });
   await page.waitForTimeout(300);

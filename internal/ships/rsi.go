@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -46,9 +48,100 @@ type Model struct {
 
 // RSIShip est une entrée de la liste des vaisseaux.
 type RSIShip struct {
-	Name string `json:"name"`
-	URL  string `json:"url"`
-	Code string `json:"code"` // constructeur : AEGS, RSI, DRAK...
+	Name  string `json:"name"`
+	URL   string `json:"url"`
+	Code  string `json:"code"` // constructeur : AEGS, RSI, DRAK...
+	Stats Stats  `json:"stats"`
+}
+
+// Stats sont les caractéristiques officielles d'un vaisseau (fiche du
+// ship-matrix de RSI). Une valeur nulle veut dire « non publiée ».
+type Stats struct {
+	Name         string  `json:"name"`
+	Manufacturer string  `json:"manufacturer,omitempty"`
+	Focus        string  `json:"focus,omitempty"`  // rôle : Light Fighter...
+	Type         string  `json:"type,omitempty"`   // Combat, Transport...
+	Size         string  `json:"size,omitempty"`   // Small, Medium...
+	Status       string  `json:"status,omitempty"` // flight-ready...
+	Length       float64 `json:"length,omitempty"` // m
+	Beam         float64 `json:"beam,omitempty"`   // m
+	Height       float64 `json:"height,omitempty"` // m
+	Mass         float64 `json:"mass,omitempty"`   // kg
+	Cargo        float64 `json:"cargo,omitempty"`  // SCU
+	MinCrew      int     `json:"min_crew,omitempty"`
+	MaxCrew      int     `json:"max_crew,omitempty"`
+	SCMSpeed     float64 `json:"scm_speed,omitempty"` // m/s
+	MaxSpeed     float64 `json:"max_speed,omitempty"` // m/s (postcombustion)
+	Weapons      []Mount `json:"weapons,omitempty"`   // armes fixes
+	Turrets      []Mount `json:"turrets,omitempty"`   // tourelles
+	Missiles     []Mount `json:"missiles,omitempty"`  // lance-missiles
+	Page         string  `json:"page,omitempty"`      // fiche sur le site de RSI
+}
+
+// Mount compte les emplacements d'une même taille : 3 × S3.
+type Mount struct {
+	Size  int `json:"size"`
+	Count int `json:"count"`
+}
+
+// rsiMount est un emplacement de la fiche RSI (compiled.RSIWeapon).
+type rsiMount struct {
+	Size     string `json:"size"`
+	Mounts   int    `json:"mounts"`
+	Quantity int    `json:"quantity"`
+}
+
+// countMounts regroupe les emplacements par taille, de la plus grande à la plus petite.
+func countMounts(in []rsiMount) []Mount {
+	by := map[int]int{}
+	for _, m := range in {
+		size, _ := strconv.Atoi(m.Size)
+		n := max(m.Mounts, 1) * max(m.Quantity, 1)
+		by[size] += n
+	}
+	var out []Mount
+	for size, n := range by {
+		out = append(out, Mount{Size: size, Count: n})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Size > out[j].Size })
+	return out
+}
+
+// Stats renvoie les caractéristiques officielles du vaisseau, tirées de la
+// liste RSI (gardée une semaine sur le PC).
+func (f *Finder) Stats(ctx context.Context, class, name string) (Stats, error) {
+	if !ValidClass(class) {
+		return Stats{}, ErrBadClass
+	}
+	key := "stats:" + class
+	f.mu.Lock()
+	if f.failed == nil {
+		f.failed = map[string]time.Time{}
+		f.flight = map[string]*call{}
+	}
+	if t, ok := f.failed[key]; ok && time.Since(t) < f.retry() {
+		f.mu.Unlock()
+		return Stats{}, ErrNoModel
+	}
+	f.mu.Unlock()
+	f.modelMu.Lock()
+	defer f.modelMu.Unlock()
+	sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 40*time.Second)
+	defer cancel()
+	list, err := f.rsiShips(sctx)
+	if err == nil {
+		if ship, ok := MatchRSIShip(list, class, name); ok {
+			st := ship.Stats
+			st.Name = ship.Name
+			st.Page = RSISite + ship.URL
+			return st, nil
+		}
+		err = ErrNoModel
+	}
+	f.mu.Lock()
+	f.failed[key] = time.Now()
+	f.mu.Unlock()
+	return Stats{}, err
 }
 
 func (f *Finder) rsi() string {
@@ -193,14 +286,18 @@ func (f *Finder) get(ctx context.Context, u string, max int64) ([]byte, error) {
 }
 
 // rsiShips renvoie la liste des vaisseaux, gardée une semaine dans
-// rsi-vaisseaux.json (quelques dizaines de Ko au lieu des 5 Mo d'origine).
+// rsi-vaisseaux-2.json (quelques centaines de Ko au lieu des 5 Mo d'origine ;
+// « -2 » : la liste garde aussi les caractéristiques depuis la 0.12).
 func (f *Finder) rsiShips(ctx context.Context) ([]RSIShip, error) {
-	p := filepath.Join(f.Dir, "rsi-vaisseaux.json")
+	p := filepath.Join(f.Dir, "rsi-vaisseaux-2.json")
 	if st, err := os.Stat(p); err == nil && time.Since(st.ModTime()) < 7*24*time.Hour {
 		var list []RSIShip
 		if b, err := os.ReadFile(p); err == nil && json.Unmarshal(b, &list) == nil && len(list) > 0 {
 			return list, nil
 		}
+	}
+	if f.Offline { // hors ligne : seulement la liste déjà gardée
+		return nil, ErrNoModel
 	}
 	b, err := f.get(ctx, f.rsi()+"/ship-matrix/index", 32<<20)
 	if err != nil {
@@ -212,7 +309,28 @@ func (f *Finder) rsiShips(ctx context.Context) ([]RSIShip, error) {
 			URL          string `json:"url"`
 			Manufacturer struct {
 				Code string `json:"code"`
+				Name string `json:"name"`
 			} `json:"manufacturer"`
+			Focus            string  `json:"focus"`
+			Type             string  `json:"type"`
+			Size             string  `json:"size"`
+			ProductionStatus string  `json:"production_status"`
+			Length           flexNum `json:"length"`
+			Beam             flexNum `json:"beam"`
+			Height           flexNum `json:"height"`
+			Mass             flexNum `json:"mass"`
+			Cargo            flexNum `json:"cargocapacity"`
+			MinCrew          flexNum `json:"min_crew"`
+			MaxCrew          flexNum `json:"max_crew"`
+			SCMSpeed         flexNum `json:"scm_speed"`
+			MaxSpeed         flexNum `json:"afterburner_speed"`
+			Compiled         struct {
+				Weapon struct {
+					Weapons  []rsiMount `json:"weapons"`
+					Turrets  []rsiMount `json:"turrets"`
+					Missiles []rsiMount `json:"missiles"`
+				} `json:"RSIWeapon"`
+			} `json:"compiled"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
@@ -221,7 +339,14 @@ func (f *Finder) rsiShips(ctx context.Context) ([]RSIShip, error) {
 	var list []RSIShip
 	for _, d := range raw.Data {
 		if d.Name != "" && strings.HasPrefix(d.URL, "/pledge/ships/") {
-			list = append(list, RSIShip{Name: d.Name, URL: d.URL, Code: d.Manufacturer.Code})
+			list = append(list, RSIShip{Name: d.Name, URL: d.URL, Code: d.Manufacturer.Code, Stats: Stats{
+				Manufacturer: d.Manufacturer.Name, Focus: d.Focus, Type: d.Type, Size: d.Size, Status: d.ProductionStatus,
+				Length: float64(d.Length), Beam: float64(d.Beam), Height: float64(d.Height), Mass: float64(d.Mass),
+				Cargo: float64(d.Cargo), MinCrew: int(d.MinCrew), MaxCrew: int(d.MaxCrew),
+				SCMSpeed: float64(d.SCMSpeed), MaxSpeed: float64(d.MaxSpeed),
+				Weapons: countMounts(d.Compiled.Weapon.Weapons), Turrets: countMounts(d.Compiled.Weapon.Turrets),
+				Missiles: countMounts(d.Compiled.Weapon.Missiles),
+			}})
 		}
 	}
 	if len(list) == 0 {
@@ -280,4 +405,22 @@ func MatchRSIShip(list []RSIShip, class, name string) (RSIShip, bool) {
 		}
 	}
 	return pick(false)
+}
+
+// flexNum lit un nombre que RSI donne parfois en texte ("21"), ou null.
+type flexNum float64
+
+func (n *flexNum) UnmarshalJSON(b []byte) error {
+	t := strings.Trim(string(b), `"`)
+	if t == "" || t == "null" {
+		*n = 0
+		return nil
+	}
+	v, err := strconv.ParseFloat(t, 64)
+	if err != nil {
+		*n = 0 // valeur illisible : « non publiée »
+		return nil
+	}
+	*n = flexNum(v)
+	return nil
 }

@@ -122,6 +122,7 @@ func (s *Server) HTTPSHandler() http.Handler {
 	mux.HandleFunc("GET /api/vaisseau/image", s.shipImage)
 	mux.HandleFunc("GET /api/vaisseau/info", s.shipInfo)
 	mux.HandleFunc("GET /api/vaisseau/modele", s.shipModel)
+	mux.HandleFunc("GET /api/vaisseau/stats", s.shipStats)
 	mux.HandleFunc("GET /ca.crt", s.caCert)
 	return secureHeaders(mux)
 }
@@ -527,4 +528,23 @@ func (s *Server) shipModel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, m)
+}
+
+// shipStats renvoie les caractéristiques officielles du vaisseau (fiche RSI) :
+// ?c=classe&n=nom. 200 avec « error » quand il n'y en a pas.
+func (s *Server) shipStats(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	class, name := r.URL.Query().Get("c"), r.URL.Query().Get("n")
+	if s.d.Ships == nil || !ships.ValidClass(class) || len(name) > 120 {
+		http.NotFound(w, r)
+		return
+	}
+	st, err := s.d.Ships.Stats(r.Context(), class, name)
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, st)
 }

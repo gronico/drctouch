@@ -41,7 +41,7 @@ node tests/e2e/run.mjs /tmp/grotouch /tmp/captures
 
 Avec `E2E_RSI=1`, le script charge aussi le vrai modèle 3D depuis le site de RSI et vérifie qu'il s'affiche (WebGL logiciel). Sans, GroTouch est lancé hors ligne (`GROTOUCH_HORS_LIGNE=1`).
 
-Le script lance GroTouch avec `-fake`, appaire une tablette (boutons) et un téléphone (lecture seule), parcourt les pages, appuie sur des boutons, vérifie l'appui long, la confirmation, l'entrée et la sortie du plein écran (et le conseil affiché quand le navigateur ne le permet pas), vérifie les jauges rondes et les cartes groupées du Personnage, fait tourner le téléphone (portrait puis paysage puis portrait) en vérifiant que la mise en page suit, et enregistre des captures.
+Le script lance GroTouch avec `-fake`, appaire une tablette (boutons) et un téléphone (lecture seule), parcourt les pages, appuie sur des boutons, vérifie l'appui long, la confirmation, l'entrée et la sortie du plein écran (et le conseil affiché quand le navigateur ne le permet pas), vérifie la fiche du vaisseau (liste RSI déposée à l'avance), l'absence de voyants et de boutons en double, les jauges rondes et les cartes groupées du Personnage, fait tourner le téléphone (portrait puis paysage puis portrait) en vérifiant que la mise en page suit, et enregistre des captures.
 
 ## À vérifier à la main sur Windows
 
