@@ -64,6 +64,8 @@ Les touches sont envoyées en codes de balayage (scan codes), comme un vrai clav
 
 `follow` permet à la page de changer toute seule selon le mode opérateur du jeu (bouton **Auto** en haut de la page).
 
+Chaque page peut avoir une `icon` pour son onglet : `vol`, `combat`, `minage`, `salvage`, `perso`, `energie`, `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
+
 Types de widgets :
 
 | Type | Affiche |

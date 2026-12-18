@@ -174,3 +174,39 @@ body.doc { overflow-y: auto; }
   .pp .btn.pp-bolt { min-height: 110px; }
   .pp-gauge { min-height: 90px; }
 }
+
+/* Thème cockpit (cyan) pour toutes les pages des tablettes, dans l'esprit du panneau d'énergie. */
+body:not(.doc) { --cy: #3fe0ff; --cy-dim: rgba(63, 224, 255, .18); --accent: #3fe0ff; --line: #1d3a46; --muted: #7fa3b0;
+  background: radial-gradient(140% 80% at 50% -10%, #0d2a36 0%, #091820 45%, #060d12 100%) fixed; }
+body:not(.doc) #bar { background: rgba(6, 16, 22, .92); border-bottom: 1px solid var(--cy-dim); box-shadow: 0 1px 12px rgba(63, 224, 255, .08); }
+body:not(.doc) #tabs button { display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; border-color: rgba(63, 224, 255, .35);
+  color: var(--cy); text-transform: uppercase; letter-spacing: .06em; font-size: 13px; font-weight: 700; background: rgba(63, 224, 255, .04); }
+body:not(.doc) #tabs button .pp-ico svg { width: 16px; height: 16px; filter: none; }
+body:not(.doc) #tabs button[aria-current="page"] { background: var(--cy); color: #032029; border-color: var(--cy); box-shadow: 0 0 14px rgba(63, 224, 255, .45); }
+body:not(.doc) .chip { border-radius: 4px; }
+body:not(.doc) .w { background: linear-gradient(180deg, rgba(63, 224, 255, .06), rgba(63, 224, 255, .015)); border-color: rgba(63, 224, 255, .28);
+  border-radius: 8px; box-shadow: inset 0 0 20px rgba(63, 224, 255, .04); }
+body:not(.doc) .w .lbl { color: var(--cy); opacity: .8; font-weight: 700; letter-spacing: .08em; font-size: 11px; }
+body:not(.doc) .w .val { color: #e9fbff; text-shadow: 0 0 10px rgba(63, 224, 255, .35); }
+body:not(.doc) .heading { color: var(--cy); font-weight: 700; letter-spacing: .1em; border-bottom: 1px solid var(--cy-dim); padding-bottom: 4px; }
+body:not(.doc) .bar { background: rgba(63, 224, 255, .08); border: 1px solid rgba(63, 224, 255, .25); border-radius: 3px; }
+body:not(.doc) .bar > i { background: repeating-linear-gradient(90deg, rgba(190, 245, 255, .95) 0 4px, rgba(63, 224, 255, .5) 4px 6px);
+  box-shadow: 0 0 10px rgba(63, 224, 255, .6); }
+body:not(.doc) .bar.low > i { background: var(--bad); box-shadow: 0 0 10px rgba(239, 75, 75, .6); }
+body:not(.doc) .bar.mid > i { background: var(--warn); box-shadow: 0 0 10px rgba(240, 165, 49, .6); }
+body:not(.doc) .dot { background: #18323c; } body:not(.doc) .dot.on { background: var(--cy); box-shadow: 0 0 8px var(--cy); }
+body:not(.doc) .faces > i { background: var(--cy); }
+body:not(.doc) .ann span { border: 1px solid #23414c; background: transparent; letter-spacing: .06em; }
+body:not(.doc) .ann .NOMINAL { color: var(--cy); border-color: var(--cy); }
+body:not(.doc) .list li { border-color: var(--cy-dim); }
+body:not(.doc) .btn { background: rgba(63, 224, 255, .06); border: 1px solid rgba(63, 224, 255, .4); color: var(--cy); border-radius: 8px;
+  text-transform: uppercase; letter-spacing: .05em; font-size: 13px; }
+body:not(.doc) .btn:active, body:not(.doc) .btn.pressed { background: rgba(63, 224, 255, .22); }
+body:not(.doc) .btn.on { background: var(--cy); color: #032029; border-color: var(--cy); box-shadow: 0 0 14px rgba(63, 224, 255, .45); }
+body:not(.doc) .btn.protected { border-color: rgba(239, 75, 75, .7); color: #ff9c9c; background: rgba(239, 75, 75, .06); }
+body:not(.doc) .btn .via { color: var(--cy); opacity: .7; }
+body:not(.doc) #toast { background: #0d2a36; border: 1px solid var(--cy-dim); }
+body:not(.doc) #confirm .box { background: #0a1820; }
+body:not(.doc) .pp { background: rgba(6, 16, 22, .55); }
+body:not(.doc) #tabs button { padding: 8px 10px; font-size: 12px; letter-spacing: .04em; gap: 5px; }
+@media (max-width: 1100px) { body:not(.doc) #tabs button .pp-ico { display: none; } }
