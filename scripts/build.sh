@@ -1,0 +1,12 @@
+#!/bin/sh
+# Construit GroTouch.exe pour Windows avec le numéro de version du fichier VERSION
+# suivi du commit : 0.5.4-0e096b2. Usage : scripts/build.sh [sortie]
+set -eu
+cd "$(dirname "$0")/.."
+out="${1:-dist/GroTouch.exe}"
+v="$(tr -d ' \r\n' < VERSION)"
+c="$(git rev-parse --short HEAD 2>/dev/null || echo local)"
+if [ -n "$(git status --porcelain 2>/dev/null)" ]; then c="$c-modifie"; fi
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
+  -ldflags "-s -w -X grotouch/internal/app.Version=$v-$c" -o "$out" ./cmd/grotouch
+echo "$out : GroTouch $v-$c"

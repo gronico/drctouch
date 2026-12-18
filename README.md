@@ -65,7 +65,7 @@ Il faut Go 1.26 ou plus récent.
 
 ```sh
 go test -race ./...
-GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X grotouch/internal/app.Version=0.1.0" -o dist/GroTouch.exe ./cmd/grotouch
+scripts/build.sh            # écrit dist/GroTouch.exe, version lue dans VERSION
 ```
 
 ## Projet indépendant
@@ -78,3 +78,11 @@ GroTouch est un projet indépendant, ni approuvé ni soutenu par Roberts Space I
 - La simulation de touches n'agit que si Star Citizen est au premier plan (réglable avec `require_foreground`).
 - Le jeu n'accepte en natif que les 193 actions de sa liste officielle, sans les actions de combat (tir, leurres...). Celles-ci passent par la simulation de touches. `actions-du-jeu.json` liste ce que ton jeu accepte réellement.
 - Pas encore d'icône dans la zone de notification ni de découverte automatique (mDNS) : l'adresse est donnée par le QR code.
+
+## Versions
+
+Chaque modification fait l'objet d'un commit séparé, et chaque version livrée
+augmente le numéro du fichier `VERSION` et reçoit une étiquette git `vX.Y.Z`.
+Pour revenir à une version : `git checkout v0.5.3 && scripts/build.sh`.
+L'exe affiche sa version dans le journal (« GroTouch démarre ») et avec
+`GroTouch.exe -version`.

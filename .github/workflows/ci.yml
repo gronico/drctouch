@@ -59,7 +59,7 @@ jobs:
       - name: Tests sous Windows
         run: go test -count=1 ./...
       - name: Exe
-        run: go build -trimpath -ldflags "-s -w -X grotouch/internal/app.Version=${{ github.sha }}" -o GroTouch.exe ./cmd/grotouch
+        run: go build -trimpath -ldflags "-s -w -X grotouch/internal/app.Version=$(cat VERSION)-${{ github.sha }}" -o GroTouch.exe ./cmd/grotouch
       - uses: actions/upload-artifact@v4
         with:
           name: GroTouch
