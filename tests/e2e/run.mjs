@@ -1,0 +1,99 @@
+// Test de bout en bout de la page web dans un vrai navigateur (Playwright).
+// Usage : node tests/e2e/run.mjs <chemin de l'exécutable grotouch> [dossier des captures]
+// Lance GroTouch avec le faux jeu, appaire un appareil, puis vérifie
+// l'affichage des pages, les boutons et deux appareils en parallèle.
+import { spawn } from "node:child_process";
+import { mkdtempSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const exe = process.argv[2];
+const shots = process.argv[3] || join(tmpdir(), "grotouch-captures");
+mkdirSync(shots, { recursive: true });
+if (!exe) { console.error("usage : node run.mjs <grotouch>"); process.exit(2); }
+
+const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; throw new Error(msg); };
+const data = mkdtempSync(join(tmpdir(), "grotouch-e2e-"));
+const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"], { stdio: ["ignore", "pipe", "pipe"] });
+let out = "";
+proc.stdout.on("data", (d) => { out += d; });
+proc.stderr.on("data", (d) => { out += d; });
+
+async function waitFor(f, what, ms = 10000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { const v = await f(); if (v) return v; await new Promise((r) => setTimeout(r, 100)); }
+  fail("délai dépassé : " + what + "\n" + out);
+}
+
+let browser;
+try {
+  const admin = await waitFor(() => (out.match(/Administration : (http:\/\/\S+)/) || [])[1], "démarrage");
+  const key = admin.split("#k=")[1];
+  const pairing = async (role) => {
+    const r = await fetch("http://localhost:18080/admin/api/pairing", {
+      method: "POST", headers: { "X-Admin-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ role }),
+    });
+    const j = await r.json();
+    return `https://localhost:18443/#pair=${new URL(j.pair_url).hash.split("=")[1]}`;
+  };
+
+  browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+  // Tablette (iPad paysage) avec boutons.
+  const tab = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1180, height: 820 }, hasTouch: true });
+  const page = await tab.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page.goto(await pairing("control"));
+  await page.waitForSelector("#tabs button", { timeout: 10000 });
+  const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.textContent));
+  if (tabs.length !== 7) fail("7 pages attendues, obtenu " + tabs.join(", "));
+  await waitFor(() => page.evaluate(() => /^\d+/.test(document.querySelector('[data-type="value"] .val')?.textContent || "")), "vitesse affichée");
+  await waitFor(() => page.evaluate(() => document.querySelector("#link").textContent === "Jeu connecté"), "liaison");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(shots, "vol-tablette.png") });
+
+  // Le bouton Train bascule réellement le train du faux jeu.
+  const gear = page.locator(".btn", { hasText: "Train" });
+  const before = await gear.evaluate((b) => b.classList.contains("on"));
+  await gear.dispatchEvent("pointerdown", { pointerId: 1 });
+  await gear.dispatchEvent("pointerup", { pointerId: 1 });
+  await waitFor(() => gear.evaluate((b, was) => b.classList.contains("on") !== was, before), "état du train mis à jour");
+
+  // Appui long annulé sur l'éjection : rien ne part, message d'annulation.
+  await page.click("#tabs button:has-text('Vaisseau')");
+  const eject = page.locator(".btn", { hasText: "Éjection" });
+  await eject.dispatchEvent("pointerdown", { pointerId: 2 });
+  await page.waitForTimeout(300);
+  await eject.dispatchEvent("pointerup", { pointerId: 2 });
+  await waitFor(() => page.evaluate(() => document.querySelector("#toast").textContent.includes("Annulé")), "annulation de l'éjection : " + (await page.textContent("#toast")));
+  await page.screenshot({ path: join(shots, "vaisseau-tablette.png") });
+
+  // Téléphone en lecture seule, sur une autre page en même temps.
+  const ph = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const phone = await ph.newPage();
+  await phone.goto(await pairing("read"));
+  await phone.waitForSelector("#tabs button");
+  await phone.click("#tabs button:has-text('Personnage')");
+  await waitFor(() => phone.evaluate(() => [...document.querySelectorAll(".w .val")].some((v) => v.textContent.includes("%"))), "constantes vitales");
+  const disabled = await phone.$$eval(".btn", (bs) => bs.length > 0 && bs.every((b) => b.disabled));
+  if (!disabled) fail("les boutons doivent être désactivés en lecture seule");
+  await phone.screenshot({ path: join(shots, "perso-telephone.png") });
+
+  // La tablette continue d'être mise à jour pendant ce temps.
+  await page.click("#tabs button:has-text('Vol')");
+  const v1 = await page.textContent('[data-type="value"] .val');
+  await page.waitForTimeout(1500);
+  const v2 = await page.textContent('[data-type="value"] .val');
+  if (v1 === v2) fail("la vitesse ne change plus sur la tablette");
+
+  if (errors.length) fail("erreurs JavaScript : " + errors.join(" | "));
+  console.log("OK : pages, boutons, protections et deux appareils vérifiés. Captures dans", shots);
+} finally {
+  if (browser) await browser.close();
+  proc.kill("SIGINT");
+}

@@ -22,6 +22,8 @@ func main() {
 	fake := flag.Bool("fake", false, "démarrer un faux jeu intégré, pour essayer sans Star Citizen")
 	noBrowser := flag.Bool("no-browser", false, "ne pas ouvrir l'administration au démarrage")
 	verbose := flag.Bool("v", false, "journal détaillé")
+	httpsAddr := flag.String("https", "", "adresse d'écoute HTTPS, par exemple :8443 (par défaut : config.json)")
+	setupAddr := flag.String("setup", "", "adresse d'écoute de la page d'installation, par exemple :8080 (par défaut : config.json)")
 	version := flag.Bool("version", false, "afficher la version")
 	flag.Parse()
 	if *version {
@@ -56,9 +58,11 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	err := app.Run(ctx, app.Options{
-		DataDir: *dataDir,
-		Fake:    *fake,
-		Logger:  logger,
+		DataDir:   *dataDir,
+		Fake:      *fake,
+		Logger:    logger,
+		HTTPSAddr: *httpsAddr,
+		SetupAddr: *setupAddr,
 		Ready: func(a *app.App) {
 			fmt.Println()
 			fmt.Println("GroTouch est lancé. Administration :", a.AdminURL())

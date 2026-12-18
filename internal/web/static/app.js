@@ -459,7 +459,10 @@ function makeButton(w) {
     node.classList.remove("pressed", "holding");
     if (protectedBtn || def.mode === "hold") send({ t: "release", button: w.button });
   };
-  node.addEventListener("pointerdown", (ev) => { node.setPointerCapture(ev.pointerId); press(ev); });
+  node.addEventListener("pointerdown", (ev) => {
+    try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }
+    press(ev);
+  });
   node.addEventListener("pointerup", release);
   node.addEventListener("pointercancel", release);
   node.addEventListener("lostpointercapture", release);
