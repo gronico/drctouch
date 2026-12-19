@@ -200,6 +200,10 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page. A
 | `ptt` | Parler (radio) | `foip_pushtotalk` |
 | `ptt_proximity` | Parler (proximité) | `foip_pushtotalk_proximity` |
 
+## Deck
+
+Onglet ajouté par GroTouch après les pages de `layout.json`, avant Debug, toujours présent. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 9 modèles, pages PILOT, SHIP, WEP, IFCS, SELF, SOCIAL, MINE, SALV, SCAN et dossiers d'émotes, 1 129 touches en tout. Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
+
 ## Debug
 
 Onglet ajouté par GroTouch après les pages de `layout.json`, toujours présent. Il affiche en vrac toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG), les automatismes du PC et le journal. Voir le [guide](guide.md#onglet-debug).

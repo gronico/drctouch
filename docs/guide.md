@@ -80,6 +80,62 @@ Le jeu dit seulement si chaque système est alimenté, pas son niveau : il n'y a
 
 Sous le panneau, trois zones regroupent les autres boutons utiles pour l'énergie : **Allumage** (Prêt au vol), **Quantique** (Mode quantique, Saut quantique) et **Radar** (Mode scan, Ping radar). Pour allumer ou éteindre tout le vaisseau, c'est le gros bouton éclair du bloc Vaisseau.
 
+## Onglet Deck
+
+![Onglet Deck, Stream Deck XL, page PILOT](captures/deck-xl-tablette.png)
+
+L'avant-dernier onglet, **Deck**, transforme l'appareil en Stream Deck, avec les profils de **StarDeck**, le plugin Stream Deck officiel de CIG ([article de présentation](https://robertsspaceindustries.com/en/comm-link/transmission/21500-Introducing-Telemetry-StarDeck), [code source](https://github.com/cig-oss/sc-stardeck-plugin)). Pas besoin de Stream Deck ni du logiciel d'Elgato : tout se passe dans la page, avec la même liaison que les autres onglets.
+
+**Le modèle.** La liste en haut à gauche choisit le Stream Deck à reproduire : MK.2 (5×3), XL (8×4), + (4×2 et 4 molettes), + XL (9×4 et 6 molettes), Mini (3×2), Neo (4×2), Galleon 100 SD, Virtual et Mobile. Au premier affichage, GroTouch prend le plus grand qui tient sur l'écran avec des touches lisibles (+ XL sur une tablette couchée, MK.2 sur un téléphone). Le choix est gardé par appareil.
+
+**Les pages.** Comme StarDeck : **PILOT** (vol), **SHIP** (vaisseau), **WEP** (armes du vaisseau), **IFCS** (contrôle de vol), **SELF** (à pied), **SOCIAL** (radio, émotes, casque VR), **MINE**, **SALV** et **SCAN**. Seuls le XL et le + XL ont WEP et IFCS ; le Stream Deck + a PILOT, SELF, MINE, SALV et SCAN. Les touches de la première colonne (XL, + XL) et les boutons en haut changent de page. Une touche **dossier** (émotes de la page SOCIAL : SIGNAL, HAPPY, HOSTILE, MOOD) ouvre une sous-page ; sa touche en haut à gauche ramène à la page parente.
+
+![Dossier SIGNAL de la page SOCIAL](captures/deck-dossier-tablette.png)
+
+**Le changement de page automatique** (bouton **Auto** du Deck, allumé par défaut) suit la place du personnage, avec les règles de StarDeck :
+
+- siège pilote : PILOT (dans l'atmosphère comme dans l'espace) ;
+- siège d'équipage : SHIP ; siège d'artilleur : WEP, ou SHIP sur un modèle sans WEP ;
+- à pied ou en EVA : SELF ;
+- en mode minage, salvage ou scan (pilote ou équipage) : MINE, SALV ou SCAN.
+
+Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la ligne d'état sous les boutons l'indique (« page choisie à la main »). Bouton **Auto** éteint : la page ne change plus toute seule. Le bouton **Auto** de la barre du haut (mode opérateur pour les autres pages) ne fait jamais quitter l'onglet Deck.
+
+![Passage automatique sur MINE en mode minage](captures/deck-mine-tablette.png)
+
+**Les touches.** Elles reprennent les types de StarDeck :
+
+| Touche | Ce qu'elle montre | Ce que fait un appui |
+| --- | --- | --- |
+| Action (rond bleu) | Le nom de l'action et sa catégorie | Déclenche l'action du jeu |
+| Interrupteur | Un système et son état : ON, OFF, DÉPLOIE / RENTRE (train), N/I (pas installé sur ce vaisseau) | Bascule le système |
+| Jauge | Une valeur : nombre, barre (pleine ou en segments), anneau, arc de voyants ou courbe ; orange puis rouge aux seuils de CIG (carburant bas, santé basse…) | Rien, sauf la jauge G du XL (remise à zéro du G max) |
+| Voyant | Un voyant d'alerte du vaisseau : éteint, vert (normal), orange (mineur), rouge (majeur), clignotant | Rien |
+| BOOST | La réserve de boost (segments), la sortie quand il est engagé, rouge clignotant s'il est critique | Rien |
+| Instrument de vol | Vitesse (km/h comme le HUD du jeu), cap, altitude, altitude radar, vitesse verticale, densité de l'atmosphère, G | Rien |
+| MODE | Le mode maître (NAV ou SCM) | Passe de NAV à SCM et inversement |
+| OP MODE | Le mode opérateur (FLIGHT, GUNS, MINE, SALV, SCAN, QT…) | Mode suivant |
+| QUANTUM | L'état du moteur quantique (OFF, READY, ALIGN avec l'avancement, TRAVEL avec le temps restant) | Engage ou désengage le saut |
+| CRIMESTAT, MISSION, LOCATION | Niveau de recherche et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
+| GAME | La liaison et l'état du jeu (IN GAME, MENU, LOADING, OFFLINE, STALE), avec les FPS quand le jeu les envoie | Rien |
+| Page, dossier, retour | Le nom de la page (soulignée quand elle est affichée) | Change de page sur cet appareil |
+
+**Les molettes** (Stream Deck + et + XL). Sous les touches, chaque molette a sa bande tactile et ses onglets : **PILOTE** (PILOT, LAW, SEAT), **NAVIGATION** (LOC, QT), **MISSION** (MSN, OBJ), **INSTRUMENTS** (ALL, HDG, SPD, ALT, ATM, G), **JEU** (STATE, PERF, LOAD, NET) et **VAISSEAU** (ALL, DEF, FUEL, ARMS). Les flèches ◀ ▶ « tournent » la molette (onglet précédent ou suivant) ; toucher un onglet ou glisser le doigt sur la bande fait de même. Appuyer au centre de la molette NAVIGATION passe en mode quantique ; celui de la molette INSTRUMENTS remet à zéro le G max.
+
+![Stream Deck + avec ses quatre molettes](captures/deck-plus-tablette.png)
+
+**Les états du Deck**, comme sur StarDeck :
+
+- **OFFLINE** : le jeu n'est pas joignable ; les touches sont grisées.
+- **STALE** : la liaison est là mais le jeu n'a rien envoyé depuis 5 secondes ; les touches gardent leur dernière valeur, grisées.
+- **Teinte rouge** : le personnage est mort. Elle disparaît à la réapparition (ou au bout de 30 secondes).
+
+Les commandes dangereuses (éjection, sortie de siège, autodestruction, larguer la cargaison…) demandent un appui long ou une confirmation, comme partout dans GroTouch. Sur un appareil en **lecture seule**, les touches montrent tout mais n'agissent pas ; les touches de page restent utilisables.
+
+![Onglet Deck sur un téléphone en lecture seule](captures/deck-telephone.png)
+
+Différences avec le plugin d'Elgato : pas d'icônes ni de police de CIG (leur licence ne permet pas de les reprendre), pas de réglages touche par touche (couleurs, polices) dans la page, et la touche Santé de la page SELF ne tape plus la touche `V` (GroTouch n'envoie que des boutons de sa liste). Les profils se changent dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
+
 ## Onglet Debug
 
 ![Onglet Debug sur une tablette](captures/debug-tablette.png)

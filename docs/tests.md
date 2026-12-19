@@ -48,6 +48,12 @@ go test -bench . -run '^$' ./internal/state/ ./internal/actions/ ./internal/app/
 | Intégration | `internal/app` `TestDebugTab` | Programme complet avec faux jeu : partie `debug` du `hello`, chaque action a son bouton, action de la dernière liste du jeu ajoutée, abonnement à tout l'état, appui `sdk:` qui agit, autodestruction protégée, compteur de l'administration inchangé |
 | Unitaires | `internal/web` `TestDebugTabServed` | `debug.js` servi et chargé après `app.js`, pas de HTML brut, abonnement à tout |
 | Performance | `internal/state` `BenchmarkSchemaPaths`, `internal/actions` `BenchmarkWithDebugButtons`, `internal/app` `BenchmarkDebugHello`, `TestDebugHelloSize`, `tests/e2e/run.mjs` | Coût de la liste des chemins (≈ 0,3 ms) et des boutons `sdk:`, partie `debug` du `hello` sous 120 Ko (≈ 45 Ko), onglet Debug dessiné en moins de 800 ms (≈ 150 ms) et mis à jour en moins de 25 ms (≈ 0,5 ms) |
+| Unitaires | `internal/config` `deck_test.go` | Onglet Deck (`deck.json`, importé de StarDeck) : les 9 modèles et leur grille, noms de pages uniques, dossiers rattachés à une page, touches dans la grille sans chevauchement, types de touches connus de `deck.js`, cibles de pages existantes, actions dans la liste officielle de CIG, valeurs présentes dans le schéma officiel, interrupteurs avec action, aucune touche clavier, molettes connues, règles de changement de page, actions dangereuses protégées |
+| Unitaires | `internal/web` `TestDeckServed`, `TestDeckRequestChecked`, `TestDeckTabServed` | `/api/deck` servi (compressé si demandé), Host étranger refusé, `deck-core.js` et `deck.js` chargés entre `app.js` et `debug.js`, pas de HTML brut, styles présents |
+| Unitaires | `tests/deck/deck-core.test.mjs` | Calculs de l'onglet Deck sans navigateur (`node --test tests/deck/*.test.mjs`) : lecture et formats des valeurs, interrupteurs, voyants, lieu et page automatique avec ses délais, modèle choisi selon l'écran |
+| Intégration | `internal/app` `TestDeckTab` | Programme complet avec faux jeu : profils servis, chaque action d'une touche a son bouton `sdk:`, `hello` inchangé, abonnement aux seules valeurs du Deck, appui sur Train qui sort le train |
+| Performance | `internal/config` `BenchmarkDeckLoad`, `internal/web` `BenchmarkDeckServe`, `internal/app` `TestDeckAPILatency`, `tests/deck`, `tests/e2e/deck.mjs` | `/api/deck` sous 100 ms (≈ 0,1 ms), page XL calculée en moins de 2 ms, 10 000 formats en moins de 50 ms, onglet Deck dessiné en moins de 800 ms (≈ 60 ms la première fois, ≈ 12 ms ensuite) et mis à jour en moins de 25 ms (≈ 0,2 ms) |
+| Navigateur | `tests/e2e/deck.mjs` | Onglet Deck dans Chrome : modèles XL, Stream Deck + et téléphone, page automatique (PILOT puis MINE), page choisie à la main qui reste, Auto coupé et remis, dossier et retour, Train, mode NAV, siège éjectable protégé, hors ligne, voile de mort puis réapparition, molettes et leurs onglets, pas de débordement, téléphone en lecture seule, captures `deck-*.png` |
 
 ## Test dans le navigateur
 
@@ -56,6 +62,7 @@ Il faut Node et Playwright avec Chrome.
 ```sh
 go build -o /tmp/grotouch ./cmd/grotouch
 node tests/e2e/run.mjs /tmp/grotouch /tmp/captures
+node tests/e2e/deck.mjs /tmp/grotouch /tmp/captures
 ```
 
 Avec `E2E_RSI=1`, le script charge aussi le vrai modèle 3D depuis le site de RSI et vérifie qu'il s'affiche à la place de l'image fixe (WebGL logiciel). Avec en plus `E2E_VAISSEAU=DRAK_Clipper` (ou une autre classe), le faux jeu pilote ce vaisseau (`GROTOUCH_FAUX_VAISSEAU`) : le script vérifie son modèle 3D, sa fiche RSI et ses données de jeu. Sans, GroTouch est lancé hors ligne (`GROTOUCH_HORS_LIGNE=1`).
@@ -87,6 +94,7 @@ Les images de la documentation (`docs/captures/`) sont prises par le test naviga
 
 ```
 DOC_CAPTURES=docs/captures node tests/e2e/run.mjs /tmp/grotouch /tmp/captures
+DOC_CAPTURES=docs/captures node tests/e2e/deck.mjs /tmp/grotouch /tmp/captures
 ```
 
 puis on les committe avec le reste. Elles sont intégrées à l'exe et servies sur `/docs/captures/`.

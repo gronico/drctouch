@@ -39,6 +39,7 @@ Pour essayer sans le jeu : `GroTouch.exe -fake` démarre un faux jeu intégré q
 | `config.json` | Réglages (adresse du jeu, canal du jeu : LIVE par défaut, ports...) |
 | `actions.json` | Les boutons autorisés et ce qu'ils font |
 | `layout.json` | Les pages et leurs widgets |
+| `deck.json` | Les modèles, pages et touches de l'onglet Deck (repris de StarDeck) |
 | `devices.json` | Appareils appairés (jetons stockés hachés) |
 | `tls\ca.crt`, `tls\ca-key.bin` | Autorité de certification locale (clé chiffrée avec DPAPI) |
 | `actions-du-jeu.json` | Actions natives que le jeu accepte, relues à chaque connexion |
@@ -70,7 +71,7 @@ scripts/build.sh            # écrit dist/GroTouch.exe, version lue dans VERSION
 
 ## Projet indépendant
 
-GroTouch est un projet indépendant, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Il utilise l'interface de télémétrie que CIG publie pour les applications compagnons et le matériel. Le schéma `.proto` intégré vient du SDK officiel 5.0.4, sous la licence « Star Citizen Developer Terms » (voir `internal/schema/proto/`). Les données du jeu restent sur ton réseau local et ne sont envoyées nulle part ailleurs. Chaque action part d'un appui de ta part : GroTouch ne déclenche jamais rien tout seul.
+GroTouch est un projet indépendant, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Il utilise l'interface de télémétrie que CIG publie pour les applications compagnons et le matériel. Le schéma `.proto` intégré vient du SDK officiel 5.0.4, sous la licence « Star Citizen Developer Terms » (voir `internal/schema/proto/`). Les profils de l'onglet Deck (`deck.json`, produit par `scripts/import-stardeck.py`) sont adaptés du plugin open source Telemetry StarDeck de CIG (`cig-oss/sc-stardeck-plugin`, même licence), sans ses icônes ni ses polices ; GroTouch n'est pas StarDeck et n'est pas affilié à ce projet. Les données du jeu restent sur ton réseau local et ne sont envoyées nulle part ailleurs. Chaque action part d'un appui de ta part : GroTouch ne déclenche jamais rien tout seul.
 
 ## Limites connues
 

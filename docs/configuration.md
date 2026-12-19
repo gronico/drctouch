@@ -57,6 +57,41 @@ Noms de touches reconnus : lettres `A` à `Z`, chiffres `0` à `9`, `F1` à `F12
 
 Les touches sont envoyées en codes de balayage (scan codes), comme un vrai clavier, donc indépendamment de la disposition AZERTY ou QWERTY : `A` désigne la touche à l'emplacement du A d'un clavier QWERTY.
 
+## deck.json : le mode Deck
+
+Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de chaque modèle de Stream Deck. Ils sont importés de StarDeck (plugin Stream Deck officiel de CIG) par `scripts/import-stardeck.py` ; comme `layout.json`, le fichier est mis à jour tout seul avec GroTouch tant que tu ne l'as pas modifié.
+
+```json
+{
+  "switch": {"pilot": "Flight", "crew": "Ship", "gunner": "Ship Weapons", "on_foot": "On Foot",
+             "mining": "Mining", "salvage": "Salvage", "scanning": "Scanning", "switch_ms": 1000, "altitude_ms": 3000},
+  "fields": {"gear": {"path": "vehicle.flight.state.gear", "label": "GEAR", "kind": "Enum", "toggle": "v_toggle_landing_system"}},
+  "actions": {"v_lights": {"label": "LIGHTS", "category": "Ship"}},
+  "decks": [{"id": "xl", "label": "Stream Deck XL", "columns": 8, "rows": 4, "pages": [
+    {"name": "Flight", "label": "PILOT", "keys": [
+      {"x": 1, "y": 2, "kind": "state-toggle", "field": "gear"},
+      {"x": 2, "y": 3, "kind": "trigger", "game_action": "v_invoke_ping"}
+    ]}
+  ]}]
+}
+```
+
+| Partie | Rôle |
+| --- | --- |
+| `switch` | Règles du changement de page automatique : page pour le siège pilote (`pilot`), dans l'espace (`space`, `same` = comme `pilot`), équipage (`crew`), artilleur (`gunner`), à pied (`on_foot`), EVA (`eva`), minage, salvage, scan ; `none` = ne pas changer. `switch_ms` et `altitude_ms` : délais avant de changer ; `manual` : `stay` (une page choisie à la main reste jusqu'au changement de place), `return` (elle revient après `return_s` secondes) ou `hold` ; `stale_s` : délai avant STALE ; `dead_timeout_s` : durée maximale de la teinte rouge |
+| `fields` | Catalogue des valeurs (`fields.toml` de CIG) : `path` (chemin de télémétrie) ou `extract` (valeur calculée : face de bouclier, contre-mesures, lieu…), `label` (8 caractères), `unit`, `kind`, `precision`, `transform`, `sentinel`, `summarize`, `low`, `high`, `words`, `short` ; `toggle` (action d'un interrupteur, `invert` si l'action fait l'inverse), `cycle` (deux actions : sortir, rentrer) |
+| `actions` | Libellé court et catégorie de chaque action du jeu |
+| `decks` | Les modèles : `columns`, `rows`, `encoders` (molettes), et leurs `pages` (`name`, `label`, `folder` et `parent` pour un dossier) |
+
+Une touche a une place (`x`, `y`, à partir de 0 en haut à gauche) et un `kind` : `trigger` (`game_action`), `state-toggle` (`field`), `gauge` (`field`, et dans `settings` : `visual` = `number`, `progress`, `ring`, `led_arc` ou `graph`, `progress_style` = `segments`, `range_min`, `range_max`, `accent_color`, `low`, `high`, `press_kind` = `game` avec `press_action`), `annunciator` (`field`), `page` ou `folder` (`target`, `also` = pages où elle est soulignée), `boost`, `flight-instrument` (`settings.fi_metric` = `speed`, `heading`, `alt`, `radar_alt`, `vsi`, `density`, `g`), `master-mode` (`settings.mm_press` = `cycle`, `nav`, `scm` ou `nav_scm`), `operator-mode`, `quantum-drive`, `pilot`, `mission`, `navigation`, `status`. Une page a aussi ses `dials` : `{"at": 0, "dial": "encoder-pilot"}` (`encoder-pilot`, `encoder-navigation`, `encoder-mission`, `encoder-instruments`, `encoder-game`, `encoder-ship`).
+
+Une touche ne peut déclencher qu'une action du jeu (bouton `sdk:<action>`) : pas de touche de clavier libre. Pour réimporter une version plus récente de StarDeck :
+
+```sh
+git clone https://github.com/cig-oss/sc-stardeck-plugin /tmp/sc-stardeck-plugin
+python3 scripts/import-stardeck.py /tmp/sc-stardeck-plugin
+```
+
 ## layout.json : les pages
 
 ```json
