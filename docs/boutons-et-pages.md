@@ -8,7 +8,11 @@ Les touches indiquées sont les raccourcis par défaut du jeu. Si tu as changé 
 
 Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.
 
+Le **Deck** est l'affichage principal : la barre des onglets montre ses pages, puis **Vaisseau**, **Diagnostic** et **Debug**. Les pages Vol, Combat, Minage, Salvage, Personnage et Énergie restent décrites ici et dans `layout.json`, mais elles ne sont plus affichées (la liste des pages gardées est `DECK_APP_PAGES` dans `app.js`).
+
 ## Vol
+
+*Page non affichée (remplacée par le Deck).*
 
 Affiche : Propulsion (Vitesse, Boost), Altitudes (Altitude, Alt. radar), Instruments de vol (Cap, Vit. verticale, G), Carburant (Hydrogène, Quantique), Défense (Boucliers, Coque), Voyage quantique, Alertes.
 
@@ -36,6 +40,8 @@ Affiche : Propulsion (Vitesse, Boost), Altitudes (Altitude, Alt. radar), Instrum
 
 ## Combat
 
+*Page non affichée (remplacée par le Deck).*
+
 Affiche : Boucliers, Coque, Groupe, Contre-mesures, Armes, Alertes.
 
 | Bouton | Action du jeu | Voie | Particularité |
@@ -58,6 +64,8 @@ Affiche : Boucliers, Coque, Groupe, Contre-mesures, Armes, Alertes.
 
 ## Minage
 
+*Page non affichée (remplacée par le Deck).*
+
 Affiche : Hydrogène, Boucliers, Alertes.
 
 | Bouton | Action du jeu | Voie | Particularité |
@@ -77,6 +85,8 @@ Affiche : Hydrogène, Boucliers, Alertes.
 | Train | `v_toggle_landing_system` | natif, sinon touches `N` | check bouton : son interrupteur suit l'état du jeu |
 
 ## Salvage
+
+*Page non affichée (remplacée par le Deck).*
 
 Affiche : Boucliers, Coque.
 
@@ -102,6 +112,8 @@ Affiche : Boucliers, Coque.
 
 ## Personnage
 
+*Page non affichée (remplacée par le Deck).*
+
 Affiche : Santé, Oxygène, Faim, Soif, Corps (Temp. corps, Cœur), Environnement (Temp. extérieure, Radiations, Pression, Gravité, Air respirable), Pilote, Keep Alive, Journal.
 
 | Bouton | Action du jeu | Voie | Particularité |
@@ -123,6 +135,8 @@ Affiche : Santé, Oxygène, Faim, Soif, Corps (Temp. corps, Cœur), Environnemen
 | Attendre | `emote_wait` | natif |  |
 
 ## Énergie
+
+*Page non affichée (remplacée par le Deck).*
 
 Affiche : panneau d'énergie (PWR, WPN, THR, SHLD, COOL, RADAR, QUANTIQUE, REFROID., CAPTEURS, SUPPORT VIE, GRAVITÉ).
 
@@ -175,6 +189,8 @@ Affiche : Vaisseau, Modèle, Alimentation.
 
 ## Diagnostic
 
+![Page Diagnostic sur une tablette](captures/diag-tablette.png)
+
 Affiche : Liaison, État du jeu, Mode de jeu, FPS, Trame, GPU, VRAM, Ping, Pertes, FPS serveur, Shard, Journal.
 
 ## Boutons disponibles hors des pages
@@ -202,11 +218,11 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page. A
 
 ## Deck
 
-Onglet ajouté par GroTouch après les pages de `layout.json`, avant Debug, toujours présent. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 9 modèles, pages PILOT, SHIP, WEP, IFCS, SELF, SOCIAL, MINE, SALV, SCAN et dossiers d'émotes, 1 129 touches en tout. Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
+Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets de la barre, avant Vaisseau, Diagnostic et Debug. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 9 modèles, pages PILOT, SHIP, WEP, IFCS, SELF, SOCIAL, MINE, SALV, SCAN et dossiers d'émotes, 1 129 touches en tout. Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
 
 ## Debug
 
-Onglet ajouté par GroTouch après les pages de `layout.json`, toujours présent. Il affiche en vrac toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG), les automatismes du PC et le journal. Voir le [guide](guide.md#onglet-debug).
+Dernier onglet, ajouté par GroTouch, toujours présent. Il affiche en vrac toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG), les automatismes du PC et le journal. Voir le [guide](guide.md#onglet-debug).
 
 ## Protections
 
