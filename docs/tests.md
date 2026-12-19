@@ -76,7 +76,7 @@ Ce que les tests automatiques ne peuvent pas couvrir :
 
 ## En local sur le PC Windows
 
-Le PC de jeu est bien plus rapide que les machines de GitHub : on peut y construire et tester GroTouch directement. Comme sur GitHub, on ne lance le build ou les tests que quand Nicolas le demande.
+Le PC de jeu est bien plus rapide que les machines de GitHub : on peut y construire et tester GroTouch directement. En local, on ne lance le build ou les tests que quand Nicolas le demande (sur GitHub, voir plus bas : un push sur develop lance tous les tests).
 
 **Installé une fois pour toutes** (décembre 2026) :
 
@@ -121,7 +121,8 @@ Pour régénérer les captures de la documentation, définir `$env:DOC_CAPTURES 
 
 - **Push sur une branche `feature/...`** : seulement la construction de `GroTouch.exe` sous Windows (pas de tests). L'exe est dans les artefacts du run.
 - **Pull request vers develop** : rien ne se lance ; on vérifie seulement qu'elle se merge sans conflit.
-- **develop et main** : rien ne se lance tout seul.
+- **Push sur develop** : tous les tests (Go, tests Node du Deck, navigateur, Windows) puis la construction de `GroTouch.exe` ; l'exe et les captures sont dans les artefacts du run.
+- **main** : rien ne se lance tout seul.
 - **À la demande** (onglet Actions, « CI », « Run workflow », ou `gh workflow run ci.yml -r develop -f quoi=tests`) : `build` pour l'exe seul, `tests` pour tous les tests (Go, navigateur, Windows) puis l'exe.
 
 ## Captures de la documentation
