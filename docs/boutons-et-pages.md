@@ -130,19 +130,11 @@ Affiche : panneau d'énergie (PWR, WPN, THR, SHLD, COOL, RADAR, QUANTIQUE, REFRO
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
-| Allumer | `v_power_set_on` | natif |  |
-| Tout éteindre | `v_power_set_off` | natif | appui long |
 | Prêt au vol | `v_flightready` | natif |  |
 | Mode quantique | `v_set_quantum_mode` | natif |  |
 | Saut quantique | `v_toggle_qdrive_engagement` | natif, sinon touches `B` |  |
 | Mode scan | `v_set_scan_mode` | natif |  |
 | Ping radar | `v_invoke_ping` | natif |  |
-| Armes ON | `v_power_set_weapons_on` | natif |  |
-| Armes OFF | `v_power_set_weapons_off` | natif |  |
-| Propulseurs ON | `v_power_set_thrusters_on` | natif |  |
-| Propulseurs OFF | `v_power_set_thrusters_off` | natif |  |
-| Boucliers ON | `v_power_set_shields_on` | natif |  |
-| Boucliers OFF | `v_power_set_shields_off` | natif |  |
 | Alim. armes | `v_power_toggle_weapons` | natif, sinon touches `P` |  |
 | Armes + | — | touches `F5` |  |
 | Armes − | — | touches `LAlt+F5` |  |
@@ -198,6 +190,8 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page. A
 | `transform` | Transformation | `v_transform_cycle` |
 | `hud` | HUD avancé | `v_flight_advanced_hud_toggle` |
 | `refuel_mode` | Mode ravitaillement | `v_set_refuel_mode` |
+| `power_on` | Allumer | `v_power_set_on` |
+| `power_off` | Tout éteindre | `v_power_set_off` |
 | `doors_close` | Fermer les portes | `v_close_all_doors` |
 | `doors_open` | Ouvrir les portes | `v_open_all_doors` |
 | `doors_lock` | Verrouiller | `v_lock_all_doors` |
@@ -205,6 +199,10 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page. A
 | `stability` | Stabilité | `v_ifcs_stability_toggle` |
 | `gmeter_reset` | Remise à zéro G max | `v_ifcs_reset_gmeter_max` |
 | `jettison` | Larguer la cargaison | `v_jettison_volatile_cargo` |
+
+## Debug
+
+Onglet ajouté par GroTouch après les pages de `layout.json`, toujours présent. Il affiche en vrac toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG), les automatismes du PC et le journal. Voir le [guide](guide.md#onglet-debug).
 
 ## Protections
 

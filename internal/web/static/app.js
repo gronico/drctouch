@@ -170,16 +170,19 @@ function setLink(state, message) {
 // ---------- Pages ----------
 
 function pages() { return (app.hello && app.hello.layout && app.hello.layout.pages) || []; }
+// Onglets affichés : ceux de layout.json, puis l'onglet Debug (debug.js),
+// toujours présent même avec un layout.json personnalisé.
+function tabs() { return typeof DEBUG_PAGE === "undefined" ? pages() : [...pages(), DEBUG_PAGE]; }
 
 function pickPage() {
   const saved = localStorage.getItem(PAGE_KEY);
-  return pages().find((p) => p.id === saved) ? saved : (pages()[0] || {}).id;
+  return tabs().find((p) => p.id === saved) ? saved : (pages()[0] || {}).id;
 }
 
 function buildTabs() {
   const nav = $("#tabs");
   nav.replaceChildren();
-  for (const p of pages()) {
+  for (const p of tabs()) {
     const b = el("button", "", p.title);
     b.dataset.page = p.id;
     if (PP_ICONS[p.icon || p.id]) b.prepend(svgIcon(p.icon || p.id));
@@ -224,7 +227,7 @@ if (portrait) {
 }
 
 function showPage(id) {
-  const p = pages().find((x) => x.id === id);
+  const p = tabs().find((x) => x.id === id);
   if (!p) return;
   app.page = id;
   localStorage.setItem(PAGE_KEY, id);
@@ -232,6 +235,16 @@ function showPage(id) {
   revealTab();
   const root = $("#page");
   root.replaceChildren();
+  root.dataset.page = id;
+  if (typeof DEBUG_PAGE !== "undefined" && p === DEBUG_PAGE) {
+    const d = makeDebugPage();
+    app.widgets = d.widgets;
+    for (const w of app.widgets) root.append(w.node);
+    send({ t: "subscribe", page: id, paths: d.paths });
+    render();
+    renderEvents();
+    return;
+  }
   app.widgets = p.widgets.map((w) => makeWidget(w)).filter(Boolean);
   if (p.note) root.append(el("p", "page-note", p.note));
   for (const w of app.widgets) root.append(w.node);
@@ -766,7 +779,7 @@ const KA_TEXT = "Arrêté. Active la lampe et accroupis le personnage au hasard 
 function makeKeepAlive(w) {
   const node = card(w, "keepalive");
   const btn = el("button", "btn ka-btn", "KEEP ALIVE");
-  const info = el("div", "ka-info");
+  const info = el("div", "ka-info", KA_TEXT); // texte affiché tout de suite, avant la première mise à jour
   node.append(btn, info);
   if (app.hello.device.role !== "control") btn.disabled = true;
   btn.addEventListener("click", () => {
@@ -802,6 +815,7 @@ const PP_ICONS = {
   perso: '<svg viewBox="0 0 24 24"><path d="M12 3a4 4 0 110 8 4 4 0 010-8zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg>',
   energie: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>',
   vaisseau: '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 4v3l-7-2-1 5 2 2v1h-8v-1l2-2-1-5-7 2v-3l7-4z"/></svg>',
+  debug: '<svg viewBox="0 0 24 24"><path d="M9 3h2l.6 2h.8l.6-2h2l-1 3a5 5 0 012 2.2l2.6-1 .7 1.9-2.8 1V12h3v2h-3v.9l2.8 1-.7 1.9-2.6-1A5 5 0 0112 20a5 5 0 01-4.4-2.2l-2.6 1-.7-1.9 2.8-1V14H4v-2h3v-.9l-2.8-1 .7-1.9 2.6 1A5 5 0 0110 6z"/></svg>',
   diag: '<svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6v2h-4.7L13 23 9 9l-1.7 5H2z"/></svg>',
   weapons: '<svg viewBox="0 0 24 24"><path d="M6 20V9l1.5-4L9 9v11zM10.5 20V9L12 5l1.5 4v11zM15 20V9l1.5-4L18 9v11z"/></svg>',
   engines: '<svg viewBox="0 0 24 24"><path d="M3 6l5 6-5 6h3l5-6-5-6zM9 6l5 6-5 6h3l5-6-5-6zM15 6l5 6-5 6h3l5-6-5-6z" opacity=".95"/></svg>',

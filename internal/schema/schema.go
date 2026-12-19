@@ -80,6 +80,9 @@ func MustEmbedded() *Schema {
 
 func compile(ctx context.Context, fsys fs.FS) (*Schema, error) {
 	comp := protocompile.Compiler{
+		// Les commentaires du schéma sont gardés : l'onglet Debug les affiche
+		// sous chaque valeur de télémétrie.
+		SourceInfoMode: protocompile.SourceInfoStandard,
 		Resolver: protocompile.WithStandardImports(&protocompile.SourceResolver{
 			Accessor: func(path string) (io.ReadCloser, error) {
 				b, err := fs.ReadFile(fsys, path)
