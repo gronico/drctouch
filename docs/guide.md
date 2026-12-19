@@ -106,7 +106,11 @@ Les touches ne partent que si Star Citizen est au premier plan ; sinon la carte 
 
 La page **Vaisseau** montre le **modèle 3D officiel** du vaisseau que tu pilotes, en hologramme qui tourne, celui de la vue holographique du site de RSI. Fais-le pivoter avec le doigt ; il reprend sa rotation tout seul au bout de 3 secondes. GroTouch trouve l'adresse du modèle sur le site de RSI (gardée dans `vaisseaux\auto\<classe>.rsi.json`) et la tablette charge le modèle directement depuis le site de RSI à chaque affichage : il n'est jamais copié sur le PC. Il faut donc qu'Internet marche sur la tablette.
 
-Si RSI n'a pas de modèle pour ce vaisseau, ou si la tablette ne peut pas l'afficher, la page montre une image à la place. Pour l'image, le jeu ne donne que le nom ; GroTouch cherche alors l'image principale de sa page sur le [Star Citizen Wiki](https://starcitizen.tools) (site communautaire), la télécharge une fois et la garde sur le PC. Les fois suivantes, elle s'affiche tout de suite, même sans Internet. Le nom de la page d'origine est écrit sous l'image.
+**À chaque changement de vaisseau, c'est le modèle 3D qui est cherché en premier.** Pour trouver le bon, GroTouch compare la classe donnée par le jeu (par exemple `DRAK_Clipper`, `ANVL_Hornet_F7C_Mk2`) aux noms de la liste officielle de RSI, en tenant compte des façons différentes de les écrire : « Mk2 » et « Mk II », « F7CM » et « F7C-M », « AlphaWolf » et « Alpha Wolf », les anciens noms de série (« Starlifter » pour « Hercules »), les variantes (« Reliant » pour « Reliant Kore »). Si le vaisseau n'est pas dans la liste de RSI, GroTouch lit l'adresse de sa page RSI dans son article du Star Citizen Wiki.
+
+L'image fixe n'est qu'un secours : elle ne s'affiche que si RSI n'a vraiment pas de modèle 3D pour ce vaisseau, ou en attendant que le site de RSI réponde. Dans ce cas, la 3D est redemandée au bout de 35 secondes, 2 minutes puis 10 minutes, et remplace l'image dès qu'elle arrive.
+
+Si RSI n'a pas de modèle pour ce vaisseau, ou si la tablette ne peut pas l'afficher, la page montre donc une image à la place. Pour l'image, le jeu ne donne que le nom ; GroTouch cherche alors l'image principale de sa page sur le [Star Citizen Wiki](https://starcitizen.tools) (site communautaire), la télécharge une fois et la garde sur le PC. Les fois suivantes, elle s'affiche tout de suite, même sans Internet. Le nom de la page d'origine est écrit sous l'image.
 
 Les images sont rangées dans `%APPDATA%\GroTouch\vaisseaux\auto\`, sous le nom de classe du vaisseau (par exemple `RSI_Aurora_MR.jpg`).
 
@@ -117,6 +121,18 @@ Si rien n'est trouvé, la carte affiche « Pas d'image » ; GroTouch réessaie a
 ## Caractéristiques du vaisseau
 
 À côté du modèle 3D, la case **Modèle** affiche la fiche officielle du vaisseau piloté, tirée du site de RSI : constructeur, rôle, taille, dimensions, masse, équipage, soute, vitesses SCM et maximale, armes, tourelles et lance-missiles par taille (par exemple « 3 × S3 »), et statut. GroTouch récupère la liste des vaisseaux de RSI une fois par semaine et la garde sur le PC (`vaisseaux\rsi-vaisseaux-2.json`) : la fiche s'affiche ensuite même sans Internet. Ce sont les chiffres publiés par RSI, pas ceux de ton équipement en jeu.
+
+Sous la fiche RSI, la case affiche les **données de jeu** du vaisseau, tirées des fichiers du jeu par le [Star Citizen Wiki](https://starcitizen.tools) :
+
+| Zone | Ce qui est affiché |
+| --- | --- |
+| Défense | Points de vie de la coque et des boucliers, résistance de la coque par type de dégâts (en % évités : « 25 % phys. » = la coque ne prend que 75 % des dégâts physiques), déflexion physique et énergie |
+| Armement | DPS des armes du pilote, DPS des tourelles, dégâts de tous les missiles |
+| Mobilité | Temps de 0 à la vitesse maximale, vitesses de tangage, lacet et roulis (°/s) |
+| Voyage | Vitesse quantique (Mm/s), portée quantique (Gm), temps de préparation du saut, réservoirs d'hydrogène et de carburant quantique (SCU) |
+| Signatures | Signatures électromagnétique (EM), infrarouge (IR) et de section (CS) |
+
+Ces données sont celles de l'équipement d'origine du vaisseau. GroTouch les demande une fois au wiki et les garde une semaine sur le PC (`vaisseaux\auto\<classe>.combat.json`) ; sans Internet, il affiche les dernières connues. Une ligne n'apparaît que si le wiki la publie. La mention en bas de la case renvoie vers la page du wiki.
 
 ## Un bouton, pas de voyant en double
 

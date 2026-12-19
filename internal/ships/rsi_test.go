@@ -17,12 +17,19 @@ type fakeRSI struct {
 	srv                   *httptest.Server
 	index, pages, graphql atomic.Int32
 	ctm                   string
+	wiki                  http.HandlerFunc // API du wiki (/api.php) ; 404 si nil
 }
 
 func newFakeRSI(t *testing.T) *fakeRSI {
 	r := &fakeRSI{ctm: `\/media\/oibvdxxco2narr\/source\/AEGIS-Gladius2.ctm`}
 	r.srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
 		switch {
+		case q.URL.Path == "/api.php":
+			if r.wiki == nil {
+				http.NotFound(w, q)
+				return
+			}
+			r.wiki(w, q)
 		case q.URL.Path == "/ship-matrix/index":
 			r.index.Add(1)
 			io.WriteString(w, `{"success":1,"data":[
@@ -63,7 +70,7 @@ func newFakeRSI(t *testing.T) *fakeRSI {
 }
 
 func (r *fakeRSI) finder(t *testing.T) *Finder {
-	return &Finder{Dir: t.TempDir(), RSI: r.srv.URL, Client: r.srv.Client()}
+	return &Finder{Dir: t.TempDir(), RSI: r.srv.URL, API: r.srv.URL + "/api.php", Client: r.srv.Client()}
 }
 
 func TestModelFromRSI(t *testing.T) {
@@ -73,7 +80,7 @@ func TestModelFromRSI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Model{Name: "Gladius", CTM: RSISite + "/media/oibvdxxco2narr/source/AEGIS-Gladius2.ctm", Page: RSISite + "/pledge/ships/gladius/Gladius"}
+	want := Model{Name: "Gladius", CTM: RSISite + "/media/oibvdxxco2narr/source/AEGIS-Gladius2.ctm", Page: RSISite + "/pledge/ships/gladius/Gladius", V: modelCacheVersion}
 	if m != want {
 		t.Fatalf("modèle = %+v", m)
 	}
@@ -204,5 +211,32 @@ func TestFlexNum(t *testing.T) {
 		if err := json.Unmarshal([]byte(in), &n); err != nil || float64(n) != want {
 			t.Errorf("%s : %v %v", in, n, err)
 		}
+	}
+}
+
+// RSI donne parfois les emplacements d'armes en texte ("2") ou null : la
+// liste doit quand même se lire (sinon plus aucun modèle 3D n'est trouvé),
+// et une entrée illisible ne fait perdre que ses caractéristiques.
+func TestParseShipMatrixTolerant(t *testing.T) {
+	list, err := parseShipMatrix([]byte(`{"data":[
+		{"name":"Clipper","url":"/pledge/ships/clipper/Clipper","manufacturer":{"code":"DRAK","name":"Drake Interplanetary"},"length":26.5,
+		 "compiled":{"RSIWeapon":{"weapons":[{"size":"3","mounts":"2","quantity":"1"},{"size":"1","mounts":1,"quantity":null}],"missiles":[]}}},
+		{"name":"Bizarre","url":"/pledge/ships/b/Bizarre","manufacturer":{"code":"XXXX"},"length":{"objet":1},"compiled":[]},
+		{"name":"Hors liste","url":"/autre","manufacturer":{"code":"XXXX"}},
+		"pas un objet"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 2 || list[0].Name != "Clipper" || list[1].Name != "Bizarre" || list[1].Code != "XXXX" {
+		t.Fatalf("liste = %+v", list)
+	}
+	if fmt.Sprint(list[0].Stats.Weapons) != "[{3 2} {1 1}]" || list[0].Stats.Length != 26.5 {
+		t.Fatalf("Clipper = %+v", list[0].Stats)
+	}
+	if _, err := parseShipMatrix([]byte(`{"data":[]}`)); err == nil {
+		t.Fatal("liste vide acceptée")
+	}
+	if _, err := parseShipMatrix([]byte(`<html>`)); err == nil {
+		t.Fatal("page HTML acceptée")
 	}
 }

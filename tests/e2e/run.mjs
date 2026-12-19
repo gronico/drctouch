@@ -18,18 +18,26 @@ if (!exe) { console.error("usage : node run.mjs <grotouch>"); process.exit(2); }
 
 const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; throw new Error(msg); };
 const data = mkdtempSync(join(tmpdir(), "grotouch-e2e-"));
+// Vaisseau du faux jeu : l'Aurora, ou E2E_VAISSEAU=DRAK_Clipper (avec E2E_RSI=1)
+// pour vérifier qu'un autre vaisseau s'affiche bien en 3D.
+const ship = process.env.E2E_VAISSEAU || "RSI_Aurora_MR";
+const aurora = ship === "RSI_Aurora_MR";
 // Image du vaisseau du faux jeu déposée par « le joueur » : pas besoin d'Internet.
-mkdirSync(join(data, "vaisseaux"), { recursive: true });
+mkdirSync(join(data, "vaisseaux", "auto"), { recursive: true });
+// Données de jeu déjà gardées (Star Citizen Wiki) : défense, armement... sans Internet.
+writeFileSync(join(data, "vaisseaux", "auto", "RSI_Aurora_MR.combat.json"), JSON.stringify({ v: 1, title: "Aurora Mk I MR", page: "https://starcitizen.tools/Aurora_Mk_I_MR",
+  hull_hp: 2853, shield_hp: 2952, physical_resist: 25, energy_resist: 40, pilot_dps: 615.4, missile_damage: 5840, zero_to_max: 8.1, pitch: 63, yaw: 63, roll: 160,
+  quantum_speed: 131.2, quantum_range: 74.3, quantum_spool: 4.6, hydrogen_fuel: 0.6, quantum_fuel: 0.6, em: 9876, ir: 2100, cross_section: 3200 }));
 // Liste RSI déjà gardée (comme après une première recherche) : caractéristiques sans Internet.
-writeFileSync(join(data, "vaisseaux", "rsi-vaisseaux-2.json"), JSON.stringify([{ name: "Aurora Mk I MR", url: "/pledge/ships/rsi-aurora/Aurora-Mk-I-MR", code: "RSI",
+if (aurora) writeFileSync(join(data, "vaisseaux", "rsi-vaisseaux-2.json"), JSON.stringify([{ name: "Aurora Mk I MR", url: "/pledge/ships/rsi-aurora/Aurora-Mk-I-MR", code: "RSI",
   stats: { manufacturer: "Roberts Space Industries", focus: "Light Fighter", size: "Small", length: 18, beam: 10.5, height: 4, mass: 25000, cargo: 3, min_crew: 1, max_crew: 1,
     scm_speed: 190, max_speed: 1140, weapons: [{ size: 1, count: 4 }], missiles: [{ size: 2, count: 1 }], status: "flight-ready" } }]));
-writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGNgYPj/n4GBgQEADvsB/xVwDrUAAAAASUVORK5CYII=", "base64"));
+if (aurora) writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGNgYPj/n4GBgQEADvsB/xVwDrUAAAAASUVORK5CYII=", "base64"));
 // Sans E2E_RSI=1, GroTouch ne va pas sur Internet : la page montre l'image du joueur.
 // Avec E2E_RSI=1, le vrai modèle 3D est chargé depuis le site de RSI.
 const live = process.env.E2E_RSI === "1";
 const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
-  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GROTOUCH_HORS_LIGNE: live ? "" : "1" } });
+  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GROTOUCH_HORS_LIGNE: live ? "" : "1", GROTOUCH_FAUX_VAISSEAU: ship } });
 let out = "";
 proc.stdout.on("data", (d) => { out += d; });
 proc.stderr.on("data", (d) => { out += d; });
@@ -150,11 +158,13 @@ try {
   // Appui long annulé sur l'éjection : rien ne part, message d'annulation.
   await page.click("#tabs button:has-text('Vaisseau')");
   if (live) {
-    // Modèle 3D officiel : le canevas s'affiche et la mention cite RSI.
+    // Modèle 3D officiel : le canevas s'affiche, l'image fixe est cachée
+    // (même celle du joueur) et la mention cite RSI.
     await waitFor(() => page.evaluate(() => {
-      const c = document.querySelector('[data-type="ship"] canvas.holo');
-      return c && !c.hidden && c.width > 0 && document.querySelector('[data-type="ship"] .credit').textContent.includes("RSI");
+      const c = document.querySelector('[data-type="ship"] canvas.holo'), img = document.querySelector('[data-type="ship"] img');
+      return c && !c.hidden && c.width > 0 && img.hidden && document.querySelector('[data-type="ship"] .credit').textContent.includes("RSI");
     }), "modèle 3D du vaisseau", 60000);
+    console.log("modèle 3D :", await page.textContent('[data-type="ship"] .credit'));
     await page.waitForTimeout(1500);
     await page.screenshot({ path: join(shots, "vaisseau-3d.png") });
   } else {
@@ -165,11 +175,24 @@ try {
     }), "image du vaisseau");
   }
   // Case Modèle : caractéristiques officielles (liste RSI gardée), plus d'indicateurs en double.
-  await waitFor(() => page.evaluate(() => {
+  if (aurora) await waitFor(() => page.evaluate(() => {
     const c = document.querySelector('[data-type="ship_stats"]');
     const t = c ? c.textContent : "";
     return t.includes("Roberts Space Industries") && t.includes("4 × S1") && t.includes("3 SCU") && t.includes("Fiche : RSI (Aurora Mk I MR)");
   }), "caractéristiques du vaisseau");
+  // Données de jeu (Star Citizen Wiki) : coque, boucliers, résistances, voyage.
+  await waitFor(() => page.evaluate(() => {
+    const c = document.querySelector('[data-type="ship_stats"]');
+    const t = c ? c.textContent : "";
+    return /Coque[\d\s\u202f]+PV/.test(t) && /Boucliers[\d\s\u202f]+PV/.test(t) && t.includes("Défense") &&
+      t.includes("Résistance de la coque") && t.includes("Portée quantique") && t.includes("Données de jeu : Star Citizen Wiki");
+  }), "données de jeu du vaisseau", live ? 60000 : 10000);
+  if (aurora && !live) {
+    const t = await page.textContent('[data-type="ship_stats"]');
+    for (const want of ["2\u202f853 PV", "2\u202f952 PV", "25 % phys.", "40 % énergie", "615", "74,3 Gm", "63 / 63 / 160 °/s"])
+      if (!t.includes(JSON.parse(`"${want}"`))) fail("donnée de jeu absente : " + want + " dans " + t);
+  }
+  console.log("fiche :", (await page.textContent('[data-type="ship_stats"]')).replace(/\s+/g, " ").slice(0, 400));
   const dup = await page.evaluate(() => [...document.querySelectorAll(".w .lbl")].map((l) => l.textContent).filter((t) => ["Portes", "Verrous", "Feux", "Vision nocturne"].includes(t)));
   if (dup.length) fail("indicateurs en double sur la page Vaisseau : " + dup.join());
   const vbtn = await page.$$eval(".btn", (bs) => bs.map((b) => b.childNodes[0].textContent.trim()));

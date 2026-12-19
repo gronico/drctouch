@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"math"
 	"net"
+	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -360,6 +362,18 @@ func (s *Server) frameJSON(i int) string {
 	return ScenarioState(i, st)
 }
 
+// ShipClass est la classe du vaisseau du faux jeu ; GROTOUCH_FAUX_VAISSEAU
+// la change (DRAK_Clipper...) pour essayer la page Vaisseau avec un autre
+// vaisseau.
+var ShipClass = shipClassFromEnv()
+
+func shipClassFromEnv() string {
+	if c := os.Getenv("GROTOUCH_FAUX_VAISSEAU"); regexp.MustCompile(`^[A-Za-z0-9_-]{1,60}$`).MatchString(c) {
+		return c
+	}
+	return "RSI_Aurora_MR"
+}
+
 // Scenario produit la trame i d'un vol simulé : un Aurora en vol stationnaire
 // au-dessus d'une station, vitesse et cap qui varient, boucliers pleins.
 func Scenario(i int, gear, lights, power bool) string {
@@ -405,7 +419,7 @@ func ScenarioState(i int, st map[string]bool) string {
 	return fmt.Sprintf(`{
   "header": {"sequence": "%d", "gameTimeUnixMs": "%d"},
   "vehicle": {"state": {
-    "name": "RSI_Aurora_MR_1001", "className": "RSI_Aurora_MR", "manufacturer": "Roberts Space Industries",
+    "name": "%s_1001", "className": "%s", "manufacturer": "Roberts Space Industries",
     "type": "VEHICLE_TYPE_SPACESHIP", "lightsEnabled": %v,
     "doors": {"openState": "DOOR_OPEN_STATE_CLOSED", "lockState": "DOOR_LOCK_STATE_LOCKED"},
     "annunciators": {"pwr": %q, "wpn": %q, "thr": %q, "shld": %q, "cool": %q, "qdrv": %q, "radr": %q, "prox": "ANNUNCIATOR_STATE_NOMINAL", "hit": "ANNUNCIATOR_STATE_NOMINAL", "misl": "ANNUNCIATOR_STATE_NOMINAL"},
@@ -436,7 +450,7 @@ func ScenarioState(i int, st map[string]bool) string {
   },
   "game": {"state": "GAME_STATE_IN_GAME", "gameMode": "PU"}
 }`,
-		i, time.Now().UnixMilli(), lights,
+		i, time.Now().UnixMilli(), ShipClass, ShipClass, lights,
 		annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann),
 		gearState, avail(st["coupled"]), avail(st["esp"]), avail(st["gsafe"]), avail(st["gravity"]), avail(st["limiter"]), speed, alt, alt-4, 3*math.Cos(t/5), heading,
 		power, power, power, power, power, power, power,

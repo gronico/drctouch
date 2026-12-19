@@ -64,10 +64,12 @@ type Finder struct {
 	Offline bool          // n'interroge jamais Internet
 	RSI     string        // site de RSI ; RSISite si vide (tests)
 
-	modelMu sync.Mutex
+	modelMu sync.Mutex // une recherche sur le site de RSI à la fois
+	wikiMu  sync.Mutex // une recherche de données de jeu sur le wiki à la fois
 
 	mu     sync.Mutex
-	failed map[string]time.Time
+	failed map[string]time.Time // images : date du dernier échec
+	until  map[string]time.Time // modèles, fiches, données de jeu : pas de nouvel essai avant
 	flight map[string]*call
 }
 

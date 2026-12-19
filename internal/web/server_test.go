@@ -207,7 +207,7 @@ func TestShipModel(t *testing.T) {
 		t.Fatalf("sans modèle : %d %s", w.Code, w.Body)
 	}
 	os.MkdirAll(filepath.Join(dir, "auto"), 0o755)
-	os.WriteFile(filepath.Join(dir, "auto", "AEGS_Gladius.rsi.json"), []byte(`{"name":"Gladius","ctm":"https://robertsspaceindustries.com/media/x/source/G.ctm","page":"https://robertsspaceindustries.com/pledge/ships/gladius/Gladius"}`), 0o644)
+	os.WriteFile(filepath.Join(dir, "auto", "AEGS_Gladius.rsi.json"), []byte(`{"name":"Gladius","ctm":"https://robertsspaceindustries.com/media/x/source/G.ctm","page":"https://robertsspaceindustries.com/pledge/ships/gladius/Gladius","v":2}`), 0o644)
 	w = req(h, "GET", "/api/vaisseau/modele?c=AEGS_Gladius", tab, host, "", "")
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `"ctm":"https://robertsspaceindustries.com/media/x/source/G.ctm"`) {
 		t.Fatalf("modèle : %d %s", w.Code, w.Body)
@@ -222,6 +222,22 @@ func TestShipModel(t *testing.T) {
 	w = req(h, "GET", "/api/vaisseau/stats?c=AEGS_Gladius&n=Aegis+Gladius", tab, host, "", "")
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `"manufacturer":"Aegis Dynamics"`) || !strings.Contains(w.Body.String(), `"name":"Gladius"`) {
 		t.Fatalf("caractéristiques : %d %s", w.Code, w.Body)
+	}
+	// Données de jeu (Star Citizen Wiki) : gardées sur le PC.
+	w = req(h, "GET", "/api/vaisseau/combat?c=AEGS_Gladius&n=Aegis+Gladius", tab, host, "", "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"error"`) {
+		t.Fatalf("sans données de jeu : %d %s", w.Code, w.Body)
+	}
+	os.WriteFile(filepath.Join(dir, "auto", "AEGS_Gladius.combat.json"), []byte(`{"v":1,"title":"Gladius","page":"https://starcitizen.tools/Gladius","hull_hp":6110,"shield_hp":6336}`), 0o644)
+	w = req(h, "GET", "/api/vaisseau/combat?c=AEGS_Gladius&n=Aegis+Gladius", tab, host, "", "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"hull_hp":6110`) || !strings.Contains(w.Body.String(), `"shield_hp":6336`) {
+		t.Fatalf("données de jeu : %d %s", w.Code, w.Body)
+	}
+	if w := req(h, "GET", "/api/vaisseau/combat?c=..%2Fx", tab, host, "", ""); w.Code != 404 {
+		t.Errorf("combat, classe invalide : %d", w.Code)
+	}
+	if w := req(h, "GET", "/api/vaisseau/combat?c=AEGS_Gladius", "8.8.8.8:5000", host, "", ""); w.Code != 403 {
+		t.Errorf("combat depuis Internet : %d", w.Code)
 	}
 	if w := req(h, "GET", "/api/vaisseau/stats?c=..%2Fx", tab, host, "", ""); w.Code != 404 {
 		t.Errorf("stats, classe invalide : %d", w.Code)

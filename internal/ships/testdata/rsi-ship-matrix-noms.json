@@ -1,0 +1,1282 @@
+[
+{
+"name": "Aurora Mk I ES",
+"url": "/pledge/ships/rsi-aurora/Aurora-Mk-I-ES",
+"code": "RSI"
+},
+{
+"name": "Aurora Mk I LX",
+"url": "/pledge/ships/rsi-aurora/Aurora-Mk-I-LX",
+"code": "RSI"
+},
+{
+"name": "Aurora Mk I MR",
+"url": "/pledge/ships/rsi-aurora/Aurora-Mk-I-MR",
+"code": "RSI"
+},
+{
+"name": "Aurora Mk I CL",
+"url": "/pledge/ships/rsi-aurora/Aurora-Mk-I-CL",
+"code": "RSI"
+},
+{
+"name": "Aurora Mk I LN",
+"url": "/pledge/ships/rsi-aurora/Aurora-Mk-I-LN",
+"code": "RSI"
+},
+{
+"name": "Aurora Mk I SE",
+"url": "/pledge/ships/rsi-aurora/Aurora-Mk-I-SE",
+"code": "RSI"
+},
+{
+"name": "300i",
+"url": "/pledge/ships/origin-300/300i",
+"code": "ORIG"
+},
+{
+"name": "315p",
+"url": "/pledge/ships/origin-300/315p",
+"code": "ORIG"
+},
+{
+"name": "325a",
+"url": "/pledge/ships/origin-300/325a",
+"code": "ORIG"
+},
+{
+"name": "350r",
+"url": "/pledge/ships/origin-300/350r",
+"code": "ORIG"
+},
+{
+"name": "F7C Hornet Mk I",
+"url": "/pledge/ships/anvil-hornet/F7C-Hornet-Mk-I",
+"code": "ANVL"
+},
+{
+"name": "F7C Hornet Wildfire Mk I",
+"url": "/pledge/ships/anvil-hornet/F7C-Hornet-Wildfire-Mk-I",
+"code": "ANVL"
+},
+{
+"name": "F7A Hornet Mk I",
+"url": "/pledge/ships/anvil-hornet/F7A-Hornet-Mk-I",
+"code": "ANVL"
+},
+{
+"name": "F7C-S Hornet Ghost Mk I",
+"url": "/pledge/ships/anvil-hornet/F7C-S-Hornet-Ghost-Mk-I",
+"code": "ANVL"
+},
+{
+"name": "F7C-R Hornet Tracker Mk I",
+"url": "/pledge/ships/anvil-hornet/F7C-R-Hornet-Tracker-Mk-I",
+"code": "ANVL"
+},
+{
+"name": "F7C-M Super Hornet Mk I",
+"url": "/pledge/ships/anvil-hornet/F7C-M-Super-Hornet-Mk-I",
+"code": "ANVL"
+},
+{
+"name": "F7C-M Super Hornet Heartseeker Mk I",
+"url": "/pledge/ships/anvil-hornet/F7C-M-Super-Hornet-Heartseeker-Mk-I",
+"code": "ANVL"
+},
+{
+"name": "Constellation Mk IV Aquila",
+"url": "/pledge/ships/rsi-constellation/Constellation-Mk-IV-Aquila",
+"code": "RSI"
+},
+{
+"name": "Constellation Mk IV Andromeda",
+"url": "/pledge/ships/rsi-constellation/Constellation-Mk-IV-Andromeda",
+"code": "RSI"
+},
+{
+"name": "Constellation Mk IV Taurus",
+"url": "/pledge/ships/rsi-constellation/Constellation-Mk-IV-Taurus",
+"code": "RSI"
+},
+{
+"name": "Constellation Mk IV Phoenix",
+"url": "/pledge/ships/rsi-constellation/Constellation-Mk-IV-Phoenix",
+"code": "RSI"
+},
+{
+"name": "Freelancer",
+"url": "/pledge/ships/misc-freelancer/Freelancer",
+"code": "MISC"
+},
+{
+"name": "Freelancer DUR",
+"url": "/pledge/ships/misc-freelancer/Freelancer-DUR",
+"code": "MISC"
+},
+{
+"name": "Freelancer MAX",
+"url": "/pledge/ships/misc-freelancer/Freelancer-MAX",
+"code": "MISC"
+},
+{
+"name": "Freelancer MIS",
+"url": "/pledge/ships/misc-freelancer/Freelancer-MIS",
+"code": "MISC"
+},
+{
+"name": "Cutlass Black",
+"url": "/pledge/ships/drake-cutlass/Cutlass-Black",
+"code": "DRAK"
+},
+{
+"name": "Cutlass Red",
+"url": "/pledge/ships/drake-cutlass/Cutlass-Red",
+"code": "DRAK"
+},
+{
+"name": "Cutlass Blue",
+"url": "/pledge/ships/drake-cutlass/Cutlass-Blue",
+"code": "DRAK"
+},
+{
+"name": "Cutlass Steel",
+"url": "/pledge/ships/drake-cutlass/Cutlass-Steel",
+"code": "DRAK"
+},
+{
+"name": "Avenger Stalker",
+"url": "/pledge/ships/aegis-avenger/Avenger-Stalker",
+"code": "AEGS"
+},
+{
+"name": "Avenger Titan Renegade",
+"url": "/pledge/ships/aegis-avenger/Avenger-Titan-Renegade",
+"code": "AEGS"
+},
+{
+"name": "Avenger Warlock",
+"url": "/pledge/ships/aegis-avenger/Avenger-Warlock",
+"code": "AEGS"
+},
+{
+"name": "Avenger Titan",
+"url": "/pledge/ships/aegis-avenger/Avenger-Titan",
+"code": "AEGS"
+},
+{
+"name": "Gladiator",
+"url": "/pledge/ships/anvil-gladiator/Gladiator",
+"code": "ANVL"
+},
+{
+"name": "M50",
+"url": "/pledge/ships/origin-m50/M50",
+"code": "ORIG"
+},
+{
+"name": "Starfarer",
+"url": "/pledge/ships/misc-starfarer/Starfarer",
+"code": "MISC"
+},
+{
+"name": "Starfarer Gemini",
+"url": "/pledge/ships/misc-starfarer/Starfarer-Gemini",
+"code": "MISC"
+},
+{
+"name": "Caterpillar",
+"url": "/pledge/ships/drake-caterpillar/Caterpillar",
+"code": "DRAK"
+},
+{
+"name": "Retaliator",
+"url": "/pledge/ships/aegis-retaliator/Retaliator",
+"code": "AEGS"
+},
+{
+"name": "Scythe",
+"url": "/pledge/ships/scythe/Scythe",
+"code": "VNCL"
+},
+{
+"name": "Idris-M",
+"url": "/pledge/ships/aegis-idris/Idris-M",
+"code": "AEGS"
+},
+{
+"name": "Idris-P",
+"url": "/pledge/ships/aegis-idris/Idris-P",
+"code": "AEGS"
+},
+{
+"name": "P-52 Merlin",
+"url": "/pledge/ships/p52-merlin/P-52-Merlin",
+"code": "KRIG"
+},
+{
+"name": "Mustang Alpha",
+"url": "/pledge/ships/mustang/Mustang-Alpha",
+"code": "CNOU"
+},
+{
+"name": "Mustang Beta",
+"url": "/pledge/ships/mustang/Mustang-Beta",
+"code": "CNOU"
+},
+{
+"name": "Mustang Gamma",
+"url": "/pledge/ships/mustang/Mustang-Gamma",
+"code": "CNOU"
+},
+{
+"name": "Mustang Delta",
+"url": "/pledge/ships/mustang/Mustang-Delta",
+"code": "CNOU"
+},
+{
+"name": "Mustang Omega",
+"url": "/pledge/ships/mustang/Mustang-Omega",
+"code": "CNOU"
+},
+{
+"name": "Mustang Alpha Vindicator",
+"url": "/pledge/ships/mustang/Mustang-Alpha-Vindicator",
+"code": "CNOU"
+},
+{
+"name": "Redeemer",
+"url": "/pledge/ships/redeemer/Redeemer",
+"code": "AEGS"
+},
+{
+"name": "Gladius",
+"url": "/pledge/ships/gladius/Gladius",
+"code": "AEGS"
+},
+{
+"name": "Gladius Valiant",
+"url": "/pledge/ships/gladius/Gladius-Valiant",
+"code": "AEGS"
+},
+{
+"name": "Gladius Pirate Edition",
+"url": "/pledge/ships/gladius/Gladius-Pirate-Edition",
+"code": "AEGS"
+},
+{
+"name": "Khartu-al",
+"url": "/pledge/ships/khartu/Khartu-Al",
+"code": "XNAA"
+},
+{
+"name": "Merchantman",
+"url": "/pledge/ships/merchantman/Merchantman",
+"code": "BANU"
+},
+{
+"name": "890 Jump",
+"url": "/pledge/ships/890-jump/890-Jump",
+"code": "ORIG"
+},
+{
+"name": "Carrack",
+"url": "/pledge/ships/carrack/Carrack",
+"code": "ANVL"
+},
+{
+"name": "Carrack w/C8X",
+"url": "/pledge/ships/carrack/Carrack-W-C8X",
+"code": "ANVL"
+},
+{
+"name": "Carrack Expedition w/C8X",
+"url": "/pledge/ships/carrack/Carrack-Expedition-W-C8X",
+"code": "ANVL"
+},
+{
+"name": "Carrack Expedition",
+"url": "/pledge/ships/carrack/Carrack-Expedition",
+"code": "ANVL"
+},
+{
+"name": "Herald",
+"url": "/pledge/ships/herald/Herald",
+"code": "DRAK"
+},
+{
+"name": "Hull C",
+"url": "/pledge/ships/hull/Hull-C",
+"code": "MISC"
+},
+{
+"name": "Hull A",
+"url": "/pledge/ships/hull/Hull-A",
+"code": "MISC"
+},
+{
+"name": "Hull B",
+"url": "/pledge/ships/hull/Hull-B",
+"code": "MISC"
+},
+{
+"name": "Hull D",
+"url": "/pledge/ships/hull/Hull-D",
+"code": "MISC"
+},
+{
+"name": "Hull E",
+"url": "/pledge/ships/hull/Hull-E",
+"code": "MISC"
+},
+{
+"name": "Orion",
+"url": "/pledge/ships/orion/Orion",
+"code": "RSI"
+},
+{
+"name": "Reclaimer",
+"url": "/pledge/ships/reclaimer/Reclaimer",
+"code": "AEGS"
+},
+{
+"name": "Javelin",
+"url": "/pledge/ships/aegis-javelin/Javelin",
+"code": "AEGS"
+},
+{
+"name": "Vanguard Warden",
+"url": "/pledge/ships/vanguard/Vanguard-Warden",
+"code": "AEGS"
+},
+{
+"name": "Vanguard Harbinger",
+"url": "/pledge/ships/vanguard/Vanguard-Harbinger",
+"code": "AEGS"
+},
+{
+"name": "Vanguard Sentinel",
+"url": "/pledge/ships/vanguard/Vanguard-Sentinel",
+"code": "AEGS"
+},
+{
+"name": "Vanguard Hoplite",
+"url": "/pledge/ships/vanguard/Vanguard-Hoplite",
+"code": "AEGS"
+},
+{
+"name": "Reliant Kore",
+"url": "/pledge/ships/reliant/Reliant-Kore",
+"code": "MISC"
+},
+{
+"name": "Reliant Mako",
+"url": "/pledge/ships/reliant/Reliant-Mako",
+"code": "MISC"
+},
+{
+"name": "Reliant Sen",
+"url": "/pledge/ships/reliant/Reliant-Sen",
+"code": "MISC"
+},
+{
+"name": "Reliant Tana",
+"url": "/pledge/ships/reliant/Reliant-Tana",
+"code": "MISC"
+},
+{
+"name": "Genesis",
+"url": "/pledge/ships/starliner/Genesis",
+"code": "CRUS"
+},
+{
+"name": "Glaive",
+"url": "/pledge/ships/esperia-glaive/Glaive",
+"code": "ESPR"
+},
+{
+"name": "Endeavor",
+"url": "/pledge/ships/misc-endeavor/Endeavor",
+"code": "MISC"
+},
+{
+"name": "Sabre",
+"url": "/pledge/ships/sabre/Sabre",
+"code": "AEGS"
+},
+{
+"name": "Sabre Comet",
+"url": "/pledge/ships/sabre/Sabre-Comet",
+"code": "AEGS"
+},
+{
+"name": "Sabre Raven",
+"url": "/pledge/ships/sabre/Sabre-Raven",
+"code": "AEGS"
+},
+{
+"name": "Sabre Firebird",
+"url": "/pledge/ships/sabre/Sabre-Firebird",
+"code": "AEGS"
+},
+{
+"name": "Sabre Peregrine",
+"url": "/pledge/ships/sabre/Sabre-Peregrine",
+"code": "AEGS"
+},
+{
+"name": "Sabre Raven EX",
+"url": "/pledge/ships/sabre/Sabre-Raven-EX",
+"code": "AEGS"
+},
+{
+"name": "Crucible",
+"url": "/pledge/ships/crucible/Crucible",
+"code": "ANVL"
+},
+{
+"name": "P-72 Archimedes",
+"url": "/pledge/ships/p72-archimedes/P-72-Archimedes",
+"code": "KRIG"
+},
+{
+"name": "P-72 Archimedes Emerald",
+"url": "/pledge/ships/p72-archimedes/P-72-Archimedes-Emerald",
+"code": "KRIG"
+},
+{
+"name": "Blade",
+"url": "/pledge/ships/vanduul-blade/Blade",
+"code": "ESPR"
+},
+{
+"name": "Prospector",
+"url": "/pledge/ships/misc-prospector/Prospector",
+"code": "MISC"
+},
+{
+"name": "Buccaneer",
+"url": "/pledge/ships/drake-buccaneer/Buccaneer",
+"code": "DRAK"
+},
+{
+"name": "Dragonfly Yellowjacket",
+"url": "/pledge/ships/drake-dragonfly/Dragonfly-Yellowjacket",
+"code": "DRAK"
+},
+{
+"name": "Dragonfly Black",
+"url": "/pledge/ships/drake-dragonfly/Dragonfly-Black",
+"code": "DRAK"
+},
+{
+"name": "MPUV",
+"url": "/pledge/ships/argo/MPUV",
+"code": "ARGO"
+},
+{
+"name": "Terrapin",
+"url": "/pledge/ships/terrapin/Terrapin",
+"code": "ANVL"
+},
+{
+"name": "Terrapin Medic",
+"url": "/pledge/ships/terrapin/Terrapin-Medic",
+"code": "ANVL"
+},
+{
+"name": "Polaris",
+"url": "/pledge/ships/polaris/Polaris",
+"code": "RSI"
+},
+{
+"name": "Prowler",
+"url": "/pledge/ships/prowler/Prowler",
+"code": "ESPR"
+},
+{
+"name": "Prowler Utility",
+"url": "/pledge/ships/prowler/Prowler-Utility",
+"code": "ESPR"
+},
+{
+"name": "85X",
+"url": "/pledge/ships/85x/85X",
+"code": "ORIG"
+},
+{
+"name": "Razor",
+"url": "/pledge/ships/razor/Razor",
+"code": "MRAI"
+},
+{
+"name": "Razor EX",
+"url": "/pledge/ships/razor/Razor-EX",
+"code": "MRAI"
+},
+{
+"name": "Razor LX",
+"url": "/pledge/ships/razor/Razor-LX",
+"code": "MRAI"
+},
+{
+"name": "Hurricane",
+"url": "/pledge/ships/hurricane/Hurricane",
+"code": "ANVL"
+},
+{
+"name": "Defender",
+"url": "/pledge/ships/defender/Defender",
+"code": "BANU"
+},
+{
+"name": "Eclipse",
+"url": "/pledge/ships/eclipse/Eclipse",
+"code": "AEGS"
+},
+{
+"name": "Nox",
+"url": "/pledge/ships/nox/Nox",
+"code": "XNAA"
+},
+{
+"name": "Nox Kue",
+"url": "/pledge/ships/nox/Nox-Kue",
+"code": "XNAA"
+},
+{
+"name": "Cyclone",
+"url": "/pledge/ships/cyclone/Cyclone",
+"code": "TMBL"
+},
+{
+"name": "Cyclone TR",
+"url": "/pledge/ships/cyclone/Cyclone-TR",
+"code": "TMBL"
+},
+{
+"name": "Cyclone RC",
+"url": "/pledge/ships/cyclone/Cyclone-RC",
+"code": "TMBL"
+},
+{
+"name": "Cyclone RN",
+"url": "/pledge/ships/cyclone/Cyclone-RN",
+"code": "TMBL"
+},
+{
+"name": "Cyclone AA",
+"url": "/pledge/ships/cyclone/Cyclone-AA",
+"code": "TMBL"
+},
+{
+"name": "Cyclone MT",
+"url": "/pledge/ships/cyclone/Cyclone-MT",
+"code": "TMBL"
+},
+{
+"name": "Ursa",
+"url": "/pledge/ships/ursa/Ursa",
+"code": "RSI"
+},
+{
+"name": "Ursa Fortuna",
+"url": "/pledge/ships/ursa/Ursa-Fortuna",
+"code": "RSI"
+},
+{
+"name": "Lynx ",
+"url": "/pledge/ships/ursa/Lynx",
+"code": "RSI"
+},
+{
+"name": "Ursa Medivac",
+"url": "/pledge/ships/ursa/Ursa-Medivac",
+"code": "RSI"
+},
+{
+"name": "600i Touring",
+"url": "/pledge/ships/600i/600i-Touring",
+"code": "ORIG"
+},
+{
+"name": "600i Explorer",
+"url": "/pledge/ships/600i/600i-Explorer",
+"code": "ORIG"
+},
+{
+"name": "X1",
+"url": "/pledge/ships/x1/X1",
+"code": "ORIG"
+},
+{
+"name": "X1 Velocity",
+"url": "/pledge/ships/x1/X1-Velocity",
+"code": "ORIG"
+},
+{
+"name": "X1 Force",
+"url": "/pledge/ships/x1/X1-Force",
+"code": "ORIG"
+},
+{
+"name": "Pioneer",
+"url": "/pledge/ships/pioneer/Pioneer",
+"code": "CNOU"
+},
+{
+"name": "Hawk",
+"url": "/pledge/ships/hawk/Hawk",
+"code": "ANVL"
+},
+{
+"name": "Hammerhead",
+"url": "/pledge/ships/hammerhead/Hammerhead",
+"code": "AEGS"
+},
+{
+"name": "Nova",
+"url": "/pledge/ships/nova-tank/Nova",
+"code": "TMBL"
+},
+{
+"name": "Vulcan",
+"url": "/pledge/ships/vulcan/Vulcan",
+"code": "AEGS"
+},
+{
+"name": "100i",
+"url": "/pledge/ships/origin-100/100i",
+"code": "ORIG"
+},
+{
+"name": "125a",
+"url": "/pledge/ships/origin-100/125a",
+"code": "ORIG"
+},
+{
+"name": "135c",
+"url": "/pledge/ships/origin-100/135c",
+"code": "ORIG"
+},
+{
+"name": "C2 Hercules",
+"url": "/pledge/ships/crusader-starlifter/C2-Hercules",
+"code": "CRUS"
+},
+{
+"name": "M2 Hercules",
+"url": "/pledge/ships/crusader-starlifter/M2-Hercules",
+"code": "CRUS"
+},
+{
+"name": "A2 Hercules",
+"url": "/pledge/ships/crusader-starlifter/A2-Hercules",
+"code": "CRUS"
+},
+{
+"name": "Vulture",
+"url": "/pledge/ships/drake-vulture/Vulture",
+"code": "DRAK"
+},
+{
+"name": "Apollo Triage",
+"url": "/pledge/ships/rsi-apollo/Apollo-Triage",
+"code": "RSI"
+},
+{
+"name": "Apollo Medivac",
+"url": "/pledge/ships/rsi-apollo/Apollo-Medivac",
+"code": "RSI"
+},
+{
+"name": "Mercury",
+"url": "/pledge/ships/crusader-mercury-star-runner/Mercury",
+"code": "CRUS"
+},
+{
+"name": "Valkyrie",
+"url": "/pledge/ships/anvil-valkyrie/Valkyrie",
+"code": "ANVL"
+},
+{
+"name": "Valkyrie Liberator Edition",
+"url": "/pledge/ships/anvil-valkyrie/Valkyrie-Liberator-Edition",
+"code": "ANVL"
+},
+{
+"name": "Kraken",
+"url": "/pledge/ships/drake-kraken/Kraken",
+"code": "DRAK"
+},
+{
+"name": "Kraken Privateer",
+"url": "/pledge/ships/drake-kraken/Kraken-Privateer",
+"code": "DRAK"
+},
+{
+"name": "Arrow",
+"url": "/pledge/ships/anvil-arrow/Arrow",
+"code": "ANVL"
+},
+{
+"name": "San'tok.yāi",
+"url": "/pledge/ships/aopoa-santokyai/Santoky-i",
+"code": "XNAA"
+},
+{
+"name": "SRV",
+"url": "/pledge/ships/argo-srv/SRV",
+"code": "ARGO"
+},
+{
+"name": "Corsair",
+"url": "/pledge/ships/drake-corsair/Corsair",
+"code": "DRAK"
+},
+{
+"name": "Ranger RC",
+"url": "/pledge/ships/tumbril-ranger/Ranger-RC",
+"code": "TMBL"
+},
+{
+"name": "Ranger TR",
+"url": "/pledge/ships/tumbril-ranger/Ranger-TR",
+"code": "TMBL"
+},
+{
+"name": "Ranger CV",
+"url": "/pledge/ships/tumbril-ranger/Ranger-CV",
+"code": "TMBL"
+},
+{
+"name": "HM6 Ballista",
+"url": "/pledge/ships/anvil-ballista/HM6-Ballista",
+"code": "ANVL"
+},
+{
+"name": "Nautilus ",
+"url": "/pledge/ships/aegis-nautilus/Nautilus",
+"code": "AEGS"
+},
+{
+"name": "Nautilus Solstice Edition",
+"url": "/pledge/ships/aegis-nautilus/Nautilus-Solstice-Edition",
+"code": "AEGS"
+},
+{
+"name": "Mantis",
+"url": "/pledge/ships/rsi-mantis/Mantis",
+"code": "RSI"
+},
+{
+"name": "C8 Pisces",
+"url": "/pledge/ships/anvil-pisces/C8-Pisces",
+"code": "ANVL"
+},
+{
+"name": "C8X Pisces Expedition ",
+"url": "/pledge/ships/anvil-pisces/C8X-Pisces-Expedition",
+"code": "ANVL"
+},
+{
+"name": "C8R Pisces",
+"url": "/pledge/ships/anvil-pisces/C8R-Pisces",
+"code": "ANVL"
+},
+{
+"name": "Ares Inferno ",
+"url": "/pledge/ships/crusader-ares/Ares-Inferno",
+"code": "CRUS"
+},
+{
+"name": "Ares Ion",
+"url": "/pledge/ships/crusader-ares/Ares-Ion",
+"code": "CRUS"
+},
+{
+"name": "MOLE",
+"url": "/pledge/ships/argo-mole/MOLE",
+"code": "ARGO"
+},
+{
+"name": "Argo Mole Carbon Edition",
+"url": "/pledge/ships/argo-mole/Argo-Mole-Carbon-Edition",
+"code": "ARGO"
+},
+{
+"name": "Argo Mole Talus Edition",
+"url": "/pledge/ships/argo-mole/Argo-Mole-Talus-Edition",
+"code": "ARGO"
+},
+{
+"name": "G12",
+"url": "/pledge/ships/origin-g12/G12",
+"code": "ORIG"
+},
+{
+"name": "G12r",
+"url": "/pledge/ships/origin-g12/G12r",
+"code": "ORIG"
+},
+{
+"name": "G12a",
+"url": "/pledge/ships/origin-g12/G12a",
+"code": "ORIG"
+},
+{
+"name": "Talon",
+"url": "/pledge/ships/talon/Talon",
+"code": "ESPR"
+},
+{
+"name": "Talon Shrike",
+"url": "/pledge/ships/talon/Talon-Shrike",
+"code": "ESPR"
+},
+{
+"name": "ROC-DS",
+"url": "/pledge/ships/roc/ROC-DS",
+"code": "GRIN"
+},
+{
+"name": "ROC",
+"url": "/pledge/ships/roc/ROC",
+"code": "GRIN"
+},
+{
+"name": "PTV",
+"url": "/pledge/ships/ptv/PTV",
+"code": "GRIN"
+},
+{
+"name": "Nomad",
+"url": "/pledge/ships/nomad/Nomad",
+"code": "CNOU"
+},
+{
+"name": "Perseus",
+"url": "/pledge/ships/perseus/Perseus",
+"code": "RSI"
+},
+{
+"name": "Scorpius",
+"url": "/pledge/ships/scorpius/Scorpius",
+"code": "RSI"
+},
+{
+"name": "Scorpius Antares",
+"url": "/pledge/ships/scorpius/Scorpius-Antares",
+"code": "RSI"
+},
+{
+"name": "Railen",
+"url": "/pledge/ships/railen/Railen",
+"code": "GAMA"
+},
+{
+"name": "400i",
+"url": "/pledge/ships/400i/400i",
+"code": "ORIG"
+},
+{
+"name": "Liberator",
+"url": "/pledge/ships/liberator/Liberator",
+"code": "ANVL"
+},
+{
+"name": "Odyssey",
+"url": "/pledge/ships/odyssey/Odyssey",
+"code": "MISC"
+},
+{
+"name": "RAFT",
+"url": "/pledge/ships/raft/RAFT",
+"code": "ARGO"
+},
+{
+"name": "HM6 Spartan",
+"url": "/pledge/ships/spartan/HM6-Spartan",
+"code": "ANVL"
+},
+{
+"name": "HoverQuad",
+"url": "/pledge/ships/hoverquad/HoverQuad",
+"code": "CNOU"
+},
+{
+"name": "Expanse",
+"url": "/pledge/ships/expanse/Expanse",
+"code": "MISC"
+},
+{
+"name": "Legionnaire",
+"url": "/pledge/ships/legionnaire/Legionnaire",
+"code": "ANVL"
+},
+{
+"name": "Mule",
+"url": "/pledge/ships/mule/Mule",
+"code": "DRAK"
+},
+{
+"name": "HM6 Centurion",
+"url": "/pledge/ships/centurion/HM6-Centurion",
+"code": "ANVL"
+},
+{
+"name": "C1 Spirit",
+"url": "/pledge/ships/spirit/C1-Spirit",
+"code": "CRUS"
+},
+{
+"name": "A1 Spirit ",
+"url": "/pledge/ships/spirit/A1-Spirit",
+"code": "CRUS"
+},
+{
+"name": "E1 Spirit",
+"url": "/pledge/ships/spirit/E1-Spirit",
+"code": "CRUS"
+},
+{
+"name": "STV",
+"url": "/pledge/ships/stv/STV",
+"code": "GRIN"
+},
+{
+"name": "Cutter",
+"url": "/pledge/ships/cutter/Cutter",
+"code": "DRAK"
+},
+{
+"name": "Cutter Scout",
+"url": "/pledge/ships/cutter/Cutter-Scout",
+"code": "DRAK"
+},
+{
+"name": "Cutter Rambler",
+"url": "/pledge/ships/cutter/Cutter-Rambler",
+"code": "DRAK"
+},
+{
+"name": "Galaxy",
+"url": "/pledge/ships/galaxy/Galaxy",
+"code": "RSI"
+},
+{
+"name": "Fury",
+"url": "/pledge/ships/fury/Fury",
+"code": "MRAI"
+},
+{
+"name": "Fury MX",
+"url": "/pledge/ships/fury/Fury-MX",
+"code": "MRAI"
+},
+{
+"name": "Fury LX",
+"url": "/pledge/ships/fury/Fury-LX",
+"code": "MRAI"
+},
+{
+"name": "Storm",
+"url": "/pledge/ships/storm/Storm",
+"code": "TMBL"
+},
+{
+"name": "Storm AA",
+"url": "/pledge/ships/storm/Storm-AA",
+"code": "TMBL"
+},
+{
+"name": "Zeus Mk II ES",
+"url": "/pledge/ships/zeus-mk-ii/Zeus-Mk-II-ES",
+"code": "RSI"
+},
+{
+"name": "Zeus Mk II MR",
+"url": "/pledge/ships/zeus-mk-ii/Zeus-Mk-II-MR",
+"code": "RSI"
+},
+{
+"name": "Zeus Mk II CL",
+"url": "/pledge/ships/zeus-mk-ii/Zeus-Mk-II-CL",
+"code": "RSI"
+},
+{
+"name": "Arrastra",
+"url": "/pledge/ships/arrastra/Arrastra",
+"code": "RSI"
+},
+{
+"name": "F8C Lightning",
+"url": "/pledge/ships/lightning/F8C-Lightning",
+"code": "ANVL"
+},
+{
+"name": "F8C Lightning Executive Edition",
+"url": "/pledge/ships/lightning/F8C-Lightning-Executive-Edition",
+"code": "ANVL"
+},
+{
+"name": "Syulen",
+"url": "/pledge/ships/syulen/Syulen",
+"code": "GAMA"
+},
+{
+"name": "F7A Hornet Mk II",
+"url": "/pledge/ships/anvil-hornet-mkii/F7A-Hornet-Mk-II",
+"code": "ANVL"
+},
+{
+"name": "F7C Hornet Mk II",
+"url": "/pledge/ships/anvil-hornet-mkii/F7C-Hornet-Mk-II",
+"code": "ANVL"
+},
+{
+"name": "F7C-R Hornet Tracker Mk II",
+"url": "/pledge/ships/anvil-hornet-mkii/F7C-R-Hornet-Tracker-Mk-II",
+"code": "ANVL"
+},
+{
+"name": "F7C-S Hornet Ghost Mk II",
+"url": "/pledge/ships/anvil-hornet-mkii/F7C-S-Hornet-Ghost-Mk-II",
+"code": "ANVL"
+},
+{
+"name": "F7C-M Super Hornet Mk II ",
+"url": "/pledge/ships/anvil-hornet-mkii/F7C-M-Super-Hornet-Mk-II",
+"code": "ANVL"
+},
+{
+"name": "Pulse",
+"url": "/pledge/ships/mirai-pulse/Pulse",
+"code": "MRAI"
+},
+{
+"name": "Pulse LX",
+"url": "/pledge/ships/mirai-pulse/Pulse-LX",
+"code": "MRAI"
+},
+{
+"name": "Ironclad",
+"url": "/pledge/ships/ironclad/Ironclad",
+"code": "DRAK"
+},
+{
+"name": "Ironclad Assault",
+"url": "/pledge/ships/ironclad/Ironclad-Assault",
+"code": "DRAK"
+},
+{
+"name": "ATLS",
+"url": "/pledge/ships/atls/ATLS",
+"code": "ARGO"
+},
+{
+"name": "ATLS GEO",
+"url": "/pledge/ships/atls/ATLS-GEO",
+"code": "ARGO"
+},
+{
+"name": "ATLS IKTI Akuma",
+"url": "/pledge/ships/atls/ATLS-IKTI-Akuma",
+"code": "ARGO"
+},
+{
+"name": "Starlancer MAX",
+"url": "/pledge/ships/starlancer/Starlancer-MAX",
+"code": "MISC"
+},
+{
+"name": "Starlancer TAC",
+"url": "/pledge/ships/starlancer/Starlancer-TAC",
+"code": "MISC"
+},
+{
+"name": "Intrepid",
+"url": "/pledge/ships/intrepid/Intrepid",
+"code": "CRUS"
+},
+{
+"name": "CSV-SM",
+"url": "/pledge/ships/csv/CSV-SM",
+"code": "ARGO"
+},
+{
+"name": "Paladin",
+"url": "/pledge/ships/paladin/Paladin",
+"code": "ANVL"
+},
+{
+"name": "Guardian",
+"url": "/pledge/ships/guardian/Guardian",
+"code": "MRAI"
+},
+{
+"name": "Guardian QI",
+"url": "/pledge/ships/guardian/Guardian-QI",
+"code": "MRAI"
+},
+{
+"name": "Guardian MX",
+"url": "/pledge/ships/guardian/Guardian-MX",
+"code": "MRAI"
+},
+{
+"name": "Fortune",
+"url": "/pledge/ships/fortune/Fortune",
+"code": "MISC"
+},
+{
+"name": "Golem",
+"url": "/pledge/ships/golem/Golem",
+"code": "DRAK"
+},
+{
+"name": "Golem OX",
+"url": "/pledge/ships/golem/Golem-OX",
+"code": "DRAK"
+},
+{
+"name": "MTC",
+"url": "/pledge/ships/mtc/MTC",
+"code": "GRIN"
+},
+{
+"name": "Asgard",
+"url": "/pledge/ships/anvil-asgard/Asgard",
+"code": "ANVL"
+},
+{
+"name": "Meteor",
+"url": "/pledge/ships/rsi-meteor/Meteor",
+"code": "RSI"
+},
+{
+"name": "L-21 Wolf",
+"url": "/pledge/ships/wolf/L-21-Wolf",
+"code": "KRIG"
+},
+{
+"name": "L-22 Alpha Wolf",
+"url": "/pledge/ships/wolf/L-22-Alpha-Wolf",
+"code": "KRIG"
+},
+{
+"name": "Stinger",
+"url": "/pledge/ships/stinger/Stinger",
+"code": "ESPR"
+},
+{
+"name": "Shiv",
+"url": "/pledge/ships/shiv/Shiv",
+"code": "GREY"
+},
+{
+"name": "MDC",
+"url": "/pledge/ships/mdc/MDC",
+"code": "GRIN"
+},
+{
+"name": "Salvation",
+"url": "/pledge/ships/salvation/Salvation",
+"code": "RSI"
+},
+{
+"name": "Clipper",
+"url": "/pledge/ships/clipper/Clipper",
+"code": "DRAK"
+},
+{
+"name": "Hermes",
+"url": "/pledge/ships/hermes/Hermes",
+"code": "RSI"
+},
+{
+"name": "MOTH",
+"url": "/pledge/ships/moth/MOTH",
+"code": "ARGO"
+},
+{
+"name": "Aurora Mk II",
+"url": "/pledge/ships/aurora-mk-ii/Aurora-Mk-II",
+"code": "RSI"
+},
+{
+"name": "UTV",
+"url": "/pledge/ships/utv/UTV",
+"code": "GRIN"
+},
+{
+"name": "M80",
+"url": "/pledge/ships/m80/M80",
+"code": "ORIG"
+},
+{
+"name": "Tiburon",
+"url": "/pledge/ships/tiburon/Tiburon",
+"code": "AEGS"
+},
+{
+"name": "Odin",
+"url": "/pledge/ships/odin/Odin",
+"code": "ANVL"
+},
+{
+"name": "Pitbull",
+"url": "/pledge/ships/pitbull/Pitbull",
+"code": "DRAK"
+},
+{
+"name": "Starlite",
+"url": "/pledge/ships/starlite/Starlite",
+"code": "MISC"
+},
+{
+"name": "Tyilui",
+"url": "/pledge/ships/tyilui/Tyilui",
+"code": "GAMA"
+},
+{
+"name": "Basher",
+"url": "/pledge/ships/basher/Basher",
+"code": "GREY"
+},
+{
+"name": "S-65 Stingray",
+"url": "/pledge/ships/s-65-stingray/S-65-Stingray",
+"code": "KRIG"
+},
+{
+"name": "Constellation Mk V Centaurus",
+"url": "/pledge/ships/constellation-mk-v/Constellation-Mk-V-Centaurus",
+"code": "RSI"
+},
+{
+"name": "Skylark",
+"url": "/pledge/ships/skylark/Skylark",
+"code": "RSI"
+},
+{
+"name": "M60",
+"url": "/pledge/ships/m60/M60",
+"code": "ORIG"
+},
+{
+"name": "Marauder",
+"url": "/pledge/ships/marauder/Marauder",
+"code": "DRAK"
+},
+{
+"name": "Hyūn",
+"url": "/pledge/ships/hyun/Hy-n",
+"code": "GAMA"
+},
+{
+"name": "RAPTOR",
+"url": "/pledge/ships/raptor/RAPTOR",
+"code": "MISC"
+}
+]
