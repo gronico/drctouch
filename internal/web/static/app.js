@@ -756,7 +756,7 @@ const KA_TEXT = "Arrêté. Active la lampe et accroupis le personnage au hasard 
 function makeKeepAlive(w) {
   const node = card(w, "keepalive");
   const btn = el("button", "btn ka-btn", "KEEP ALIVE");
-  const info = el("div", "ka-info");
+  const info = el("div", "ka-info", KA_TEXT); // texte affiché tout de suite, avant la première mise à jour
   node.append(btn, info);
   if (app.hello.device.role !== "control") btn.disabled = true;
   btn.addEventListener("click", () => {
