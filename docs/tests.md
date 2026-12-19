@@ -124,6 +124,19 @@ node tests/e2e/run.mjs dist\grotouch-test.exe captures
 
 Pour régénérer les captures de la documentation, définir `$env:DOC_CAPTURES = 'docs/captures'` avant la dernière commande.
 
+**Tout en une commande** : `scripts\verifier-et-lancer.ps1` construit l'exe, lance tous les tests ci-dessus (gofmt, go vet, go test, `node --test tests/deck/deck-core.test.mjs`, puis `run.mjs` et `deck.mjs` avec les captures de la documentation régénérées dans `docs\captures`) et, si tout passe, lance l'application. On l'ouvre dans sa propre fenêtre PowerShell, qui reste ouverte à la fin :
+
+```powershell
+cd C:\Users\groni\Documents\grotouch-dev
+Start-Process powershell -ArgumentList '-NoExit','-ExecutionPolicy','Bypass','-File','scripts\verifier-et-lancer.ps1'
+```
+
+- Au premier échec, le script s'arrête en rouge avec l'étape fautive, sans toucher au GroTouch en service.
+- Si tout passe, il **arrête le GroTouch en service** (un seul GroTouch peut tenir les ports 8443 et 8080), puis lance `dist\GroTouch.exe` dans sa fenêtre, avec les mêmes réglages et appareils (`%APPDATA%\GroTouch`).
+- L'exe de `Documents\GroTouch` n'est pas remplacé : relancé à la main ou au prochain démarrage du PC, c'est lui qui revient. Le déploiement reste une étape à part.
+- La première fois, il installe Playwright et son Chromium dans `tests\e2e` (téléchargement). `-SansNavigateur` saute les tests navigateur.
+- Les captures régénérées sont à committer si elles ont changé.
+
 ## Sur GitHub
 
 - **Push sur une branche `feature/...`** : seulement la construction de `GroTouch.exe` sous Windows (pas de tests). L'exe est dans les artefacts du run.
