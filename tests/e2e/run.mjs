@@ -64,7 +64,7 @@ try {
   await page.goto(await pairing("control"));
   await page.waitForSelector("#tabs button", { timeout: 10000 });
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.textContent));
-  if (tabs.length !== 8) fail("8 pages attendues, obtenu " + tabs.join(", "));
+  if (tabs.length !== 9 || tabs[8] !== "Debug") fail("8 pages et l'onglet Debug attendus, obtenu " + tabs.join(", "));
   await waitFor(() => page.evaluate(() => /^\d+/.test(document.querySelector('[data-type="value"] .val')?.textContent || "")), "vitesse affichée");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
@@ -277,6 +277,57 @@ try {
   await phone.setViewportSize({ width: 390, height: 844 });
   await waitFor(async () => (await layout()).o === "portrait", "retour en portrait");
   if (!(await tabVisible())) fail("onglet actif hors de vue après rotation");
+  // Onglet Debug sur le téléphone en lecture seule : tout est là, rien ne déborde, aucun bouton actif.
+  await phone.click("#tabs button[data-page='debug']");
+  await phone.waitForSelector(".dbg-sdk .dbg-cell");
+  const PD = await phone.evaluate(() => ({ overflow: document.documentElement.scrollWidth > innerWidth,
+    active: [...document.querySelectorAll(".dbg .btn:not(.dbg-refresh)")].filter((b) => !b.disabled).length }));
+  if (PD.overflow || PD.active) fail("onglet Debug sur le téléphone : " + JSON.stringify(PD));
+  await phone.screenshot({ path: join(shots, "debug-telephone.png") });
+
+  // Onglet Debug : toutes les valeurs, tous les boutons, toutes les actions du jeu.
+  const d0 = Date.now();
+  await page.click("#tabs button[data-page='debug']");
+  await page.waitForSelector(".dbg-sdk .dbg-cell");
+  const dbgMs = Date.now() - d0;
+  console.log("onglet Debug affiché en", dbgMs, "ms");
+  if (dbgMs > 800) fail("onglet Debug trop lent à s'afficher : " + dbgMs + " ms");
+  const D = await page.evaluate(() => {
+    const d = app.hello.debug, b = app.hello.buttons;
+    return {
+      rows: document.querySelectorAll(".dbg-tel .dbg-row").length, tel: d.telemetry.length,
+      sdk: document.querySelectorAll(".dbg-sdk .dbg-cell").length, acts: d.actions.length,
+      cfg: document.querySelectorAll(".dbg-btns .dbg-cell").length, cfgWant: Object.keys(b).filter((k) => !k.startsWith("sdk:")).length,
+      keysOnly: document.querySelectorAll(".dbg-btns")[1].querySelectorAll(".dbg-cell").length,
+      modes: document.querySelectorAll(".dbg-modes .dbg-cell").length,
+      speed: [...document.querySelectorAll(".dbg-row")].find((r) => r.querySelector(".dbg-path").textContent === "vehicle.flight.instruments.speed")?.querySelector(".dbg-val").textContent,
+    };
+  });
+  if (D.tel < 150 || D.rows !== D.tel) fail("valeurs de télémétrie dans l'onglet Debug : " + JSON.stringify(D));
+  if (D.acts < 190 || D.sdk !== D.acts) fail("actions du jeu dans l'onglet Debug : " + JSON.stringify(D));
+  if (D.cfg !== D.cfgWant || D.keysOnly < 5) fail("boutons d'actions.json dans l'onglet Debug : " + JSON.stringify(D));
+  if (D.modes !== 2) fail("automatismes dans l'onglet Debug : " + JSON.stringify(D));
+  await waitFor(async () => (await page.evaluate(() => [...document.querySelectorAll(".dbg-row")].find((r) => r.querySelector(".dbg-path").textContent === "vehicle.flight.instruments.speed").querySelector(".dbg-val").textContent)) !== D.speed, "vitesse qui bouge dans l'onglet Debug");
+  // Performance : une mise à jour de tout l'onglet (≈ 500 éléments) reste très en dessous des 100 ms entre deux envois.
+  const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 20; });
+  console.log("mise à jour de l'onglet Debug :", upd.toFixed(2), "ms");
+  if (upd > 25) fail("mise à jour de l'onglet Debug trop lente : " + upd + " ms");
+  await page.screenshot({ path: join(shots, "debug-tablette.png") });
+  // Filtre.
+  await page.fill(".dbg-search", "lights_enabled");
+  const shownRows = await page.$$eval(".dbg-row", (rs) => rs.filter((r) => !r.hidden).map((r) => r.querySelector(".dbg-path").textContent));
+  if (JSON.stringify(shownRows) !== JSON.stringify(["vehicle.lights_enabled"])) fail("filtre de l'onglet Debug : " + shownRows);
+  if (!(await page.evaluate(() => document.querySelector(".dbg-modes").hidden))) fail("une zone vide doit disparaître pendant le filtre");
+  await page.fill(".dbg-search", "");
+  // Une action du jeu, appuyée depuis l'onglet Debug, agit vraiment.
+  const lightsVal = () => page.evaluate(() => [...document.querySelectorAll(".dbg-row")].find((r) => r.querySelector(".dbg-path").textContent === "vehicle.lights_enabled").querySelector(".dbg-val").textContent);
+  const lightsBefore = await lightsVal();
+  await page.locator(".dbg-sdk .btn", { hasText: /^v_lights$/ }).click();
+  await waitFor(async () => (await lightsVal()) !== lightsBefore, "feux basculés par sdk:v_lights");
+  // Commande dangereuse : protégée même dans l'onglet Debug.
+  if (!(await page.locator(".dbg-sdk .btn", { hasText: /^v_self_destruct$/ }).evaluate((b) => b.classList.contains("protected")))) fail("v_self_destruct non protégée dans l'onglet Debug");
+  await page.click("#tabs button:has-text('Vol')");
+  if (await page.locator(".dbg").count()) fail("l'onglet Debug ne doit rien laisser sur les autres pages");
 
   // La tablette continue d'être mise à jour pendant ce temps.
   await page.click("#tabs button:has-text('Vol')");
