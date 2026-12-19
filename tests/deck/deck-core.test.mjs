@@ -1,0 +1,208 @@
+// Tests unitaires et de performance du cœur du mode Deck (deck-core.js), sous Node :
+//   node --test tests/deck/
+// Les valeurs attendues des formats viennent des tests de StarDeck (format.rs).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const D = require("../../internal/web/static/deck-core.js");
+const deck = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
+const F = deck.fields;
+const ctxOf = (values, optional = []) => ({ values, present: D.presence(values), optional: new Set(optional) });
+const fmt = (id, values, surface = "key") => D.format(F[id], D.read(F[id], ctxOf(values)), surface);
+
+test("format : nombres, unités, sentinelles (format.rs)", () => {
+  assert.equal(fmt("uec", { "actor.state.uec_balance": 1234567 }), "1.23M");
+  assert.equal(fmt("uec", { "actor.state.uec_balance": 1234567 }, "touch"), "1,234,567 aUEC");
+  assert.equal(fmt("uec", { "actor.state.uec_balance": 842 }), "842");
+  assert.equal(fmt("uec", { "actor.state.uec_balance": "1284355" }), "1.28M", "int64 en texte");
+  assert.equal(fmt("speed", { "vehicle.flight.instruments.speed": 60 }), "216", "m/s → km/h comme le HUD du jeu");
+  assert.equal(fmt("alt", { "vehicle.flight.instruments.altitude": 1e6 }), "—", "altitude dans l'espace");
+  assert.equal(fmt("alt", { "vehicle.flight.instruments.altitude": 170000 }), "170k");
+  assert.equal(fmt("alt", { "vehicle.flight.instruments.altitude": 170000 }, "touch"), "170.0k");
+  assert.equal(fmt("alt", { "vehicle.flight.instruments.altitude": 523.4 }, "touch"), "523 m");
+  assert.equal(fmt("vsi", { "vehicle.flight.instruments.vertical_speed_indicator": 0.03 }), "0.0", "zone morte");
+  assert.equal(fmt("h2_fuel", { "vehicle.flight.instruments.hydrogen_fuel": 0.82 }), "82%");
+  assert.equal(fmt("qt_eta", { "vehicle.quantum_travel.eta_seconds": 75.2 }), "1:16");
+  assert.equal(fmt("qt_eta", { "vehicle.quantum_travel.eta_seconds": 3725 }), "1:02:05");
+  assert.equal(fmt("qt_dist", { "vehicle.quantum_travel.remaining_distance_m": 12_345_000_000 }), "12.35Gm");
+  assert.equal(fmt("qt_dist", { "vehicle.quantum_travel.remaining_distance_m": 12_345_000_000 }, "touch"), "12.35 Gm");
+  assert.equal(fmt("health", { "actor.vitals.health.current": 87.5, "actor.vitals.health.max": 100 }), "87.5");
+});
+
+test("format : mots, niveaux, formes courtes", () => {
+  assert.equal(fmt("master_mode", { "vehicle.master_mode.mode": "NAVIGATION" }), "NAV");
+  assert.equal(fmt("master_mode", { "vehicle.master_mode.mode": "NAVIGATION" }, "touch"), "NAVIGATION");
+  assert.equal(fmt("intoxication", { "actor.vitals.intoxication_level": 2 }), "INTOX");
+  assert.equal(fmt("intoxication", { "actor.vitals.intoxication_level": 9 }, "touch"), "OVERDOSE");
+  assert.equal(fmt("armistice_zone", { "actor.state.location.armistice_zone": true }), "ARMSTICE");
+  assert.equal(fmt("qt_state", { "vehicle.quantum_travel.state": "TRAVELING" }), "EN ROUTE");
+  assert.equal(fmt("qt_state", { "vehicle.quantum_travel.state": "ALIGNING" }), "ALIGN", "forme courte sur la touche");
+  assert.equal(fmt("qt_state", { "vehicle.quantum_travel.state": "ALIGNING" }, "touch"), "ALIGNEMENT");
+  assert.equal(fmt("crew_role", { "actor.state.crew_role": "GUNNER" }), "ARTILLEUR");
+  assert.equal(fmt("operator_mode", { "actor.state.operator_mode": "QUANTUM_NAVIGATION" }), "QT");
+  assert.equal(fmt("breathable", { "actor.environment.breathable_atmosphere": false, "actor.environment.gravity": 1 }, "touch"), "DANGEREUSE");
+  assert.equal(fmt("boost_engaged", { "vehicle.flight.instruments.boost.engaged": true }), "ENGAGÉ");
+  assert.equal(fmt("qt_state", { "vehicle.quantum_travel": {} }), "---", "énumération absente = zéro = ---");
+  assert.equal(fmt("gear", {}), "—", "pas de vaisseau : pas de donnée");
+});
+
+test("lecture : absent = zéro si le groupe est là, inconnu sinon ; champs facultatifs", () => {
+  assert.deepEqual(D.read(F.lights, ctxOf({ "vehicle.name": "x" })), { t: "bool", v: false });
+  assert.equal(D.read(F.lights, ctxOf({ "actor.state.player_name": "x" })), null);
+  assert.equal(D.read(F.alt, ctxOf({ "vehicle.flight.instruments.speed": 1 }, ["vehicle.flight.instruments.altitude"])), null);
+  const avail = D.read(F.ifcs_esp, ctxOf({ "vehicle.flight.settings.ifcs_esp.enabled": true }));
+  assert.deepEqual(avail, { t: "avail", enabled: true, v: false });
+  assert.equal(D.format(F.ifcs_esp, D.read(F.ifcs_esp, ctxOf({ "vehicle.flight.settings.ifcs_core.enabled": true }))), "N/I");
+});
+
+test("valeurs calculées (extract.rs)", () => {
+  const v = {
+    "vehicle.shields.faces": [0.9, 0.5, 0.7, 0.2], "weapons.countermeasures": [{ type: "DECOY", amount: 24 }, { type: "NOISE", amount: 2 }],
+    "weapons.weapons": [{ ready_to_fire: true }, { ready_to_fire: false }, {}], "weapons.preset_name": " ",
+    "actor.state.location.hierarchy": [{ id: "stanton", display_name: "Stanton" }, { id: "crusader", display_name: "Crusader" }, { id: "orison", display_name: "Orison" }],
+  };
+  for (const k of ["powerplants", "engines", "weapons", "coolers", "life_support", "gravity_generators", "sensors", "shield_generators"]) v["vehicle.power." + k] = true;
+  const c = ctxOf(v);
+  assert.equal(fmt("shield_right", v), "20%");
+  assert.equal(D.read(F.wpn_decoys, c).v, 24);
+  assert.equal(D.read(F.wpn_ready_count, c).v, 1);
+  assert.equal(D.read(F.wpn_total_count, c).v, 3);
+  assert.equal(D.read(F.wpn_preset_name, c), null, "groupe vide = inconnu");
+  assert.equal(D.read(F.location, c).v, "Orison");
+  assert.equal(D.read(F.location_system, c).v, "Stanton");
+  assert.equal(D.read(F.pwr_all, c).v, false, "un des neuf systèmes éteint");
+  v["vehicle.power.shield_emitters"] = true;
+  assert.equal(D.read(F.pwr_all, ctxOf(v)).v, true);
+  assert.equal(D.read(F.light_amp, ctxOf({ "turret.light_amplification": true, "vehicle.flight.settings.flight_light_amplification": false })).v, true, "tourelle d'abord");
+});
+
+test("interrupteurs : états, inversion, non installé", () => {
+  const st = (id, values) => D.toggleState(F[id], D.read(F[id], ctxOf(values)));
+  assert.equal(st("gear", { "vehicle.flight.state.gear": "DEPLOYED" }), "on");
+  assert.equal(st("gear", { "vehicle.flight.state.gear": "DEPLOYING" }), "deploying");
+  assert.equal(st("gear", { "vehicle.flight.state.gear": "RETRACTED" }), "off");
+  assert.equal(st("doors_lock", { "vehicle.doors.lock_state": "LOCKED" }), "on");
+  assert.equal(st("ifcs_coupled", { "vehicle.flight.settings.ifcs_coupled.enabled": true, "vehicle.flight.settings.ifcs_coupled.active": true }), "off", "DECOUPLE inversé");
+  assert.equal(st("ifcs_coupled", { "vehicle.flight.settings.ifcs_coupled.enabled": true }), "on");
+  assert.equal(st("ifcs_stability", { "vehicle.flight.settings.ifcs_core.enabled": true }), "na");
+  assert.equal(st("wpn_gimbal", { "weapons.settings.gimbals_locked": true }), "off", "cardans verrouillés = suivi coupé");
+  assert.equal(st("gear", {}), "unknown");
+});
+
+test("seuils et jauges", () => {
+  const lv = (id, values, s) => D.level(F[id], D.read(F[id], ctxOf(values)), s);
+  assert.equal(lv("h2_fuel", { "vehicle.flight.instruments.hydrogen_fuel": 0.6 }), "");
+  assert.equal(lv("h2_fuel", { "vehicle.flight.instruments.hydrogen_fuel": 0.5 }), "warning");
+  assert.equal(lv("h2_fuel", { "vehicle.flight.instruments.hydrogen_fuel": 0.15 }), "danger");
+  assert.equal(lv("health", { "actor.vitals.health.current": 8, "actor.vitals.health.max": 100 }), "critical");
+  assert.equal(lv("body_temp", { "actor.vitals.body_temperature.current": 39.5, "actor.vitals.body_temperature.max": 100 }), "danger");
+  assert.equal(lv("h2_fuel", { "vehicle.flight.instruments.hydrogen_fuel": 0.6 }, { low: { danger: 70 } }), "danger", "seuil de la touche");
+  assert.equal(D.ratio(F.shields, D.read(F.shields, ctxOf({ "vehicle.shields.level": 0.4 }))), 0.4);
+  assert.equal(D.ratio(F.health, D.read(F.health, ctxOf({ "actor.vitals.health.current": 50, "actor.vitals.health.max": 200 }))), 0.25);
+  assert.equal(D.ratio(F.speed, D.read(F.speed, ctxOf({ "vehicle.flight.instruments.speed": 50 }))), null, "pas d'échelle");
+  assert.equal(D.ratio(F.speed, D.read(F.speed, ctxOf({ "vehicle.flight.instruments.speed": 50 })), { range_min: "0", range_max: "360" }), 0.5);
+  assert.deepEqual(D.annunciator({ t: "enum", v: "MAJOR_FLASHING" }), { lamp: "major", flash: true });
+  assert.deepEqual(D.annunciator(null), { lamp: "unknown", flash: false });
+});
+
+const seat = (role, op, extra = {}) => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": role, ...(op ? { "actor.state.operator_mode": op } : {}), ...extra });
+
+test("place du joueur (context.rs)", () => {
+  assert.deepEqual(D.place({ "actor.state.locomotion": "ON_FOOT" }), { regime: "on_foot", seat: null, operator: null });
+  assert.equal(D.place({ "actor.state.locomotion": "EVA" }).regime, "eva");
+  assert.equal(D.place({}).regime, "unknown");
+  assert.equal(D.place(seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.altitude": 120 })).regime, "vehicle_atmo");
+  assert.equal(D.place(seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.speed": 120 })).regime, "vehicle_space", "pas d'altitude = espace");
+  assert.equal(D.place(seat("PILOT", null, { "vehicle.type": "GROUND", "vehicle.flight.instruments.speed": 3 })).regime, "vehicle_atmo");
+  assert.equal(D.place(seat("PILOT", null), "vehicle_space").regime, "vehicle_space", "sans instruments : dernier régime");
+  assert.deepEqual(D.place(seat("UNSPECIFIED", "MINING")), { regime: "vehicle_atmo", seat: null, operator: null });
+});
+
+test("règles de page (switching.rs) sur chaque modèle", () => {
+  const R = deck.switch, xl = deck.decks.find((d) => d.id === "xl"), plus = deck.decks.find((d) => d.id === "plus");
+  const page = (m, values) => D.pickPage(m, D.resolve(R, D.place(values)));
+  assert.equal(page(xl, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.altitude": 1 })), "Flight");
+  assert.equal(page(xl, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.speed": 1 })), "Flight", "espace : même page que pilote");
+  assert.equal(page(xl, seat("CREW", null)), "Ship");
+  assert.equal(page(xl, seat("GUNNER", "TURRET")), "Ship Weapons");
+  const mk2 = deck.decks.find((d) => d.id === "mk2");
+  assert.equal(page(mk2, seat("GUNNER", "TURRET")), "Ship", "sans WEP : SHIP");
+  assert.equal(page(plus, seat("GUNNER", "TURRET")), null, "Stream Deck + sans WEP ni SHIP : on reste");
+  assert.equal(page(xl, { "actor.state.locomotion": "ON_FOOT" }), "On Foot");
+  assert.equal(page(xl, { "actor.state.locomotion": "EVA" }), "On Foot");
+  assert.equal(page(xl, seat("PILOT", "MINING")), "Mining");
+  assert.equal(page(xl, seat("CREW", "SALVAGE")), "Salvage", "sous-mode aussi depuis un siège d'équipage");
+  assert.equal(page(xl, seat("PILOT", "SCANNING")), "Scanning");
+  assert.equal(page(xl, {}), null, "place inconnue : on ne change pas");
+  assert.equal(D.pickPage(xl, D.resolve({ ...R, submodes_from_crew: false }, D.place(seat("CREW", "SALVAGE")))), "Ship");
+  assert.equal(D.pickPage(xl, D.resolve({ ...R, gunner: "none" }, D.place(seat("GUNNER", null)))), null);
+  for (const m of deck.decks) assert.ok(page(m, seat("PILOT", "FLIGHT")), `${m.id} : page pilote`);
+});
+
+test("délais de changement : 1 s, 3 s pour atmosphère ↔ espace", () => {
+  const t = new D.Tracker(deck.switch);
+  const atmo = seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.altitude": 100 });
+  const space = seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.speed": 100 });
+  assert.equal(t.observe(atmo, 0), true, "première place retenue tout de suite");
+  assert.equal(t.observe({ "actor.state.locomotion": "ON_FOOT" }, 100), false);
+  assert.equal(t.observe(atmo, 500), false, "retour avant le délai : rien ne change");
+  assert.equal(t.published.regime, "vehicle_atmo");
+  assert.equal(t.observe(space, 1000), false);
+  assert.equal(t.observe(space, 3500), false, "traversée de l'atmosphère : 3 s");
+  assert.equal(t.observe(space, 4001), true);
+  assert.equal(t.observe({ "actor.state.locomotion": "ON_FOOT" }, 5000), false);
+  assert.equal(t.observe({ "actor.state.locomotion": "ON_FOOT" }, 6000), true, "changement de place : 1 s");
+});
+
+test("modèle par défaut selon l'écran", () => {
+  assert.equal(D.defaultDeck(deck.decks, 1180, 700), "plus-xl", "tablette paysage");
+  assert.equal(D.defaultDeck(deck.decks, 1000, 380), "xl", "écran large mais bas : pas de place pour les molettes");
+  assert.equal(D.defaultDeck(deck.decks, 844, 270), "mk2", "téléphone paysage");
+  assert.equal(D.defaultDeck(deck.decks, 390, 700), "mk2", "téléphone portrait");
+  assert.equal(D.defaultDeck(deck.decks, 250, 600), "mini");
+});
+
+test("performance : une page XL entière lue et mise en forme en moins de 2 ms", () => {
+  const values = {};
+  for (const f of Object.values(F)) if (f.path) values[f.path] = f.kind === "Bool" ? true : f.kind === "Enum" ? "ON" : 12.5;
+  const xl = deck.decks.find((d) => d.id === "xl");
+  const keys = xl.pages.flatMap((p) => p.keys).filter((k) => k.field);
+  let best = Infinity;
+  for (let r = 0; r < 20; r++) {
+    const t0 = performance.now();
+    const c = ctxOf(values);
+    for (const k of keys.slice(0, 32)) {
+      const raw = D.read(F[k.field], c);
+      D.format(F[k.field], raw, "key"); D.level(F[k.field], raw); D.ratio(F[k.field], raw);
+    }
+    best = Math.min(best, performance.now() - t0);
+  }
+  assert.ok(best < 2, `une page : ${best.toFixed(3)} ms`);
+});
+
+test("performance : 10 000 mises en forme en moins de 50 ms", () => {
+  const ids = Object.keys(F).filter((id) => F[id].path && F[id].kind === "Scalar");
+  const t0 = performance.now();
+  for (let i = 0; i < 10000; i++) { const f = F[ids[i % ids.length]]; D.format(f, { t: "num", v: i * 1.37 }, i % 2 ? "key" : "touch"); }
+  const ms = performance.now() - t0;
+  assert.ok(ms < 50, `${ms.toFixed(1)} ms`);
+});
+
+test("libellés en français (scripts/stardeck-fr.json appliqué à deck.json)", () => {
+  const fr = JSON.parse(readFileSync(new URL("../../scripts/stardeck-fr.json", import.meta.url)));
+  for (const [id, f] of Object.entries(F)) {
+    assert.ok(fr.fields[id], `valeur ${id} sans traduction`);
+    assert.equal(f.label, fr.fields[id].label, `libellé de ${id}`);
+    assert.equal(f.long, fr.fields[id].long, `nom long de ${id}`);
+  }
+  for (const [name, a] of Object.entries(deck.actions)) {
+    assert.equal(a.label, fr.actions[name], `action ${name}`);
+    assert.ok(Object.values(fr.categories).includes(a.category), `catégorie ${a.category}`);
+  }
+  for (const m of deck.decks) for (const p of m.pages) assert.equal(p.label, fr.pages[p.name], `page ${p.name}`);
+  // Un libellé de touche tient sur la touche (fitText réduit la police au-delà).
+  for (const t of [...Object.values(fr.actions), ...Object.values(fr.fields).map((x) => x.label)]) assert.ok(t.length <= 10, `libellé trop long : ${t}`);
+});

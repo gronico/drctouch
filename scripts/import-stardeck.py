@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Importe les tables de StarDeck (plugin Stream Deck officiel de CIG) dans GroTouch.
+
+Usage :
+    git clone https://github.com/cig-oss/sc-stardeck-plugin /tmp/sc-stardeck-plugin
+    python3 scripts/import-stardeck.py /tmp/sc-stardeck-plugin
+
+Écrit internal/config/defaults/deck.json : le catalogue des valeurs (fields.toml),
+les libellés des actions (actions.toml + assets.toml), les règles de changement
+de page automatique et les profils de chaque modèle de Stream Deck
+(profiles.toml + profiles/*.toml), convertis pour GroTouch :
+
+  - chemins de télémétrie renommés comme dans GroTouch (vehicle.state → vehicle) ;
+  - une touche qui tape une touche libre du clavier (press_kind = "keys") perd
+    cet appui : GroTouch n'envoie que des boutons de sa liste blanche ;
+  - les icônes et polices de CIG ne sont pas reprises (licence des visuels) ;
+  - les libellés affichés (pages, touches, actions, valeurs) sont traduits en
+    français d'après scripts/stardeck-fr.json ; les identifiants restent ceux de CIG.
+
+Aucune dépendance : Python 3.11+ (tomllib).
+"""
+
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import tomllib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "internal" / "config" / "defaults" / "deck.json"
+FR = ROOT / "scripts" / "stardeck-fr.json"
+
+# Règles de changement de page de StarDeck (crates/sc-streamdeck/src/switching.rs,
+# SwitchRules::default, context.rs Delays::default, life.rs DEFAULT_TIMEOUT,
+# switching.rs DEFAULT_MANUAL_RETURN). « same » = même page que la règle de repli.
+SWITCH = {
+    "pilot": "Flight", "space": "same", "crew": "Ship", "gunner": "Ship Weapons",
+    "on_foot": "On Foot", "eva": "same", "mining": "Mining", "salvage": "Salvage",
+    "scanning": "Scanning", "submodes_from_crew": True,
+    "switch_ms": 1000, "altitude_ms": 3000, "manual": "stay", "return_s": 30,
+    "dead_timeout_s": 30, "stale_s": 5,
+}
+
+# Réglages de touche qui feraient taper une touche libre au PC : refusés.
+DROPPED_SETTINGS = {"press_keys"}
+
+
+def rename(path: str) -> str:
+    """Chemin du SDK → chemin GroTouch (state.DefaultMapping)."""
+    if path.startswith("vehicle.state."):
+        return "vehicle." + path[len("vehicle.state."):]
+    if path == "vehicle.state":
+        return "vehicle"
+    return path
+
+
+def convert_field(f: dict) -> tuple[str, dict]:
+    out = {}
+    for k, v in f.items():
+        if k == "id":
+            continue
+        if k == "path":
+            out["path"] = rename(v)
+        elif k == "extract":
+            out["extract"] = re.sub(r"vehicle\.state\.", "vehicle.", v)
+        elif k == "long_label":
+            out["long"] = v
+        elif k == "access":
+            # Cycle : une action pour sortir, une autre pour rentrer (transformation).
+            if isinstance(v, dict) and "Cycle" in v:
+                out["cycle"] = {"forward": v["Cycle"]["forward"], "back": v["Cycle"]["back"]}
+            if isinstance(v, dict) and "Toggle" in v:
+                t = v["Toggle"]
+                if isinstance(t, dict):
+                    out["toggle"] = t["action"]
+                    if t.get("invert"):
+                        out["invert"] = True
+                else:
+                    out["toggle"] = t
+        else:
+            out[k] = v
+    return f["id"], out
+
+
+def convert_key(k: dict, dropped: list, where: str) -> dict:
+    col, row = (int(x) for x in k["at"].split(","))
+    out = {"x": col, "y": row}
+    if "kind" in k:
+        out["kind"] = k["kind"]
+    elif "action" in k:
+        out["kind"] = k["action"]  # boost, flight-instrument, master-mode…
+    for name in ("field", "game_action", "target", "label", "also"):
+        if name in k:
+            out[name] = k[name]
+    settings = dict(k.get("settings", {}))
+    for name in DROPPED_SETTINGS & settings.keys():
+        dropped.append(f"{where} {k['at']} : {name}={settings.pop(name)!r}")
+        if settings.get("press_kind") == "keys":
+            settings.pop("press_kind")
+    if settings:
+        out["settings"] = settings
+    return out
+
+
+def convert_page(p: dict, dropped: list, deck: str) -> dict:
+    out = {"name": p["name"], "label": p.get("label", p["name"].upper())}
+    if "parent" in p:
+        out["parent"] = p["parent"]
+    # « icon » (visuel de CIG) n'est pas repris.
+    out["keys"] = [convert_key(k, dropped, f"{deck}/{p['name']}") for k in p.get("key", [])]
+    dials = []
+    for d in p.get("dial", []):
+        x = {"at": d["at"], "dial": d["dial"]}
+        if d.get("settings"):
+            x["settings"] = d["settings"]
+        dials.append(x)
+    if dials:
+        out["dials"] = dials
+    return out
+
+
+def apply_fr(fields: dict, acts: dict, decks: list) -> list[str]:
+    """Traduit les libellés affichés ; renvoie ce qui manque dans stardeck-fr.json."""
+    fr = json.loads(FR.read_text(encoding="utf-8"))
+    missing = []
+    for fid, f in fields.items():
+        t = fr["fields"].get(fid)
+        if not t:
+            missing.append(f"valeur {fid}")
+            continue
+        f["label"], f["long"] = t["label"], t["long"]
+        if "words" in t:
+            f["words"] = {**f.get("words", {}), **t["words"]}
+        for k in ("short", "levels"):
+            if k in t:
+                f[k] = t[k]
+        if f.get("unit") in fr["units"]:
+            f["unit"] = fr["units"][f["unit"]]
+    for name, a in acts.items():
+        if name in fr["actions"]:
+            a["label"] = fr["actions"][name]
+        else:
+            missing.append(f"action {name}")
+        if a["category"] in fr["categories"]:
+            a["category"] = fr["categories"][a["category"]]
+        else:
+            missing.append(f"catégorie {a['category']}")
+    for d in decks:
+        for p in d["pages"]:
+            if p["name"] in fr["pages"]:
+                p["label"] = fr["pages"][p["name"]]
+            else:
+                missing.append(f"page {p['name']}")
+            for k in p["keys"]:
+                for holder, key in ((k, "label"), (k.get("settings", {}), "label_text")):
+                    if key in holder:
+                        if holder[key] in fr["key_labels"]:
+                            holder[key] = fr["key_labels"][holder[key]]
+                        else:
+                            missing.append(f"libellé {holder[key]}")
+    return missing
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print(__doc__)
+        return 2
+    src = pathlib.Path(sys.argv[1])
+    load = lambda p: tomllib.loads((src / p).read_text(encoding="utf-8"))
+
+    fields = dict(convert_field(f) for f in load("crates/sc-field-catalog/fields.toml")["field"])
+
+    labels = {a["action"]: a for a in load("assets.toml")["asset"]}
+    acts = {}
+    for a in load("actions.toml")["action"]:
+        asset = labels.get(a["name"], {})
+        x = {"label": asset.get("label", a["name"]), "category": asset.get("category", a["category"])}
+        if asset.get("hold_to_confirm"):
+            x["hold_to_confirm"] = True
+        acts[a["name"]] = x
+
+    dropped: list[str] = []
+    files = {}
+    decks = []
+    for dev in load("profiles.toml")["device"]:
+        base = dev.get("twin_of", dev["id"])
+        if base not in files:
+            files[base] = load(f"profiles/{base}.toml")
+        prof = files[base]
+        d = {"id": dev["id"], "label": dev["label"], "columns": dev["columns"], "rows": dev["rows"]}
+        if dev.get("encoders") and "twin_of" not in dev:
+            d["encoders"] = dev["encoders"]
+        if dev.get("dial_positions"):
+            d["dial_positions"] = dev["dial_positions"]
+        if "twin_of" in dev:
+            d["twin_of"] = dev["twin_of"]
+        pages = [convert_page(p, dropped, dev["id"]) for p in prof.get("page", [])]
+        # Dossiers (sous-pages, ex. émotes) : comme une page, avec « parent ».
+        # Sur Stream Deck, la touche 0,0 d'un dossier ramène au parent.
+        for f in prof.get("folder", []):
+            page = convert_page(f, dropped, dev["id"])
+            page["folder"] = True
+            pages.append(page)
+        if "twin_of" in dev:
+            for p in pages:
+                p.pop("dials", None)
+        d["pages"] = pages
+        decks.append(d)
+
+    commit = ""
+    try:
+        commit = subprocess.run(["git", "-C", str(src), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    untranslated = apply_fr(fields, acts, decks)
+    version = load("Cargo.toml").get("workspace", {}).get("package", {}).get("version", "")
+
+    doc = {
+        "source": {
+            "name": "StarDeck (Cloud Imperium Games), adapté pour GroTouch",
+            "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
+            "version": version, "commit": commit,
+            "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, sans icônes ni polices de CIG, libellés traduits en français (scripts/stardeck-fr.json)",
+        },
+        "switch": SWITCH,
+        "fields": fields,
+        "actions": acts,
+        "decks": decks,
+    }
+    OUT.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"{OUT.relative_to(ROOT)} : {len(fields)} valeurs, {len(acts)} actions, {len(decks)} modèles, "
+          f"{sum(len(d['pages']) for d in decks)} pages, {sum(len(p['keys']) for d in decks for p in d['pages'])} touches, "
+          f"{OUT.stat().st_size // 1024} Ko")
+    for line in dropped:
+        print("  appui clavier libre retiré :", line)
+    for line in untranslated:
+        print("  à traduire dans scripts/stardeck-fr.json :", line)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

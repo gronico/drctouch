@@ -57,23 +57,57 @@ Noms de touches reconnus : lettres `A` à `Z`, chiffres `0` à `9`, `F1` à `F12
 
 Les touches sont envoyées en codes de balayage (scan codes), comme un vrai clavier, donc indépendamment de la disposition AZERTY ou QWERTY : `A` désigne la touche à l'emplacement du A d'un clavier QWERTY.
 
+## deck.json : le mode Deck
+
+Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de chaque modèle de Stream Deck. Ils sont importés de StarDeck (plugin Stream Deck officiel de CIG) par `scripts/import-stardeck.py` ; comme `layout.json`, le fichier est mis à jour tout seul avec GroTouch tant que tu ne l'as pas modifié.
+
+```json
+{
+  "switch": {"pilot": "Flight", "crew": "Ship", "gunner": "Ship Weapons", "on_foot": "On Foot",
+             "mining": "Mining", "salvage": "Salvage", "scanning": "Scanning", "switch_ms": 1000, "altitude_ms": 3000},
+  "fields": {"gear": {"path": "vehicle.flight.state.gear", "label": "TRAIN", "kind": "Enum", "toggle": "v_toggle_landing_system"}},
+  "actions": {"v_lights": {"label": "FEUX", "category": "Vaisseau"}},
+  "decks": [{"id": "xl", "label": "Stream Deck XL", "columns": 8, "rows": 4, "pages": [
+    {"name": "Flight", "label": "PILOTE", "keys": [
+      {"x": 1, "y": 2, "kind": "state-toggle", "field": "gear"},
+      {"x": 2, "y": 3, "kind": "trigger", "game_action": "v_invoke_ping"}
+    ]}
+  ]}]
+}
+```
+
+| Partie | Rôle |
+| --- | --- |
+| `switch` | Règles du changement de page automatique : page pour le siège pilote (`pilot`), dans l'espace (`space`, `same` = comme `pilot`), équipage (`crew`), artilleur (`gunner`), à pied (`on_foot`), EVA (`eva`), minage, salvage, scan ; `none` = ne pas changer. `switch_ms` et `altitude_ms` : délais avant de changer ; `manual` : `stay` (une page choisie à la main reste jusqu'au changement de place), `return` (elle revient après `return_s` secondes) ou `hold` ; `stale_s` : délai avant FIGÉ ; `dead_timeout_s` : durée maximale de la teinte rouge |
+| `fields` | Catalogue des valeurs (`fields.toml` de CIG) : `path` (chemin de télémétrie) ou `extract` (valeur calculée : face de bouclier, contre-mesures, lieu…), `label` (8 caractères), `unit`, `kind`, `precision`, `transform`, `sentinel`, `summarize`, `low`, `high`, `words`, `short` ; `toggle` (action d'un interrupteur, `invert` si l'action fait l'inverse), `cycle` (deux actions : sortir, rentrer) |
+| `actions` | Libellé court et catégorie de chaque action du jeu |
+| `decks` | Les modèles : `columns`, `rows`, `encoders` (molettes), et leurs `pages` (`name`, `label`, `folder` et `parent` pour un dossier) |
+
+Une touche a une place (`x`, `y`, à partir de 0 en haut à gauche) et un `kind` : `trigger` (`game_action`), `state-toggle` (`field`), `gauge` (`field`, et dans `settings` : `visual` = `number`, `progress`, `ring`, `led_arc` ou `graph`, `progress_style` = `segments`, `range_min`, `range_max`, `accent_color`, `low`, `high`, `press_kind` = `game` avec `press_action`), `annunciator` (`field`), `page` ou `folder` (`target`, `also` = pages où elle est soulignée), `boost`, `flight-instrument` (`settings.fi_metric` = `speed`, `heading`, `alt`, `radar_alt`, `vsi`, `density`, `g`), `master-mode` (`settings.mm_press` = `cycle`, `nav`, `scm` ou `nav_scm`), `operator-mode`, `quantum-drive`, `pilot`, `mission`, `navigation`, `status`. Une page a aussi ses `dials` : `{"at": 0, "dial": "encoder-pilot"}` (`encoder-pilot`, `encoder-navigation`, `encoder-mission`, `encoder-instruments`, `encoder-game`, `encoder-ship`).
+
+`name` (page) et les identifiants restent ceux de StarDeck : les règles de `switch` et les `target` des touches s'en servent. Seul ce qui s'affiche est en français (`label`, `long`, `words`, `short`, `levels`, catégories) ; la traduction est dans `scripts/stardeck-fr.json`, que l'import applique et qui signale ce qui manque.
+
+Une touche ne peut déclencher qu'une action du jeu (bouton `sdk:<action>`) : pas de touche de clavier libre. Pour réimporter une version plus récente de StarDeck :
+
+```sh
+git clone https://github.com/cig-oss/sc-stardeck-plugin /tmp/sc-stardeck-plugin
+python3 scripts/import-stardeck.py /tmp/sc-stardeck-plugin
+```
+
 ## layout.json : les pages
 
 ```json
 {
-  "follow": {"path": "actor.state.operator_mode", "pages": {"MINING": "minage", "COMBAT": "combat"}},
   "pages": [
-    {"id": "minage", "title": "Minage", "widgets": [
-      {"type": "gauge", "label": "Hydrogène", "path": "vehicle.flight.instruments.hydrogen_fuel", "max": 1},
-      {"type": "button", "button": "gear", "state_path": "vehicle.flight.state.gear", "on": ["DEPLOYED"]}
+    {"id": "vaisseau", "title": "Vaisseau", "widgets": [
+      {"type": "power", "label": "Alimentation", "path": "vehicle.power", "w": 2},
+      {"type": "button", "button": "lights", "state_path": "vehicle.lights_enabled", "on": [true]}
     ]}
   ]
 }
 ```
 
-`follow` permet à la page de changer toute seule selon le mode opérateur du jeu (bouton **Auto** en haut de la page).
-
-Chaque page peut avoir une `icon` pour son onglet : `vol`, `combat`, `minage`, `salvage`, `perso`, `energie`, `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
+Seules les pages **Vaisseau** (`vaisseau`) et **Diagnostic** (`diag`) de `layout.json` sont affichées, après celles du Deck (liste `DECK_APP_PAGES` dans `app.js`). Chaque page peut avoir une `icon` pour son onglet : `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
 
 Types de widgets :
 
@@ -82,7 +116,7 @@ Types de widgets :
 | `value` | Une valeur (`unit`, `digits`, `optional`) |
 | `enum` | Une valeur d'énumération, traduite |
 | `gauge` | Une jauge (`max` ou `max_path`) ; `"style": "ring"` la dessine en rond de 0 à 100 % |
-| `group` | Plusieurs mesures dans la même carte, une par ligne : `items` = liste de `{label, path, unit, digits, low, high, scale…}` comme un `value`, ou `"kind": "indicator"` avec `on` pour un voyant. Avec `"style": "inline"`, les mesures sont côte à côte, en grand, comme de petites cases (deux par ligne sur téléphone) : ce sont les cartes Altitudes et Instruments de vol de la page Vol |
+| `group` | Plusieurs mesures dans la même carte, une par ligne : `items` = liste de `{label, path, unit, digits, low, high, scale…}` comme un `value`, ou `"kind": "indicator"` avec `on` pour un voyant. Avec `"style": "inline"`, les mesures sont côte à côte, en grand, comme de petites cases (deux par ligne sur téléphone) |
 | `indicator` | Un voyant vrai/faux |
 | `shields` | Les faces de boucliers (`level` pour le niveau global) |
 | `annunciators` | Le panneau d'alertes (`only` pour en garder une partie) |
@@ -96,12 +130,10 @@ Types de widgets :
 | `link` | L'état de la connexion au jeu |
 | `ship` | L'image du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` (voir le [guide](guide.md#image-du-vaisseau)) |
 | `ship_stats` | Le nom, la fiche officielle RSI et les données de jeu du vaisseau (coque, boucliers, résistances, DPS, agilité, quantique, signatures ; Star Citizen Wiki) : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` |
-| `power_panel` | Le panneau d'énergie : `strip` (voyants en haut, `kind` = `ann` pour un voyant du jeu, `quantum` pour le quantique, rien pour un booléen), `columns` (armes, moteurs, boucliers : `state_path`, `toggle`, `up`, `down`, `max`, `min`), `global` (`power`, `state_path`, `reset`, `throttle_up`, `throttle_down`) |
-| `keepalive` | Le bouton Keep Alive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes (boutons `flashlight` et `crouch`) |
 | `heading` | Un titre de section |
-| `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets : `widgets` = leur liste. En général des boutons, mais aussi des mesures (zones Propulsion, Carburant et Défense de la page Vol) ; pas de `w` pour les widgets d'une zone |
-| `stack` | Une pile : plusieurs cartes l'une sous l'autre dans une seule case de la grille, qui se partagent sa hauteur (`widgets` = leur liste, `w` = largeur de la pile). Exemple : Position et Communication sur la page Personnage |
-| `button` | Un bouton de `actions.json` ; avec `state_path` et `on`, c'est un check bouton : le nom à gauche et un interrupteur à droite, allumé quand la valeur de `state_path` est dans `on` (par défaut `[true]`) ; `long` = automatisme lancé par un appui long (`autoping`) |
+| `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets : `widgets` = leur liste. En général des boutons, mais aussi des mesures ; pas de `w` pour les widgets d'une zone |
+| `stack` | Une pile : plusieurs cartes l'une sous l'autre dans une seule case de la grille, qui se partagent sa hauteur (`widgets` = leur liste, `w` = largeur de la pile). |
+| `button` | Un bouton de `actions.json` ; avec `state_path` et `on`, c'est un check bouton : le nom à gauche et un interrupteur à droite, allumé quand la valeur de `state_path` est dans `on` (par défaut `[true]`)  |
 
 `w` donne la largeur en colonnes (1 par défaut).
 

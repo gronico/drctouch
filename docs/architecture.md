@@ -32,7 +32,9 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 | `internal/certs` | Autorité de certification locale et certificat du serveur |
 | `internal/secret` | Chiffrement DPAPI de la phrase secrète sous Windows |
 | `internal/config` | `config.json`, `actions.json`, `layout.json`, lecture du profil Star Citizen, `USER.cfg` |
-| `internal/web` | Page web, page d'installation, administration (fichiers embarqués dans l'exe) |
+| `internal/web` | Page web, page d'installation, administration (fichiers embarqués dans l'exe) ; `static/deck-core.js` et `static/deck.js` pour l'onglet Deck |
+| `scripts/import-stardeck.py` | Import des profils de StarDeck (plugin Stream Deck de CIG) dans `internal/config/defaults/deck.json` |
+| `scripts/stardeck-fr.json` | Libellés français des pages, actions et valeurs de StarDeck, appliqués par l'import |
 
 ## Choix importants
 
@@ -42,9 +44,11 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 
 **Rien ne bloque.** Le Store publie un instantané immuable (pointeur atomique). Chaque appareil a sa propre goroutine d'écriture qui compare ce qu'elle a déjà envoyé à l'instantané courant. Un appareil figé ne ralentit ni le jeu ni les autres appareils ; au bout de 5 s d'écriture bloquée il est déconnecté. Les événements passent par des files bornées : si une file est pleine, l'événement est abandonné pour cet appareil seulement.
 
-**Une page, ses données.** Chaque page annonce les préfixes de chemins dont elle a besoin (`subscribe`). Le serveur n'envoie que ceux-là : une tablette sur la page minage ne reçoit pas les données de combat.
+**Une page, ses données.** Chaque page annonce les préfixes de chemins dont elle a besoin (`subscribe`). Le serveur n'envoie que ceux-là : une tablette sur la page Diagnostic ne reçoit pas les données du vaisseau.
 
 **Onglet Debug.** Au démarrage, le serveur liste tous les chemins de télémétrie du schéma (`state.SchemaPaths`, avec les commentaires du `.proto`) et ajoute un bouton `sdk:<action>` par action native connue (`actions.WithDebugButtons`). Le tout part dans le `hello` ; l'onglet, dessiné par `static/debug.js` après les pages de `layout.json`, s'abonne à tout l'état (préfixe vide).
+
+**Onglet Deck.** Les profils de StarDeck (touches, molettes, pages, catalogue des valeurs de `fields.toml`, règles de changement de page) sont convertis une fois pour toutes par `scripts/import-stardeck.py` en `deck.json` (chemins renommés comme dans GroTouch, appuis de touches libres retirés, sans les icônes de CIG, libellés affichés traduits en français d'après `scripts/stardeck-fr.json`). Le serveur ne l'interprète pas : il le sert sur `/api/deck`, compressé une fois au démarrage (≈ 120 Ko → 12 Ko), pour ne pas alourdir le `hello`. Dans la page, `deck-core.js` (sans DOM, testé sous Node) reprend la mise en forme (`format.rs`), les valeurs calculées (`extract.rs`), la place du joueur et ses délais (`context.rs`) et les règles de page (`switching.rs`) de StarDeck ; `deck.js` dessine la façade en SVG. Chaque appui passe par un bouton `sdk:<action>` du moteur, avec ses protections : rien de nouveau côté serveur.
 
 **Actions.** La page n'envoie qu'un identifiant de bouton. Le serveur décide : action native si le jeu tourne et accepte l'action, sinon touches. Si l'action native échoue, il retombe sur les touches quand elles sont définies. Toutes les actions sont journalisées dans `journal-actions.jsonl`.
 

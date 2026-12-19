@@ -1,0 +1,300 @@
+package config
+
+import (
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"strings"
+	"testing"
+
+	"grotouch/internal/actions"
+	"grotouch/internal/secret"
+)
+
+// deckFile reprend la forme de deck.json (scripts/import-stardeck.py).
+type deckFile struct {
+	Source map[string]string
+	Switch map[string]any
+	Fields map[string]struct {
+		Path, Extract, Label, Long, Kind, Toggle string
+		Invert                                   bool
+		Cycle                                    *struct{ Forward, Back string }
+	}
+	Actions map[string]struct {
+		Label, Category string
+		HoldToConfirm   bool `json:"hold_to_confirm"`
+	}
+	Decks []struct {
+		ID, Label               string
+		TwinOf                  string `json:"twin_of"`
+		Columns, Rows, Encoders int
+		Pages                   []struct {
+			Name, Label, Parent string
+			Folder              bool
+			Keys                []struct {
+				X, Y                int
+				Kind, Field, Target string
+				GameAction          string `json:"game_action"`
+				Also                []string
+				Settings            map[string]any
+			}
+			Dials []struct {
+				At   int
+				Dial string
+			}
+		}
+	}
+}
+
+func loadDeck(t testing.TB) deckFile {
+	t.Helper()
+	s, err := Open(t.TempDir(), secret.Plain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := s.Deck()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d deckFile
+	if err := json.Unmarshal(raw, &d); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// Types de touches que deck.js sait dessiner.
+var deckKinds = map[string]bool{
+	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
+	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
+	"operator-mode": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
+}
+
+// Molettes que deck.js sait dessiner.
+var deckDials = map[string]bool{
+	"encoder-pilot": true, "encoder-navigation": true, "encoder-mission": true,
+	"encoder-instruments": true, "encoder-game": true, "encoder-ship": true,
+}
+
+// Profils importés de StarDeck : chaque modèle, chaque page, chaque touche.
+func TestDeckProfiles(t *testing.T) {
+	d := loadDeck(t)
+	if !strings.Contains(d.Source["repo"], "cig-oss/sc-stardeck-plugin") || d.Source["commit"] == "" || d.Source["licence"] == "" {
+		t.Errorf("provenance incomplète : %v", d.Source)
+	}
+	want := map[string][3]int{ // colonnes, rangées, molettes
+		"mk2": {5, 3, 0}, "xl": {8, 4, 0}, "plus": {4, 2, 4}, "plus-xl": {9, 4, 6}, "galleon": {3, 4, 4},
+		"virtual": {3, 4, 0}, "mini": {3, 2, 0}, "neo": {4, 2, 0}, "mobile": {5, 3, 0},
+	}
+	if len(d.Decks) != len(want) {
+		t.Fatalf("%d modèles, %d attendus", len(d.Decks), len(want))
+	}
+	official := map[string]bool{}
+	for _, a := range OfficialActions() {
+		official[a.Name] = true
+	}
+	for _, m := range d.Decks {
+		w, ok := want[m.ID]
+		if !ok || m.Columns != w[0] || m.Rows != w[1] || m.Encoders != w[2] {
+			t.Errorf("%s : %d×%d, %d molettes, attendu %v", m.ID, m.Columns, m.Rows, m.Encoders, w)
+		}
+		names := map[string]bool{}
+		for _, p := range m.Pages {
+			if names[p.Name] {
+				t.Errorf("%s : page %q en double", m.ID, p.Name)
+			}
+			names[p.Name] = true
+		}
+		labels := []string{}
+		for _, p := range m.Pages {
+			if !p.Folder {
+				labels = append(labels, p.Label)
+			}
+			if p.Folder && !names[p.Parent] {
+				t.Errorf("%s : dossier %q sans page parente %q", m.ID, p.Name, p.Parent)
+			}
+			where := fmt.Sprintf("%s/%s", m.ID, p.Name)
+			seen := map[string]bool{}
+			for _, k := range p.Keys {
+				at := fmt.Sprintf("%d,%d", k.X, k.Y)
+				if k.X < 0 || k.Y < 0 || k.X >= m.Columns || k.Y >= m.Rows {
+					t.Errorf("%s : touche %s hors de la grille", where, at)
+				}
+				if seen[at] {
+					t.Errorf("%s : deux touches en %s", where, at)
+				}
+				seen[at] = true
+				if !deckKinds[k.Kind] {
+					t.Errorf("%s %s : type de touche %q inconnu de deck.js", where, at, k.Kind)
+				}
+				if (k.Kind == "page" || k.Kind == "folder") && !names[k.Target] {
+					t.Errorf("%s %s : page %q absente", where, at, k.Target)
+				}
+				for _, a := range k.Also {
+					if !names[a] && m.ID != "plus" {
+						t.Errorf("%s %s : page associée %q absente", where, at, a)
+					}
+				}
+				if k.Kind == "trigger" && !official[k.GameAction] {
+					t.Errorf("%s %s : action %q absente de la liste officielle", where, at, k.GameAction)
+				}
+				if k.Field != "" {
+					if _, ok := d.Fields[k.Field]; !ok {
+						t.Errorf("%s %s : valeur %q absente du catalogue", where, at, k.Field)
+					}
+				}
+				if k.Kind == "state-toggle" && d.Fields[k.Field].Toggle == "" && d.Fields[k.Field].Cycle == nil {
+					t.Errorf("%s %s : interrupteur %q sans action", where, at, k.Field)
+				}
+				if a, _ := k.Settings["press_action"].(string); a != "" && !official[a] {
+					t.Errorf("%s %s : action d'appui %q absente de la liste officielle", where, at, a)
+				}
+				if _, ok := k.Settings["press_keys"]; ok {
+					t.Errorf("%s %s : appui de touche libre (press_keys) non retiré", where, at)
+				}
+			}
+			for _, dl := range p.Dials {
+				if dl.At < 0 || dl.At >= m.Encoders {
+					t.Errorf("%s : molette %d hors du modèle (%d molettes)", where, dl.At, m.Encoders)
+				}
+				if !deckDials[dl.Dial] {
+					t.Errorf("%s : molette %q inconnue de deck.js", where, dl.Dial)
+				}
+			}
+		}
+		if len(labels) < 5 {
+			t.Errorf("%s : pages %v", m.ID, labels)
+		}
+	}
+	// Le XL et le + XL ont toutes les pages de l'article de CIG.
+	for _, id := range []string{"xl", "plus-xl"} {
+		for _, m := range d.Decks {
+			if m.ID != id {
+				continue
+			}
+			got := []string{}
+			for _, p := range m.Pages {
+				if !p.Folder {
+					got = append(got, p.Label)
+				}
+			}
+			if strings.Join(got, " ") != "PILOTE BORD ARMES IFCS À PIED SOCIAL MINAGE RÉCUP SCAN" {
+				t.Errorf("%s : pages %v", id, got)
+			}
+		}
+	}
+}
+
+// Règles de changement de page : celles de StarDeck, vers des pages qui existent.
+func TestDeckSwitchRules(t *testing.T) {
+	d := loadDeck(t)
+	want := map[string]any{"pilot": "Flight", "crew": "Ship", "gunner": "Ship Weapons", "on_foot": "On Foot",
+		"mining": "Mining", "salvage": "Salvage", "scanning": "Scanning", "space": "same", "eva": "same",
+		"switch_ms": 1000.0, "altitude_ms": 3000.0, "stale_s": 5.0, "dead_timeout_s": 30.0, "manual": "stay"}
+	for k, v := range want {
+		if d.Switch[k] != v {
+			t.Errorf("règle %s = %v, attendu %v", k, d.Switch[k], v)
+		}
+	}
+	for _, m := range d.Decks {
+		if m.ID != "xl" {
+			continue
+		}
+		names := map[string]bool{}
+		for _, p := range m.Pages {
+			names[p.Name] = true
+		}
+		for _, k := range []string{"pilot", "crew", "gunner", "on_foot", "mining", "salvage", "scanning"} {
+			if !names[d.Switch[k].(string)] {
+				t.Errorf("règle %s : page %v absente du XL", k, d.Switch[k])
+			}
+		}
+	}
+}
+
+// Catalogue des valeurs : chaque chemin existe dans le schéma officiel, et
+// chaque interrupteur pilote une action de la liste officielle.
+func TestDeckFieldsMatchSchema(t *testing.T) {
+	d := loadDeck(t)
+	if len(d.Fields) < 130 {
+		t.Fatalf("%d valeurs seulement", len(d.Fields))
+	}
+	official := map[string]bool{}
+	for _, a := range OfficialActions() {
+		official[a.Name] = true
+	}
+	inside := regexp.MustCompile(`[a-z_]+(\.[a-z_]+)+`)
+	for id, f := range d.Fields {
+		if (f.Path == "") == (f.Extract == "") {
+			t.Errorf("%s : il faut path ou extract", id)
+		}
+		if strings.HasPrefix(f.Path, "vehicle.state.") {
+			t.Errorf("%s : chemin non renommé %q", id, f.Path)
+		}
+		paths := []string{f.Path}
+		paths = append(paths, inside.FindAllString(f.Extract, -1)...)
+		for _, p := range paths {
+			if p != "" && !schemaHasPath(p) {
+				t.Errorf("%s : chemin %q absent du schéma", id, p)
+			}
+		}
+		if f.Toggle != "" && !official[f.Toggle] {
+			t.Errorf("%s : action %q absente de la liste officielle", id, f.Toggle)
+		}
+		if f.Cycle != nil && (!official[f.Cycle.Forward] || !official[f.Cycle.Back]) {
+			t.Errorf("%s : actions %+v absentes de la liste officielle", id, *f.Cycle)
+		}
+		if len(f.Label) == 0 || len(f.Label) > 8 {
+			t.Errorf("%s : libellé %q (8 caractères au plus)", id, f.Label)
+		}
+	}
+	for name, a := range d.Actions {
+		if !official[name] {
+			t.Errorf("action %q absente de la liste officielle", name)
+		}
+		if a.Label == "" {
+			t.Errorf("action %q sans libellé", name)
+		}
+	}
+}
+
+// Les actions que StarDeck fait tenir 1,5 s avant d'agir (éjection,
+// autodestruction…) restent protégées sur les boutons « sdk: » du Deck.
+func TestDeckDangerousActionsProtected(t *testing.T) {
+	d := loadDeck(t)
+	acts := []actions.NativeAction{}
+	for _, a := range OfficialActions() {
+		acts = append(acts, actions.NativeAction{Name: a.Name, Category: a.Category, Holdable: a.Holdable})
+	}
+	s, _ := Open(t.TempDir(), secret.Plain{})
+	buttons, _ := s.Buttons()
+	all := actions.WithDebugButtons(buttons, acts)
+	n := 0
+	for name, a := range d.Actions {
+		if !a.HoldToConfirm {
+			continue
+		}
+		n++
+		b := all[actions.DebugButtonID(name)]
+		if b == nil || b.Protect == actions.ProtectNone {
+			t.Errorf("%s : action dangereuse sans protection sur le Deck (%+v)", name, b)
+		}
+	}
+	if n < 4 {
+		t.Errorf("%d actions dangereuses seulement", n)
+	}
+}
+
+// Lecture de deck.json à chaque démarrage : rapide malgré ses 120 Ko.
+func BenchmarkDeckLoad(b *testing.B) {
+	s, err := Open(b.TempDir(), secret.Plain{})
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := s.Deck(); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
