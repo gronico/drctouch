@@ -252,33 +252,51 @@ try {
   if (dt > LIMITE_PAGE) fail("page Énergie trop lente à s'afficher : " + dt + " ms");
   console.log("page Énergie affichée en", dt, "ms");
 
-  // Page Vol : cap, altitude radar, vitesse verticale et G réunis dans une seule
-  // carte « Instruments de vol », côte à côte, sans case séparée en double.
+  // Page Vol : les mesures sont réunies par blocs (Propulsion, Altitudes,
+  // Instruments de vol, Carburant, Défense), sans case séparée en double.
   const FLIGHT = '.w[data-type="group"].inline';
-  const flightBlock = (p) => p.evaluate((sel) => {
-    const cards = [...document.querySelectorAll(sel)], c = cards[0];
-    const rows = c ? [...c.querySelectorAll(".grp-row")] : [];
-    const alone = [...document.querySelectorAll(".w .lbl")].map((l) => l.textContent).filter((t) => ["Cap", "Alt. radar", "Vit. verticale", "G"].includes(t));
-    return { cards: cards.length, label: c && c.querySelector(".lbl").textContent,
-      names: rows.map((r) => r.querySelector(".grp-name").textContent), vals: rows.map((r) => r.querySelector(".grp-val").textContent),
-      lines: new Set(rows.map((r) => Math.round(r.getBoundingClientRect().top))).size, alone,
-      altitude: [...document.querySelectorAll(".w .lbl")].some((l) => l.textContent === "Altitude"),
-      overflow: !!c && (c.scrollWidth > c.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth) };
-  }, FLIGHT);
+  const VOL_BLOCS = [["Propulsion", ["Vitesse", "Boost"]], ["Altitudes", ["Altitude", "Alt. radar"]],
+    ["Instruments de vol", ["Cap", "Vit. verticale", "G"]], ["Carburant", ["Hydrogène", "Quantique"]], ["Défense", ["Boucliers", "Coque"]]];
+  const flightBlock = (p) => p.evaluate(() => {
+    const top = [...document.querySelectorAll("#page > .w")];
+    const blocs = top.filter((c) => c.dataset.type === "panel" || c.dataset.type === "group").map((c) => {
+      const rows = [...c.querySelectorAll(".grp-row")], kids = [...c.querySelectorAll(".panel-grid > .w")];
+      const r = c.getBoundingClientRect();
+      return { label: c.querySelector(".lbl").textContent, type: c.dataset.type,
+        names: rows.length ? rows.map((x) => x.querySelector(".grp-name").textContent) : kids.map((k) => k.querySelector(".lbl").textContent),
+        vals: rows.map((x) => x.querySelector(".grp-val").textContent),
+        lines: new Set((rows.length ? rows : kids).map((x) => Math.round(x.getBoundingClientRect().top))).size,
+        top: Math.round(r.top), width: Math.round(r.width), bars: c.querySelectorAll(".bar").length, faces: c.querySelectorAll(".faces").length,
+        overflow: c.scrollWidth > c.clientWidth + 1 };
+    });
+    const measures = ["Vitesse", "Boost", "Altitude", "Alt. radar", "Cap", "Vit. verticale", "G", "Hydrogène", "Quantique", "Boucliers", "Coque"];
+    return { blocs, page: Math.round(document.querySelector("#page").getBoundingClientRect().width),
+      alone: top.map((c) => c.querySelector(".lbl")?.textContent).filter((t) => measures.includes(t)),
+      overflow: document.documentElement.scrollWidth > innerWidth };
+  });
+  const checkBlocks = (F, where) => {
+    const got = F.blocs.map((b) => [b.label, b.names]);
+    if (JSON.stringify(got) !== JSON.stringify(VOL_BLOCS)) fail("blocs de la page Vol (" + where + ") : " + JSON.stringify(got));
+    if (F.alone.length) fail("case en double à côté des blocs de la page Vol (" + where + ") : " + F.alone.join());
+    if (F.overflow || F.blocs.some((b) => b.overflow)) fail("la page Vol déborde (" + where + ") : " + JSON.stringify(F));
+    const by = Object.fromEntries(F.blocs.map((b) => [b.label, b]));
+    if (by["Carburant"].bars !== 2 || by["Propulsion"].bars !== 1 || by["Défense"].bars !== 1 || by["Défense"].faces !== 1)
+      fail("jauges et boucliers des blocs de la page Vol (" + where + ") : " + JSON.stringify(F.blocs));
+    return by;
+  };
   await page.click("#tabs button:has-text('Vol')");
-  await waitFor(() => page.evaluate((sel) => [...document.querySelectorAll(sel + " .grp-val")].every((v) => /\d/.test(v.textContent)), FLIGHT), "instruments de vol");
-  const F = await flightBlock(page);
-  if (F.cards !== 1 || F.label !== "Instruments de vol" || JSON.stringify(F.names) !== JSON.stringify(["Cap", "Alt. radar", "Vit. verticale", "G"]))
-    fail("carte Instruments de vol : " + JSON.stringify(F));
-  if (!F.vals[0].endsWith("°") || !F.vals[1].endsWith("m") || !F.vals[2].endsWith("m/s")) fail("unités des instruments de vol : " + JSON.stringify(F.vals));
-  if (F.lines !== 1 || F.overflow) fail("instruments de vol pas côte à côte sur la tablette : " + JSON.stringify(F));
-  if (F.alone.length) fail("case en double à côté des instruments de vol : " + F.alone.join());
-  if (!F.altitude) fail("l'altitude doit rester dans sa propre case");
+  await waitFor(() => page.evaluate((sel) => { const v = [...document.querySelectorAll(sel + " .grp-val")]; return v.length === 5 && v.every((x) => /\d/.test(x.textContent)); }, FLIGHT), "blocs de la page Vol");
+  const F = checkBlocks(await flightBlock(page), "tablette");
+  const [alt, ra] = F["Altitudes"].vals, [cap, vs] = F["Instruments de vol"].vals;
+  if (!alt.endsWith("m") || !ra.endsWith("m") || !cap.endsWith("°") || !vs.endsWith("m/s")) fail("unités des blocs de la page Vol : " + JSON.stringify([alt, ra, cap, vs]));
+  // Sur la tablette, chaque bloc tient sur une ligne, et Propulsion, Altitudes et Instruments de vol partagent la première.
+  if (Object.values(F).some((b) => b.lines !== 1)) fail("mesures d'un bloc pas côte à côte sur la tablette : " + JSON.stringify(F));
+  if (F["Propulsion"].top !== F["Altitudes"].top || F["Altitudes"].top !== F["Instruments de vol"].top) fail("première ligne de la page Vol : " + JSON.stringify(F));
   await shot(page, "vol-tablette.png");
-  // Performance : aller-retour vers la page Vol, la carte est dessinée en moins de LIMITE_PAGE.
+  // Performance : aller-retour vers la page Vol, tous les blocs dessinés en moins de LIMITE_PAGE.
   const dtv = await bestOf(3, async () => {
     await page.click("#tabs button:has-text('Énergie')");
-    return pageTime(page, "vol", [[FLIGHT + " .grp-row", 4, true]]);
+    return pageTime(page, "vol", [[FLIGHT + " .grp-row", 5, true], ['.w[data-type="panel"] .panel-grid > .w', 6, true]]);
   });
   if (dtv > LIMITE_PAGE) fail("page Vol trop lente à s'afficher : " + dtv + " ms");
   console.log("page Vol affichée en", dtv, "ms");
@@ -386,11 +404,12 @@ try {
   await phone.setViewportSize({ width: 390, height: 844 });
   await waitFor(async () => (await layout()).o === "portrait", "retour en portrait");
   if (!(await tabVisible())) fail("onglet actif hors de vue après rotation");
-  // Instruments de vol sur le téléphone debout : deux par ligne, rien ne déborde.
+  // Blocs de la page Vol sur le téléphone debout : toute la largeur, deux mesures par ligne, rien ne déborde.
   await phone.click("#tabs button:has-text('Vol')");
   await phone.waitForSelector(FLIGHT + " .grp-row");
-  const PF = await flightBlock(phone);
-  if (PF.cards !== 1 || PF.lines !== 2 || PF.overflow) fail("instruments de vol sur le téléphone : " + JSON.stringify(PF));
+  const PFall = await flightBlock(phone), PF = checkBlocks(PFall, "téléphone");
+  if (Object.values(PF).some((b) => b.width < PFall.page - 40)) fail("blocs de la page Vol pas sur toute la largeur du téléphone : " + JSON.stringify(PFall));
+  if (PF["Instruments de vol"].lines !== 2 || PF["Altitudes"].lines !== 1 || PF["Carburant"].lines !== 1) fail("mesures des blocs sur le téléphone : " + JSON.stringify(PF));
   await shot(phone, "vol-telephone.png");
   // Onglet Debug sur le téléphone en lecture seule : tout est là, rien ne déborde, aucun bouton actif.
   await phone.click("#tabs button[data-page='debug']");

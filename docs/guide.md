@@ -62,7 +62,15 @@ Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
 ![Page Vol sur une tablette](captures/vol-tablette.png)
 
-En haut de la page, la carte **Instruments de vol** réunit en un seul bloc, côte à côte, le **cap** (en degrés), l'**altitude radar** (hauteur au-dessus du sol, « — » dans l'espace), la **vitesse verticale** (m/s, négative quand tu descends) et le **G** subi. Sur un téléphone debout, ils passent sur deux lignes de deux. La vitesse et l'altitude gardent chacune leur case.
+Les mesures de vol sont réunies par blocs, en haut de la page :
+
+- **Propulsion** : la **vitesse** et la réserve de **boost**.
+- **Altitudes** : l'**altitude** et l'**altitude radar** (hauteur au-dessus du sol), côte à côte ; « — » dans l'espace.
+- **Instruments de vol** : le **cap** (en degrés), la **vitesse verticale** (m/s, négative quand tu descends) et le **G** subi, côte à côte.
+- **Carburant** : l'**hydrogène** et le carburant **quantique**.
+- **Défense** : les **boucliers** (une case par face) et la **coque**.
+
+Sur un téléphone debout, chaque bloc prend toute la largeur, avec deux mesures par ligne.
 
 ## Page Énergie
 

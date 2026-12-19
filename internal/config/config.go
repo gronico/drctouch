@@ -169,6 +169,7 @@ var previousDefaults = map[string][]string{
 		"e6936f148240b99d12aac58b3b86def5fde1b0d8e72a2d207b56c70ce7fda518", // feature/personnage (Position et Communication empilées)
 		"2a671b89671f47720c8936241926396185e262db8c4f8bde8da51d06a9712d45", // develop 1f7bbf9 (page Énergie)
 		"c3c34cb7eb5282c89e354d5a12b38a0ff04412f1dedf260a2949864dfce867f6", // 0.13.0 et develop b8c550d
+		"da200dfd95441b25b1e19f87411fc9b7446f1cc6066215d16e391056b60bc3fb", // develop 524f4ac (Instruments de vol)
 	},
 }
 

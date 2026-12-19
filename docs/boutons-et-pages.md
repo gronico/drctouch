@@ -10,7 +10,7 @@ Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.
 
 ## Vol
 
-Affiche : Vitesse, Instruments de vol (Cap, Alt. radar, Vit. verticale, G), Altitude, Hydrogène, Quantique, Boost, Boucliers, Coque, Voyage quantique, Alertes.
+Affiche : Propulsion (Vitesse, Boost), Altitudes (Altitude, Alt. radar), Instruments de vol (Cap, Vit. verticale, G), Carburant (Hydrogène, Quantique), Défense (Boucliers, Coque), Voyage quantique, Alertes.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |

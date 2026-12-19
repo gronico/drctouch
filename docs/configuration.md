@@ -82,7 +82,7 @@ Types de widgets :
 | `value` | Une valeur (`unit`, `digits`, `optional`) |
 | `enum` | Une valeur d'énumération, traduite |
 | `gauge` | Une jauge (`max` ou `max_path`) ; `"style": "ring"` la dessine en rond de 0 à 100 % |
-| `group` | Plusieurs mesures dans la même carte, une par ligne : `items` = liste de `{label, path, unit, digits, low, high, scale…}` comme un `value`, ou `"kind": "indicator"` avec `on` pour un voyant. Avec `"style": "inline"`, les mesures sont côte à côte, en grand, comme de petites cases (deux par ligne sur téléphone) : c'est la carte Instruments de vol de la page Vol |
+| `group` | Plusieurs mesures dans la même carte, une par ligne : `items` = liste de `{label, path, unit, digits, low, high, scale…}` comme un `value`, ou `"kind": "indicator"` avec `on` pour un voyant. Avec `"style": "inline"`, les mesures sont côte à côte, en grand, comme de petites cases (deux par ligne sur téléphone) : ce sont les cartes Altitudes et Instruments de vol de la page Vol |
 | `indicator` | Un voyant vrai/faux |
 | `shields` | Les faces de boucliers (`level` pour le niveau global) |
 | `annunciators` | Le panneau d'alertes (`only` pour en garder une partie) |
@@ -99,7 +99,7 @@ Types de widgets :
 | `power_panel` | Le panneau d'énergie : `strip` (voyants en haut, `kind` = `ann` pour un voyant du jeu, `quantum` pour le quantique, rien pour un booléen), `columns` (armes, moteurs, boucliers : `state_path`, `toggle`, `up`, `down`, `max`, `min`), `global` (`power`, `state_path`, `reset`, `throttle_up`, `throttle_down`) |
 | `keepalive` | Le bouton Keep Alive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes (boutons `flashlight` et `crouch`) |
 | `heading` | Un titre de section |
-| `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets, en général des boutons : `widgets` = leur liste |
+| `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets : `widgets` = leur liste. En général des boutons, mais aussi des mesures (zones Propulsion, Carburant et Défense de la page Vol) ; pas de `w` pour les widgets d'une zone |
 | `stack` | Une pile : plusieurs cartes l'une sous l'autre dans une seule case de la grille, qui se partagent sa hauteur (`widgets` = leur liste, `w` = largeur de la pile). Exemple : Position et Communication sur la page Personnage |
 | `button` | Un bouton de `actions.json` ; `state_path` et `on` l'allument selon l'état du jeu ; `long` = automatisme lancé par un appui long (`autoping`) |
 

@@ -19,7 +19,16 @@ out = ["# Pages et boutons", "",
 seen = set()
 for p in lay["pages"]:
     out += [f"## {p['title']}", ""]
-    labels = [w["label"] + (" (" + ", ".join(x["label"] for x in w["items"]) + ")" if w["type"] == "group" else "") for w in p["widgets"] if w["type"] not in ("button", "heading", "panel") and w.get("label")]
+    def shows(w):
+        if w["type"] == "group":
+            return w["label"] + " (" + ", ".join(x["label"] for x in w["items"]) + ")"
+        if w["type"] == "panel":  # zone qui regroupe des mesures (page Vol) : « Carburant (Hydrogène, Quantique) »
+            kids = [x["label"] for x in w["widgets"] if x["type"] not in ("button", "heading") and x.get("label")]
+            return w["label"] + " (" + ", ".join(kids) + ")" if kids else None
+        if w["type"] in ("button", "heading"):
+            return None
+        return w.get("label")
+    labels = [l for l in map(shows, p["widgets"]) if l]
     labels += ["panneau d'énergie (" + ", ".join(x["label"] for x in w["strip"]) + ")" for w in p["widgets"] if w["type"] == "power_panel"]
     if labels:
         out += ["Affiche : " + ", ".join(labels) + ".", ""]

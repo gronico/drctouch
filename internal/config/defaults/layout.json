@@ -7,19 +7,27 @@
     {
       "id": "vol", "title": "Vol",
       "widgets": [
-        {"type": "value", "label": "Vitesse", "path": "vehicle.flight.instruments.speed", "unit": "m/s", "digits": 0, "w": 1},
+        {"type": "panel", "label": "Propulsion", "w": 2, "widgets": [
+          {"type": "value", "label": "Vitesse", "path": "vehicle.flight.instruments.speed", "unit": "m/s", "digits": 0},
+          {"type": "gauge", "label": "Boost", "path": "vehicle.flight.instruments.boost.reserves", "max": 1}
+        ]},
+        {"type": "group", "style": "inline", "label": "Altitudes", "w": 2, "items": [
+          {"label": "Altitude", "path": "vehicle.flight.instruments.altitude", "unit": "m", "digits": 0, "optional": true, "sentinel": 1000000},
+          {"label": "Alt. radar", "path": "vehicle.flight.instruments.radar_altitude", "unit": "m", "digits": 0, "sentinel": 1000000}
+        ]},
         {"type": "group", "style": "inline", "label": "Instruments de vol", "w": 3, "items": [
           {"label": "Cap", "path": "vehicle.flight.instruments.heading", "unit": "°", "digits": 0},
-          {"label": "Alt. radar", "path": "vehicle.flight.instruments.radar_altitude", "unit": "m", "digits": 0, "sentinel": 1000000},
           {"label": "Vit. verticale", "path": "vehicle.flight.instruments.vertical_speed_indicator", "unit": "m/s", "digits": 1},
           {"label": "G", "path": "vehicle.flight.instruments.g_meter.current", "digits": 1}
         ]},
-        {"type": "value", "label": "Altitude", "path": "vehicle.flight.instruments.altitude", "unit": "m", "digits": 0, "optional": true, "sentinel": 1000000, "w": 1},
-        {"type": "gauge", "label": "Hydrogène", "path": "vehicle.flight.instruments.hydrogen_fuel", "max": 1, "low": {"warning": 50, "danger": 20}, "w": 1},
-        {"type": "gauge", "label": "Quantique", "path": "vehicle.flight.instruments.quantum_fuel", "max": 1, "low": {"warning": 50, "danger": 20}, "optional": true, "w": 1},
-        {"type": "gauge", "label": "Boost", "path": "vehicle.flight.instruments.boost.reserves", "max": 1, "w": 1},
-        {"type": "shields", "label": "Boucliers", "path": "vehicle.shields.faces", "level": "vehicle.shields.level", "w": 1},
-        {"type": "gauge", "label": "Coque", "path": "vehicle.health", "max": 1, "optional": true, "w": 1},
+        {"type": "panel", "label": "Carburant", "w": 2, "widgets": [
+          {"type": "gauge", "label": "Hydrogène", "path": "vehicle.flight.instruments.hydrogen_fuel", "max": 1, "low": {"warning": 50, "danger": 20}},
+          {"type": "gauge", "label": "Quantique", "path": "vehicle.flight.instruments.quantum_fuel", "max": 1, "low": {"warning": 50, "danger": 20}, "optional": true}
+        ]},
+        {"type": "panel", "label": "Défense", "w": 2, "widgets": [
+          {"type": "shields", "label": "Boucliers", "path": "vehicle.shields.faces", "level": "vehicle.shields.level"},
+          {"type": "gauge", "label": "Coque", "path": "vehicle.health", "max": 1, "optional": true}
+        ]},
         {"type": "quantum", "label": "Voyage quantique", "path": "vehicle.quantum_travel", "w": 2},
         {"type": "annunciators", "label": "Alertes", "path": "vehicle.annunciators", "w": 2},
         {"type": "button", "button": "flightready"},
