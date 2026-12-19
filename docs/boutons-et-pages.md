@@ -109,11 +109,11 @@ Affiche : Santé, Oxygène, Faim, Soif, Corps (Temp. corps, Cœur), Environnemen
 | mobiGlas | `mobiglas` | natif, sinon touches `F1` |  |
 | Carte stellaire | `v_starmap` | natif, sinon touches `F2` |  |
 | Lampe | `toggle_flashlight` | natif, sinon touches `T` |  |
+| Parler (radio) | `foip_pushtotalk` | natif | maintenir le doigt |
+| Parler (proximité) | `foip_pushtotalk_proximity` | natif | maintenir le doigt |
 | Accroupi / debout | — | touches `C` |  |
 | Essuyer la visière | `visor_wipe` | natif |  |
 | Casque | `toggleEquipHelmet` | natif |  |
-| Parler (radio) | `foip_pushtotalk` | natif | maintenir le doigt |
-| Parler (proximité) | `foip_pushtotalk_proximity` | natif | maintenir le doigt |
 | Recentrer la tête | `headtrack_recenter_device` | natif |  |
 | Saluer de la main | `emote_wave` | natif |  |
 | Salut militaire | `emote_salute` | natif |  |

@@ -217,7 +217,7 @@ body:not(.doc) #tabs button .pp-ico svg { width: 20px; height: 20px; }
 #link small { font-size: 10px; opacity: .8; }
 #link small:empty { display: none; }
 a.chip.ver { color: var(--muted); text-decoration: none; }
-.w[data-type="keepalive"] .ka-btn { width: 100%; margin-top: 8px; min-height: 64px; font-size: 16px; letter-spacing: .12em; }
+.w[data-type="keepalive"] .ka-btn { margin-top: 8px; min-height: 40px; padding: 0 18px; font-size: 13px; letter-spacing: .1em; }
 .w[data-type="keepalive"] .ka-info { margin-top: 8px; font-size: 12px; color: var(--muted); }
 .w[data-type="keepalive"] .ka-info.warn { color: var(--warn); }
 /* Bouton à automatisme (ping radar) : barre de progression à l'appui long, pulsation quand il tourne. */
