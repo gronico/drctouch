@@ -665,7 +665,11 @@ function makeWidget(w) {
     }
     case "group": {
       // Plusieurs mesures dans la même carte : une ligne « nom … valeur » chacune.
-      const node = card(w, "group"), rows = groupRows(w.items, node);
+      // Style « inline » : les mesures côte à côte, en grand, comme des cases
+      // (ex. Instruments de vol : cap, altitude radar, vitesse verticale, G).
+      const node = card(w, "group");
+      if (w.style === "inline") node.classList.add("inline");
+      const rows = groupRows(w.items, node);
       return { node, update: rows };
     }
     case "indicator": {

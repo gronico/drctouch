@@ -58,6 +58,10 @@ Les valeurs passent en **orange** ou en **rouge** quand elles deviennent préocc
 
 Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
+## Page Vol
+
+En haut de la page, la carte **Instruments de vol** réunit en un seul bloc, côte à côte, le **cap** (en degrés), l'**altitude radar** (hauteur au-dessus du sol, « — » dans l'espace), la **vitesse verticale** (m/s, négative quand tu descends) et le **G** subi. Sur un téléphone debout, ils passent sur deux lignes de deux. La vitesse et l'altitude gardent chacune leur case.
+
 ## Page Énergie
 
 Le jeu dit seulement si chaque système est alimenté, pas son niveau : il n'y a donc pas de jauge, le bouton **ON / OFF** de chaque colonne s'allume quand le système est alimenté. Les boutons plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser) ; MAX et MIN maintiennent la touche, **Répartition égale** envoie F8, et F9 et F10 règlent la puissance totale. Le quantique, le radar, le support vital et les refroidisseurs ne peuvent pas être allumés ou éteints depuis une application : le bandeau du haut montre seulement leur état.

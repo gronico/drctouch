@@ -10,7 +10,7 @@ Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.
 
 ## Vol
 
-Affiche : Vitesse, Cap, Altitude, Alt. radar, Vit. verticale, Hydrogène, Quantique, Boost, G, Boucliers, Coque, Voyage quantique, Alertes.
+Affiche : Vitesse, Instruments de vol (Cap, Alt. radar, Vit. verticale, G), Altitude, Hydrogène, Quantique, Boost, Boucliers, Coque, Voyage quantique, Alertes.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
@@ -102,15 +102,13 @@ Affiche : Boucliers, Coque.
 
 ## Personnage
 
-Affiche : Santé, Oxygène, Faim, Soif, Corps (Temp. corps, Cœur), Environnement (Temp. extérieure, Radiations, Pression, Gravité, Air respirable), Pilote, Position, Keep Alive, Journal.
+Affiche : Santé, Oxygène, Faim, Soif, Corps (Temp. corps, Cœur), Environnement (Temp. extérieure, Radiations, Pression, Gravité, Air respirable), Pilote, Keep Alive, Journal.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
 | mobiGlas | `mobiglas` | natif, sinon touches `F1` |  |
 | Carte stellaire | `v_starmap` | natif, sinon touches `F2` |  |
 | Lampe | `toggle_flashlight` | natif, sinon touches `T` |  |
-| Parler (radio) | `foip_pushtotalk` | natif | maintenir le doigt |
-| Parler (proximité) | `foip_pushtotalk_proximity` | natif | maintenir le doigt |
 | Accroupi / debout | — | touches `C` |  |
 | Essuyer la visière | `visor_wipe` | natif |  |
 | Casque | `toggleEquipHelmet` | natif |  |
@@ -199,6 +197,8 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page. A
 | `stability` | Stabilité | `v_ifcs_stability_toggle` |
 | `gmeter_reset` | Remise à zéro G max | `v_ifcs_reset_gmeter_max` |
 | `jettison` | Larguer la cargaison | `v_jettison_volatile_cargo` |
+| `ptt` | Parler (radio) | `foip_pushtotalk` |
+| `ptt_proximity` | Parler (proximité) | `foip_pushtotalk_proximity` |
 
 ## Debug
 

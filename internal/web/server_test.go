@@ -334,3 +334,28 @@ func TestDebugTabServed(t *testing.T) {
 		t.Error("app.js doit ajouter l'onglet Debug après les pages de layout.json")
 	}
 }
+
+// Carte groupée « inline » (Instruments de vol) : app.js la reconnaît, et la
+// feuille de style met les mesures côte à côte, deux par ligne sur téléphone.
+func TestInlineGroupStyle(t *testing.T) {
+	js, err := staticFS.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(js), `w.style === "inline"`) {
+		t.Error("app.js doit reconnaître le style inline des cartes groupées")
+	}
+	css, err := staticFS.ReadFile("static/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`.w[data-type="group"].inline .grp { grid-auto-flow: column;`,
+		`.w[data-type="group"].inline .grp { grid-auto-flow: row; grid-template-columns: 1fr 1fr;`,
+		`.w[data-type="group"].inline .grp-val { font-size: 26px;`,
+	} {
+		if !strings.Contains(string(css), want) {
+			t.Errorf("règle absente de style.css : %s", want)
+		}
+	}
+}

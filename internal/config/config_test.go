@@ -54,7 +54,7 @@ type layoutWidget struct {
 	Level     string
 	Style     string
 	// group
-	Items []struct{ Kind, Path string }
+	Items []struct{ Kind, Label, Path, Unit string }
 	// power_panel
 	Strip   []struct{ Path string }
 	Columns []struct {
@@ -630,5 +630,77 @@ func TestCharacterPageZones(t *testing.T) {
 	}
 	if !strings.HasPrefix(zones["Interactions"], "crouch,") {
 		t.Errorf("zone Interactions : %s", zones["Interactions"])
+	}
+}
+
+// Page Vol : le cap, l'altitude radar, la vitesse verticale et le G sont
+// réunis dans une seule carte « Instruments de vol », côte à côte (style
+// « inline »), juste après la vitesse. Ils n'ont plus de case à eux, et
+// l'altitude garde la sienne.
+func TestFlightInstrumentsGrouped(t *testing.T) {
+	s, err := Open(t.TempDir(), secret.Plain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := s.Layout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var layout struct {
+		Pages []struct {
+			ID      string
+			Widgets []layoutWidget
+		}
+	}
+	if err := json.Unmarshal(raw, &layout); err != nil {
+		t.Fatal(err)
+	}
+	want := []struct{ label, path, unit string }{
+		{"Cap", "vehicle.flight.instruments.heading", "°"},
+		{"Alt. radar", "vehicle.flight.instruments.radar_altitude", "m"},
+		{"Vit. verticale", "vehicle.flight.instruments.vertical_speed_indicator", "m/s"},
+		{"G", "vehicle.flight.instruments.g_meter.current", ""},
+	}
+	grouped := map[string]bool{}
+	for _, x := range want {
+		grouped[x.path] = true
+	}
+	found := false
+	for _, p := range layout.Pages {
+		if p.ID != "vol" {
+			continue
+		}
+		labels := []string{}
+		for i, w := range p.Widgets {
+			labels = append(labels, w.Label)
+			if w.Label != "Instruments de vol" {
+				if grouped[w.Path] {
+					t.Errorf("%s (%s) a encore sa propre case sur la page Vol", w.Label, w.Path)
+				}
+				continue
+			}
+			found = true
+			if w.Type != "group" || w.Style != "inline" || w.W != 3 {
+				t.Errorf("carte Instruments de vol : type %q, style %q, largeur %d", w.Type, w.Style, w.W)
+			}
+			if i != 1 {
+				t.Errorf("carte Instruments de vol en position %d, attendue juste après Vitesse", i)
+			}
+			if len(w.Items) != len(want) {
+				t.Fatalf("carte Instruments de vol : %d mesures au lieu de %d", len(w.Items), len(want))
+			}
+			for j, x := range want {
+				it := w.Items[j]
+				if it.Label != x.label || it.Path != x.path || it.Unit != x.unit || it.Kind != "" {
+					t.Errorf("mesure %d : %+v, attendu %+v", j, it, x)
+				}
+			}
+		}
+		if !slices.Contains(labels, "Altitude") {
+			t.Errorf("l'altitude doit garder sa case : %v", labels)
+		}
+	}
+	if !found {
+		t.Fatal("pas de carte Instruments de vol sur la page Vol")
 	}
 }
