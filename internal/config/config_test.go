@@ -25,7 +25,7 @@ func TestOpenWritesDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range []string{"config.json", "actions.json", "layout.json"} {
+	for _, f := range []string{"config.json", "actions.json", "layout.json", "deck.json"} {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
 			t.Errorf("%s non créé", f)
 		}
@@ -472,7 +472,7 @@ func BenchmarkInstallLive(b *testing.B) {
 // Chaque ancienne version des fichiers par défaut (historique git) doit être
 // connue, sinon un joueur qui ne les a pas modifiés ne reçoit pas les nouveautés.
 func TestAllPreviousDefaultsKnown(t *testing.T) {
-	for _, name := range []string{"actions.json", "layout.json"} {
+	for _, name := range []string{"actions.json", "layout.json", "deck.json"} {
 		out, err := exec.Command("git", "log", "--format=%H", "--", "defaults/"+name).Output()
 		if err != nil || len(out) == 0 {
 			t.Skip("historique git indisponible")

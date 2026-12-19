@@ -108,7 +108,7 @@ func Open(dir string, box secret.Box) (*Store, error) {
 		return nil, err
 	}
 	s := &Store{Dir: dir, box: box, settings: Defaults()}
-	for _, name := range []string{"actions.json", "layout.json"} {
+	for _, name := range []string{"actions.json", "layout.json", "deck.json"} {
 		if err := installDefault(dir, name); err != nil {
 			return nil, err
 		}
@@ -171,6 +171,8 @@ var previousDefaults = map[string][]string{
 		"c3c34cb7eb5282c89e354d5a12b38a0ff04412f1dedf260a2949864dfce867f6", // 0.13.0 et develop b8c550d
 		"da200dfd95441b25b1e19f87411fc9b7446f1cc6066215d16e391056b60bc3fb", // develop 524f4ac (Instruments de vol)
 	},
+	// deck.json : profils importés de StarDeck (feature/starDeck-import).
+	"deck.json": {},
 }
 
 // installDefault écrit un fichier par défaut absent, ou met à jour un
@@ -335,6 +337,20 @@ func (s *Store) Buttons() (map[string]*actions.Button, error) {
 		return nil, fmt.Errorf("actions.json illisible : %w", err)
 	}
 	return f.Buttons, nil
+}
+
+// Deck lit deck.json : les profils du mode Deck (touches et molettes façon
+// Stream Deck, importés de StarDeck par scripts/import-stardeck.py). Comme
+// layout.json, le serveur ne l'interprète pas : il le sert à la page web.
+func (s *Store) Deck() ([]byte, error) {
+	b, err := os.ReadFile(filepath.Join(s.Dir, "deck.json"))
+	if err != nil {
+		return nil, err
+	}
+	if !json.Valid(b) {
+		return nil, errors.New("deck.json n'est pas du JSON valide")
+	}
+	return b, nil
 }
 
 // Layout lit layout.json.
