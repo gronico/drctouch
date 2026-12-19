@@ -69,6 +69,8 @@ go test -race ./...
 scripts/build.sh            # écrit dist/GroTouch.exe, version lue dans VERSION
 ```
 
+Sous Windows, `scripts\build.ps1` fait la même chose en PowerShell. Installation des outils et commandes de test sur le PC : voir [Tests, en local sur le PC Windows](docs/tests.md#en-local-sur-le-pc-windows).
+
 ## Projet indépendant
 
 GroTouch est un projet indépendant, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Il utilise l'interface de télémétrie que CIG publie pour les applications compagnons et le matériel. Le schéma `.proto` intégré vient du SDK officiel 5.0.4, sous la licence « Star Citizen Developer Terms » (voir `internal/schema/proto/`). Les profils de l'onglet Deck (`deck.json`, produit par `scripts/import-stardeck.py`) sont adaptés du plugin open source Telemetry StarDeck de CIG (`cig-oss/sc-stardeck-plugin`, même licence), sans ses icônes ni ses polices ; GroTouch n'est pas StarDeck et n'est pas affilié à ce projet. Les données du jeu restent sur ton réseau local et ne sont envoyées nulle part ailleurs. Chaque action part d'un appui de ta part : GroTouch ne déclenche jamais rien tout seul.
