@@ -69,3 +69,10 @@ Ce que les tests automatiques ne peuvent pas couvrir :
 5. Bouton **Leurres** : la touche H part, Star Citizen au premier plan.
 6. Mettre une autre fenêtre au premier plan : **Leurres** répond « Star Citizen n'est pas au premier plan ».
 7. Bouton **Éjection** : relâcher avant la fin annule.
+
+## Sur GitHub
+
+- **Push sur une branche `feature/...`** : seulement la construction de `GroTouch.exe` sous Windows (pas de tests). L'exe est dans les artefacts du run.
+- **Pull request vers develop** : rien ne se lance ; on vérifie seulement qu'elle se merge sans conflit.
+- **develop et main** : rien ne se lance tout seul.
+- **À la demande** (onglet Actions, « CI », « Run workflow », ou `gh workflow run ci.yml -r develop -f quoi=tests`) : `build` pour l'exe seul, `tests` pour tous les tests (Go, navigateur, Windows) puis l'exe.

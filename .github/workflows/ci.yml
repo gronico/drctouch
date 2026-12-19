@@ -1,15 +1,25 @@
 name: CI
 
+# Push sur une branche feature/... : build seul (exe Windows, sans tests).
+# Rien sur les PR ni sur develop et main. Les tests se lancent seulement à la
+# demande de Nicolas (« tests »), comme un build seul (« build »).
 on:
   push:
-    branches: [main, develop]
-  pull_request:
+    branches: ["feature/**"]
+  workflow_dispatch:
+    inputs:
+      quoi:
+        description: "build = exe Windows seulement ; tests = tous les tests et l'exe"
+        type: choice
+        options: [build, tests]
+        default: build
 
 permissions:
   contents: read
 
 jobs:
   tests:
+    if: inputs.quoi == 'tests'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +36,7 @@ jobs:
         run: go test -run '^$' -bench . -benchtime 200x ./internal/state/ ./internal/hub/
 
   navigateur:
+    if: inputs.quoi == 'tests'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,6 +68,7 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Tests sous Windows
+        if: inputs.quoi == 'tests'
         run: go test -count=1 ./...
       - name: Exe
         run: go build -trimpath -ldflags "-s -w -X grotouch/internal/app.Version=$(cat VERSION)-${{ github.sha }}" -o GroTouch.exe ./cmd/grotouch
