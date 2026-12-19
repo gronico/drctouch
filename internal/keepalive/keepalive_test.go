@@ -89,7 +89,8 @@ func TestStopDuringPause(t *testing.T) {
 	if time.Since(start) > time.Second {
 		t.Fatal("arrêt trop lent")
 	}
-	if g := rec.got(); len(g) != 1 {
+	// Le geste commencé est terminé tout de suite (lampe rallumée / éteinte, personnage relevé).
+	if g := rec.got(); len(g) != 2 || g[0] != g[1] {
 		t.Fatalf("appuis = %v", g)
 	}
 }

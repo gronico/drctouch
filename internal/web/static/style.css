@@ -26,7 +26,9 @@ a.chip { text-decoration: none; }
 
 #page { display: grid; gap: var(--gap); padding: var(--gap); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .w { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; min-height: 76px; }
-.w.span2 { grid-column: span 2; } .w.span3 { grid-column: span 3; } .w.span4 { grid-column: 1 / -1; }
+.w.span2, .stack.span2 { grid-column: span 2; } .w.span3, .stack.span3 { grid-column: span 3; } .w.span4, .stack.span4 { grid-column: 1 / -1; }
+.stack { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.stack > .w { flex: 1 1 0; }
 .w .lbl { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 .w .val { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .w .val small { font-size: 14px; color: var(--muted); font-weight: 400; margin-left: 4px; }
@@ -155,12 +157,6 @@ body.doc { overflow-y: auto; }
 .pp .btn.pp-toggle { font-size: 12px; letter-spacing: .1em; }
 .pp .btn.on { background: var(--cy); color: #032029; border-color: var(--cy); box-shadow: 0 0 14px rgba(63, 224, 255, .45); }
 .pp .btn.pressed { transform: scale(.97); background: rgba(63, 224, 255, .25); }
-.pp-gauge { position: relative; flex: 1; min-height: 140px; border: 1px solid rgba(63, 224, 255, .45); border-radius: 6px; overflow: hidden;
-  background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(63, 224, 255, .07) 6px 8px); }
-.pp-gauge i { position: absolute; inset: 4px; border-radius: 3px; transition: opacity .3s, box-shadow .3s;
-  background: repeating-linear-gradient(0deg, rgba(190, 245, 255, .9) 0 4px, rgba(63, 224, 255, .35) 4px 6px);
-  box-shadow: 0 0 18px rgba(63, 224, 255, .8), inset 0 0 12px rgba(63, 224, 255, .9); }
-.pp-col.off .pp-gauge { border-color: #23414c; } .pp-col.off .pp-gauge i { opacity: 0; }
 .pp-center { justify-content: flex-start; }
 .pp .btn.pp-bolt { min-height: 180px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
   background: linear-gradient(180deg, rgba(63, 224, 255, .12), rgba(63, 224, 255, .03)); }
@@ -172,7 +168,6 @@ body.doc { overflow-y: auto; }
   .pp-cols { grid-template-columns: repeat(3, 1fr); }
   .pp-center { grid-column: 1 / -1; }
   .pp .btn.pp-bolt { min-height: 110px; }
-  .pp-gauge { min-height: 90px; }
 }
 
 /* Thème cockpit (cyan) pour toutes les pages des tablettes, dans l'esprit du panneau d'énergie. */
@@ -224,7 +219,7 @@ body:not(.doc) #tabs button .pp-ico svg { width: 20px; height: 20px; }
 #link small { font-size: 10px; opacity: .8; }
 #link small:empty { display: none; }
 a.chip.ver { color: var(--muted); text-decoration: none; }
-.w[data-type="keepalive"] .ka-btn { width: 100%; margin-top: 8px; min-height: 64px; font-size: 16px; letter-spacing: .12em; }
+.w[data-type="keepalive"] .ka-btn { margin-top: 8px; min-height: 40px; padding: 0 18px; font-size: 13px; letter-spacing: .1em; }
 .w[data-type="keepalive"] .ka-info { margin-top: 8px; font-size: 12px; color: var(--muted); }
 .w[data-type="keepalive"] .ka-info.warn { color: var(--warn); }
 /* Bouton à automatisme (ping radar) : barre de progression à l'appui long, pulsation quand il tourne. */
@@ -251,7 +246,6 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
 }
 @media (orientation: portrait) and (min-height: 900px) {
   /* Tablette debout : on profite de la hauteur. */
-  .pp-gauge { min-height: 24vh; }
   .w[data-type="ship"] canvas.holo { height: 38vh; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -267,7 +261,6 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
   .pp .btn { min-height: 34px; }
   .pp .btn.pp-step { min-height: 40px; font-size: 24px; }
   .pp .btn.pp-small { min-height: 28px; }
-  .pp-gauge { min-height: 56px; }
   .pp .btn.pp-bolt { min-height: 90px; }
   .pp .btn.pp-bolt .pp-ico svg { width: 48px; height: 48px; }
   .w[data-type="ship"] canvas.holo { height: 62vh; }
@@ -300,4 +293,33 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
 @media (max-width: 520px) { .panel-grid { grid-template-columns: repeat(2, 1fr); } }
 .w[data-type="ship_stats"] .grp-val { font-size: 15px; text-align: right; }
 .w[data-type="ship_stats"] .grp-row { padding: 4px 0; }
+.w[data-type="ship_stats"] .grp-title { margin-top: 10px; padding-bottom: 2px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--cy, #40e0ff); border-bottom: 1px solid var(--cy-dim, var(--line)); }
 .w .credit { font-size: 11px; color: var(--muted); margin-top: 6px; }
+/* Onglet Debug : tout en vrac, en listes compactes. */
+.dbg .dbg-note { margin: 6px 0 8px; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.dbg-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.dbg-search { flex: 1 1 260px; min-height: 40px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line);
+  background: rgba(0, 0, 0, .25); color: var(--text); font: inherit; }
+.dbg-check { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+.dbg-count { font-size: 12px; color: var(--muted); }
+.dbg-group { margin: 12px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent);
+  border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.dbg-table { font-size: 13px; }
+.dbg-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2px 12px; padding: 5px 4px; border-bottom: 1px solid var(--line); }
+.dbg-row.unused .dbg-path { color: #ffd38a; }
+.dbg-row.chg { animation: dbgchg .6s ease-out; }
+@keyframes dbgchg { from { background: rgba(63, 224, 255, .18); } to { background: transparent; } }
+.dbg-path { font: 12px/1.3 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.dbg-val { font-variant-numeric: tabular-nums; font-weight: 600; overflow-wrap: anywhere; color: #e9fbff; }
+.dbg-val.absent { color: var(--muted); font-weight: 400; font-style: italic; }
+.dbg-meta { grid-column: 1 / -1; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.dbg-doc { grid-column: 1 / -1; font-size: 11px; color: var(--muted); opacity: .75; font-style: italic; }
+.dbg-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 6px; }
+.dbg-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dbg-cell .btn { min-height: 56px; overflow-wrap: anywhere; font-size: 12px; padding: 6px; }
+.dbg-cell.absent .btn { opacity: .55; border-style: dashed; }
+.dbg-sdk .dbg-cell .btn { text-transform: none; letter-spacing: 0; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+.dbg-refresh { min-height: 40px; padding: 0 14px; margin-bottom: 4px; }
+.dbg .list code { font-size: 12px; }
+@media (max-width: 520px) { .dbg-row { grid-template-columns: 1fr; } .dbg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dbg-info .grp-val { font-size: 14px; }

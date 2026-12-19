@@ -135,21 +135,25 @@
           {"label": "Solde", "path": "actor.state.uec_balance", "unit": "aUEC", "digits": 0, "thousands": true},
           {"label": "CrimeStat", "path": "actor.state.crime_stat", "digits": 0, "high": {"warning": 1, "danger": 3}}
         ]},
-        {"type": "location", "label": "Position", "path": "actor.state.location", "w": 2, "items": [
-          {"kind": "indicator", "label": "Zone d'armistice", "path": "actor.state.location.armistice_zone", "on": [true]}
+        {"type": "stack", "w": 2, "widgets": [
+          {"type": "location", "label": "Position", "path": "actor.state.location", "items": [
+            {"kind": "indicator", "label": "Zone d'armistice", "path": "actor.state.location.armistice_zone", "on": [true]}
+          ]},
+          {"type": "panel", "label": "Communication", "widgets": [
+            {"type": "button", "button": "ptt"},
+            {"type": "button", "button": "ptt_proximity"}
+          ]}
         ]},
-        {"type": "keepalive", "label": "Keep Alive", "w": 2},
-        {"type": "panel", "label": "Interface", "w": 2, "widgets": [
+        {"type": "keepalive", "label": "Keep Alive"},
+        {"type": "panel", "label": "Interface", "w": 3, "widgets": [
           {"type": "button", "button": "mobiglas"},
-          {"type": "button", "button": "starmap"}
+          {"type": "button", "button": "starmap"},
+          {"type": "button", "button": "flashlight"}
         ]},
         {"type": "panel", "label": "Interactions", "w": 4, "widgets": [
-          {"type": "button", "button": "flashlight"},
           {"type": "button", "button": "crouch"},
           {"type": "button", "button": "visor_wipe"},
           {"type": "button", "button": "helmet"},
-          {"type": "button", "button": "ptt"},
-          {"type": "button", "button": "ptt_proximity"},
           {"type": "button", "button": "headtrack_recenter"},
           {"type": "button", "button": "emote_wave"},
           {"type": "button", "button": "emote_salute"},
@@ -186,7 +190,18 @@
             {"label": "Boucliers", "icon": "shields", "state_path": "vehicle.power.shield_generators", "toggle": "power_shields", "up": "shields_up", "down": "shields_down", "max": "shields_max", "min": "shields_min"}
           ],
           "global": {"power": "power", "state_path": "vehicle.power.powerplants", "reset": "power_reset", "throttle_up": "power_throttle_up", "throttle_down": "power_throttle_down"}
-        }
+        },
+        {"type": "panel", "label": "Allumage", "w": 2, "widgets": [
+          {"type": "button", "button": "flightready"}
+        ]},
+        {"type": "panel", "label": "Quantique", "w": 2, "widgets": [
+          {"type": "button", "button": "quantum_mode"},
+          {"type": "button", "button": "quantum"}
+        ]},
+        {"type": "panel", "label": "Radar", "w": 2, "widgets": [
+          {"type": "button", "button": "scan_mode"},
+          {"type": "button", "button": "ping"}
+        ]}
       ]
     },
     {

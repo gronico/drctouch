@@ -207,7 +207,7 @@ func TestShipModel(t *testing.T) {
 		t.Fatalf("sans modèle : %d %s", w.Code, w.Body)
 	}
 	os.MkdirAll(filepath.Join(dir, "auto"), 0o755)
-	os.WriteFile(filepath.Join(dir, "auto", "AEGS_Gladius.rsi.json"), []byte(`{"name":"Gladius","ctm":"https://robertsspaceindustries.com/media/x/source/G.ctm","page":"https://robertsspaceindustries.com/pledge/ships/gladius/Gladius"}`), 0o644)
+	os.WriteFile(filepath.Join(dir, "auto", "AEGS_Gladius.rsi.json"), []byte(`{"name":"Gladius","ctm":"https://robertsspaceindustries.com/media/x/source/G.ctm","page":"https://robertsspaceindustries.com/pledge/ships/gladius/Gladius","v":2}`), 0o644)
 	w = req(h, "GET", "/api/vaisseau/modele?c=AEGS_Gladius", tab, host, "", "")
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `"ctm":"https://robertsspaceindustries.com/media/x/source/G.ctm"`) {
 		t.Fatalf("modèle : %d %s", w.Code, w.Body)
@@ -223,6 +223,22 @@ func TestShipModel(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `"manufacturer":"Aegis Dynamics"`) || !strings.Contains(w.Body.String(), `"name":"Gladius"`) {
 		t.Fatalf("caractéristiques : %d %s", w.Code, w.Body)
 	}
+	// Données de jeu (Star Citizen Wiki) : gardées sur le PC.
+	w = req(h, "GET", "/api/vaisseau/combat?c=AEGS_Gladius&n=Aegis+Gladius", tab, host, "", "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"error"`) {
+		t.Fatalf("sans données de jeu : %d %s", w.Code, w.Body)
+	}
+	os.WriteFile(filepath.Join(dir, "auto", "AEGS_Gladius.combat.json"), []byte(`{"v":1,"title":"Gladius","page":"https://starcitizen.tools/Gladius","hull_hp":6110,"shield_hp":6336}`), 0o644)
+	w = req(h, "GET", "/api/vaisseau/combat?c=AEGS_Gladius&n=Aegis+Gladius", tab, host, "", "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"hull_hp":6110`) || !strings.Contains(w.Body.String(), `"shield_hp":6336`) {
+		t.Fatalf("données de jeu : %d %s", w.Code, w.Body)
+	}
+	if w := req(h, "GET", "/api/vaisseau/combat?c=..%2Fx", tab, host, "", ""); w.Code != 404 {
+		t.Errorf("combat, classe invalide : %d", w.Code)
+	}
+	if w := req(h, "GET", "/api/vaisseau/combat?c=AEGS_Gladius", "8.8.8.8:5000", host, "", ""); w.Code != 403 {
+		t.Errorf("combat depuis Internet : %d", w.Code)
+	}
 	if w := req(h, "GET", "/api/vaisseau/stats?c=..%2Fx", tab, host, "", ""); w.Code != 404 {
 		t.Errorf("stats, classe invalide : %d", w.Code)
 	}
@@ -232,5 +248,89 @@ func TestShipModel(t *testing.T) {
 	csp := w.Header().Get("Content-Security-Policy")
 	if !strings.Contains(csp, "connect-src 'self' https://robertsspaceindustries.com https://media.robertsspaceindustries.com;") {
 		t.Errorf("CSP : %s", csp)
+	}
+}
+
+// Le jeu ne donne que l'état allumé ou éteint des systèmes, pas leur niveau :
+// la page Énergie ne doit plus dessiner de jauges dans ses colonnes.
+func TestEnergyPanelHasNoGauges(t *testing.T) {
+	for _, f := range []string{"static/app.js", "static/style.css"} {
+		b, err := staticFS.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), "pp-gauge") {
+			t.Errorf("%s : les jauges du panneau d'énergie doivent avoir disparu", f)
+		}
+	}
+	b, _ := staticFS.ReadFile("static/app.js")
+	if !strings.Contains(string(b), `cls: "pp-toggle"`) {
+		t.Error("le bouton ON / OFF de chaque colonne doit rester")
+	}
+}
+
+// Le bouton Keep Alive reste petit : pas toute la largeur de la carte, pas
+// plus haut qu'un bouton ordinaire.
+func TestKeepAliveButtonIsSmall(t *testing.T) {
+	b, err := staticFS.ReadFile("static/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rule string
+	for _, line := range strings.Split(string(b), "\n") {
+		if strings.HasPrefix(line, `.w[data-type="keepalive"] .ka-btn {`) {
+			rule = line
+		}
+	}
+	if rule == "" {
+		t.Fatal("règle du bouton Keep Alive introuvable")
+	}
+	if strings.Contains(rule, "width: 100%") || strings.Contains(rule, "min-height: 64px") {
+		t.Errorf("le bouton Keep Alive doit être petit : %s", rule)
+	}
+}
+
+// L'explication sous le bouton Keep Alive dit ce qu'il fait, en une phrase.
+func TestKeepAliveExplanation(t *testing.T) {
+	b, err := staticFS.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = "Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes."
+	if !strings.Contains(string(b), want) {
+		t.Errorf("l'explication du Keep Alive doit dire : %s", want)
+	}
+	if strings.Contains(string(b), "lampe et/ou accroupi") {
+		t.Error("l'ancienne explication du Keep Alive doit avoir disparu")
+	}
+}
+
+// Onglet Debug : script servi par la page des tablettes, chargé après
+// app.js, sans innerHTML pour les textes du jeu ni nom d'action libre.
+func TestDebugTabServed(t *testing.T) {
+	s, _ := newServer(t)
+	w := req(s.HTTPSHandler(), "GET", "/", "192.168.1.20:5000", "192.168.1.10:8443", "", "")
+	page := w.Body.String()
+	app, dbg := strings.Index(page, `<script src="/app.js">`), strings.Index(page, `<script src="/debug.js">`)
+	if app < 0 || dbg < app {
+		t.Fatalf("debug.js doit être chargé après app.js : %d, %d", app, dbg)
+	}
+	w = req(s.HTTPSHandler(), "GET", "/debug.js", "192.168.1.20:5000", "192.168.1.10:8443", "", "")
+	if w.Code != 200 || !strings.Contains(w.Header().Get("Content-Type"), "javascript") {
+		t.Fatalf("debug.js : %d %q", w.Code, w.Header().Get("Content-Type"))
+	}
+	js := w.Body.String()
+	if strings.Contains(js, "innerHTML") {
+		t.Error("debug.js ne doit pas utiliser innerHTML")
+	}
+	if strings.Contains(js, `t: "press"`) {
+		t.Error("debug.js doit passer par makeButton (identifiant de bouton), pas envoyer d'appui lui-même")
+	}
+	if !strings.Contains(js, `paths: [""]`) {
+		t.Error("l'onglet Debug doit s'abonner à tout l'état")
+	}
+	b, _ := staticFS.ReadFile("static/app.js")
+	if !strings.Contains(string(b), "function tabs()") || !strings.Contains(string(b), "DEBUG_PAGE") {
+		t.Error("app.js doit ajouter l'onglet Debug après les pages de layout.json")
 	}
 }

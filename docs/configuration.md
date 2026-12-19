@@ -86,11 +86,12 @@ Types de widgets :
 | `events` | Les derniers événements (décollage, atterrissage...) |
 | `link` | L'état de la connexion au jeu |
 | `ship` | L'image du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` (voir le [guide](guide.md#image-du-vaisseau)) |
-| `ship_stats` | Le nom et la fiche officielle RSI du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` |
+| `ship_stats` | Le nom, la fiche officielle RSI et les données de jeu du vaisseau (coque, boucliers, résistances, DPS, agilité, quantique, signatures ; Star Citizen Wiki) : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` |
 | `power_panel` | Le panneau d'énergie : `strip` (voyants en haut, `kind` = `ann` pour un voyant du jeu, `quantum` pour le quantique, rien pour un booléen), `columns` (armes, moteurs, boucliers : `state_path`, `toggle`, `up`, `down`, `max`, `min`), `global` (`power`, `state_path`, `reset`, `throttle_up`, `throttle_down`) |
 | `keepalive` | Le bouton Keep Alive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes (boutons `flashlight` et `crouch`) |
 | `heading` | Un titre de section |
 | `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets, en général des boutons : `widgets` = leur liste |
+| `stack` | Une pile : plusieurs cartes l'une sous l'autre dans une seule case de la grille, qui se partagent sa hauteur (`widgets` = leur liste, `w` = largeur de la pile). Exemple : Position et Communication sur la page Personnage |
 | `button` | Un bouton de `actions.json` ; `state_path` et `on` l'allument selon l'état du jeu ; `long` = automatisme lancé par un appui long (`autoping`) |
 
 `w` donne la largeur en colonnes (1 par défaut).

@@ -170,16 +170,19 @@ function setLink(state, message) {
 // ---------- Pages ----------
 
 function pages() { return (app.hello && app.hello.layout && app.hello.layout.pages) || []; }
+// Onglets affichés : ceux de layout.json, puis l'onglet Debug (debug.js),
+// toujours présent même avec un layout.json personnalisé.
+function tabs() { return typeof DEBUG_PAGE === "undefined" ? pages() : [...pages(), DEBUG_PAGE]; }
 
 function pickPage() {
   const saved = localStorage.getItem(PAGE_KEY);
-  return pages().find((p) => p.id === saved) ? saved : (pages()[0] || {}).id;
+  return tabs().find((p) => p.id === saved) ? saved : (pages()[0] || {}).id;
 }
 
 function buildTabs() {
   const nav = $("#tabs");
   nav.replaceChildren();
-  for (const p of pages()) {
+  for (const p of tabs()) {
     const b = el("button", "", p.title);
     b.dataset.page = p.id;
     if (PP_ICONS[p.icon || p.id]) b.prepend(svgIcon(p.icon || p.id));
@@ -224,7 +227,7 @@ if (portrait) {
 }
 
 function showPage(id) {
-  const p = pages().find((x) => x.id === id);
+  const p = tabs().find((x) => x.id === id);
   if (!p) return;
   app.page = id;
   localStorage.setItem(PAGE_KEY, id);
@@ -232,14 +235,25 @@ function showPage(id) {
   revealTab();
   const root = $("#page");
   root.replaceChildren();
+  root.dataset.page = id;
+  if (typeof DEBUG_PAGE !== "undefined" && p === DEBUG_PAGE) {
+    const d = makeDebugPage();
+    app.widgets = d.widgets;
+    for (const w of app.widgets) root.append(w.node);
+    send({ t: "subscribe", page: id, paths: d.paths });
+    render();
+    renderEvents();
+    return;
+  }
   app.widgets = p.widgets.map((w) => makeWidget(w)).filter(Boolean);
   if (p.note) root.append(el("p", "page-note", p.note));
   for (const w of app.widgets) root.append(w.node);
 
   // Abonnement : uniquement les chemins utilisés par cette page.
   const paths = new Set();
-  // Une zone (« panel ») contient d'autres widgets : on les compte aussi.
-  const all = p.widgets.flatMap((w) => (w.type === "panel" ? [w, ...(w.widgets || [])] : [w]));
+  // Une zone (« panel ») ou une pile (« stack ») contient d'autres widgets : on les compte aussi.
+  const flat = (ws) => ws.flatMap((w) => (w.type === "panel" || w.type === "stack" ? [w, ...flat(w.widgets || [])] : [w]));
+  const all = flat(p.widgets);
   for (const w of all) for (const k of ["path", "state_path", "max_path", "level", "name_path"]) if (w[k]) paths.add(w[k]);
   // Pour un réglage { enabled, active }, il faut aussi « enabled » (système installé ?).
   for (const w of all) if (w.state_path && w.state_path.endsWith(".active")) paths.add(availPath(w.state_path));
@@ -460,12 +474,67 @@ function groupRows(items, node) {
 const SIZE_FR = { Vehicle: "Véhicule", Snub: "Très petit", Small: "Petit", Medium: "Moyen", Large: "Grand", Capital: "Capital" };
 const STATUS_FR = { "flight-ready": "En service", "in-concept": "Concept", "in-production": "En production" };
 function makeShipStats(w) {
-  const node = card(w, "ship_stats"), val = el("div", "val"), rows = el("div", "grp"), credit = el("div", "credit");
+  const node = card(w, "ship_stats"), val = el("div", "val"), rows = el("div"), credit = el("div", "credit");
   val.style.fontSize = "20px";
   node.append(val, rows, credit);
   let shown = null;
   const nf = (v, d = 0) => v.toLocaleString("fr-FR", { maximumFractionDigits: d });
   const mounts = (list, what) => (list || []).map((m) => `${m.count} × S${m.size}`).join(", ") + (list && list.length ? what : "");
+  const row = ([k, v]) => { const r = el("div", "grp-row"); r.append(el("span", "grp-name", k), el("span", "grp-val", v)); return r; };
+  const fiche = el("div", "grp"), jeu = el("div", "grp");
+  rows.append(fiche, jeu);
+  let credits = { rsi: "", wiki: null };
+  const showCredit = () => {
+    credit.replaceChildren();
+    if (credits.rsi) credit.append(`Fiche : RSI (${credits.rsi})`);
+    if (credits.wiki) {
+      if (credits.rsi) credit.append(" · ");
+      credit.append("Données de jeu : ");
+      const a = el("a", "", "Star Citizen Wiki");
+      if (credits.wiki.startsWith("https://")) { a.href = credits.wiki; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      credit.append(a);
+    }
+  };
+  // Données de jeu (Star Citizen Wiki) : défense, armement, mobilité, voyage, discrétion.
+  const pct = (v) => `${nf(v)} %`;
+  function fillCombat(c) {
+    const res = [["phys.", c.physical_resist], ["énergie", c.energy_resist], ["distorsion", c.distortion_resist], ["thermique", c.thermal_resist]]
+      .filter((r) => r[1]).map((r) => `${pct(r[1])} ${r[0]}`).join(" · ");
+    const sections = [
+      ["Défense", [
+        ["Coque", c.hull_hp ? `${nf(c.hull_hp)} PV` : ""],
+        ["Boucliers", c.shield_hp ? `${nf(c.shield_hp)} PV` : ""],
+        ["Résistance de la coque", res],
+        ["Déflexion (phys. / énergie)", c.physical_deflection || c.energy_deflection ? `${nf(c.physical_deflection || 0)} / ${nf(c.energy_deflection || 0)}` : ""],
+      ]],
+      ["Armement", [
+        ["DPS pilote", c.pilot_dps ? nf(c.pilot_dps) : ""],
+        ["DPS tourelles", c.turret_dps ? nf(c.turret_dps) : ""],
+        ["Dégâts des missiles", c.missile_damage ? nf(c.missile_damage) : ""],
+      ]],
+      ["Mobilité", [
+        ["0 → vitesse max", c.zero_to_max ? `${nf(c.zero_to_max, 1)} s` : ""],
+        ["Tangage / lacet / roulis", c.pitch ? `${nf(c.pitch)} / ${nf(c.yaw || 0)} / ${nf(c.roll || 0)} °/s` : ""],
+      ]],
+      ["Voyage", [
+        ["Vitesse quantique", c.quantum_speed ? `${nf(c.quantum_speed)} Mm/s` : ""],
+        ["Portée quantique", c.quantum_range ? `${nf(c.quantum_range, 1)} Gm` : ""],
+        ["Préparation du saut", c.quantum_spool ? `${nf(c.quantum_spool, 1)} s` : ""],
+        ["Carburant H / quantique", c.hydrogen_fuel || c.quantum_fuel ? `${nf(c.hydrogen_fuel || 0, 2)} / ${nf(c.quantum_fuel || 0, 2)} SCU` : ""],
+      ]],
+      ["Signatures", [
+        ["EM / IR", c.em ? `${nf(c.em)} / ${nf(c.ir || 0)}` : ""],
+        ["Section (CS)", c.cross_section ? nf(c.cross_section) : ""],
+      ]],
+    ];
+    const out = [];
+    for (const [title, lines] of sections) {
+      const ok = lines.filter((l) => l[1]);
+      if (ok.length) out.push(el("div", "grp-title", title), ...ok.map(row));
+    }
+    jeu.replaceChildren(...out);
+    credits.wiki = c.page || ""; showCredit();
+  }
   function fill(st) {
     const lines = [
       ["Constructeur", st.manufacturer],
@@ -481,8 +550,8 @@ function makeShipStats(w) {
       ["Missiles", mounts(st.missiles, " (lanceurs)")],
       ["Statut", STATUS_FR[st.status] || st.status],
     ].filter((l) => l[1]);
-    rows.replaceChildren(...lines.map(([k, v]) => { const r = el("div", "grp-row"); r.append(el("span", "grp-name", k), el("span", "grp-val", v)); return r; }));
-    credit.textContent = st.name ? "Fiche : RSI (" + st.name + ")" : "";
+    fiche.replaceChildren(...lines.map(row));
+    credits.rsi = st.name || ""; showCredit();
   }
   return { node, update() {
     const c = get(w.path) || "", n = (w.name_path ? get(w.name_path) : "") || "";
@@ -490,10 +559,15 @@ function makeShipStats(w) {
     const key = c + "|" + n;
     if (!c || key === shown) return;
     shown = key;
-    rows.replaceChildren(); credit.textContent = "";
-    fetch(`/api/vaisseau/stats?c=${encodeURIComponent(c)}&n=${encodeURIComponent(n)}`, { credentials: "same-origin" })
+    fiche.replaceChildren(); jeu.replaceChildren(); credits = { rsi: "", wiki: null }; credit.textContent = "";
+    const q = `c=${encodeURIComponent(c)}&n=${encodeURIComponent(n)}`;
+    fetch(`/api/vaisseau/stats?${q}`, { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
       .then((st) => { if (shown === key && st && !st.error) fill(st); })
+      .catch(() => {});
+    fetch(`/api/vaisseau/combat?${q}`, { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cb) => { if (shown === key && cb && !cb.error) fillCombat(cb); })
       .catch(() => {});
   } };
 }
@@ -519,6 +593,7 @@ function makeWidget(w) {
         img.src = `/api/vaisseau/image?c=${encodeURIComponent(c)}&n=${encodeURIComponent(name || "")}`;
       };
       img.addEventListener("load", () => {
+        if (!canvas.hidden) return; // la 3D est arrivée entre-temps
         img.hidden = false; none.hidden = true;
         fetch(`/api/vaisseau/info?c=${encodeURIComponent(cls)}`).then((r) => (r.ok ? r.json() : null)).then((i) => {
           if (!i) return credit.replaceChildren();
@@ -527,19 +602,18 @@ function makeWidget(w) {
         }).catch(() => {});
       });
       img.addEventListener("error", () => { img.hidden = true; none.hidden = false; none.textContent = "Pas d'image"; credit.replaceChildren(); });
-      return { node, update() {
-        const c = get(w.path), name = w.name_path ? get(w.name_path) : "";
-        none.title = name || c || "";
-        if (c === cls) return;
-        cls = c; const my = ++gen;
-        credit.replaceChildren(); canvas.hidden = true; img.hidden = true; none.hidden = false;
-        if (!c) { img.removeAttribute("src"); none.textContent = "—"; return; }
-        none.textContent = "Chargement du modèle 3D…";
+      // Le modèle 3D passe toujours avant l'image : si RSI ou le réseau ne
+      // répond pas, l'image s'affiche en attendant et la 3D est redemandée
+      // (35 s, 2 min, 10 min) tant que le vaisseau ne change pas.
+      const RETRY = [35e3, 120e3, 600e3];
+      let retryTimer = 0;
+      const tryModel = (c, name, my, attempt) => {
         fetch(`/api/vaisseau/modele?c=${encodeURIComponent(c)}&n=${encodeURIComponent(name || "")}`)
           .then((r) => (r.ok ? r.json() : {}))
           .then((m) => (m.ctm ? loadShipMesh(m.ctm).then((mesh) => [m, mesh]) : Promise.reject(new Error(m.error || "pas de modèle"))))
           .then(([m, mesh]) => {
             if (my !== gen) return;
+            img.hidden = true; img.removeAttribute("src");
             canvas.hidden = false; none.hidden = true;
             holoView(canvas, mesh);
             link("Modèle 3D : ", "RSI" + (m.name ? ` (${m.name})` : ""), m.page);
@@ -547,8 +621,20 @@ function makeWidget(w) {
           .catch((err) => {
             if (my !== gen) return;
             console.warn("modèle 3D indisponible :", err && err.message);
-            canvas.hidden = true; none.hidden = false; showImage(c, name);
+            if (attempt === 0) { canvas.hidden = true; none.hidden = false; showImage(c, name); }
+            if (attempt < RETRY.length) retryTimer = setTimeout(() => { if (my === gen) tryModel(c, name, my, attempt + 1); }, RETRY[attempt]);
           });
+      };
+      return { node, update() {
+        const c = get(w.path), name = w.name_path ? get(w.name_path) : "";
+        none.title = name || c || "";
+        if (c === cls) return;
+        cls = c; const my = ++gen;
+        clearTimeout(retryTimer);
+        credit.replaceChildren(); canvas.hidden = true; img.hidden = true; none.hidden = false;
+        if (!c) { img.removeAttribute("src"); none.textContent = "—"; return; }
+        none.textContent = "Chargement du modèle 3D…";
+        tryModel(c, name, my, 0);
       } };
     }
     case "value": case "enum": {
@@ -711,6 +797,15 @@ function makeWidget(w) {
       node.append(grid);
       return { node, update() { for (const k of kids) k.update(); } };
     }
+    case "stack": {
+      // Pile : plusieurs cartes l'une sous l'autre dans une seule case de la
+      // grille ; elles se partagent sa hauteur (ex. Position et Communication).
+      const node = el("div", "stack" + (w.w > 1 ? " span" + w.w : ""));
+      node.dataset.type = "stack";
+      const kids = (w.widgets || []).map((x) => makeWidget(x)).filter(Boolean);
+      for (const k of kids) node.append(k.node);
+      return { node, update() { for (const k of kids) k.update(); } };
+    }
   }
   return null;
 }
@@ -752,10 +847,11 @@ const pending = new Map(); // id de requête → nœud du bouton
 // Toutes les 2 à 3 minutes (au hasard), lampe ou accroupi ou les deux, joué
 // par le PC même si la tablette se met en veille : le jeu ne passe ni en
 // pause ni en veille.
+const KA_TEXT = "Arrêté. Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes.";
 function makeKeepAlive(w) {
   const node = card(w, "keepalive");
   const btn = el("button", "btn ka-btn", "KEEP ALIVE");
-  const info = el("div", "ka-info");
+  const info = el("div", "ka-info", KA_TEXT); // texte affiché tout de suite, avant la première mise à jour
   node.append(btn, info);
   if (app.hello.device.role !== "control") btn.disabled = true;
   btn.addEventListener("click", () => {
@@ -763,11 +859,10 @@ function makeKeepAlive(w) {
     if (navigator.vibrate) navigator.vibrate(15);
     send({ t: "mode", name: "keepalive", on, id: ++app.reqId });
   });
-  const tick = () => {
-    if (!node.isConnected) return clearInterval(timer);
+  const show = () => {
     const st = app.modes.keepalive || {};
     btn.classList.toggle("on", !!st.on);
-    if (!st.on) { info.textContent = "Arrêté. Allumé : lampe et/ou accroupi, au hasard toutes les 2 à 3 minutes."; info.className = "ka-info"; return; }
+    if (!st.on) { info.textContent = KA_TEXT; info.className = "ka-info"; return; }
     const left = Math.max(0, Math.round((Date.parse(st.next) - Date.now()) / 1000));
     let txt = `Actif · prochain geste dans ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
     const bad = st.result && st.result !== "OK";
@@ -775,8 +870,10 @@ function makeKeepAlive(w) {
     info.textContent = txt;
     info.className = "ka-info" + (bad ? " warn" : "");
   };
-  const timer = setInterval(tick, 1000);
-  return { node, update: tick };
+  // Compte à rebours chaque seconde, tant que la carte est affichée.
+  const timer = setInterval(() => (node.isConnected ? show() : clearInterval(timer)), 1000);
+  show(); // l'explication s'affiche tout de suite, sans attendre la première seconde
+  return { node, update: show };
 }
 
 // ---------- Panneau d'énergie ----------
@@ -790,6 +887,7 @@ const PP_ICONS = {
   perso: '<svg viewBox="0 0 24 24"><path d="M12 3a4 4 0 110 8 4 4 0 010-8zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg>',
   energie: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>',
   vaisseau: '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 4v3l-7-2-1 5 2 2v1h-8v-1l2-2-1-5-7 2v-3l7-4z"/></svg>',
+  debug: '<svg viewBox="0 0 24 24"><path d="M9 3h2l.6 2h.8l.6-2h2l-1 3a5 5 0 012 2.2l2.6-1 .7 1.9-2.8 1V12h3v2h-3v.9l2.8 1-.7 1.9-2.6-1A5 5 0 0112 20a5 5 0 01-4.4-2.2l-2.6 1-.7-1.9 2.8-1V14H4v-2h3v-.9l-2.8-1 .7-1.9 2.6 1A5 5 0 0110 6z"/></svg>',
   diag: '<svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6v2h-4.7L13 23 9 9l-1.7 5H2z"/></svg>',
   weapons: '<svg viewBox="0 0 24 24"><path d="M6 20V9l1.5-4L9 9v11zM10.5 20V9L12 5l1.5 4v11zM15 20V9l1.5-4L18 9v11z"/></svg>',
   engines: '<svg viewBox="0 0 24 24"><path d="M3 6l5 6-5 6h3l5-6-5-6zM9 6l5 6-5 6h3l5-6-5-6zM15 6l5 6-5 6h3l5-6-5-6z" opacity=".95"/></svg>',
@@ -798,8 +896,8 @@ const PP_ICONS = {
 };
 const svgIcon = (name) => { const s = el("span", "pp-ico"); s.innerHTML = PP_ICONS[name] || ""; return s; };
 
-// Le jeu dit seulement si chaque système est alimenté : la jauge s'allume ou
-// s'éteint, elle ne prétend pas montrer un niveau.
+// Le jeu dit seulement si chaque système est alimenté, pas son niveau : pas de
+// jauge, seul le bouton ON / OFF s'allume quand le système est alimenté.
 function makePowerPanel(w) {
   const node = el("div", "w span4 pp");
   node.dataset.type = "power_panel";
@@ -820,13 +918,10 @@ function makePowerPanel(w) {
     const head = el("div", "pp-head");
     const state = el("span", "pp-state");
     head.append(svgIcon(c.icon), el("span", "pp-name", c.label), state);
-    const gauge = el("div", "pp-gauge");
-    gauge.append(el("i"));
     col.append(
       head,
       btn({ button: c.max, text: "MAX", cls: "pp-small" }),
       btn({ button: c.up, text: "+", cls: "pp-step" }),
-      gauge,
       btn({ button: c.down, text: "−", cls: "pp-step" }),
       btn({ button: c.min, text: "MIN", cls: "pp-small" }),
       btn({ button: c.toggle, state_path: c.state_path, on: [true], text: "ON / OFF", cls: "pp-toggle" }),

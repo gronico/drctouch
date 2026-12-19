@@ -60,7 +60,26 @@ Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
 ## Page Énergie
 
-Le jeu dit seulement si chaque système est alimenté, pas son niveau : une jauge allumée veut dire alimenté, éteinte veut dire coupé. Les boutons plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser) ; MAX et MIN maintiennent la touche, **Répartition égale** envoie F8, et F9 et F10 règlent la puissance totale. Le quantique, le radar, le support vital et les refroidisseurs ne peuvent pas être allumés ou éteints depuis une application : le bandeau du haut montre seulement leur état.
+Le jeu dit seulement si chaque système est alimenté, pas son niveau : il n'y a donc pas de jauge, le bouton **ON / OFF** de chaque colonne s'allume quand le système est alimenté. Les boutons plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser) ; MAX et MIN maintiennent la touche, **Répartition égale** envoie F8, et F9 et F10 règlent la puissance totale. Le quantique, le radar, le support vital et les refroidisseurs ne peuvent pas être allumés ou éteints depuis une application : le bandeau du haut montre seulement leur état.
+
+Sous le panneau, trois zones regroupent les autres boutons utiles pour l'énergie : **Allumage** (Prêt au vol), **Quantique** (Mode quantique, Saut quantique) et **Radar** (Mode scan, Ping radar). Pour allumer ou éteindre tout le vaisseau, c'est le gros bouton éclair du bloc Vaisseau.
+
+## Onglet Debug
+
+Le dernier onglet, **Debug**, montre en vrac tout ce que GroTouch sait afficher ou déclencher, pour choisir ensuite où ranger chaque élément dans les autres pages. Il est toujours là, même si tu as modifié `layout.json`.
+
+- **Liaison et appareil** : état du jeu, latence, version, nombre de valeurs reçues, d'actions proposées par le jeu, de boutons.
+- **Automatismes du PC** : Keep Alive et ping radar automatique, avec leur état.
+- **Télémétrie** : les 173 valeurs que le jeu peut envoyer, reçues ou non. Pour chacune : son chemin (par exemple `vehicle.flight.instruments.speed`), sa valeur brute, son type, les valeurs possibles, les **pages qui l'affichent déjà** et l'explication de CIG (en anglais). « absent » veut dire que le jeu n'envoie pas la valeur parce qu'elle vaut zéro ou faux ; « inconnu », qu'une valeur facultative n'est pas encore connue. Les chemins en **jaune** ne sont sur aucune page. Une ligne s'éclaire brièvement quand sa valeur change.
+- **Boutons GroTouch** : tous les boutons de `actions.json`, en deux listes : ceux qui ont une action du jeu, et les **raccourcis clavier simulés** (touches seulement). Sous chaque bouton : son identifiant, son action, ses touches, sa protection et les pages où il est placé.
+- **Actions du jeu (SDK officiel)** : un bouton par action native connue (193 dans la liste de CIG), rangées par catégorie. Sous chacune : si le jeu la propose en ce moment, si elle est maintenable, et si un bouton GroTouch la fait déjà. Une action en pointillés n'est pas proposée par le jeu en ce moment (pas de vaisseau, mauvais siège, menu…) : elle répondra « Action indisponible ». **Relire la liste du jeu** reconnecte l'appareil pour mettre cette liste à jour une fois le jeu lancé.
+- **Journal** des événements.
+
+En haut, le champ **Filtrer** garde seulement ce qui contient le texte tapé (nom, chemin, valeur, page…), et **Seulement les valeurs reçues** cache les valeurs que le jeu n'envoie pas.
+
+Les boutons de l'onglet Debug agissent vraiment dans le jeu. Les commandes dangereuses (autodestruction, éjection, larguer la cargaison, tout éteindre, ouvrir ou déverrouiller les portes…) gardent leur appui long ou leur confirmation. Les actions du jeu de cet onglet passent seulement par le jeu, jamais par le clavier.
+
+Quand un patch ajoute des actions, elles apparaissent dans l'onglet Debug au démarrage suivant de GroTouch (il garde la dernière liste du jeu dans `actions-du-jeu.json`).
 
 ## Ping radar automatique
 
@@ -72,13 +91,14 @@ Un appui court sur **Ping radar** envoie un ping. Un **appui long** (0,7 s, la b
 - **Corps** regroupe la température du corps et le rythme cardiaque.
 - **Environnement** regroupe la température extérieure, les radiations, la pression, la gravité et l'air respirable. Chaque ligne se colore seule quand une valeur devient dangereuse.
 - **Pilote** regroupe le nom, le solde, le CrimeStat et le contrat suivi.
-- **Position** montre le lieu et si tu es en zone d'armistice.
-- **Interface** : MobiGlas et carte stellaire, à part.
-- **Interactions** : tous les gestes du personnage dans une même zone (lampe, accroupi, visière, casque, radio, proximité, recentrer la tête et les émotes).
+- **Position** montre le lieu et si tu es en zone d'armistice. Elle prend la moitié de la hauteur, avec **Communication** juste en dessous : parler à la radio et parler à proximité (maintenir le doigt).
+- **Keep Alive** tient sur une seule colonne (voir plus bas).
+- **Interface** : MobiGlas, carte stellaire et lampe, sur une ligne.
+- **Interactions** : tous les gestes du personnage dans une même zone (accroupi, visière, casque, recentrer la tête et les émotes).
 
 ## Keep Alive (page Personnage)
 
-Le bouton **Keep Alive** évite que le jeu se mette en pause ou en veille pendant une longue attente. Tant qu'il est allumé, GroTouch fait un geste toutes les **2 à 3 minutes, au hasard** : allumer puis éteindre la lampe (T), s'accroupir puis se relever (C), ou les deux dans un ordre au hasard, avec des pauses variables entre les appuis. Un premier geste part dès que tu l'allumes, et la carte affiche le temps avant le suivant. C'est le PC qui le fait : la tablette peut se mettre en veille, ça continue. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand GroTouch s'arrête.
+Le petit bouton **Keep Alive** évite que le jeu se mette en pause ou en veille pendant une longue attente. Tant qu'il est allumé, GroTouch fait un geste toutes les **2 à 3 minutes, au hasard** : allumer puis éteindre la lampe (T), s'accroupir puis se relever (C), ou les deux dans un ordre au hasard, avec des pauses variables entre les appuis. Arrêté, il affiche en dessous : « Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes. » Un premier geste part dès que tu l'allumes, et la carte affiche le temps avant le suivant. C'est le PC qui le fait : la tablette peut se mettre en veille, ça continue. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand GroTouch s'arrête.
 
 Les touches ne partent que si Star Citizen est au premier plan ; sinon la carte affiche « dernier geste : Star Citizen n'est pas au premier plan ». Si tu as changé les touches de la lampe ou de l'accroupissement dans le jeu, change `flashlight` et `crouch` dans `actions.json`.
 
@@ -86,7 +106,11 @@ Les touches ne partent que si Star Citizen est au premier plan ; sinon la carte 
 
 La page **Vaisseau** montre le **modèle 3D officiel** du vaisseau que tu pilotes, en hologramme qui tourne, celui de la vue holographique du site de RSI. Fais-le pivoter avec le doigt ; il reprend sa rotation tout seul au bout de 3 secondes. GroTouch trouve l'adresse du modèle sur le site de RSI (gardée dans `vaisseaux\auto\<classe>.rsi.json`) et la tablette charge le modèle directement depuis le site de RSI à chaque affichage : il n'est jamais copié sur le PC. Il faut donc qu'Internet marche sur la tablette.
 
-Si RSI n'a pas de modèle pour ce vaisseau, ou si la tablette ne peut pas l'afficher, la page montre une image à la place. Pour l'image, le jeu ne donne que le nom ; GroTouch cherche alors l'image principale de sa page sur le [Star Citizen Wiki](https://starcitizen.tools) (site communautaire), la télécharge une fois et la garde sur le PC. Les fois suivantes, elle s'affiche tout de suite, même sans Internet. Le nom de la page d'origine est écrit sous l'image.
+**À chaque changement de vaisseau, c'est le modèle 3D qui est cherché en premier.** Pour trouver le bon, GroTouch compare la classe donnée par le jeu (par exemple `DRAK_Clipper`, `ANVL_Hornet_F7C_Mk2`) aux noms de la liste officielle de RSI, en tenant compte des façons différentes de les écrire : « Mk2 » et « Mk II », « F7CM » et « F7C-M », « AlphaWolf » et « Alpha Wolf », les anciens noms de série (« Starlifter » pour « Hercules »), les variantes (« Reliant » pour « Reliant Kore »). Si le vaisseau n'est pas dans la liste de RSI, GroTouch lit l'adresse de sa page RSI dans son article du Star Citizen Wiki.
+
+L'image fixe n'est qu'un secours : elle ne s'affiche que si RSI n'a vraiment pas de modèle 3D pour ce vaisseau, ou en attendant que le site de RSI réponde. Dans ce cas, la 3D est redemandée au bout de 35 secondes, 2 minutes puis 10 minutes, et remplace l'image dès qu'elle arrive.
+
+Si RSI n'a pas de modèle pour ce vaisseau, ou si la tablette ne peut pas l'afficher, la page montre donc une image à la place. Pour l'image, le jeu ne donne que le nom ; GroTouch cherche alors l'image principale de sa page sur le [Star Citizen Wiki](https://starcitizen.tools) (site communautaire), la télécharge une fois et la garde sur le PC. Les fois suivantes, elle s'affiche tout de suite, même sans Internet. Le nom de la page d'origine est écrit sous l'image.
 
 Les images sont rangées dans `%APPDATA%\GroTouch\vaisseaux\auto\`, sous le nom de classe du vaisseau (par exemple `RSI_Aurora_MR.jpg`).
 
@@ -98,6 +122,18 @@ Si rien n'est trouvé, la carte affiche « Pas d'image » ; GroTouch réessaie a
 
 À côté du modèle 3D, la case **Modèle** affiche la fiche officielle du vaisseau piloté, tirée du site de RSI : constructeur, rôle, taille, dimensions, masse, équipage, soute, vitesses SCM et maximale, armes, tourelles et lance-missiles par taille (par exemple « 3 × S3 »), et statut. GroTouch récupère la liste des vaisseaux de RSI une fois par semaine et la garde sur le PC (`vaisseaux\rsi-vaisseaux-2.json`) : la fiche s'affiche ensuite même sans Internet. Ce sont les chiffres publiés par RSI, pas ceux de ton équipement en jeu.
 
+Sous la fiche RSI, la case affiche les **données de jeu** du vaisseau, tirées des fichiers du jeu par le [Star Citizen Wiki](https://starcitizen.tools) :
+
+| Zone | Ce qui est affiché |
+| --- | --- |
+| Défense | Points de vie de la coque et des boucliers, résistance de la coque par type de dégâts (en % évités : « 25 % phys. » = la coque ne prend que 75 % des dégâts physiques), déflexion physique et énergie |
+| Armement | DPS des armes du pilote, DPS des tourelles, dégâts de tous les missiles |
+| Mobilité | Temps de 0 à la vitesse maximale, vitesses de tangage, lacet et roulis (°/s) |
+| Voyage | Vitesse quantique (Mm/s), portée quantique (Gm), temps de préparation du saut, réservoirs d'hydrogène et de carburant quantique (SCU) |
+| Signatures | Signatures électromagnétique (EM), infrarouge (IR) et de section (CS) |
+
+Ces données sont celles de l'équipement d'origine du vaisseau. GroTouch les demande une fois au wiki et les garde une semaine sur le PC (`vaisseaux\auto\<classe>.combat.json`) ; sans Internet, il affiche les dernières connues. Une ligne n'apparaît que si le wiki la publie. La mention en bas de la case renvoie vers la page du wiki.
+
 ## Un bouton, pas de voyant en double
 
 Quand un bouton bascule existe (portes, verrous des portes, feux, vision nocturne, vaisseau on/off, modes), c'est lui qui montre l'état : il est allumé quand c'est activé. Il n'y a donc plus de case « oui / non » à côté, ni de boutons séparés « allumer », « éteindre », « fermer » ou « verrouiller » qui faisaient la même chose. Les sas extérieurs gardent deux boutons, **Verrouiller les sas** et **Déverrouiller les sas** (ce dernier en appui long), parce que le jeu ne donne pas leur état.
@@ -108,7 +144,7 @@ La mise en page suit toute seule la rotation du téléphone ou de la tablette, s
 
 - **Téléphone debout** : l'état du jeu est en haut, les onglets passent sur leur propre ligne en dessous et défilent du doigt ; l'onglet ouvert reste toujours visible. La page Énergie garde ses trois colonnes côte à côte, le bloc Vaisseau passe dessous.
 - **Téléphone couché** : la barre du haut et les cartes sont plus compactes pour laisser la place au contenu ; le panneau d'énergie retrouve sa disposition en quatre colonnes.
-- **Tablette debout** : les jauges d'énergie et le modèle 3D du vaisseau sont plus hauts pour profiter de l'écran.
+- **Tablette debout** : le modèle 3D du vaisseau est plus haut pour profiter de l'écran.
 - **Tablette couchée** : disposition habituelle.
 
 Si la page ne tourne pas, vérifie que le verrouillage de rotation de l'appareil est coupé.

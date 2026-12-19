@@ -68,8 +68,22 @@ type layoutWidget struct {
 		ThrottleDown string `json:"throttle_down"`
 	}
 
-	// panel
+	// panel, stack
+	W       int
 	Widgets []layoutWidget
+}
+
+// flattenWidgets renvoie les widgets d'une page, y compris ceux rangés dans
+// une zone (« panel ») ou une pile (« stack »), à toute profondeur.
+func flattenWidgets(ws []layoutWidget) []layoutWidget {
+	out := []layoutWidget{}
+	for _, w := range ws {
+		out = append(out, w)
+		if w.Type == "panel" || w.Type == "stack" {
+			out = append(out, flattenWidgets(w.Widgets)...)
+		}
+	}
+	return out
 }
 
 // Les fichiers par défaut doivent être valides : boutons acceptés par le
@@ -103,17 +117,12 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 		t.Fatalf("%d pages", len(layout.Pages))
 	}
 	for _, p := range layout.Pages {
-		widgets := []layoutWidget{}
-		for _, w := range p.Widgets {
-			widgets = append(widgets, w)
-			if w.Type == "panel" {
-				if len(w.Widgets) == 0 {
-					t.Errorf("page %s : zone %q vide", p.ID, w.Label)
-				}
-				widgets = append(widgets, w.Widgets...)
+		for _, w := range flattenWidgets(p.Widgets) {
+			if (w.Type == "panel" || w.Type == "stack") && len(w.Widgets) == 0 {
+				t.Errorf("page %s : %s %q vide", p.ID, w.Type, w.Label)
 			}
 		}
-		for _, w := range widgets {
+		for _, w := range flattenWidgets(p.Widgets) {
 			btns := []string{}
 			if w.Type == "button" {
 				btns = append(btns, w.Button)
@@ -384,5 +393,147 @@ func TestAllPreviousDefaultsKnown(t *testing.T) {
 				t.Errorf("%s : version du commit %s absente de previousDefaults (%x)", name, c[:7], sum)
 			}
 		}
+	}
+}
+
+// Page Énergie : sous le panneau, les autres boutons liés à l'énergie sont
+// regroupés par zones : Allumage (Prêt au vol seul), Quantique, Radar. La zone
+// « Systèmes un par un » et les boutons Allumer et Tout éteindre ont été
+// retirés : le bouton ON / OFF des colonnes et l'éclair suffisent.
+func TestEnergyPageExtraButtons(t *testing.T) {
+	s, err := Open(t.TempDir(), secret.Plain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	buttons, err := s.Buttons()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := s.Layout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var layout struct {
+		Pages []struct {
+			ID      string
+			Widgets []layoutWidget
+		}
+	}
+	if err := json.Unmarshal(raw, &layout); err != nil {
+		t.Fatal(err)
+	}
+	zones := map[string][]string{}
+	order := []string{}
+	for _, p := range layout.Pages {
+		if p.ID != "energie" {
+			continue
+		}
+		if len(p.Widgets) == 0 || p.Widgets[0].Type != "power_panel" {
+			t.Fatal("le panneau d'énergie doit rester en haut de la page")
+		}
+		for _, w := range p.Widgets[1:] {
+			if w.Type != "panel" {
+				t.Errorf("widget %q inattendu sous le panneau", w.Type)
+				continue
+			}
+			order = append(order, w.Label)
+			for _, x := range w.Widgets {
+				zones[w.Label] = append(zones[w.Label], x.Button)
+			}
+		}
+	}
+	want := map[string][]string{
+		"Allumage":  {"flightready"},
+		"Quantique": {"quantum_mode", "quantum"},
+		"Radar":     {"scan_mode", "ping"},
+	}
+	if strings.Join(order, ",") != "Allumage,Quantique,Radar" {
+		t.Errorf("zones : %v", order)
+	}
+	for z, ids := range want {
+		if strings.Join(zones[z], ",") != strings.Join(ids, ",") {
+			t.Errorf("zone %s : %v, attendu %v", z, zones[z], ids)
+		}
+	}
+	for _, id := range []string{"weapons_on", "weapons_off", "thrusters_on", "thrusters_off", "shields_on", "shields_off"} {
+		if buttons[id] != nil {
+			t.Errorf("%s ne doit plus exister (zone « Systèmes un par un » retirée)", id)
+		}
+	}
+	// Allumer et Tout éteindre restent disponibles hors des pages ; « Tout
+	// éteindre » doit rester protégé si quelqu'un le replace.
+	if buttons["power_off"] == nil || buttons["power_off"].Protect == actions.ProtectNone {
+		t.Error("« Tout éteindre » doit rester protégé par un appui long")
+	}
+}
+
+// Page Personnage : la lampe est rangée avec l'interface (mobiGlas, carte
+// stellaire), la radio et la proximité ont leur propre zone Communication,
+// empilée sous Position (moitié de hauteur chacune) ; la zone Interactions ne
+// garde que les gestes du personnage. Keep Alive tient sur une colonne et
+// Interface sur trois.
+func TestCharacterPageZones(t *testing.T) {
+	s, err := Open(t.TempDir(), secret.Plain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := s.Layout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var layout struct {
+		Pages []struct {
+			ID      string
+			Widgets []layoutWidget
+		}
+	}
+	if err := json.Unmarshal(raw, &layout); err != nil {
+		t.Fatal(err)
+	}
+	zones := map[string]string{}
+	widths := map[string]int{}
+	stacked := ""
+	for _, p := range layout.Pages {
+		if p.ID != "perso" {
+			continue
+		}
+		for _, w := range p.Widgets {
+			widths[w.Label] = w.W
+			if w.Type == "stack" {
+				for _, x := range w.Widgets {
+					stacked += x.Label + ","
+				}
+			}
+		}
+		for _, w := range flattenWidgets(p.Widgets) {
+			if w.Type != "panel" {
+				continue
+			}
+			ids := []string{}
+			for _, x := range w.Widgets {
+				ids = append(ids, x.Button)
+			}
+			zones[w.Label] = strings.Join(ids, ",")
+		}
+	}
+	if zones["Interface"] != "mobiglas,starmap,flashlight" {
+		t.Errorf("zone Interface : %s", zones["Interface"])
+	}
+	if zones["Communication"] != "ptt,ptt_proximity" {
+		t.Errorf("zone Communication : %s", zones["Communication"])
+	}
+	for _, id := range []string{"flashlight", "ptt", "ptt_proximity"} {
+		if slices.Contains(strings.Split(zones["Interactions"], ","), id) {
+			t.Errorf("%s ne doit plus être dans la zone Interactions", id)
+		}
+	}
+	if stacked != "Position,Communication," {
+		t.Errorf("pile sous Position : %q", stacked)
+	}
+	if widths["Keep Alive"] > 1 || widths["Interface"] != 3 {
+		t.Errorf("largeurs : Keep Alive %d, Interface %d", widths["Keep Alive"], widths["Interface"])
+	}
+	if !strings.HasPrefix(zones["Interactions"], "crouch,") {
+		t.Errorf("zone Interactions : %s", zones["Interactions"])
 	}
 }

@@ -172,6 +172,16 @@ func (r *Runner) loop(ctx context.Context, done chan struct{}) {
 // premier statut qui n'est pas un succès.
 func (r *Runner) cycle(ctx context.Context, buttons []string) string {
 	worst := "OK"
+	// Arrêt au milieu d'un geste (lampe allumée, personnage accroupi) : on
+	// joue tout de suite le second appui pour remettre le personnage comme avant.
+	paired := r.Fixed == nil
+	finish := func(i int) {
+		if paired && i%2 == 0 && i+1 < len(buttons) {
+			c, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			r.Press(c, buttons[i+1])
+		}
+	}
 	for i, b := range buttons {
 		if ctx.Err() != nil {
 			return worst
@@ -183,6 +193,7 @@ func (r *Runner) cycle(ctx context.Context, buttons []string) string {
 		if i < len(buttons)-1 {
 			select {
 			case <-ctx.Done():
+				finish(i)
 				return worst
 			case <-time.After(r.pause()):
 			}

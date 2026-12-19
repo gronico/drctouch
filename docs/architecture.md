@@ -25,7 +25,7 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 | `internal/schema` | Schéma `.proto` du jeu, embarqué, compilé au démarrage (pas de génération de code) |
 | `internal/game` | Client gRPC : flux de télémétrie, déclenchement d'actions, liste des actions |
 | `internal/fakegame` | Faux serveur de jeu, pour les tests et l'option `-fake` |
-| `internal/state` | Aplatissement, différences, filtrage par préfixe, événements (TAKEOFF, LANDING...) |
+| `internal/state` | Aplatissement, différences, filtrage par préfixe, événements (TAKEOFF, LANDING...), liste de tous les chemins du schéma (onglet Debug) |
 | `internal/hub` | Serveur WebSocket multi-appareils |
 | `internal/actions` | Liste blanche des boutons, routage natif ou touches, protections, simulation clavier Windows |
 | `internal/security` | Appairage, jetons d'appareils, contrôle des requêtes |
@@ -43,6 +43,8 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 **Rien ne bloque.** Le Store publie un instantané immuable (pointeur atomique). Chaque appareil a sa propre goroutine d'écriture qui compare ce qu'elle a déjà envoyé à l'instantané courant. Un appareil figé ne ralentit ni le jeu ni les autres appareils ; au bout de 5 s d'écriture bloquée il est déconnecté. Les événements passent par des files bornées : si une file est pleine, l'événement est abandonné pour cet appareil seulement.
 
 **Une page, ses données.** Chaque page annonce les préfixes de chemins dont elle a besoin (`subscribe`). Le serveur n'envoie que ceux-là : une tablette sur la page minage ne reçoit pas les données de combat.
+
+**Onglet Debug.** Au démarrage, le serveur liste tous les chemins de télémétrie du schéma (`state.SchemaPaths`, avec les commentaires du `.proto`) et ajoute un bouton `sdk:<action>` par action native connue (`actions.WithDebugButtons`). Le tout part dans le `hello` ; l'onglet, dessiné par `static/debug.js` après les pages de `layout.json`, s'abonne à tout l'état (préfixe vide).
 
 **Actions.** La page n'envoie qu'un identifiant de bouton. Le serveur décide : action native si le jeu tourne et accepte l'action, sinon touches. Si l'action native échoue, il retombe sur les touches quand elles sont définies. Toutes les actions sont journalisées dans `journal-actions.jsonl`.
 

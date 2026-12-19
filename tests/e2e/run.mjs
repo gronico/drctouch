@@ -18,21 +18,55 @@ if (!exe) { console.error("usage : node run.mjs <grotouch>"); process.exit(2); }
 
 const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; throw new Error(msg); };
 const data = mkdtempSync(join(tmpdir(), "grotouch-e2e-"));
+// Vaisseau du faux jeu : l'Aurora, ou E2E_VAISSEAU=DRAK_Clipper (avec E2E_RSI=1)
+// pour vérifier qu'un autre vaisseau s'affiche bien en 3D.
+const ship = process.env.E2E_VAISSEAU || "RSI_Aurora_MR";
+const aurora = ship === "RSI_Aurora_MR";
 // Image du vaisseau du faux jeu déposée par « le joueur » : pas besoin d'Internet.
-mkdirSync(join(data, "vaisseaux"), { recursive: true });
+mkdirSync(join(data, "vaisseaux", "auto"), { recursive: true });
+// Données de jeu déjà gardées (Star Citizen Wiki) : défense, armement... sans Internet.
+writeFileSync(join(data, "vaisseaux", "auto", "RSI_Aurora_MR.combat.json"), JSON.stringify({ v: 1, title: "Aurora Mk I MR", page: "https://starcitizen.tools/Aurora_Mk_I_MR",
+  hull_hp: 2853, shield_hp: 2952, physical_resist: 25, energy_resist: 40, pilot_dps: 615.4, missile_damage: 5840, zero_to_max: 8.1, pitch: 63, yaw: 63, roll: 160,
+  quantum_speed: 131.2, quantum_range: 74.3, quantum_spool: 4.6, hydrogen_fuel: 0.6, quantum_fuel: 0.6, em: 9876, ir: 2100, cross_section: 3200 }));
 // Liste RSI déjà gardée (comme après une première recherche) : caractéristiques sans Internet.
-writeFileSync(join(data, "vaisseaux", "rsi-vaisseaux-2.json"), JSON.stringify([{ name: "Aurora Mk I MR", url: "/pledge/ships/rsi-aurora/Aurora-Mk-I-MR", code: "RSI",
+if (aurora) writeFileSync(join(data, "vaisseaux", "rsi-vaisseaux-2.json"), JSON.stringify([{ name: "Aurora Mk I MR", url: "/pledge/ships/rsi-aurora/Aurora-Mk-I-MR", code: "RSI",
   stats: { manufacturer: "Roberts Space Industries", focus: "Light Fighter", size: "Small", length: 18, beam: 10.5, height: 4, mass: 25000, cargo: 3, min_crew: 1, max_crew: 1,
     scm_speed: 190, max_speed: 1140, weapons: [{ size: 1, count: 4 }], missiles: [{ size: 2, count: 1 }], status: "flight-ready" } }]));
-writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGNgYPj/n4GBgQEADvsB/xVwDrUAAAAASUVORK5CYII=", "base64"));
+if (aurora) writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGNgYPj/n4GBgQEADvsB/xVwDrUAAAAASUVORK5CYII=", "base64"));
 // Sans E2E_RSI=1, GroTouch ne va pas sur Internet : la page montre l'image du joueur.
 // Avec E2E_RSI=1, le vrai modèle 3D est chargé depuis le site de RSI.
 const live = process.env.E2E_RSI === "1";
 const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
-  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GROTOUCH_HORS_LIGNE: live ? "" : "1" } });
+  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GROTOUCH_HORS_LIGNE: live ? "" : "1", GROTOUCH_FAUX_VAISSEAU: ship } });
 let out = "";
 proc.stdout.on("data", (d) => { out += d; });
 proc.stderr.on("data", (d) => { out += d; });
+
+// Mesure de temps : meilleur de n essais, pour ne pas échouer sur un ralentissement
+// passager de la machine de test (les runners GitHub sont partagés).
+async function bestOf(n, f) {
+  let best = Infinity;
+  for (let i = 0; i < n; i++) best = Math.min(best, await f());
+  return best;
+}
+
+// Temps d'affichage d'une page, mesuré dans la page : de l'appui sur l'onglet à
+// l'image suivante, quand « ready » est vrai. Ne compte pas les vérifications et
+// nouvelles tentatives de clic de Playwright (onglet qui défile, etc.).
+async function pageTime(page, id, ready) {
+  // ready : liste de [sélecteur, nombre, exact] (au moins ce nombre si exact est faux).
+  return page.evaluate(async ([id, ready]) => {
+    const ok = () => ready.every(([sel, n, exact]) => { const c = document.querySelectorAll(sel).length; return exact ? c === n : c >= n; });
+    const t = performance.now();
+    document.querySelector(`#tabs button[data-page="${id}"]`).click();
+    while (!ok()) {
+      if (performance.now() - t > 5000) return 99999;
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+    return Math.round(performance.now() - t);
+  }, [id, ready]);
+}
 
 async function waitFor(f, what, ms = 10000) {
   const end = Date.now() + ms;
@@ -64,7 +98,7 @@ try {
   await page.goto(await pairing("control"));
   await page.waitForSelector("#tabs button", { timeout: 10000 });
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.textContent));
-  if (tabs.length !== 8) fail("8 pages attendues, obtenu " + tabs.join(", "));
+  if (tabs.length !== 9 || tabs[8] !== "Debug") fail("8 pages et l'onglet Debug attendus, obtenu " + tabs.join(", "));
   await waitFor(() => page.evaluate(() => /^\d+/.test(document.querySelector('[data-type="value"] .val')?.textContent || "")), "vitesse affichée");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
@@ -124,11 +158,13 @@ try {
   // Appui long annulé sur l'éjection : rien ne part, message d'annulation.
   await page.click("#tabs button:has-text('Vaisseau')");
   if (live) {
-    // Modèle 3D officiel : le canevas s'affiche et la mention cite RSI.
+    // Modèle 3D officiel : le canevas s'affiche, l'image fixe est cachée
+    // (même celle du joueur) et la mention cite RSI.
     await waitFor(() => page.evaluate(() => {
-      const c = document.querySelector('[data-type="ship"] canvas.holo');
-      return c && !c.hidden && c.width > 0 && document.querySelector('[data-type="ship"] .credit').textContent.includes("RSI");
+      const c = document.querySelector('[data-type="ship"] canvas.holo'), img = document.querySelector('[data-type="ship"] img');
+      return c && !c.hidden && c.width > 0 && img.hidden && document.querySelector('[data-type="ship"] .credit').textContent.includes("RSI");
     }), "modèle 3D du vaisseau", 60000);
+    console.log("modèle 3D :", await page.textContent('[data-type="ship"] .credit'));
     await page.waitForTimeout(1500);
     await page.screenshot({ path: join(shots, "vaisseau-3d.png") });
   } else {
@@ -139,11 +175,24 @@ try {
     }), "image du vaisseau");
   }
   // Case Modèle : caractéristiques officielles (liste RSI gardée), plus d'indicateurs en double.
-  await waitFor(() => page.evaluate(() => {
+  if (aurora) await waitFor(() => page.evaluate(() => {
     const c = document.querySelector('[data-type="ship_stats"]');
     const t = c ? c.textContent : "";
     return t.includes("Roberts Space Industries") && t.includes("4 × S1") && t.includes("3 SCU") && t.includes("Fiche : RSI (Aurora Mk I MR)");
   }), "caractéristiques du vaisseau");
+  // Données de jeu (Star Citizen Wiki) : coque, boucliers, résistances, voyage.
+  await waitFor(() => page.evaluate(() => {
+    const c = document.querySelector('[data-type="ship_stats"]');
+    const t = c ? c.textContent : "";
+    return /Coque[\d\s\u202f]+PV/.test(t) && /Boucliers[\d\s\u202f]+PV/.test(t) && t.includes("Défense") &&
+      t.includes("Résistance de la coque") && t.includes("Portée quantique") && t.includes("Données de jeu : Star Citizen Wiki");
+  }), "données de jeu du vaisseau", live ? 60000 : 10000);
+  if (aurora && !live) {
+    const t = await page.textContent('[data-type="ship_stats"]');
+    for (const want of ["2\u202f853 PV", "2\u202f952 PV", "25 % phys.", "40 % énergie", "615", "74,3 Gm", "63 / 63 / 160 °/s"])
+      if (!t.includes(JSON.parse(`"${want}"`))) fail("donnée de jeu absente : " + want + " dans " + t);
+  }
+  console.log("fiche :", (await page.textContent('[data-type="ship_stats"]')).replace(/\s+/g, " ").slice(0, 400));
   const dup = await page.evaluate(() => [...document.querySelectorAll(".w .lbl")].map((l) => l.textContent).filter((t) => ["Portes", "Verrous", "Feux", "Vision nocturne"].includes(t)));
   if (dup.length) fail("indicateurs en double sur la page Vaisseau : " + dup.join());
   const vbtn = await page.$$eval(".btn", (bs) => bs.map((b) => b.childNodes[0].textContent.trim()));
@@ -165,15 +214,27 @@ try {
   for (const label of ["Armes +", "Armes −", "Moteurs +", "Boucliers −", "Boucliers max", "Répartition égale", "Vaisseau on/off", "Puissance +"]) {
     if (!(await page.locator(`.pp .btn[aria-label="${label}"]`).count())) fail("bouton absent : " + label);
   }
-  // Jauges allumées pour les systèmes alimentés, bandeau des voyants.
-  await waitFor(() => page.evaluate(() => document.querySelectorAll(".pp-col:not(.off) .pp-gauge").length === 3), "trois jauges allumées");
+  // Plus de jauges (le jeu ne donne pas les niveaux) : le bouton ON / OFF de chaque système alimenté s'allume.
+  if (await page.locator(".pp-gauge").count()) fail("la page Énergie ne doit plus avoir de jauges");
+  await waitFor(() => page.evaluate(() => document.querySelectorAll(".pp-col:not(.off) .btn.pp-toggle.on").length === 3), "trois systèmes alimentés");
   await waitFor(() => page.evaluate(() => document.querySelectorAll(".pp-pill.ON, .pp-pill.NOMINAL").length >= 6), "bandeau des systèmes");
   if (!(await page.locator(".pp .btn.pp-bolt.on").count())) fail("bouton éclair non allumé");
   // Appui sur « Armes + » : la touche part (⌨).
   await page.locator('.pp .btn[aria-label="Armes +"]').dispatchEvent("pointerdown", { pointerId: 5 });
   await page.locator('.pp .btn[aria-label="Armes +"]').dispatchEvent("pointerup", { pointerId: 5 });
   await waitFor(() => page.evaluate(() => document.querySelector('.pp .btn[aria-label="Armes +"] .via')?.textContent === "⌨"), "appui Armes +");
-  await page.screenshot({ path: join(shots, "energie-tablette.png") });
+  // Sous le panneau : les autres boutons liés à l'énergie, en trois zones : Allumage (Prêt au vol seul), Quantique, Radar.
+  const ezones = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].map((z) => [z.querySelector(".lbl").textContent, [...z.querySelectorAll(".btn")].map((b) => b.childNodes[0].textContent)]));
+  const ewant = [["Allumage", ["Prêt au vol"]], ["Quantique", ["Mode quantique", "Saut quantique"]], ["Radar", ["Mode scan", "Ping radar"]]];
+  if (JSON.stringify(ezones) !== JSON.stringify(ewant)) fail("zones de boutons de la page Énergie : " + JSON.stringify(ezones));
+  await page.screenshot({ path: join(shots, "energie-tablette.png"), fullPage: true });
+  // Performance : aller-retour vers la page Énergie, tout est dessiné en moins de 300 ms.
+  const dt = await bestOf(3, async () => {
+    await page.click("#tabs button:has-text('Vol')");
+    return pageTime(page, "energie", [[".pp .btn", 19, false], ['.w[data-type="panel"] .btn', 5, true]]);
+  });
+  if (dt > 300) fail("page Énergie trop lente à s'afficher : " + dt + " ms");
+  console.log("page Énergie affichée en", dt, "ms");
 
   // Ping radar : appui long = ping automatique (le bouton pulse), appui long à nouveau = arrêt.
   await page.click("#tabs button:has-text('Vol')");
@@ -193,8 +254,12 @@ try {
 
   // Keep Alive (page Personnage) : allumé par la tablette, cycle lancé, puis éteint.
   await page.click("#tabs button:has-text('Personnage')");
+  const kaText = await page.evaluate(() => document.querySelector(".ka-info").textContent);
+  if (kaText !== "Arrêté. Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes.") fail("explication du Keep Alive : " + kaText);
   await page.click(".ka-btn");
   await waitFor(() => page.evaluate(() => document.querySelector(".ka-btn").classList.contains("on") && /Actif · prochain geste dans [0-3]:\d\d/.test(document.querySelector(".ka-info").textContent)), "Keep Alive allumé");
+  const kaSize = await page.evaluate(() => { const r = document.querySelector(".ka-btn").getBoundingClientRect(), c = document.querySelector('.w[data-type="keepalive"]').getBoundingClientRect(); return [Math.round(r.height), Math.round(r.width), Math.round(c.width)]; });
+  if (kaSize[0] > 44 || kaSize[1] > kaSize[2]) fail("le bouton Keep Alive doit être petit (hauteur, largeur, carte) : " + JSON.stringify(kaSize));
   // Personnage : santé, oxygène, faim et soif en jauges rondes ; mesures regroupées par carte.
   const perso = await page.evaluate(() => ({
     rings: [...document.querySelectorAll('.w[data-type="ring"]')].map((c) => [c.querySelector(".lbl").textContent, c.querySelector(".ring-val").textContent, c.querySelector(".ring-arc").getAttribute("stroke-dashoffset")]),
@@ -205,13 +270,39 @@ try {
   if (JSON.stringify(perso.groups) !== JSON.stringify([["Corps", ["Temp. corps", "Cœur"]], ["Environnement", ["Temp. extérieure", "Radiations", "Pression", "Gravité", "Air respirable"]]]))
     fail("cartes groupées du Personnage : " + JSON.stringify(perso.groups));
   const zones = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].map((z) => [z.querySelector(".lbl").textContent, z.querySelectorAll(".btn").length]));
-  if (JSON.stringify(zones) !== JSON.stringify([["Interface", 2], ["Interactions", 15]])) fail("zones de boutons du Personnage : " + JSON.stringify(zones));
+  if (JSON.stringify(zones) !== JSON.stringify([["Communication", 2], ["Interface", 3], ["Interactions", 12]])) fail("zones de boutons du Personnage : " + JSON.stringify(zones));
+  const iface = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].find((z) => z.querySelector(".lbl").textContent === "Interface")?.querySelector(".btn:last-child")?.textContent || "");
+  // Position et Communication empilées dans la même colonne, chacune à peu près à mi-hauteur ;
+  // Keep Alive sur une colonne, Interface sur trois.
+  const geo = await page.evaluate(() => {
+    const r = (sel) => document.querySelector(sel).getBoundingClientRect();
+    const zone = (name) => [...document.querySelectorAll('.w[data-type="panel"]')].find((z) => z.querySelector(".lbl").textContent === name).getBoundingClientRect();
+    const pos = r('.w[data-type="location"]'), com = zone("Communication"), env = [...document.querySelectorAll('.w[data-type="group"]')].find((g) => g.querySelector(".lbl").textContent === "Environnement").getBoundingClientRect();
+    const ka = r('.w[data-type="keepalive"]'), itf = zone("Interface");
+    return { sameCol: Math.abs(pos.left - com.left) < 2 && com.top > pos.bottom, posH: pos.height, envH: env.height, rowBottom: Math.abs(com.bottom - env.bottom) < 2, kaW: ka.width, itfW: itf.width };
+  });
+  if (!geo.sameCol || !geo.rowBottom || geo.posH > geo.envH * 0.6) fail("Position et Communication doivent être empilées à côté d'Environnement : " + JSON.stringify(geo));
+  if (geo.kaW * 2.5 > geo.itfW) fail("Keep Alive sur une colonne, Interface sur trois : " + JSON.stringify(geo));
+  if (!/Lampe/.test(iface)) fail("la lampe doit être dans la zone Interface : " + iface);
+  const comm = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].find((z) => z.querySelector(".lbl").textContent === "Communication")?.textContent || "");
+  if (!/Parler \(radio\)/.test(comm) || !/Parler \(proximité\)/.test(comm)) fail("radio et proximité doivent être dans la zone Communication : " + comm);
   const loc = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="location"] .grp-name')].map((n) => n.textContent).join());
   const pil = await page.evaluate(() => { const c = document.querySelector('.w[data-type="contract"]'); return c && [c.querySelector(".lbl").textContent, [...c.querySelectorAll(".grp-name")].map((n) => n.textContent).join(), c.textContent.includes("Contrat suivi"), c.querySelector(".val").textContent, c.querySelector(".grp-val").textContent, c.querySelectorAll(".grp-val")[1].textContent.replace(/\D/g, "")]; });
   if (!pil || pil[0] !== "Pilote" || pil[1] !== "Nom,Solde,CrimeStat" || !pil[2] || !pil[3] || !pil[4].startsWith("Testeur") || pil[5] === "0") fail("carte Pilote (nom, solde, CrimeStat, contrat) : " + JSON.stringify(pil));
   if (loc !== "Zone d'armistice") fail("l'armistice doit être dans la carte Position : " + loc);
   if (await page.$('.w[data-type="value"] .lbl >> text=/^Pilote$/i')) fail("le pilote doit être dans une carte groupée");
   await page.screenshot({ path: join(shots, "perso-tablette.png") });
+  // Même page sur un iPad de 1024 px (6 colonnes au lieu de 7).
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.screenshot({ path: join(shots, "perso-ipad.png") });
+  await page.setViewportSize({ width: 1180, height: 820 });
+  // Performance : aller-retour vers la page Personnage, les deux zones de boutons dessinées en moins de 300 ms.
+  const dtp = await bestOf(3, async () => {
+    await page.click("#tabs button:has-text('Vol')");
+    return pageTime(page, "perso", [['.w[data-type="panel"] .btn', 17, true]]);
+  });
+  if (dtp > 300) fail("page Personnage trop lente à s'afficher : " + dtp + " ms");
+  console.log("page Personnage affichée en", dtp, "ms");
   await page.click(".ka-btn");
   await waitFor(() => page.evaluate(() => !document.querySelector(".ka-btn").classList.contains("on") && document.querySelector(".ka-info").textContent.startsWith("Arrêté")), "Keep Alive éteint");
 
@@ -248,6 +339,57 @@ try {
   await phone.setViewportSize({ width: 390, height: 844 });
   await waitFor(async () => (await layout()).o === "portrait", "retour en portrait");
   if (!(await tabVisible())) fail("onglet actif hors de vue après rotation");
+  // Onglet Debug sur le téléphone en lecture seule : tout est là, rien ne déborde, aucun bouton actif.
+  await phone.click("#tabs button[data-page='debug']");
+  await phone.waitForSelector(".dbg-sdk .dbg-cell");
+  const PD = await phone.evaluate(() => ({ overflow: document.documentElement.scrollWidth > innerWidth,
+    active: [...document.querySelectorAll(".dbg .btn:not(.dbg-refresh)")].filter((b) => !b.disabled).length }));
+  if (PD.overflow || PD.active) fail("onglet Debug sur le téléphone : " + JSON.stringify(PD));
+  await phone.screenshot({ path: join(shots, "debug-telephone.png") });
+
+  // Onglet Debug : toutes les valeurs, tous les boutons, toutes les actions du jeu.
+  const d0 = Date.now();
+  await page.click("#tabs button[data-page='debug']");
+  await page.waitForSelector(".dbg-sdk .dbg-cell");
+  const dbgMs = Date.now() - d0;
+  console.log("onglet Debug affiché en", dbgMs, "ms");
+  if (dbgMs > 800) fail("onglet Debug trop lent à s'afficher : " + dbgMs + " ms");
+  const D = await page.evaluate(() => {
+    const d = app.hello.debug, b = app.hello.buttons;
+    return {
+      rows: document.querySelectorAll(".dbg-tel .dbg-row").length, tel: d.telemetry.length,
+      sdk: document.querySelectorAll(".dbg-sdk .dbg-cell").length, acts: d.actions.length,
+      cfg: document.querySelectorAll(".dbg-btns .dbg-cell").length, cfgWant: Object.keys(b).filter((k) => !k.startsWith("sdk:")).length,
+      keysOnly: document.querySelectorAll(".dbg-btns")[1].querySelectorAll(".dbg-cell").length,
+      modes: document.querySelectorAll(".dbg-modes .dbg-cell").length,
+      speed: [...document.querySelectorAll(".dbg-row")].find((r) => r.querySelector(".dbg-path").textContent === "vehicle.flight.instruments.speed")?.querySelector(".dbg-val").textContent,
+    };
+  });
+  if (D.tel < 150 || D.rows !== D.tel) fail("valeurs de télémétrie dans l'onglet Debug : " + JSON.stringify(D));
+  if (D.acts < 190 || D.sdk !== D.acts) fail("actions du jeu dans l'onglet Debug : " + JSON.stringify(D));
+  if (D.cfg !== D.cfgWant || D.keysOnly < 5) fail("boutons d'actions.json dans l'onglet Debug : " + JSON.stringify(D));
+  if (D.modes !== 2) fail("automatismes dans l'onglet Debug : " + JSON.stringify(D));
+  await waitFor(async () => (await page.evaluate(() => [...document.querySelectorAll(".dbg-row")].find((r) => r.querySelector(".dbg-path").textContent === "vehicle.flight.instruments.speed").querySelector(".dbg-val").textContent)) !== D.speed, "vitesse qui bouge dans l'onglet Debug");
+  // Performance : une mise à jour de tout l'onglet (≈ 500 éléments) reste très en dessous des 100 ms entre deux envois.
+  const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 20; });
+  console.log("mise à jour de l'onglet Debug :", upd.toFixed(2), "ms");
+  if (upd > 25) fail("mise à jour de l'onglet Debug trop lente : " + upd + " ms");
+  await page.screenshot({ path: join(shots, "debug-tablette.png") });
+  // Filtre.
+  await page.fill(".dbg-search", "lights_enabled");
+  const shownRows = await page.$$eval(".dbg-row", (rs) => rs.filter((r) => !r.hidden).map((r) => r.querySelector(".dbg-path").textContent));
+  if (JSON.stringify(shownRows) !== JSON.stringify(["vehicle.lights_enabled"])) fail("filtre de l'onglet Debug : " + shownRows);
+  if (!(await page.evaluate(() => document.querySelector(".dbg-modes").hidden))) fail("une zone vide doit disparaître pendant le filtre");
+  await page.fill(".dbg-search", "");
+  // Une action du jeu, appuyée depuis l'onglet Debug, agit vraiment.
+  const lightsVal = () => page.evaluate(() => [...document.querySelectorAll(".dbg-row")].find((r) => r.querySelector(".dbg-path").textContent === "vehicle.lights_enabled").querySelector(".dbg-val").textContent);
+  const lightsBefore = await lightsVal();
+  await page.locator(".dbg-sdk .btn", { hasText: /^v_lights$/ }).click();
+  await waitFor(async () => (await lightsVal()) !== lightsBefore, "feux basculés par sdk:v_lights");
+  // Commande dangereuse : protégée même dans l'onglet Debug.
+  if (!(await page.locator(".dbg-sdk .btn", { hasText: /^v_self_destruct$/ }).evaluate((b) => b.classList.contains("protected")))) fail("v_self_destruct non protégée dans l'onglet Debug");
+  await page.click("#tabs button:has-text('Vol')");
+  if (await page.locator(".dbg").count()) fail("l'onglet Debug ne doit rien laisser sur les autres pages");
 
   // La tablette continue d'être mise à jour pendant ce temps.
   await page.click("#tabs button:has-text('Vol')");
