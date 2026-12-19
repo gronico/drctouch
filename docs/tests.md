@@ -74,6 +74,49 @@ Ce que les tests automatiques ne peuvent pas couvrir :
 6. Mettre une autre fenêtre au premier plan : **Leurres** répond « Star Citizen n'est pas au premier plan ».
 7. Bouton **Éjection** : relâcher avant la fin annule.
 
+## En local sur le PC Windows
+
+Le PC de jeu est bien plus rapide que les machines de GitHub : on peut y construire et tester GroTouch directement. Comme sur GitHub, on ne lance le build ou les tests que quand Nicolas le demande.
+
+**Installé une fois pour toutes** (décembre 2026) :
+
+| Outil | Version | Où | Comment |
+| --- | --- | --- | --- |
+| Git | 2.56 | `C:\Program Files\Git` | `winget install --id Git.Git --source winget` |
+| Go | 1.27.5 | `C:\Users\groni\outils\go` | archive officielle de go.dev (empreinte SHA-256 vérifiée), sans droits admin |
+| Node | 26 LTS | `C:\Users\groni\outils\node` | archive officielle de nodejs.org (empreinte vérifiée), sans droits admin, pour le test navigateur |
+
+`outils\go\bin`, `outils\node` et `C:\Users\groni\go\bin` sont dans le `Path` de l'utilisateur. Le dépôt est cloné dans `C:\Users\groni\Documents\grotouch-dev`, sur `develop` ; Git utilise le compte GitHub de `gh` (`gh auth setup-git`). Ce dossier est séparé de `Documents\GroTouch`, qui contient l'exe en service et n'est jamais touché par le build. Pour mettre à jour Go ou Node, remplacer le dossier dans `outils` par la nouvelle archive.
+
+**Construire l'exe** (écrit `dist\GroTouch.exe`, version lue dans `VERSION` suivie du commit) :
+
+```powershell
+cd C:\Users\groni\Documents\grotouch-dev
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1
+```
+
+**Tous les tests Go** (mêmes vérifications que la CI) :
+
+```powershell
+gofmt -l .
+go vet ./...
+go test -count=1 ./...
+go test -run '^$' -bench . -benchtime 200x ./internal/state/ ./internal/hub/
+```
+
+`-race` demande cgo et un compilateur C (gcc), absents sur ce PC : sous Windows on lance les tests sans, et la CI Linux reste celle qui passe `-race`. `gofmt -l .` ne doit rien afficher.
+
+**Test navigateur** (la première fois, `npx playwright install chromium` télécharge Chrome pour Playwright) :
+
+```powershell
+npm install --no-save --prefix tests/e2e playwright
+npx --prefix tests/e2e playwright install chromium
+go build -o dist\grotouch-test.exe ./cmd/grotouch
+node tests/e2e/run.mjs dist\grotouch-test.exe captures
+```
+
+Pour régénérer les captures de la documentation, définir `$env:DOC_CAPTURES = 'docs/captures'` avant la dernière commande.
+
 ## Sur GitHub
 
 - **Push sur une branche `feature/...`** : seulement la construction de `GroTouch.exe` sous Windows (pas de tests). L'exe est dans les artefacts du run.
