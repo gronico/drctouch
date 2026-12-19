@@ -2,10 +2,12 @@ package ships
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 // La liste testdata/rsi-ship-matrix-noms.json est la vraie liste ship-matrix
@@ -252,5 +254,52 @@ func TestGameWords(t *testing.T) {
 	}
 	if u := officialUnits("F7C-M Super Hornet"); u[0].joined != "f7cm" || len(u[0].parts) != 2 {
 		t.Errorf("officialUnits = %+v", u)
+	}
+}
+
+// Performance : la correspondance tourne à chaque changement de vaisseau ;
+// elle doit rester négligeable (bien moins d'1 ms par vaisseau).
+func TestMatchIsFast(t *testing.T) {
+	list := realRSIList(t)
+	start := time.Now()
+	for range 5 {
+		for _, c := range gameClasses {
+			MatchRSIShip(list, c[0], "")
+		}
+	}
+	per := time.Since(start) / time.Duration(5*len(gameClasses))
+	t.Logf("%v par vaisseau", per)
+	if per > 2*time.Millisecond {
+		t.Fatalf("correspondance trop lente : %v par vaisseau", per)
+	}
+}
+
+func BenchmarkMatchRSIShip(b *testing.B) {
+	list := realRSIList(b)
+	for i := 0; b.Loop(); i++ {
+		c := gameClasses[i%len(gameClasses)]
+		MatchRSIShip(list, c[0], "")
+	}
+}
+
+// Lecture de la liste ship-matrix complète (256 vaisseaux, ~5 Mo chez RSI).
+func BenchmarkParseShipMatrix(b *testing.B) {
+	list := realRSIList(b)
+	var sb strings.Builder
+	sb.WriteString(`{"data":[`)
+	for i, s := range list {
+		if i > 0 {
+			sb.WriteByte(',')
+		}
+		fmt.Fprintf(&sb, `{"name":%q,"url":%q,"manufacturer":{"code":%q,"name":"X"},"length":"21","beam":17.5,"mass":null,`+
+			`"compiled":{"RSIWeapon":{"weapons":[{"size":"3","mounts":"2","quantity":1}],"turrets":[],"missiles":[{"size":"2","mounts":1,"quantity":null}]}}}`, s.Name, s.URL, s.Code)
+	}
+	sb.WriteString(`]}`)
+	raw := []byte(sb.String())
+	b.SetBytes(int64(len(raw)))
+	for b.Loop() {
+		if l, err := parseShipMatrix(raw); err != nil || len(l) != len(list) {
+			b.Fatal(len(l), err)
+		}
 	}
 }
