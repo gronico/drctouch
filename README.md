@@ -36,7 +36,7 @@ Pour essayer sans le jeu : `GroTouch.exe -fake` démarre un faux jeu intégré q
 
 | Fichier | Contenu |
 | --- | --- |
-| `config.json` | Réglages (adresse du jeu, canal LIVE/PTU, ports...) |
+| `config.json` | Réglages (adresse du jeu, canal du jeu : LIVE par défaut, ports...) |
 | `actions.json` | Les boutons autorisés et ce qu'ils font |
 | `layout.json` | Les pages et leurs widgets |
 | `devices.json` | Appareils appairés (jetons stockés hachés) |

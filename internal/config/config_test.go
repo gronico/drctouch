@@ -351,11 +351,48 @@ func TestDefaultsUpgrade(t *testing.T) {
 	}
 }
 
-func TestDetectsPTUChannel(t *testing.T) {
+// Star Citizen 5.0 est en LIVE : le canal LIVE configuré est pris dès qu'il
+// est installé, même si seule une ancienne phrase du PTU existe. USER.cfg
+// est alors écrit dans LIVE.
+func TestPrefersLiveOverPTU(t *testing.T) {
 	root := t.TempDir()
 	s, _ := Open(t.TempDir(), secret.Plain{})
 	s.Update(func(st *Settings) { st.StarCitizenDir = root }) // canal LIVE par défaut
 	os.MkdirAll(filepath.Join(root, "LIVE"), 0o755)
+	prof := ProfilePath(root, "PTU")
+	os.MkdirAll(filepath.Dir(prof), 0o755)
+	os.WriteFile(prof, []byte(`<Attributes><Attr name="GameTelemetryPassphrase" value="phrase-ptu"/></Attributes>`), 0o644)
+	if r, c := s.Install(); r != root || c != "LIVE" {
+		t.Fatalf("installation détectée : %s %s", r, c)
+	}
+	if p, src := s.Passphrase(); p != "" || src != "" {
+		t.Fatalf("la phrase du PTU ne doit pas servir pour la LIVE : %q (%s)", p, src)
+	}
+	// Le jeu LIVE crée sa phrase : elle est lue.
+	live := ProfilePath(root, "LIVE")
+	os.MkdirAll(filepath.Dir(live), 0o755)
+	os.WriteFile(live, []byte(`<Attributes><Attr name="GameTelemetryPassphrase" value="phrase-live"/></Attributes>`), 0o644)
+	if p, src := s.Passphrase(); p != "phrase-live" || src != "profil LIVE" {
+		t.Fatalf("phrase : %q (%s)", p, src)
+	}
+	changed, err := EnsureUserCfg(s.Install())
+	if err != nil || len(changed) != 2 {
+		t.Fatal(changed, err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "LIVE", "USER.cfg")); err != nil {
+		t.Fatal("USER.cfg doit être écrit dans LIVE")
+	}
+	if _, err := os.Stat(filepath.Join(root, "PTU", "USER.cfg")); err == nil {
+		t.Fatal("USER.cfg ne doit pas être écrit dans PTU")
+	}
+}
+
+// Sans LIVE installé, un autre canal sert encore : celui qui a une phrase.
+func TestFallsBackToPTUWithoutLive(t *testing.T) {
+	root := t.TempDir()
+	s, _ := Open(t.TempDir(), secret.Plain{})
+	s.Update(func(st *Settings) { st.StarCitizenDir = root })
+	os.MkdirAll(filepath.Join(root, "EPTU"), 0o755)
 	prof := ProfilePath(root, "PTU")
 	os.MkdirAll(filepath.Dir(prof), 0o755)
 	os.WriteFile(prof, []byte(`<Attributes><Attr name="GameTelemetryPassphrase" value="phrase-ptu"/></Attributes>`), 0o644)
@@ -365,12 +402,70 @@ func TestDetectsPTUChannel(t *testing.T) {
 	if p, src := s.Passphrase(); p != "phrase-ptu" || src != "profil PTU" {
 		t.Fatalf("phrase : %q (%s)", p, src)
 	}
-	changed, err := EnsureUserCfg(s.Install())
-	if err != nil || len(changed) != 2 {
-		t.Fatal(changed, err)
+}
+
+// Un config.json écrit avant la 5.0 en LIVE (sans "version") avec le canal
+// PTU repasse sur LIVE, une seule fois ; les autres réglages sont gardés.
+func TestMigratesOldChannelToLive(t *testing.T) {
+	for _, old := range []string{"PTU", "EPTU", "TECH-PREVIEW", "LIVE"} {
+		dir := t.TempDir()
+		os.WriteFile(filepath.Join(dir, "config.json"),
+			[]byte(`{"game_address":"127.0.0.1:2942","channel":"`+old+`","https_port":9443,"setup_port":8080,"interval_ms":100,"require_foreground":false}`), 0o600)
+		s, err := Open(dir, secret.Plain{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		st := s.Settings()
+		if st.Channel != "LIVE" || st.Version != ConfigVersion {
+			t.Fatalf("%s : canal %s, version %d", old, st.Channel, st.Version)
+		}
+		if st.HTTPSPort != 9443 || st.RequireForeground {
+			t.Fatalf("%s : réglages perdus : %+v", old, st)
+		}
+		b, _ := os.ReadFile(filepath.Join(dir, "config.json"))
+		var disk Settings
+		if err := json.Unmarshal(b, &disk); err != nil || disk.Channel != "LIVE" || disk.Version != ConfigVersion {
+			t.Fatalf("%s : config.json non réécrit : %s", old, b)
+		}
+		// Choix fait après la migration : gardé.
+		s.Update(func(st *Settings) { st.Channel = "PTU" })
+		s2, _ := Open(dir, secret.Plain{})
+		if s2.Settings().Channel != "PTU" {
+			t.Fatalf("%s : un canal choisi après la migration doit être gardé", old)
+		}
 	}
-	if _, err := os.Stat(filepath.Join(root, "PTU", "USER.cfg")); err != nil {
-		t.Fatal("USER.cfg doit être écrit dans le canal détecté (PTU)")
+}
+
+// Un nouveau config.json est directement à la version actuelle, sur LIVE.
+func TestNewConfigIsLive(t *testing.T) {
+	dir := t.TempDir()
+	s, _ := Open(dir, secret.Plain{})
+	if st := s.Settings(); st.Channel != "LIVE" || st.Version != ConfigVersion {
+		t.Fatalf("réglages : %+v", st)
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, "config.json"))
+	if !strings.Contains(string(b), `"version": 1`) || !strings.Contains(string(b), `"channel": "LIVE"`) {
+		t.Fatalf("config.json : %s", b)
+	}
+}
+
+// Install est appelé souvent (statut, phrase relue toutes les 2 s, adresse
+// du jeu) : avec LIVE installé, il ne doit plus lire les profils des autres
+// canaux.
+func BenchmarkInstallLive(b *testing.B) {
+	root := b.TempDir()
+	for _, c := range Channels {
+		prof := ProfilePath(root, c)
+		os.MkdirAll(filepath.Dir(prof), 0o755)
+		os.WriteFile(prof, []byte(`<Attributes><Attr name="GameTelemetryPassphrase" value="x"/></Attributes>`), 0o644)
+	}
+	s, _ := Open(b.TempDir(), secret.Plain{})
+	s.Update(func(st *Settings) { st.StarCitizenDir = root })
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, c := s.Install(); c != "LIVE" {
+			b.Fatal(c)
+		}
 	}
 }
 
