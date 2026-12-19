@@ -41,9 +41,28 @@ const getShipHash = "94b8e045318ebcc91745a30b7a22ddc3736071cf887870e33e0a9093b27
 
 // Model décrit le modèle 3D d'un vaisseau.
 type Model struct {
-	Name string `json:"name"` // nom officiel (« Gladius »)
-	CTM  string `json:"ctm"`  // adresse du fichier .ctm
-	Page string `json:"page"` // page du vaisseau sur le site de RSI
+	Name string `json:"name"`        // nom officiel (« Gladius »)
+	CTM  string `json:"ctm"`         // adresse du fichier .ctm
+	Page string `json:"page"`        // page du vaisseau sur le site de RSI
+	V    int    `json:"v,omitempty"` // version de la recherche qui l'a trouvé
+}
+
+// modelCacheVersion change quand la recherche s'améliore : les adresses
+// gardées par une version précédente (peut-être le mauvais vaisseau, par
+// exemple Mk I au lieu de Mk II) sont alors recherchées à nouveau.
+const modelCacheVersion = 2
+
+// readModelCache lit l'adresse gardée pour une classe.
+func readModelCache(p string) (Model, bool) {
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return Model{}, false
+	}
+	var m Model
+	if json.Unmarshal(b, &m) != nil || m.CTM == "" || m.V != modelCacheVersion {
+		return Model{}, false
+	}
+	return m, true
 }
 
 // RSIShip est une entrée de la liste des vaisseaux.
@@ -115,16 +134,9 @@ func (f *Finder) Stats(ctx context.Context, class, name string) (Stats, error) {
 		return Stats{}, ErrBadClass
 	}
 	key := "stats:" + class
-	f.mu.Lock()
-	if f.failed == nil {
-		f.failed = map[string]time.Time{}
-		f.flight = map[string]*call{}
-	}
-	if t, ok := f.failed[key]; ok && time.Since(t) < f.retry() {
-		f.mu.Unlock()
+	if f.recentlyFailed(key) {
 		return Stats{}, ErrNoModel
 	}
-	f.mu.Unlock()
 	f.modelMu.Lock()
 	defer f.modelMu.Unlock()
 	sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 40*time.Second)
@@ -139,9 +151,7 @@ func (f *Finder) Stats(ctx context.Context, class, name string) (Stats, error) {
 		}
 		err = ErrNoModel
 	}
-	f.mu.Lock()
-	f.failed[key] = time.Now()
-	f.mu.Unlock()
+	f.markFailed(key, errors.Is(err, ErrNoModel))
 	return Stats{}, err
 }
 
@@ -159,43 +169,31 @@ func (f *Finder) Model(ctx context.Context, class, name string) (Model, error) {
 		return Model{}, ErrBadClass
 	}
 	cache := filepath.Join(f.autoDir(), class+".rsi.json")
-	if b, err := os.ReadFile(cache); err == nil {
-		var m Model
-		if json.Unmarshal(b, &m) == nil && m.CTM != "" {
-			return m, nil
-		}
+	if m, ok := readModelCache(cache); ok {
+		return m, nil
 	}
 	if f.Offline {
 		return Model{}, ErrNoModel
 	}
 	key := "rsi:" + class
-	f.mu.Lock()
-	if f.failed == nil {
-		f.failed = map[string]time.Time{}
-		f.flight = map[string]*call{}
-	}
-	if t, ok := f.failed[key]; ok && time.Since(t) < f.retry() {
-		f.mu.Unlock()
+	if f.recentlyFailed(key) {
 		return Model{}, ErrNoModel
 	}
-	f.mu.Unlock()
 	f.modelMu.Lock() // une recherche de modèle à la fois
 	defer f.modelMu.Unlock()
-	if b, err := os.ReadFile(cache); err == nil { // trouvé pendant l'attente
-		var m Model
-		if json.Unmarshal(b, &m) == nil && m.CTM != "" {
-			return m, nil
-		}
+	if m, ok := readModelCache(cache); ok { // trouvé pendant l'attente
+		return m, nil
 	}
 	sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 40*time.Second)
 	defer cancel()
 	m, err := f.findModel(sctx, class, name)
 	if err != nil {
-		f.mu.Lock()
-		f.failed[key] = time.Now()
-		f.mu.Unlock()
+		// « RSI n'a pas de modèle » : nouvel essai dans 10 min ; site
+		// injoignable : dans 30 s, pour afficher la 3D dès que possible.
+		f.markFailed(key, errors.Is(err, ErrNoModel))
 		return Model{}, err
 	}
+	m.V = modelCacheVersion
 	if err := os.MkdirAll(f.autoDir(), 0o755); err == nil {
 		b, _ := json.MarshalIndent(m, "", "  ")
 		_ = os.WriteFile(cache, b, 0o644)
@@ -203,16 +201,42 @@ func (f *Finder) Model(ctx context.Context, class, name string) (Model, error) {
 	return m, nil
 }
 
+// findModel cherche le modèle : d'abord par la liste ship-matrix, sinon par
+// la page RSI indiquée dans l'article du Star Citizen Wiki (vaisseau absent
+// de la liste, ou page RSI sans modèle pour le vaisseau choisi).
 func (f *Finder) findModel(ctx context.Context, class, name string) (Model, error) {
 	list, err := f.rsiShips(ctx)
+	var first error
+	if err == nil {
+		if ship, ok := MatchRSIShip(list, class, name); ok {
+			m, err := f.modelFromPage(ctx, ship.Name, ship.URL)
+			if err == nil {
+				return m, nil
+			}
+			first = err
+		} else {
+			first = ErrNoModel
+		}
+	} else {
+		first = err
+	}
+	title, path, werr := f.wikiPledgePath(ctx, class, name)
+	if werr != nil {
+		return Model{}, first
+	}
+	m, err := f.modelFromPage(ctx, title, path)
 	if err != nil {
-		return Model{}, err
+		if errors.Is(first, ErrNoModel) {
+			return Model{}, err
+		}
+		return Model{}, first
 	}
-	ship, ok := MatchRSIShip(list, class, name)
-	if !ok {
-		return Model{}, ErrNoModel
-	}
-	page := f.rsi() + ship.URL
+	return m, nil
+}
+
+// modelFromPage lit le modèle 3D à partir de la page RSI du vaisseau.
+func (f *Finder) modelFromPage(ctx context.Context, shipName, shipURL string) (Model, error) {
+	page := f.rsi() + shipURL
 	html, err := f.get(ctx, page, 4<<20)
 	if err != nil {
 		return Model{}, err
@@ -256,7 +280,7 @@ func (f *Finder) findModel(ctx context.Context, class, name string) (Model, erro
 	if strings.HasPrefix(path, "/") {
 		path = RSISite + path
 	}
-	return Model{Name: ship.Name, CTM: path, Page: RSISite + ship.URL}, nil
+	return Model{Name: shipName, CTM: path, Page: RSISite + shipURL}, nil
 }
 
 var (

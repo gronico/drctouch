@@ -17,12 +17,19 @@ type fakeRSI struct {
 	srv                   *httptest.Server
 	index, pages, graphql atomic.Int32
 	ctm                   string
+	wiki                  http.HandlerFunc // API du wiki (/api.php) ; 404 si nil
 }
 
 func newFakeRSI(t *testing.T) *fakeRSI {
 	r := &fakeRSI{ctm: `\/media\/oibvdxxco2narr\/source\/AEGIS-Gladius2.ctm`}
 	r.srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
 		switch {
+		case q.URL.Path == "/api.php":
+			if r.wiki == nil {
+				http.NotFound(w, q)
+				return
+			}
+			r.wiki(w, q)
 		case q.URL.Path == "/ship-matrix/index":
 			r.index.Add(1)
 			io.WriteString(w, `{"success":1,"data":[
@@ -63,7 +70,7 @@ func newFakeRSI(t *testing.T) *fakeRSI {
 }
 
 func (r *fakeRSI) finder(t *testing.T) *Finder {
-	return &Finder{Dir: t.TempDir(), RSI: r.srv.URL, Client: r.srv.Client()}
+	return &Finder{Dir: t.TempDir(), RSI: r.srv.URL, API: r.srv.URL + "/api.php", Client: r.srv.Client()}
 }
 
 func TestModelFromRSI(t *testing.T) {
@@ -73,7 +80,7 @@ func TestModelFromRSI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Model{Name: "Gladius", CTM: RSISite + "/media/oibvdxxco2narr/source/AEGIS-Gladius2.ctm", Page: RSISite + "/pledge/ships/gladius/Gladius"}
+	want := Model{Name: "Gladius", CTM: RSISite + "/media/oibvdxxco2narr/source/AEGIS-Gladius2.ctm", Page: RSISite + "/pledge/ships/gladius/Gladius", V: modelCacheVersion}
 	if m != want {
 		t.Fatalf("modèle = %+v", m)
 	}

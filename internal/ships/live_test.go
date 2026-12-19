@@ -64,3 +64,28 @@ func TestLiveRSI(t *testing.T) {
 		t.Fatalf("seulement %d modèles sur 8", found)
 	}
 }
+
+// TestLiveCombat lit les données de jeu de quelques vaisseaux sur le vrai
+// Star Citizen Wiki. Seulement avec GROTOUCH_LIVE_WIKI=1.
+func TestLiveCombat(t *testing.T) {
+	if os.Getenv("GROTOUCH_LIVE_WIKI") == "" {
+		t.Skip("GROTOUCH_LIVE_WIKI non défini")
+	}
+	f := &Finder{Dir: t.TempDir()}
+	for _, c := range [][2]string{
+		{"DRAK_Clipper", "Drake Clipper"},
+		{"AEGS_Gladius", "Aegis Gladius"},
+		{"ANVL_Hornet_F7C_Mk2", "Anvil Hornet F7C Mk II"},
+		{"RSI_Aurora_MR", "RSI Aurora Mk I MR"},
+	} {
+		v, err := f.Combat(context.Background(), c[0], c[1])
+		if err != nil {
+			t.Errorf("%s : %v", c[0], err)
+			continue
+		}
+		if v.Hull <= 0 || v.Shield <= 0 {
+			t.Errorf("%s : coque %v, boucliers %v", c[0], v.Hull, v.Shield)
+		}
+		t.Logf("%s → %q coque %.0f, boucliers %.0f, DPS pilote %.0f, résist. phys. %.0f %%", c[0], v.Title, v.Hull, v.Shield, v.PilotDPS, v.PhysicalResist)
+	}
+}
