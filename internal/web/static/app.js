@@ -519,6 +519,7 @@ function makeWidget(w) {
         img.src = `/api/vaisseau/image?c=${encodeURIComponent(c)}&n=${encodeURIComponent(name || "")}`;
       };
       img.addEventListener("load", () => {
+        if (!canvas.hidden) return; // la 3D est arrivée entre-temps
         img.hidden = false; none.hidden = true;
         fetch(`/api/vaisseau/info?c=${encodeURIComponent(cls)}`).then((r) => (r.ok ? r.json() : null)).then((i) => {
           if (!i) return credit.replaceChildren();
@@ -527,19 +528,18 @@ function makeWidget(w) {
         }).catch(() => {});
       });
       img.addEventListener("error", () => { img.hidden = true; none.hidden = false; none.textContent = "Pas d'image"; credit.replaceChildren(); });
-      return { node, update() {
-        const c = get(w.path), name = w.name_path ? get(w.name_path) : "";
-        none.title = name || c || "";
-        if (c === cls) return;
-        cls = c; const my = ++gen;
-        credit.replaceChildren(); canvas.hidden = true; img.hidden = true; none.hidden = false;
-        if (!c) { img.removeAttribute("src"); none.textContent = "—"; return; }
-        none.textContent = "Chargement du modèle 3D…";
+      // Le modèle 3D passe toujours avant l'image : si RSI ou le réseau ne
+      // répond pas, l'image s'affiche en attendant et la 3D est redemandée
+      // (35 s, 2 min, 10 min) tant que le vaisseau ne change pas.
+      const RETRY = [35e3, 120e3, 600e3];
+      let retryTimer = 0;
+      const tryModel = (c, name, my, attempt) => {
         fetch(`/api/vaisseau/modele?c=${encodeURIComponent(c)}&n=${encodeURIComponent(name || "")}`)
           .then((r) => (r.ok ? r.json() : {}))
           .then((m) => (m.ctm ? loadShipMesh(m.ctm).then((mesh) => [m, mesh]) : Promise.reject(new Error(m.error || "pas de modèle"))))
           .then(([m, mesh]) => {
             if (my !== gen) return;
+            img.hidden = true; img.removeAttribute("src");
             canvas.hidden = false; none.hidden = true;
             holoView(canvas, mesh);
             link("Modèle 3D : ", "RSI" + (m.name ? ` (${m.name})` : ""), m.page);
@@ -547,8 +547,20 @@ function makeWidget(w) {
           .catch((err) => {
             if (my !== gen) return;
             console.warn("modèle 3D indisponible :", err && err.message);
-            canvas.hidden = true; none.hidden = false; showImage(c, name);
+            if (attempt === 0) { canvas.hidden = true; none.hidden = false; showImage(c, name); }
+            if (attempt < RETRY.length) retryTimer = setTimeout(() => { if (my === gen) tryModel(c, name, my, attempt + 1); }, RETRY[attempt]);
           });
+      };
+      return { node, update() {
+        const c = get(w.path), name = w.name_path ? get(w.name_path) : "";
+        none.title = name || c || "";
+        if (c === cls) return;
+        cls = c; const my = ++gen;
+        clearTimeout(retryTimer);
+        credit.replaceChildren(); canvas.hidden = true; img.hidden = true; none.hidden = false;
+        if (!c) { img.removeAttribute("src"); none.textContent = "—"; return; }
+        none.textContent = "Chargement du modèle 3D…";
+        tryModel(c, name, my, 0);
       } };
     }
     case "value": case "enum": {
