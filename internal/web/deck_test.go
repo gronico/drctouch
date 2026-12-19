@@ -97,8 +97,21 @@ func TestDeckTabServed(t *testing.T) {
 		}
 	}
 	app, _ := staticFS.ReadFile("static/app.js")
-	if !strings.Contains(string(app), "DECK_PAGE") || !strings.Contains(string(app), `app.page === "deck"`) {
-		t.Error("app.js doit ajouter l'onglet Deck et ne pas le quitter en mode Auto")
+	// Le Deck est l'affichage principal : ses pages dans la barre des onglets,
+	// puis seulement Vaisseau, Diagnostic et Debug ; plus de suivi des pages de layout.json.
+	for _, want := range []string{"DECK_PAGE", `const DECK_APP_PAGES = ["vaisseau", "diag"];`, "deckPageTabs()", "deckOpenPage(t.name, true)",
+		`if (hasDeck() || !app.follow || !f) return;`, `$("#follow").hidden = hasDeck();`, `return hasDeck() ? DECK_PAGE.id`} {
+		if !strings.Contains(string(app), want) {
+			t.Errorf("app.js : %s absent", want)
+		}
+	}
+	for _, want := range []string{"function deckPageTabs()", "function deckCurrentTab()", "buildTabs();"} {
+		if !strings.Contains(string(js), want) {
+			t.Errorf("deck.js : %s absent", want)
+		}
+	}
+	if strings.Contains(string(js), "dk-pg") {
+		t.Error("deck.js : les pages du Deck ne sont plus dans la barre du Deck mais dans les onglets")
 	}
 	css, _ := staticFS.ReadFile("static/style.css")
 	for _, want := range []string{".dk-face.offline", ".dk-face.stale", ".dk-face.dead", ".dk-ann[data-lamp=\"major\"]", ".dk-toggle[data-state=\"on\"]", ".dk-strip"} {

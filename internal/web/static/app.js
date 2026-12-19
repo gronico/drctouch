@@ -170,24 +170,42 @@ function setLink(state, message) {
 // ---------- Pages ----------
 
 function pages() { return (app.hello && app.hello.layout && app.hello.layout.pages) || []; }
-// Onglets affichés : ceux de layout.json, puis l'onglet Deck (deck.js) et
-// l'onglet Debug (debug.js), toujours présents même avec un layout.json personnalisé.
+// Avec l'onglet Deck (deck.js), le Deck est l'affichage principal : de layout.json
+// ne restent que les pages Vaisseau et Diagnostic, puis l'onglet Debug (debug.js).
+// Sans deck.js, toutes les pages de layout.json sont affichées comme avant.
+const DECK_APP_PAGES = ["vaisseau", "diag"];
+const hasDeck = () => typeof DECK_PAGE !== "undefined";
 function tabs() {
-  const extra = [];
-  if (typeof DECK_PAGE !== "undefined") extra.push(DECK_PAGE);
-  if (typeof DEBUG_PAGE !== "undefined") extra.push(DEBUG_PAGE);
-  return [...pages(), ...extra];
+  const kept = hasDeck() ? pages().filter((p) => DECK_APP_PAGES.includes(p.id)) : pages();
+  const out = hasDeck() ? [DECK_PAGE, ...kept] : [...kept];
+  if (typeof DEBUG_PAGE !== "undefined") out.push(DEBUG_PAGE);
+  return out;
 }
 
 function pickPage() {
   const saved = localStorage.getItem(PAGE_KEY);
-  return tabs().find((p) => p.id === saved) ? saved : (pages()[0] || {}).id;
+  if (tabs().find((p) => p.id === saved)) return saved;
+  return hasDeck() ? DECK_PAGE.id : (pages()[0] || {}).id;
 }
 
+// Barre des onglets : les pages du Deck (PILOT … SALV, SCAN selon le modèle),
+// puis Vaisseau, Diagnostic et Debug. Reconstruite quand les profils du Deck
+// arrivent ou que le modèle change (deck.js appelle buildTabs).
 function buildTabs() {
   const nav = $("#tabs");
   nav.replaceChildren();
+  // Avec le Deck, le suivi du mode opérateur est fait par son bouton Auto.
+  $("#follow").hidden = hasDeck();
+  const deckTabs = hasDeck() && typeof deckPageTabs === "function" ? deckPageTabs() : [];
+  for (const t of deckTabs) {
+    const b = el("button", "tab-deck", t.label);
+    b.dataset.page = DECK_PAGE.id;
+    b.dataset.deck = t.name;
+    b.addEventListener("click", () => deckOpenPage(t.name, true));
+    nav.append(b);
+  }
   for (const p of tabs()) {
+    if (deckTabs.length && p === DECK_PAGE) continue; // remplacé par ses pages
     const b = el("button", "", p.title);
     b.dataset.page = p.id;
     if (PP_ICONS[p.icon || p.id]) b.prepend(svgIcon(p.icon || p.id));
@@ -197,6 +215,16 @@ function buildTabs() {
     });
     nav.append(b);
   }
+  markTabs();
+}
+
+// Onglet actif : pour le Deck, celui de la page affichée (ou de la page d'un dossier ouvert).
+function markTabs() {
+  const cur = app.page === "deck" && typeof deckCurrentTab === "function" ? deckCurrentTab() : "";
+  document.querySelectorAll("#tabs button").forEach((b) => {
+    const on = b.dataset.deck ? cur === b.dataset.deck : b.dataset.page === app.page;
+    b.setAttribute("aria-current", on ? "page" : "false");
+  });
 }
 
 function setFollow(on) {
@@ -210,8 +238,9 @@ setFollow(app.follow);
 
 function maybeFollow() {
   const f = app.hello && app.hello.layout && app.hello.layout.follow;
-  // L'onglet Deck change de page lui-même (règles de StarDeck) : on ne le quitte pas.
-  if (!app.follow || !f || app.page === "deck") return;
+  // Le Deck change de page lui-même (règles de StarDeck) et les pages suivies
+  // (Vol, Minage…) n'existent plus quand il est là.
+  if (hasDeck() || !app.follow || !f) return;
   const target = f.pages[app.values[f.path]];
   if (target && target !== app.page) showPage(target);
 }
@@ -237,7 +266,7 @@ function showPage(id) {
   if (!p) return;
   app.page = id;
   localStorage.setItem(PAGE_KEY, id);
-  document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-current", b.dataset.page === id ? "page" : "false"));
+  markTabs();
   revealTab();
   const root = $("#page");
   root.replaceChildren();

@@ -55,15 +55,21 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto(await pairing("control"));
-  await page.waitForSelector("#tabs button");
-  const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.dataset.page));
-  if (tabs.at(-2) !== "deck" || tabs.at(-1) !== "debug") fail("onglets Deck puis Debug attendus en dernier : " + tabs.join(", "));
+  // Le Deck est l'affichage principal : ses pages en premier dans la barre des
+  // onglets, puis seulement Vaisseau, Diagnostic et Debug.
+  await page.waitForSelector("#tabs button.tab-deck");
+  const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.dataset.deck || b.dataset.page));
+  const appTabs = tabs.filter((t) => ["vaisseau", "diag", "debug"].includes(t));
+  if (tabs.slice(-3).join() !== "vaisseau,diag,debug" || appTabs.length !== 3) fail("Vaisseau, Diagnostic puis Debug attendus après les pages du Deck : " + tabs.join(", "));
+  if (tabs.some((t) => ["vol", "combat", "minage", "salvage", "perso", "energie", "deck"].includes(t))) fail("anciennes pages encore là : " + tabs.join(", "));
+  if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
+  if ((await page.getAttribute("#page", "data-page")) !== "deck") fail("le Deck doit s'ouvrir par défaut");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
 
   // Temps d'affichage : de l'appui sur l'onglet aux touches dessinées (profils déjà chargés au 2e essai).
   const pageTime = () => page.evaluate(async () => {
     const t = performance.now();
-    document.querySelector('#tabs button[data-page="deck"]').click();
+    showPage("deck");
     while (!document.querySelector(".dk-key[data-kind]")) {
       if (performance.now() - t > 5000) return 99999;
       await new Promise((r) => requestAnimationFrame(r));
@@ -72,9 +78,9 @@ try {
     return Math.round(performance.now() - t);
   });
   const first = await pageTime();
-  await page.click('#tabs button[data-page="vol"]');
+  await page.click('#tabs button[data-page="vaisseau"]');
   let best = Infinity;
-  for (let i = 0; i < 3; i++) { await page.click('#tabs button[data-page="vol"]'); best = Math.min(best, await pageTime()); }
+  for (let i = 0; i < 3; i++) { await page.click('#tabs button[data-page="vaisseau"]'); best = Math.min(best, await pageTime()); }
   console.log(`onglet Deck : ${first} ms au premier affichage (profils téléchargés), ${best} ms ensuite`);
   if (best > LIMITE_PAGE) fail("onglet Deck trop lent : " + best + " ms");
 
@@ -82,6 +88,8 @@ try {
   await page.selectOption(".dk-model", "xl");
   await page.waitForSelector(".dk-key[data-kind]");
   if ((await page.locator(".dk-key").count()) !== 32) fail("XL : 32 touches attendues");
+  const xlTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
+  if (xlTabs !== "PILOT SHIP WEP IFCS SELF SOCIAL MINE SALV SCAN") fail("onglets des pages du XL : " + xlTabs);
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
   const info = await page.textContent(".dk-info");
   if (!/pilote/.test(info)) fail("place du joueur non affichée : " + info);
@@ -112,7 +120,8 @@ try {
   await waitFor(async () => /MODE \| NAV/.test(await keyText(page, 7, 0)), "mode maître NAV");
 
   // Page choisie à la main : elle reste, puis l'automatique reprend au changement de place.
-  await page.click('.dk-pg[data-page="Ship"]');
+  await page.click('#tabs button[data-deck="Ship"]');
+  if ((await page.getAttribute('#tabs button[data-deck="Ship"]', "aria-current")) !== "page") fail("onglet SHIP non allumé");
   await page.waitForTimeout(1500);
   if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
   if (!/à la main/.test(await page.textContent(".dk-info"))) fail("page manuelle non signalée");
@@ -134,10 +143,14 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "Flight", "Auto rallumé : retour sur PILOT");
 
   // Dossier (SOCIAL → SIGNAL) et touche retour.
-  await page.click('.dk-pg[data-page="Social"]');
+  // Depuis Vaisseau, un onglet du Deck ramène sur le Deck.
+  await page.click('#tabs button[data-page="vaisseau"]');
+  await page.click('#tabs button[data-deck="Social"]');
+  await page.waitForSelector(".dk-key[data-kind]");
   await keyAt(page, 2, 0).click();
   await waitFor(async () => (await deckPageName(page)) === "Signal", "dossier SIGNAL");
   if (!/RETOUR/.test(await keyText(page, 0, 0))) fail("touche retour du dossier absente");
+  if ((await page.getAttribute('#tabs button[data-deck="Social"]', "aria-current")) !== "page") fail("dossier ouvert : l'onglet SOCIAL doit rester allumé");
   if (!/EMOTE|WAVE/.test(await keyText(page, 1, 0))) fail("émote du dossier : " + (await keyText(page, 1, 0)));
   await page.screenshot({ path: join(shots, "deck-dossier-tablette.png") });
   await keyAt(page, 0, 0).click();
@@ -185,9 +198,8 @@ try {
   const pp = await phone.newPage();
   pp.on("pageerror", (e) => errors.push("téléphone : " + e.message));
   await pp.goto(await pairing("read"));
-  await pp.waitForSelector("#tabs button");
-  await pp.click('#tabs button[data-page="deck"]');
-  await pp.waitForSelector(".dk-key[data-kind]");
+  await pp.waitForSelector("#tabs button.tab-deck");
+  await pp.waitForSelector(".dk-key[data-kind]"); // le Deck s'ouvre par défaut
   const model = await pp.inputValue(".dk-model");
   if (!["mk2", "mini", "neo"].includes(model)) fail("téléphone : modèle " + model);
   await pp.waitForTimeout(500);

@@ -177,6 +177,7 @@ body:not(.doc) #bar { background: rgba(6, 16, 22, .92); border-bottom: 1px solid
 body:not(.doc) #tabs button { display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; border-color: rgba(63, 224, 255, .35);
   color: var(--cy); text-transform: uppercase; letter-spacing: .06em; font-size: 13px; font-weight: 700; background: rgba(63, 224, 255, .04); }
 body:not(.doc) #tabs button .pp-ico svg { width: 16px; height: 16px; filter: none; }
+body:not(.doc) #tabs button.tab-deck { font-weight: 700; letter-spacing: .06em; }
 body:not(.doc) #tabs button[aria-current="page"] { background: var(--cy); color: #032029; border-color: var(--cy); box-shadow: 0 0 14px rgba(63, 224, 255, .45); }
 body:not(.doc) .chip { border-radius: 4px; }
 body:not(.doc) .w { background: linear-gradient(180deg, rgba(63, 224, 255, .06), rgba(63, 224, 255, .015)); border-color: rgba(63, 224, 255, .28);
@@ -362,9 +363,6 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
 .dk-loading { color: var(--muted); }
 .dk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; width: 100%; }
 .dk-model { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; font: inherit; font-size: 13px; max-width: 100%; }
-.dk-pages { display: flex; gap: 4px; flex-wrap: wrap; }
-.dk-pg { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--muted); min-height: 34px; }
-.dk-pg[aria-current="page"] { color: #001a24; background: var(--dk-accent); border-color: var(--dk-accent); }
 .dk-auto[aria-pressed="true"] { color: var(--dk-accent); border-color: var(--dk-accent); }
 .dk-info { color: var(--muted); font-size: 12px; }
 

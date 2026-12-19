@@ -31,7 +31,11 @@ function loadDeckData() {
   if (deck.data || deck.loading) return deck.loading;
   deck.loading = fetch("/api/deck", { cache: "no-cache" })
     .then((r) => { if (!r.ok) throw new Error("deck.json absent (" + r.status + ")"); return r.json(); })
-    .then((d) => { deck.data = d; deck.tracker = new DeckCore.Tracker(d.switch); return d; })
+    .then((d) => {
+      deck.data = d; deck.tracker = new DeckCore.Tracker(d.switch);
+      if (app.hello && typeof buildTabs === "function") buildTabs(); // onglets des pages du Deck
+      return d;
+    })
     .catch((e) => { deck.error = e.message; deck.loading = null; throw e; });
   return deck.loading;
 }
@@ -635,13 +639,29 @@ function makeDial(d, key) {
 
 // ---------- Pages et changement automatique ----------
 
+// Onglets de la barre principale : les pages du modèle choisi, sans les dossiers.
+function deckPageTabs() {
+  if (!deck.data) { const l = loadDeckData(); if (l) l.catch(() => {}); return []; }
+  const m = deckModel();
+  return m ? m.pages.filter((p) => !p.folder).map((p) => ({ name: p.name, label: p.label })) : [];
+}
+// Onglet allumé : la page affichée, ou la page d'où vient le dossier ouvert.
+function deckCurrentTab() {
+  const m = deck.data && deckModel();
+  if (!m) return "";
+  const p = deckPage(m);
+  return p.folder && p.parent ? p.parent : p.name;
+}
+
+// Ouvre une page du Deck. Choisie à la main (onglet ou touche), elle fait aussi
+// revenir au Deck depuis Vaisseau, Diagnostic ou Debug.
 function deckOpenPage(name, byHand) {
   const m = deckModel();
   if (!m || !m.pages.some((p) => p.name === name)) return;
   if (byHand) deck.manual = { name, since: Date.now(), resolved: deckResolved() };
   deck.page = name;
   localStorage.setItem(DECK_PAGE_KEY, name);
-  if (app.page === "deck") showPage("deck");
+  if (app.page === "deck" || byHand) showPage("deck");
 }
 
 function deckResolved() {
@@ -701,7 +721,8 @@ function makeDeckPage() {
   node.dataset.type = "deck";
   if (!deck.data) {
     node.append(el("p", "dk-loading", deck.error ? "Mode Deck indisponible : " + deck.error : "Chargement des profils…"));
-    loadDeckData().then(() => { if (app.page === "deck") showPage("deck"); }).catch(() => { if (app.page === "deck") showPage("deck"); });
+    const again = () => { if (app.page === "deck") showPage("deck"); };
+    loadDeckData().then(again, again);
     return { widgets: [{ node, update() {} }], paths: ["actor.state", "game"] };
   }
   const m = deckModel();
@@ -718,15 +739,13 @@ function makeDeckPage() {
     if (d.id === m.id) o.selected = true;
     sel.append(o);
   }
-  sel.addEventListener("change", () => { deck.model = sel.value; localStorage.setItem(DECK_MODEL_KEY, sel.value); showPage("deck"); });
-  const pagesNav = el("div", "dk-pages");
-  for (const p of m.pages.filter((x) => !x.folder)) {
-    const b = el("button", "dk-pg", p.label);
-    b.dataset.page = p.name;
-    b.setAttribute("aria-current", p.name === page.name || page.parent === p.name ? "page" : "false");
-    b.addEventListener("click", () => deckOpenPage(p.name, true));
-    pagesNav.append(b);
-  }
+  sel.addEventListener("change", () => {
+    deck.model = sel.value;
+    localStorage.setItem(DECK_MODEL_KEY, sel.value);
+    buildTabs(); // les pages changent avec le modèle
+    showPage("deck");
+  });
+  // Les pages du Deck sont dans la barre principale (buildTabs dans app.js).
   const auto = el("button", "chip dk-auto", "Auto");
   auto.title = "Changer de page selon la place du joueur (pilote, équipage, à pied, minage, salvage, scan)";
   auto.setAttribute("aria-pressed", String(deck.auto));
@@ -738,7 +757,7 @@ function makeDeckPage() {
     if (deck.auto) deckAutoSwitch(Date.now());
   });
   const info = el("span", "dk-info");
-  bar.append(sel, pagesNav, auto, info);
+  bar.append(sel, auto, info);
   node.append(bar);
 
   // Façade du Stream Deck.
