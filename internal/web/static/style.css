@@ -291,4 +291,5 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
 @media (max-width: 520px) { .panel-grid { grid-template-columns: repeat(2, 1fr); } }
 .w[data-type="ship_stats"] .grp-val { font-size: 15px; text-align: right; }
 .w[data-type="ship_stats"] .grp-row { padding: 4px 0; }
+.w[data-type="ship_stats"] .grp-title { margin-top: 10px; padding-bottom: 2px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--cy, #40e0ff); border-bottom: 1px solid var(--cy-dim, var(--line)); }
 .w .credit { font-size: 11px; color: var(--muted); margin-top: 6px; }

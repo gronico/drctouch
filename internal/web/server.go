@@ -123,6 +123,7 @@ func (s *Server) HTTPSHandler() http.Handler {
 	mux.HandleFunc("GET /api/vaisseau/info", s.shipInfo)
 	mux.HandleFunc("GET /api/vaisseau/modele", s.shipModel)
 	mux.HandleFunc("GET /api/vaisseau/stats", s.shipStats)
+	mux.HandleFunc("GET /api/vaisseau/combat", s.shipCombat)
 	mux.HandleFunc("GET /ca.crt", s.caCert)
 	return secureHeaders(mux)
 }
@@ -547,4 +548,24 @@ func (s *Server) shipStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, st)
+}
+
+// shipCombat renvoie les données de jeu du vaisseau (coque, boucliers,
+// résistances, DPS, voyage, signatures ; Star Citizen Wiki) : ?c=classe&n=nom.
+// 200 avec « error » quand il n'y en a pas.
+func (s *Server) shipCombat(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	class, name := r.URL.Query().Get("c"), r.URL.Query().Get("n")
+	if s.d.Ships == nil || !ships.ValidClass(class) || len(name) > 120 {
+		http.NotFound(w, r)
+		return
+	}
+	c, err := s.d.Ships.Combat(r.Context(), class, name)
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, c)
 }
