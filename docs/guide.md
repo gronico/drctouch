@@ -40,11 +40,11 @@ Dans l'administration, clique sur **Appareil avec boutons** (ou **Appareil en le
 
 Sur iPad : **Partager › Sur l'écran d'accueil** pour ouvrir GroTouch en plein écran, comme une application.
 
-Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son choix : une tablette sur la page PILOT du Deck, un téléphone sur la page Vaisseau, sans que l'un gêne l'autre.
+Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son choix : une tablette sur la page PILOTE du Deck, un téléphone sur la page Vaisseau, sans que l'un gêne l'autre.
 
 ## 4. Utiliser les pages
 
-Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. En haut, les onglets sont d'abord les pages du Deck (**PILOT**, **SHIP**, **WEP**, **IFCS**, **SELF**, **SOCIAL**, **MINE**, **SALV**, **SCAN**, selon le modèle choisi), puis **Vaisseau**, **Diagnostic** et **Debug**. À droite des onglets, quelques pastilles :
+Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. En haut, les onglets sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Vaisseau**, **Diagnostic** et **Debug**. À droite des onglets, quelques pastilles :
 
 - **État du jeu** : vert « Jeu connecté » quand tout va bien. Voir plus bas pour les autres messages.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
@@ -61,59 +61,59 @@ Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
 ## Onglet Deck
 
-![Onglet Deck, Stream Deck XL, page PILOT](captures/deck-xl-tablette.png)
+![Onglet Deck, Stream Deck XL, page PILOTE](captures/deck-xl-tablette.png)
 
 Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les profils de **StarDeck**, le plugin Stream Deck officiel de CIG ([article de présentation](https://robertsspaceindustries.com/en/comm-link/transmission/21500-Introducing-Telemetry-StarDeck), [code source](https://github.com/cig-oss/sc-stardeck-plugin)). Pas besoin de Stream Deck ni du logiciel d'Elgato : tout se passe dans la page, avec la même liaison que les autres onglets.
 
 **Le modèle.** La liste en haut à gauche choisit le Stream Deck à reproduire : MK.2 (5×3), XL (8×4), + (4×2 et 4 molettes), + XL (9×4 et 6 molettes), Mini (3×2), Neo (4×2), Galleon 100 SD, Virtual et Mobile. Au premier affichage, GroTouch prend le plus grand qui tient sur l'écran avec des touches lisibles (+ XL sur une tablette couchée, MK.2 sur un téléphone). Le choix est gardé par appareil.
 
-**Les pages.** Comme StarDeck : **PILOT** (vol), **SHIP** (vaisseau), **WEP** (armes du vaisseau), **IFCS** (contrôle de vol), **SELF** (à pied), **SOCIAL** (radio, émotes, casque VR), **MINE**, **SALV** et **SCAN**. Seuls le XL et le + XL ont WEP et IFCS ; le Stream Deck + a PILOT, SELF, MINE, SALV et SCAN. Les touches de la première colonne (XL, + XL) et les onglets en haut de l'écran changent de page ; un onglet du Deck ramène aussi au Deck depuis Vaisseau, Diagnostic ou Debug. Une touche **dossier** (émotes de la page SOCIAL : SIGNAL, HAPPY, HOSTILE, MOOD) ouvre une sous-page ; sa touche en haut à gauche ramène à la page parente.
+**Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes du vaisseau), **ARMES** (armes du vaisseau), **IFCS** (contrôle de vol), **À PIED**, **SOCIAL** (radio, émotes, casque VR), **MINAGE**, **RÉCUP** (salvage) et **SCAN**. Seuls le XL et le + XL ont ARMES et IFCS ; le Stream Deck + a PILOTE, À PIED, MINAGE, RÉCUP et SCAN. Les touches de la première colonne (XL, + XL) et les onglets en haut de l'écran changent de page ; un onglet du Deck ramène aussi au Deck depuis Vaisseau, Diagnostic ou Debug. Une touche **dossier** (émotes de la page SOCIAL : SIGNES, JOIE, HOSTILE, HUMEUR) ouvre une sous-page ; sa touche en haut à gauche ramène à la page parente.
 
-![Dossier SIGNAL de la page SOCIAL](captures/deck-dossier-tablette.png)
+![Dossier SIGNES de la page SOCIAL](captures/deck-dossier-tablette.png)
 
 **Le changement de page automatique** (bouton **Auto** du Deck, allumé par défaut) suit la place du personnage, avec les règles de StarDeck :
 
-- siège pilote : PILOT (dans l'atmosphère comme dans l'espace) ;
-- siège d'équipage : SHIP ; siège d'artilleur : WEP, ou SHIP sur un modèle sans WEP ;
-- à pied ou en EVA : SELF ;
-- en mode minage, salvage ou scan (pilote ou équipage) : MINE, SALV ou SCAN.
+- siège pilote : PILOTE (dans l'atmosphère comme dans l'espace) ;
+- siège d'équipage : BORD ; siège d'artilleur : ARMES, ou BORD sur un modèle sans ARMES ;
+- à pied ou en EVA : À PIED ;
+- en mode minage, salvage ou scan (pilote ou équipage) : MINAGE, RÉCUP ou SCAN.
 
 Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la ligne d'état sous les boutons l'indique (« page choisie à la main »). Bouton **Auto** éteint : la page ne change plus toute seule.
 
-![Passage automatique sur MINE en mode minage](captures/deck-mine-tablette.png)
+![Passage automatique sur MINAGE en mode minage](captures/deck-mine-tablette.png)
 
-**Les touches.** Elles reprennent les types de StarDeck :
+**Les touches.** Elles reprennent les types de StarDeck. Tous les libellés (pages, actions, valeurs, états) sont en français ; ils viennent de `scripts/stardeck-fr.json`, appliqué à chaque import. Restent tels quels les sigles d'usage (ON, OFF, SCM, NAV, IFCS, ESP, G-SAFE, VTOL, HUD, QT, FPS, PING) :
 
 | Touche | Ce qu'elle montre | Ce que fait un appui |
 | --- | --- | --- |
 | Action (rond bleu) | Le nom de l'action et sa catégorie | Déclenche l'action du jeu |
 | Interrupteur | Un système et son état : ON, OFF, DÉPLOIE / RENTRE (train), N/I (pas installé sur ce vaisseau) | Bascule le système |
-| Jauge | Une valeur : nombre, barre (pleine ou en segments), anneau, arc de voyants ou courbe ; orange puis rouge aux seuils de CIG (carburant bas, santé basse…) | Rien, sauf la jauge G du XL (remise à zéro du G max) |
-| Voyant | Un voyant d'alerte du vaisseau : éteint, vert (normal), orange (mineur), rouge (majeur), clignotant | Rien |
+| Jauge | Une valeur (VITESSE, BOUCLIERS, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau, arc de voyants ou courbe ; orange puis rouge aux seuils de CIG (carburant bas, santé basse…) | Rien, sauf la jauge G du XL (remise à zéro du G max) |
+| Voyant | Un voyant d'alerte du vaisseau (IMPACT, PROX, MISSILE…) : éteint, vert (normal), orange (mineur), rouge (majeur), clignotant | Rien |
 | BOOST | La réserve de boost (segments), la sortie quand il est engagé, rouge clignotant s'il est critique | Rien |
 | Instrument de vol | Vitesse (km/h comme le HUD du jeu), cap, altitude, altitude radar, vitesse verticale, densité de l'atmosphère, G | Rien |
 | MODE | Le mode maître (NAV ou SCM) | Passe de NAV à SCM et inversement |
-| OP MODE | Le mode opérateur (FLIGHT, GUNS, MINE, SALV, SCAN, QT…) | Mode suivant |
-| QUANTUM | L'état du moteur quantique (OFF, READY, ALIGN avec l'avancement, TRAVEL avec le temps restant) | Engage ou désengage le saut |
-| CRIMESTAT, MISSION, LOCATION | Niveau de recherche et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
-| GAME | La liaison et l'état du jeu (IN GAME, MENU, LOADING, OFFLINE, STALE), avec les FPS quand le jeu les envoie | Rien |
+| MODE OP | Le mode opérateur (VOL, CANONS, TOUR, MINAGE, RÉCUP, SCAN, QT…) | Mode suivant |
+| QUANTIQUE | L'état du moteur quantique (OFF, PRÊT, ALIGN avec l'avancement, EN ROUTE avec le temps restant) | Engage ou désengage le saut |
+| CRIMESTAT, MISSION, LIEU | Niveau de recherche et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
+| JEU | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), avec les FPS quand le jeu les envoie | Rien |
 | Page, dossier, retour | Le nom de la page (soulignée quand elle est affichée) | Change de page sur cet appareil |
 
-**Les molettes** (Stream Deck + et + XL). Sous les touches, chaque molette a sa bande tactile et ses onglets : **PILOTE** (PILOT, LAW, SEAT), **NAVIGATION** (LOC, QT), **MISSION** (MSN, OBJ), **INSTRUMENTS** (ALL, HDG, SPD, ALT, ATM, G), **JEU** (STATE, PERF, LOAD, NET) et **VAISSEAU** (ALL, DEF, FUEL, ARMS). Les flèches ◀ ▶ « tournent » la molette (onglet précédent ou suivant) ; toucher un onglet ou glisser le doigt sur la bande fait de même. Appuyer au centre de la molette NAVIGATION passe en mode quantique ; celui de la molette INSTRUMENTS remet à zéro le G max.
+**Les molettes** (Stream Deck + et + XL). Sous les touches, chaque molette a sa bande tactile et ses onglets : **PILOTE** (PILOTE, LOI, SIÈGE), **NAVIGATION** (LIEU, QT), **MISSION** (CONTRAT, OBJECTIF), **INSTRUMENTS** (TOUT, CAP, VIT, ALT, ATM, G), **JEU** (ÉTAT, PERF, CHARGE, RÉSEAU) et **VAISSEAU** (TOUT, BCL, CARB, ARMES). Les flèches ◀ ▶ « tournent » la molette (onglet précédent ou suivant) ; toucher un onglet ou glisser le doigt sur la bande fait de même. Appuyer au centre de la molette NAVIGATION passe en mode quantique ; celui de la molette INSTRUMENTS remet à zéro le G max.
 
 ![Stream Deck + avec ses quatre molettes](captures/deck-plus-tablette.png)
 
 **Les états du Deck**, comme sur StarDeck :
 
-- **OFFLINE** : le jeu n'est pas joignable ; les touches sont grisées.
-- **STALE** : la liaison est là mais le jeu n'a rien envoyé depuis 5 secondes ; les touches gardent leur dernière valeur, grisées.
+- **HORS LIGNE** : le jeu n'est pas joignable ; les touches sont grisées.
+- **FIGÉ** : la liaison est là mais le jeu n'a rien envoyé depuis 5 secondes ; les touches gardent leur dernière valeur, grisées.
 - **Teinte rouge** : le personnage est mort. Elle disparaît à la réapparition (ou au bout de 30 secondes).
 
 Les commandes dangereuses (éjection, sortie de siège, autodestruction, larguer la cargaison…) demandent un appui long ou une confirmation, comme partout dans GroTouch. Sur un appareil en **lecture seule**, les touches montrent tout mais n'agissent pas ; les touches de page restent utilisables.
 
 ![Onglet Deck sur un téléphone en lecture seule](captures/deck-telephone.png)
 
-Différences avec le plugin d'Elgato : pas d'icônes ni de police de CIG (leur licence ne permet pas de les reprendre), pas de réglages touche par touche (couleurs, polices) dans la page, et la touche Santé de la page SELF ne tape plus la touche `V` (GroTouch n'envoie que des boutons de sa liste). Les profils se changent dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
+Différences avec le plugin d'Elgato : pas d'icônes ni de police de CIG (leur licence ne permet pas de les reprendre), pas de réglages touche par touche (couleurs, polices) dans la page, et la touche Santé de la page À PIED ne tape plus la touche `V` (GroTouch n'envoie que des boutons de sa liste). Les profils se changent dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
 
 ## Onglet Debug
 

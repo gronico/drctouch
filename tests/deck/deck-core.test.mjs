@@ -36,9 +36,15 @@ test("format : mots, niveaux, formes courtes", () => {
   assert.equal(fmt("master_mode", { "vehicle.master_mode.mode": "NAVIGATION" }), "NAV");
   assert.equal(fmt("master_mode", { "vehicle.master_mode.mode": "NAVIGATION" }, "touch"), "NAVIGATION");
   assert.equal(fmt("intoxication", { "actor.vitals.intoxication_level": 2 }), "INTOX");
-  assert.equal(fmt("intoxication", { "actor.vitals.intoxication_level": 9 }, "touch"), "OVERDOSED");
+  assert.equal(fmt("intoxication", { "actor.vitals.intoxication_level": 9 }, "touch"), "OVERDOSE");
   assert.equal(fmt("armistice_zone", { "actor.state.location.armistice_zone": true }), "ARMSTICE");
-  assert.equal(fmt("qt_state", { "vehicle.quantum_travel.state": "TRAVELING" }), "TRAVELING");
+  assert.equal(fmt("qt_state", { "vehicle.quantum_travel.state": "TRAVELING" }), "EN ROUTE");
+  assert.equal(fmt("qt_state", { "vehicle.quantum_travel.state": "ALIGNING" }), "ALIGN", "forme courte sur la touche");
+  assert.equal(fmt("qt_state", { "vehicle.quantum_travel.state": "ALIGNING" }, "touch"), "ALIGNEMENT");
+  assert.equal(fmt("crew_role", { "actor.state.crew_role": "GUNNER" }), "ARTILLEUR");
+  assert.equal(fmt("operator_mode", { "actor.state.operator_mode": "QUANTUM_NAVIGATION" }), "QT");
+  assert.equal(fmt("breathable", { "actor.environment.breathable_atmosphere": false, "actor.environment.gravity": 1 }, "touch"), "DANGEREUSE");
+  assert.equal(fmt("boost_engaged", { "vehicle.flight.instruments.boost.engaged": true }), "ENGAGÉ");
   assert.equal(fmt("qt_state", { "vehicle.quantum_travel": {} }), "---", "énumération absente = zéro = ---");
   assert.equal(fmt("gear", {}), "—", "pas de vaisseau : pas de donnée");
 });
@@ -183,4 +189,20 @@ test("performance : 10 000 mises en forme en moins de 50 ms", () => {
   for (let i = 0; i < 10000; i++) { const f = F[ids[i % ids.length]]; D.format(f, { t: "num", v: i * 1.37 }, i % 2 ? "key" : "touch"); }
   const ms = performance.now() - t0;
   assert.ok(ms < 50, `${ms.toFixed(1)} ms`);
+});
+
+test("libellés en français (scripts/stardeck-fr.json appliqué à deck.json)", () => {
+  const fr = JSON.parse(readFileSync(new URL("../../scripts/stardeck-fr.json", import.meta.url)));
+  for (const [id, f] of Object.entries(F)) {
+    assert.ok(fr.fields[id], `valeur ${id} sans traduction`);
+    assert.equal(f.label, fr.fields[id].label, `libellé de ${id}`);
+    assert.equal(f.long, fr.fields[id].long, `nom long de ${id}`);
+  }
+  for (const [name, a] of Object.entries(deck.actions)) {
+    assert.equal(a.label, fr.actions[name], `action ${name}`);
+    assert.ok(Object.values(fr.categories).includes(a.category), `catégorie ${a.category}`);
+  }
+  for (const m of deck.decks) for (const p of m.pages) assert.equal(p.label, fr.pages[p.name], `page ${p.name}`);
+  // Un libellé de touche tient sur la touche (fitText réduit la police au-delà).
+  for (const t of [...Object.values(fr.actions), ...Object.values(fr.fields).map((x) => x.label)]) assert.ok(t.length <= 10, `libellé trop long : ${t}`);
 });

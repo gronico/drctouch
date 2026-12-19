@@ -178,7 +178,7 @@ func TestDeckProfiles(t *testing.T) {
 					got = append(got, p.Label)
 				}
 			}
-			if strings.Join(got, " ") != "PILOT SHIP WEP IFCS SELF SOCIAL MINE SALV SCAN" {
+			if strings.Join(got, " ") != "PILOTE BORD ARMES IFCS À PIED SOCIAL MINAGE RÉCUP SCAN" {
 				t.Errorf("%s : pages %v", id, got)
 			}
 		}

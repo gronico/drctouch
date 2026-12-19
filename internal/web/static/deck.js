@@ -290,20 +290,20 @@ const KEY_KINDS = {
   status() {
     const svg = keyFrame("dk-status");
     const top = svText(svg, 36, 14, 9, "dk-label");
-    setText(top, "GAME");
+    setText(top, "JEU");
     const val = svText(svg, 36, 42, 13, "dk-value");
     const sub = svText(svg, 36, 62, 9, "dk-sub");
     return {
       svg, title: "Liaison et état du jeu",
       update(rc) {
         const link = (app.link && app.link.state) || "";
-        let text = "OFFLINE", cls = "bad";
+        let text = "HORS LIGNE", cls = "bad";
         if (link === "connected") {
           const gs = rc.values["game.state"];
-          text = { IN_GAME: "IN GAME", LOADING: "LOADING", FRONT_END: "MENU" }[gs] || "ONLINE";
+          text = { IN_GAME: "EN JEU", LOADING: "CHARGEMENT", FRONT_END: "MENU" }[gs] || "EN LIGNE";
           cls = gs === "IN_GAME" ? "ok" : "warn";
-          if (deckStale()) { text = "STALE"; cls = "warn"; }
-        } else if (link === "connecting") { text = "WAIT"; cls = "warn"; }
+          if (deckStale()) { text = "FIGÉ"; cls = "warn"; }
+        } else if (link === "connecting") { text = "ATTENTE"; cls = "warn"; }
         fitText(val, text, 13, 62);
         svg.dataset.level = cls;
         const fps = rc.values["game.debug.fps"];
@@ -396,12 +396,12 @@ const KEY_KINDS = {
   },
 
   "operator-mode"(k) {
-    const SHORT = { INACTIVE: "OFF", FLIGHT: "FLIGHT", COMBAT: "GUNS", TURRET: "TURRET", MISSILE: "MSL", SCANNING: "SCAN", MINING: "MINE", QUANTUM: "QT", REFUEL: "FUEL", SALVAGE: "SALV" };
+    const SHORT = { INACTIVE: "OFF", FLIGHT: "VOL", COMBAT: "CANONS", TURRET: "TOUR", MISSILE: "MSL", SCANNING: "SCAN", MINING: "MINAGE", QUANTUM_NAVIGATION: "QT", REFUEL: "RAVIT", SALVAGE: "RÉCUP" };
     const SET = { flight: "v_set_flight_mode", guns: "v_set_guns_mode", scan: "v_set_scan_mode", mining: "v_set_mining_mode", quantum: "v_set_quantum_mode", salvage: "v_set_salvage_mode", refuel: "v_set_refuel_mode" };
     const p = (k.settings && k.settings.om_press) || "forward";
     const svg = keyFrame("dk-om");
     const lbl = svText(svg, 36, 13, 10, "dk-label");
-    setText(lbl, "OP MODE");
+    setText(lbl, "MODE OP");
     const val = svText(svg, 36, 44, 18, "dk-value");
     const sub = svText(svg, 36, 63, 8, "dk-sub");
     return {
@@ -418,7 +418,7 @@ const KEY_KINDS = {
   "quantum-drive"() {
     const svg = keyFrame("dk-qd");
     const lbl = svText(svg, 36, 13, 10, "dk-label");
-    setText(lbl, "QUANTUM");
+    setText(lbl, "QUANTIQUE");
     sv("path", { d: arcPath(36, 40, 17, 0, 360), class: "dk-ring-bg" }, svg);
     const arc = sv("path", { d: "", class: "dk-ring" }, svg);
     const val = svText(svg, 36, 44, 11, "dk-value");
@@ -429,7 +429,7 @@ const KEY_KINDS = {
       press: () => ({ button: sdkButton("v_toggle_qdrive_engagement") }),
       update(rc) {
         const s = rc.values["vehicle.quantum_travel.state"];
-        const text = { OFF: "OFF", IDLE: "READY", ALIGNING: "ALIGN", TRAVELING: "TRAVEL" }[s] || (rc.present.has("vehicle") ? "OFF" : "---");
+        const text = { OFF: "OFF", IDLE: "PRÊT", ALIGNING: "ALIGN", TRAVELING: "EN ROUTE", COOLDOWN: "REFROID" }[s] || (rc.present.has("vehicle") ? "OFF" : "---");
         setText(val, text);
         svg.dataset.state = text;
         const r = s === "ALIGNING" ? Number(rc.values["vehicle.quantum_travel.spool_ratio"] || 0) : s === "TRAVELING" ? 1 : 0;
@@ -482,7 +482,7 @@ const KEY_KINDS = {
   navigation() {
     const svg = keyFrame("dk-nav");
     const lbl = svText(svg, 36, 13, 10, "dk-label");
-    setText(lbl, "LOCATION");
+    setText(lbl, "LIEU");
     const val = svText(svg, 36, 40, 12, "dk-value");
     const sub = svText(svg, 36, 60, 9, "dk-sub");
     return {
@@ -579,6 +579,14 @@ const DIALS = {
   }, needs: ["vehicle.shields", "vehicle.health", "vehicle.flight.instruments", "weapons"] },
 };
 
+// Noms affichés des onglets des molettes (les clés restent celles de StarDeck,
+// utilisées par le réglage fd_start de deck.json).
+const DIAL_TAB_FR = {
+  PILOT: "PILOTE", LAW: "LOI", SEAT: "SIÈGE", LOC: "LIEU", QT: "QT", MSN: "CONTRAT", OBJ: "OBJECTIF",
+  ALL: "TOUT", HDG: "CAP", SPD: "VIT", ALT: "ALT", ATM: "ATM", G: "G",
+  STATE: "ÉTAT", PERF: "PERF", LOAD: "CHARGE", NET: "RÉSEAU", DEF: "BCL", FUEL: "CARB", ARMS: "ARMES",
+};
+
 function fmtField(id, rc) {
   const f = fieldOf(id);
   return f ? DeckCore.format(f, DeckCore.read(f, rc), "touch") : "—";
@@ -596,7 +604,7 @@ function makeDial(d, key) {
   const strip = el("div", "dk-strip");
   const head = el("div", "dk-strip-tabs");
   const tabBtns = tabNames.map((t) => {
-    const b = el("button", "dk-tab", t);
+    const b = el("button", "dk-tab", DIAL_TAB_FR[t] || t);
     b.addEventListener("click", () => { deck.dialTabs[key] = t; render(); });
     head.append(b);
     return b;
@@ -838,7 +846,7 @@ function makeDeckPage() {
           (pl.seat ? ", " + { pilot: "pilote", gunner: "artilleur", crew: "équipage" }[pl.seat] : "") +
           (pl.operator ? " · " + enumFr(pl.operator).toLowerCase() : "")
         : "place inconnue";
-      setText(info, (offline ? "OFFLINE · " : stale ? "STALE · " : "") + where + (deck.manual ? " · page choisie à la main" : ""));
+      setText(info, (offline ? "HORS LIGNE · " : stale ? "FIGÉ · " : "") + where + (deck.manual ? " · page choisie à la main" : ""));
     },
   });
   return { widgets, paths: [...needs] };

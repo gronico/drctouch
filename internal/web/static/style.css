@@ -448,7 +448,7 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
 /* États : OFFLINE, STALE (gris), personnage mort (teinte rouge) */
 .dk-face.offline .dk-key:not(.empty) .dk-svg, .dk-face.stale .dk-key:not(.empty) .dk-svg { filter: grayscale(1) brightness(.55); }
 .dk-face.offline::after, .dk-face.stale::after { position: absolute; top: 4px; right: 12px; font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--muted); }
-.dk-face.offline::after { content: "OFFLINE"; } .dk-face.stale::after { content: "STALE"; }
+.dk-face.offline::after { content: "HORS LIGNE"; } .dk-face.stale::after { content: "FIGÉ"; }
 .dk-face.dead .dk-key:not(.empty)::before { content: ""; position: absolute; inset: 0; background: rgba(200, 0, 0, .35); pointer-events: none; }
 
 @media (max-width: 520px) { .dk-info { width: 100%; text-align: center; } }

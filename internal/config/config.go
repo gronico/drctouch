@@ -172,7 +172,9 @@ var previousDefaults = map[string][]string{
 		"da200dfd95441b25b1e19f87411fc9b7446f1cc6066215d16e391056b60bc3fb", // develop 524f4ac (Instruments de vol)
 	},
 	// deck.json : profils importés de StarDeck (feature/starDeck-import).
-	"deck.json": {},
+	"deck.json": {
+		"908d041fa70a6e9eea334237ad7ebc32c6230585e88bb7de96036d95a58cdfdb", // feature/starDeck-import f3bcbe7 (libellés en anglais)
+	},
 }
 
 // installDefault écrit un fichier par défaut absent, ou met à jour un

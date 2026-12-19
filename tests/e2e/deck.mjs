@@ -89,14 +89,14 @@ try {
   await page.waitForSelector(".dk-key[data-kind]");
   if ((await page.locator(".dk-key").count()) !== 32) fail("XL : 32 touches attendues");
   const xlTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
-  if (xlTabs !== "PILOT SHIP WEP IFCS SELF SOCIAL MINE SALV SCAN") fail("onglets des pages du XL : " + xlTabs);
+  if (xlTabs !== "PILOTE BORD ARMES IFCS À PIED SOCIAL MINAGE RÉCUP SCAN") fail("onglets des pages du XL : " + xlTabs);
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
   const info = await page.textContent(".dk-info");
   if (!/pilote/.test(info)) fail("place du joueur non affichée : " + info);
   const speed = await keyText(page, 2, 0);
-  if (!/SPEED \| \d+/.test(speed)) fail("touche SPEED : " + speed);
+  if (!/VITESSE \| \d+/.test(speed)) fail("touche VITESSE : " + speed);
   await waitFor(async () => (await keyText(page, 2, 0)) !== speed, "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[3, 0, /SHIELDS \| \d+%/], [4, 0, /HULL \| 97%/], [5, 0, /H2 FUEL \| 82%/], [7, 0, /MODE \| SCM/], [1, 1, /HIT/], [7, 1, /OP MODE \| FLIGHT/], [7, 2, /QUANTUM \| READY/], [7, 3, /GAME \| IN GAME/]]) {
+  for (const [x, y, re] of [[3, 0, /BOUCLIERS \| \d+%/], [4, 0, /COQUE \| 97%/], [5, 0, /H2 \| 82%/], [7, 0, /MODE \| SCM/], [1, 1, /IMPACT/], [7, 1, /MODE OP \| VOL/], [7, 2, /QUANTIQUE \| PRÊT/], [7, 3, /JEU \| EN JEU/]]) {
     const t = await keyText(page, x, y);
     if (!re.test(t)) fail(`touche ${x},${y} : ${t}`);
   }
@@ -180,13 +180,13 @@ try {
   if ((await page.locator(".dk-key").count()) !== 8 || (await page.locator(".dk-dial[data-dial]").count()) !== 4) fail("Stream Deck + : 8 touches et 4 molettes");
   const nav = page.locator('.dk-dial[data-dial="encoder-navigation"]');
   const navTab = () => nav.locator('.dk-tab[aria-current="true"]').textContent();
-  if ((await navTab()) !== "LOC") fail("molette navigation : onglet LOC d'abord");
+  if ((await navTab()) !== "LIEU") fail("molette navigation : onglet LIEU d'abord");
   if (!/Crusader/.test(await nav.locator(".dk-strip-body").textContent())) fail("bande tactile : lieu attendu");
   await nav.locator(".dk-turn").nth(1).click();
   await waitFor(async () => (await navTab()) === "QT", "tourner la molette change d'onglet", 2000);
   if (!/Quantique/.test(await nav.locator(".dk-strip-body").textContent())) fail("onglet QT : état quantique attendu");
-  await nav.locator(".dk-tab", { hasText: "LOC" }).click();
-  await waitFor(async () => (await navTab()) === "LOC", "toucher un onglet le choisit", 2000);
+  await nav.locator(".dk-tab", { hasText: "LIEU" }).click();
+  await waitFor(async () => (await navTab()) === "LIEU", "toucher un onglet le choisit", 2000);
   const pilot = await page.locator('.dk-dial[data-dial="encoder-pilot"] .dk-strip-body').textContent();
   if (!/Testeur/.test(pilot) || !/1,284,355 aUEC/.test(pilot)) fail("molette pilote : " + pilot);
   const overflow = await page.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.left < -1; });

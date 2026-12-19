@@ -8,7 +8,7 @@
 
 (function (root) {
   const NO_DATA = "—";
-  const UNKNOWN = "UNKNOWN";
+  const UNKNOWN = "INCONNU";
 
   // ---------- Présence ----------
 

@@ -13,7 +13,9 @@ de page automatique et les profils de chaque modèle de Stream Deck
   - chemins de télémétrie renommés comme dans GroTouch (vehicle.state → vehicle) ;
   - une touche qui tape une touche libre du clavier (press_kind = "keys") perd
     cet appui : GroTouch n'envoie que des boutons de sa liste blanche ;
-  - les icônes et polices de CIG ne sont pas reprises (licence des visuels).
+  - les icônes et polices de CIG ne sont pas reprises (licence des visuels) ;
+  - les libellés affichés (pages, touches, actions, valeurs) sont traduits en
+    français d'après scripts/stardeck-fr.json ; les identifiants restent ceux de CIG.
 
 Aucune dépendance : Python 3.11+ (tomllib).
 """
@@ -27,6 +29,7 @@ import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "internal" / "config" / "defaults" / "deck.json"
+FR = ROOT / "scripts" / "stardeck-fr.json"
 
 # Règles de changement de page de StarDeck (crates/sc-streamdeck/src/switching.rs,
 # SwitchRules::default, context.rs Delays::default, life.rs DEFAULT_TIMEOUT,
@@ -117,6 +120,48 @@ def convert_page(p: dict, dropped: list, deck: str) -> dict:
     return out
 
 
+def apply_fr(fields: dict, acts: dict, decks: list) -> list[str]:
+    """Traduit les libellés affichés ; renvoie ce qui manque dans stardeck-fr.json."""
+    fr = json.loads(FR.read_text(encoding="utf-8"))
+    missing = []
+    for fid, f in fields.items():
+        t = fr["fields"].get(fid)
+        if not t:
+            missing.append(f"valeur {fid}")
+            continue
+        f["label"], f["long"] = t["label"], t["long"]
+        if "words" in t:
+            f["words"] = {**f.get("words", {}), **t["words"]}
+        for k in ("short", "levels"):
+            if k in t:
+                f[k] = t[k]
+        if f.get("unit") in fr["units"]:
+            f["unit"] = fr["units"][f["unit"]]
+    for name, a in acts.items():
+        if name in fr["actions"]:
+            a["label"] = fr["actions"][name]
+        else:
+            missing.append(f"action {name}")
+        if a["category"] in fr["categories"]:
+            a["category"] = fr["categories"][a["category"]]
+        else:
+            missing.append(f"catégorie {a['category']}")
+    for d in decks:
+        for p in d["pages"]:
+            if p["name"] in fr["pages"]:
+                p["label"] = fr["pages"][p["name"]]
+            else:
+                missing.append(f"page {p['name']}")
+            for k in p["keys"]:
+                for holder, key in ((k, "label"), (k.get("settings", {}), "label_text")):
+                    if key in holder:
+                        if holder[key] in fr["key_labels"]:
+                            holder[key] = fr["key_labels"][holder[key]]
+                        else:
+                            missing.append(f"libellé {holder[key]}")
+    return missing
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(__doc__)
@@ -168,6 +213,7 @@ def main() -> int:
         commit = subprocess.run(["git", "-C", str(src), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         pass
+    untranslated = apply_fr(fields, acts, decks)
     version = load("Cargo.toml").get("workspace", {}).get("package", {}).get("version", "")
 
     doc = {
@@ -176,7 +222,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, sans icônes ni polices de CIG",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, sans icônes ni polices de CIG, libellés traduits en français (scripts/stardeck-fr.json)",
         },
         "switch": SWITCH,
         "fields": fields,
@@ -189,6 +235,8 @@ def main() -> int:
           f"{OUT.stat().st_size // 1024} Ko")
     for line in dropped:
         print("  appui clavier libre retiré :", line)
+    for line in untranslated:
+        print("  à traduire dans scripts/stardeck-fr.json :", line)
     return 0
 
 
