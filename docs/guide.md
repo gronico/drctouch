@@ -19,7 +19,7 @@ Dans Star Citizen : **Options › Comms, FOIP, VR & Head Tracking**, tout en bas
 
 Tu peux aussi laisser GroTouch le faire : dans l'administration, bouton **Activer la télémétrie dans USER.cfg** (une copie de sauvegarde de `USER.cfg` est faite avant). Il faut alors relancer le jeu.
 
-La **phrase secrète** de la télémétrie est trouvée toute seule : GroTouch la lit dans `USER.cfg`, puis dans ton profil du jeu. Si tu cliques sur **Regenerate** dans le jeu, GroTouch récupère la nouvelle en quelques secondes. Tu peux aussi la copier avec le bouton **Game Telemetry Passphrase** du jeu et la coller dans l'administration.
+La **phrase secrète** de la télémétrie est trouvée toute seule : GroTouch la lit dans `USER.cfg`, puis dans ton profil du jeu, sur la LIVE (la 5.0 est en LIVE ; voir [Canal du jeu](configuration.md#canal-du-jeu) pour jouer sur le PTU). Si tu cliques sur **Regenerate** dans le jeu, GroTouch récupère la nouvelle en quelques secondes. Tu peux aussi la copier avec le bouton **Game Telemetry Passphrase** du jeu et la coller dans l'administration.
 
 ## 2. Lancer GroTouch
 

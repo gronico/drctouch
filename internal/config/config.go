@@ -27,7 +27,8 @@ var defaults embed.FS
 // Settings est le contenu de config.json.
 type Settings struct {
 	GameAddress string `json:"game_address"`
-	// Channel est le canal du jeu dont on lit la phrase secrète : PTU ou LIVE.
+	// Channel est le canal du jeu dont on lit la phrase secrète et USER.cfg.
+	// LIVE par défaut depuis le passage de Star Citizen 5.0 en LIVE.
 	Channel string `json:"channel"`
 	// StarCitizenDir est le dossier d'installation ; vide = détection.
 	StarCitizenDir string `json:"star_citizen_dir,omitempty"`
@@ -38,7 +39,15 @@ type Settings struct {
 	RequireForeground bool `json:"require_foreground"`
 	// PassphraseSealed est la phrase secrète saisie à la main, chiffrée (DPAPI).
 	PassphraseSealed string `json:"passphrase_sealed,omitempty"`
+	// Version est la version du format de config.json (voir migrate).
+	Version int `json:"version"`
 }
+
+// ConfigVersion est la version actuelle du format de config.json.
+//
+//	0 : avant la 5.0 en LIVE (le canal pouvait être PTU, EPTU, TECH-PREVIEW)
+//	1 : Star Citizen 5.0 est en LIVE, le canal repasse une fois sur LIVE
+const ConfigVersion = 1
 
 // Defaults renvoie les réglages par défaut.
 func Defaults() Settings {
@@ -49,7 +58,26 @@ func Defaults() Settings {
 		SetupPort:         8080,
 		IntervalMs:        100,
 		RequireForeground: true,
+		Version:           ConfigVersion,
 	}
+}
+
+// migrate met à jour des réglages écrits par une version précédente. Elle
+// renvoie vrai si quelque chose a changé (config.json est alors réécrit).
+//
+// Version 1 : la 5.0, d'abord testée sur le PTU, est passée en LIVE. Un
+// joueur qui avait choisi PTU (ou EPTU, TECH-PREVIEW) pour l'essayer est
+// remis sur LIVE, une seule fois : s'il rechoisit un autre canal ensuite,
+// ce choix est gardé.
+func migrate(st *Settings) bool {
+	if st.Version >= ConfigVersion {
+		return false
+	}
+	if st.Version < 1 {
+		st.Channel = "LIVE"
+	}
+	st.Version = ConfigVersion
+	return true
 }
 
 // Layout est le contenu de layout.json : les pages et leurs widgets. Le
@@ -95,8 +123,15 @@ func Open(dir string, box secret.Box) (*Store, error) {
 	case err != nil:
 		return nil, err
 	default:
+		// Un ancien fichier sans "version" est en version 0.
+		s.settings.Version = 0
 		if err := json.Unmarshal(b, &s.settings); err != nil {
 			return nil, fmt.Errorf("config.json illisible : %w", err)
+		}
+		if migrate(&s.settings) {
+			if err := s.save(); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return s, nil
@@ -245,22 +280,25 @@ func (s *Store) Passphrase() (string, string) {
 // Channels sont les canaux de Star Citizen, essayés après celui configuré.
 var Channels = []string{"LIVE", "PTU", "EPTU", "TECH-PREVIEW"}
 
-// Install trouve le dossier et le canal du jeu à utiliser : d'abord celui
-// dont le profil contient une phrase secrète (le canal configuré en
-// premier), sinon le premier canal installé. Un joueur sur le PTU n'a donc
-// rien à régler.
+// Install trouve le dossier et le canal du jeu à utiliser. Le canal
+// configuré (LIVE par défaut) est pris dès qu'il est installé, même si son
+// profil n'a pas encore de phrase secrète : GroTouch pointe sur la LIVE et
+// ne bascule pas sur le PTU parce qu'une ancienne phrase y traîne. Les
+// autres canaux ne servent que si le canal configuré n'est installé nulle
+// part : d'abord celui dont le profil contient une phrase secrète, sinon le
+// premier installé.
 func (s *Store) Install() (root, channel string) {
 	st := s.Settings()
-	channels := []string{st.Channel}
-	for _, c := range Channels {
-		if c != st.Channel {
-			channels = append(channels, c)
+	dirs := StarCitizenDirs(st.StarCitizenDir)
+	for _, r := range dirs {
+		if isDir(filepath.Join(r, st.Channel)) {
+			return r, st.Channel
 		}
 	}
 	firstRoot, firstChannel := "", ""
-	for _, r := range StarCitizenDirs(st.StarCitizenDir) {
-		for _, c := range channels {
-			if fi, err := os.Stat(filepath.Join(r, c)); err != nil || !fi.IsDir() {
+	for _, r := range dirs {
+		for _, c := range Channels {
+			if c == st.Channel || !isDir(filepath.Join(r, c)) {
 				continue
 			}
 			if firstRoot == "" {
@@ -275,6 +313,11 @@ func (s *Store) Install() (root, channel string) {
 		}
 	}
 	return firstRoot, firstChannel
+}
+
+func isDir(p string) bool {
+	fi, err := os.Stat(p)
+	return err == nil && fi.IsDir()
 }
 
 // Buttons lit actions.json.

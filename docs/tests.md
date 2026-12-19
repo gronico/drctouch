@@ -4,7 +4,7 @@
 go vet ./...
 GOOS=windows go vet ./...
 go test -race ./...
-go test -bench . -run '^$' ./internal/state/ ./internal/actions/ ./internal/app/
+go test -bench . -run '^$' ./internal/state/ ./internal/actions/ ./internal/app/ ./internal/config/
 ```
 
 ## Ce qui est testé
@@ -17,6 +17,9 @@ go test -bench . -run '^$' ./internal/state/ ./internal/actions/ ./internal/app/
 | Unitaires | `internal/web` | En-têtes de sécurité, contrôles Host et adresse, administration réservée au PC, révocation qui coupe la connexion |
 | Conformité | `internal/config` | Chaque action native est dans la liste officielle de CIG ; chaque chemin des pages existe dans le schéma officiel ; un bouton maintenu natif est maintenable |
 | Unitaires | `internal/config` | Lecture du profil, `USER.cfg`, cohérence entre `layout.json` et `actions.json` |
+| Unitaires | `internal/config` `TestPrefersLiveOverPTU`, `TestFallsBackToPTUWithoutLive`, `TestMigratesOldChannelToLive`, `TestNewConfigIsLive` | Canal du jeu : LIVE pris dès qu'il est installé (ancienne phrase du PTU ignorée, `USER.cfg` écrit dans LIVE), autre canal seulement sans LIVE, ancien `config.json` sur PTU, EPTU ou TECH-PREVIEW remis une fois sur LIVE sans perdre les autres réglages, canal choisi ensuite gardé |
+| Intégration | `internal/app` `TestPointsToLiveAfterPTU` | Programme complet avec un ancien `config.json` réglé sur le PTU : canal LIVE enregistré et affiché, phrase lue dans le profil LIVE, `USER.cfg` écrit dans LIVE et pas dans PTU |
+| Performance | `internal/config` `BenchmarkInstallLive` | Recherche de l'installation (appelée à chaque statut et relecture de la phrase) : avec LIVE installé, un seul dossier testé, aucun profil lu |
 | Unitaires | `internal/config` `TestEnergyPageExtraButtons`, `internal/web` `TestEnergyPanelHasNoGauges` | Page Énergie : plus de jauges, zones Allumage (Prêt au vol seul), Quantique et Radar, plus de boutons ON et OFF un par un ni Allumer et Tout éteindre |
 | Unitaires | `internal/config` `TestCharacterPageZones` | Page Personnage : la lampe est dans la zone Interface avec mobiGlas et la carte stellaire, radio et proximité dans la zone Communication empilée sous Position, Keep Alive sur une colonne, Interface sur trois, plus rien de tout ça dans Interactions ; disposition vérifiée aussi dans le navigateur (tablette 1180 px et iPad 1024 px) |
 | Unitaires | `internal/web` `TestKeepAliveButtonIsSmall`, `TestKeepAliveExplanation` | Bouton Keep Alive petit (pas toute la largeur, pas plus haut qu'un bouton ordinaire), explication « Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes. » ; vérifié aussi dans le navigateur |
