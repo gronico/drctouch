@@ -44,6 +44,11 @@ proc.stderr.on("data", (d) => { out += d; });
 
 // Mesure de temps : meilleur de n essais, pour ne pas échouer sur un ralentissement
 // passager de la machine de test (les runners GitHub sont partagés).
+// Temps d'affichage maximal d'une page. Sur le PC ou la tablette, c'est quelques
+// dizaines de ms ; la machine partagée de GitHub est parfois 10 à 40 fois plus
+// lente, d'où une limite large qui n'attrape que les vraies régressions.
+const LIMITE_PAGE = 1000;
+
 async function bestOf(n, f) {
   let best = Infinity;
   for (let i = 0; i < n; i++) best = Math.min(best, await f());
@@ -228,12 +233,12 @@ try {
   const ewant = [["Allumage", ["Prêt au vol"]], ["Quantique", ["Mode quantique", "Saut quantique"]], ["Radar", ["Mode scan", "Ping radar"]]];
   if (JSON.stringify(ezones) !== JSON.stringify(ewant)) fail("zones de boutons de la page Énergie : " + JSON.stringify(ezones));
   await page.screenshot({ path: join(shots, "energie-tablette.png"), fullPage: true });
-  // Performance : aller-retour vers la page Énergie, tout est dessiné en moins de 300 ms.
+  // Performance : aller-retour vers la page Énergie, tout est dessiné en moins de LIMITE_PAGE.
   const dt = await bestOf(3, async () => {
     await page.click("#tabs button:has-text('Vol')");
     return pageTime(page, "energie", [[".pp .btn", 19, false], ['.w[data-type="panel"] .btn', 5, true]]);
   });
-  if (dt > 300) fail("page Énergie trop lente à s'afficher : " + dt + " ms");
+  if (dt > LIMITE_PAGE) fail("page Énergie trop lente à s'afficher : " + dt + " ms");
   console.log("page Énergie affichée en", dt, "ms");
 
   // Page Vol : cap, altitude radar, vitesse verticale et G réunis dans une seule
@@ -259,12 +264,12 @@ try {
   if (F.alone.length) fail("case en double à côté des instruments de vol : " + F.alone.join());
   if (!F.altitude) fail("l'altitude doit rester dans sa propre case");
   await page.screenshot({ path: join(shots, "vol-tablette.png") });
-  // Performance : aller-retour vers la page Vol, la carte est dessinée en moins de 300 ms.
+  // Performance : aller-retour vers la page Vol, la carte est dessinée en moins de LIMITE_PAGE.
   const dtv = await bestOf(3, async () => {
     await page.click("#tabs button:has-text('Énergie')");
     return pageTime(page, "vol", [[FLIGHT + " .grp-row", 4, true]]);
   });
-  if (dtv > 300) fail("page Vol trop lente à s'afficher : " + dtv + " ms");
+  if (dtv > LIMITE_PAGE) fail("page Vol trop lente à s'afficher : " + dtv + " ms");
   console.log("page Vol affichée en", dtv, "ms");
 
   // Ping radar : appui long = ping automatique (le bouton pulse), appui long à nouveau = arrêt.
@@ -327,12 +332,12 @@ try {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.screenshot({ path: join(shots, "perso-ipad.png") });
   await page.setViewportSize({ width: 1180, height: 820 });
-  // Performance : aller-retour vers la page Personnage, les deux zones de boutons dessinées en moins de 300 ms.
+  // Performance : aller-retour vers la page Personnage, les deux zones de boutons dessinées en moins de LIMITE_PAGE.
   const dtp = await bestOf(3, async () => {
     await page.click("#tabs button:has-text('Vol')");
     return pageTime(page, "perso", [['.w[data-type="panel"] .btn', 17, true]]);
   });
-  if (dtp > 300) fail("page Personnage trop lente à s'afficher : " + dtp + " ms");
+  if (dtp > LIMITE_PAGE) fail("page Personnage trop lente à s'afficher : " + dtp + " ms");
   console.log("page Personnage affichée en", dtp, "ms");
   await page.click(".ka-btn");
   await waitFor(() => page.evaluate(() => !document.querySelector(".ka-btn").classList.contains("on") && document.querySelector(".ka-info").textContent.startsWith("Arrêté")), "Keep Alive éteint");

@@ -139,7 +139,7 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 					paths = append(paths, x.Path)
 				}
 			}
-			if w.Style != "" && (w.Type != "gauge" || w.Style != "ring") {
+			if w.Style != "" && !(w.Type == "gauge" && w.Style == "ring") && !(w.Type == "group" && w.Style == "inline") {
 				t.Errorf("page %s : style %q inconnu pour %s", p.ID, w.Style, w.Type)
 			}
 			if w.Type == "power_panel" {
