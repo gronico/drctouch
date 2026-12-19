@@ -22,7 +22,9 @@ type fakeRSI struct {
 
 func newFakeRSI(t *testing.T) *fakeRSI {
 	r := &fakeRSI{ctm: `\/media\/oibvdxxco2narr\/source\/AEGIS-Gladius2.ctm`}
-	r.srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+	// HTTP simple : un antivirus qui analyse le HTTPS (AVG) intercepte un faux
+	// serveur HTTPS local avec son propre certificat et fait échouer les tests.
+	r.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
 		switch {
 		case q.URL.Path == "/api.php":
 			if r.wiki == nil {
