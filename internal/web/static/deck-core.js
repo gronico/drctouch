@@ -393,11 +393,29 @@
     return null;
   }
 
+  // Molettes d'un modèle : null sans molettes ; knobs = boutons de molette (◀ ● ▶)
+  // dessinés sous les bandes tactiles ; strip = hauteur des bandes, en touches.
+  // Le + XL n'a que ses bandes tactiles : elles prennent la place des boutons.
+  function dialLayout(m) {
+    if (!m || !m.encoders) return null;
+    const knobs = m.id !== "plus-xl";
+    return { knobs, strip: knobs ? 1.05 : 1.92 };
+  }
+
+  // Taille de la façade en unités de touche : touches, espaces de 0,12, bord de
+  // 0,22 de chaque côté ; molettes : espace, bande, puis boutons (0,12 + 0,75).
+  function faceUnits(m) {
+    const dl = dialLayout(m);
+    return {
+      across: m.columns + (m.columns - 1) * 0.12 + 0.44,
+      down: m.rows + (m.rows - 1) * 0.12 + 0.44 + (dl ? 0.18 + dl.strip + (dl.knobs ? 0.12 + 0.75 : 0) : 0),
+    };
+  }
+
   // Modèle par défaut selon l'écran : le plus grand qui garde des touches d'au moins 64 px.
   function defaultDeck(decks, width, height) {
-    // Même calcul que la façade (deck.js fitDeck) : touches, espaces, bord, molettes.
-    const fit = (d) => Math.min(width / (d.columns + (d.columns - 1) * 0.12 + 0.44),
-      height / (d.rows + (d.rows - 1) * 0.12 + 0.44 + (d.encoders ? 2.1 : 0)));
+    // Même calcul que la façade (deck.js fitDeck).
+    const fit = (d) => { const u = faceUnits(d); return Math.min(width / u.across, height / u.down); };
     const order = ["plus-xl", "xl", "mk2", "plus", "neo", "mini"];
     for (const id of order) {
       const d = decks.find((x) => x.id === id);
@@ -407,7 +425,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, place, Tracker, resolve, pickPage, defaultDeck };
+    toggleState, annunciator, place, Tracker, resolve, pickPage, dialLayout, faceUnits, defaultDeck };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

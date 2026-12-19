@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"grotouch/internal/secret"
+	"grotouch/internal/testnet"
 )
 
 func TestCAPersistsAndSignsLocalNames(t *testing.T) {
@@ -92,12 +93,18 @@ func TestTLSHandshake(t *testing.T) {
 		t.Fatal(err)
 	}
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
+	// Socket locale plutôt que TCP : l'analyse HTTPS d'un antivirus (AVG)
+	// remplaçait le certificat du serveur par le sien.
+	ln, err := testnet.Server(srv)
+	if err != nil {
+		t.Fatal(err)
+	}
 	srv.TLS = &tls.Config{Certificates: []tls.Certificate{*cert}}
 	srv.StartTLS()
 	defer srv.Close()
 	roots := x509.NewCertPool()
 	roots.AppendCertsFromPEM(m.CAPEM())
-	cl := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots}}}
+	cl := &http.Client{Transport: testnet.Transport(&tls.Config{RootCAs: roots}, ln)}
 	resp, err := cl.Get(srv.URL)
 	if err != nil {
 		t.Fatal(err)

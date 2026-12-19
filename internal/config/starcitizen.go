@@ -8,6 +8,10 @@ import (
 	"strings"
 )
 
+// installDrives : lecteurs où chercher une installation standard du jeu. Les
+// tests le vident, pour ne pas trouver le vrai jeu installé sur le PC.
+var installDrives = []string{"C:", "D:", "E:", "F:"}
+
 // StarCitizenDirs renvoie les dossiers d'installation probables, en
 // commençant par celui configuré.
 func StarCitizenDirs(configured string) []string {
@@ -15,7 +19,7 @@ func StarCitizenDirs(configured string) []string {
 	if configured != "" {
 		out = append(out, configured)
 	}
-	for _, drive := range []string{"C:", "D:", "E:", "F:"} {
+	for _, drive := range installDrives {
 		for _, p := range []string{
 			`\Program Files\Roberts Space Industries\StarCitizen`,
 			`\Roberts Space Industries\StarCitizen`,

@@ -10,6 +10,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+
+	"grotouch/internal/testnet"
 )
 
 // fakeRSI imite le site de RSI : liste des vaisseaux, page du Gladius et API.
@@ -22,9 +24,7 @@ type fakeRSI struct {
 
 func newFakeRSI(t *testing.T) *fakeRSI {
 	r := &fakeRSI{ctm: `\/media\/oibvdxxco2narr\/source\/AEGIS-Gladius2.ctm`}
-	// HTTP simple : un antivirus qui analyse le HTTPS (AVG) intercepte un faux
-	// serveur HTTPS local avec son propre certificat et fait échouer les tests.
-	r.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+	r.srv = httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
 		switch {
 		case q.URL.Path == "/api.php":
 			if r.wiki == nil {
@@ -67,6 +67,14 @@ func newFakeRSI(t *testing.T) *fakeRSI {
 			http.NotFound(w, q)
 		}
 	}))
+	// Socket locale plutôt que TCP : l'analyse web d'un antivirus (AVG)
+	// s'interposait sur le faux site (certificat remplacé en HTTPS).
+	ln, err := testnet.Server(r.srv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.srv.Start()
+	testnet.UseClient(r.srv, ln)
 	t.Cleanup(r.srv.Close)
 	return r
 }

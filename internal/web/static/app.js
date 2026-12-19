@@ -199,6 +199,7 @@ function buildTabs() {
   const deckTabs = hasDeck() && typeof deckPageTabs === "function" ? deckPageTabs() : [];
   for (const t of deckTabs) {
     const b = el("button", "tab-deck", t.label);
+    if (t.icon && PP_ICONS[t.icon]) b.prepend(svgIcon(t.icon));
     b.dataset.page = DECK_PAGE.id;
     b.dataset.deck = t.name;
     b.addEventListener("click", () => deckOpenPage(t.name, true));

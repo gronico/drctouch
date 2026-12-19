@@ -45,9 +45,13 @@ type Options struct {
 	// HTTPSAddr / SetupAddr remplacent les ports configurés ("127.0.0.1:0" en test).
 	HTTPSAddr string
 	SetupAddr string
-	Box       secret.Box
-	Keyboard  actions.Keyboard
-	Logger    *slog.Logger
+	// HTTPSListener / SetupListener remplacent l'écoute TCP (tests : sockets
+	// locales, que l'analyse web d'un antivirus ne voit pas).
+	HTTPSListener net.Listener
+	SetupListener net.Listener
+	Box           secret.Box
+	Keyboard      actions.Keyboard
+	Logger        *slog.Logger
 	// Ready est appelé quand les serveurs écoutent.
 	Ready func(*App)
 }
@@ -220,14 +224,18 @@ func Run(ctx context.Context, opt Options) error {
 	if setupAddr == "" {
 		setupAddr = ":" + strconv.Itoa(st.SetupPort)
 	}
-	httpsLn, err := net.Listen("tcp", httpsAddr)
-	if err != nil {
-		return fmt.Errorf("port HTTPS %s occupé ? %w", httpsAddr, err)
+	httpsLn := opt.HTTPSListener
+	if httpsLn == nil {
+		if httpsLn, err = net.Listen("tcp", httpsAddr); err != nil {
+			return fmt.Errorf("port HTTPS %s occupé ? %w", httpsAddr, err)
+		}
 	}
-	setupLn, err := net.Listen("tcp", setupAddr)
-	if err != nil {
-		httpsLn.Close()
-		return fmt.Errorf("port %s occupé ? %w", setupAddr, err)
+	setupLn := opt.SetupListener
+	if setupLn == nil {
+		if setupLn, err = net.Listen("tcp", setupAddr); err != nil {
+			httpsLn.Close()
+			return fmt.Errorf("port %s occupé ? %w", setupAddr, err)
+		}
 	}
 	a.HTTPSAddr, a.SetupAddr = httpsLn.Addr(), setupLn.Addr()
 

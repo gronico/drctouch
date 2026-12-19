@@ -15,7 +15,8 @@ de page automatique et les profils de chaque modèle de Stream Deck
     cet appui : GroTouch n'envoie que des boutons de sa liste blanche ;
   - les icônes et polices de CIG ne sont pas reprises (licence des visuels) ;
   - les libellés affichés (pages, touches, actions, valeurs) sont traduits en
-    français d'après scripts/stardeck-fr.json ; les identifiants restent ceux de CIG.
+    français d'après scripts/stardeck-fr.json ; les identifiants restent ceux de CIG ;
+  - la vitesse reste en m/s, comme le HUD du jeu (FIELD_OVERRIDES).
 
 Aucune dépendance : Python 3.11+ (tomllib).
 """
@@ -40,6 +41,18 @@ SWITCH = {
     "scanning": "Scanning", "submodes_from_crew": True,
     "switch_ms": 1000, "altitude_ms": 3000, "manual": "stay", "return_s": 30,
     "dead_timeout_s": 30, "stale_s": 5,
+}
+
+# Valeurs que GroTouch affiche autrement que StarDeck. La vitesse reste en m/s,
+# l'unité du jeu (proto : « meters per second »), de son HUD et de la page
+# Vaisseau, au lieu des km/h de StarDeck ; au-delà de 10 000 m/s, en milliers
+# (« 12k »), comme l'altitude.
+FIELD_OVERRIDES = {
+    "speed": {
+        "unit": "m/s", "precision": 0, "transform": None,
+        "summarize": {"threshold": 10000, "divisor": 1000, "suffix": "k", "precision": 1},
+        "compact": {"precision": 0, "summarize_precision": 0},
+    },
 }
 
 # Réglages de touche qui feraient taper une touche libre au PC : refusés.
@@ -162,6 +175,19 @@ def apply_fr(fields: dict, acts: dict, decks: list) -> list[str]:
     return missing
 
 
+def apply_overrides(fields: dict) -> None:
+    """Applique FIELD_OVERRIDES ; None retire le réglage de StarDeck."""
+    for fid, over in FIELD_OVERRIDES.items():
+        f = fields.get(fid)
+        if f is None:
+            continue
+        for k, v in over.items():
+            if v is None:
+                f.pop(k, None)
+            else:
+                f[k] = v
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(__doc__)
@@ -214,6 +240,7 @@ def main() -> int:
     except (OSError, subprocess.CalledProcessError):
         pass
     untranslated = apply_fr(fields, acts, decks)
+    apply_overrides(fields)
     version = load("Cargo.toml").get("workspace", {}).get("package", {}).get("version", "")
 
     doc = {
@@ -222,7 +249,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, sans icônes ni polices de CIG, libellés traduits en français (scripts/stardeck-fr.json)",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, sans icônes ni polices de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s",
         },
         "switch": SWITCH,
         "fields": fields,

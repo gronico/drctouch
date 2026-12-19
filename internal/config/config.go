@@ -174,6 +174,7 @@ var previousDefaults = map[string][]string{
 	// deck.json : profils importés de StarDeck (feature/starDeck-import).
 	"deck.json": {
 		"908d041fa70a6e9eea334237ad7ebc32c6230585e88bb7de96036d95a58cdfdb", // feature/starDeck-import f3bcbe7 (libellés en anglais)
+		"4ce5218400f05b4a6c7f7a7d24ddf376ffd02d87dab2f3929a2f7cd9c6f690d5", // develop 1dc8416 (libellés en français, avant les libellés raccourcis)
 	},
 }
 

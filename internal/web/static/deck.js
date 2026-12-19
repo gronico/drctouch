@@ -525,6 +525,8 @@ function keyNeeds(k) {
 }
 
 // ---------- Molettes (Stream Deck + et + XL) ----------
+// Sur le + XL, seules les bandes tactiles sont dessinées (pas de ◀ ● ▶) et elles
+// sont plus hautes ; l'appui de molette passe par le titre de la bande.
 
 // Onglets de chaque molette, comme dans StarDeck. Chaque onglet renvoie des
 // lignes [libellé, texte] (bande tactile : texte complet, avec unités).
@@ -593,7 +595,7 @@ function fmtField(id, rc) {
 }
 const enumFr = (v) => (v ? ENUM_FR[v] || String(v).replace(/_/g, " ") : "---");
 
-function makeDial(d, key) {
+function makeDial(d, key, knobs = true) {
   const def = DIALS[d.dial];
   const node = el("div", "dk-dial");
   node.dataset.dial = d.dial;
@@ -610,25 +612,35 @@ function makeDial(d, key) {
     return b;
   });
   const body = el("div", "dk-strip-body");
-  strip.append(el("div", "dk-strip-title", def.title), head, body);
-  const knob = el("div", "dk-knob-row");
+  const title = el("div", "dk-strip-title", def.title);
+  strip.append(title, head, body);
   const turn = (dir) => {
     const i = tabNames.indexOf(deck.dialTabs[key]);
     deck.dialTabs[key] = tabNames[(i + dir + tabNames.length) % tabNames.length];
     render();
   };
-  const left = el("button", "dk-turn", "◀"), right = el("button", "dk-turn", "▶"), push = el("button", "dk-push", "");
-  left.setAttribute("aria-label", "Tourner à gauche"); right.setAttribute("aria-label", "Tourner à droite");
-  push.setAttribute("aria-label", def.push ? "Appuyer sur la molette" : "Molette");
-  left.addEventListener("click", () => turn(-1));
-  right.addEventListener("click", () => turn(1));
-  if (def.push) bindPress(push, def.push); else push.disabled = true;
   // Glisser sur la bande tactile = tourner la molette.
   let sx = null;
   strip.addEventListener("pointerdown", (e) => { sx = e.clientX; });
   strip.addEventListener("pointerup", (e) => { if (sx !== null && Math.abs(e.clientX - sx) > 30) turn(e.clientX < sx ? 1 : -1); sx = null; });
-  knob.append(left, push, right);
-  node.append(strip, knob);
+  node.append(strip);
+  if (knobs) {
+    const knob = el("div", "dk-knob-row");
+    const left = el("button", "dk-turn", "◀"), right = el("button", "dk-turn", "▶"), push = el("button", "dk-push", "");
+    left.setAttribute("aria-label", "Tourner à gauche"); right.setAttribute("aria-label", "Tourner à droite");
+    push.setAttribute("aria-label", def.push ? "Appuyer sur la molette" : "Molette");
+    left.addEventListener("click", () => turn(-1));
+    right.addEventListener("click", () => turn(1));
+    if (def.push) bindPress(push, def.push); else push.disabled = true;
+    knob.append(left, push, right);
+    node.append(knob);
+  } else if (def.push) {
+    // Sans bouton de molette (+ XL) : l'appui passe par le titre de la bande.
+    title.classList.add("dk-strip-push");
+    title.setAttribute("role", "button");
+    title.setAttribute("aria-label", def.title + " : appuyer sur la molette");
+    bindPress(title, def.push);
+  }
   let rows = [];
   return {
     node, needs: def.needs,
@@ -651,7 +663,7 @@ function makeDial(d, key) {
 function deckPageTabs() {
   if (!deck.data) { const l = loadDeckData(); if (l) l.catch(() => {}); return []; }
   const m = deckModel();
-  return m ? m.pages.filter((p) => !p.folder).map((p) => ({ name: p.name, label: p.label })) : [];
+  return m ? m.pages.filter((p) => !p.folder).map((p) => ({ name: p.name, label: p.label, icon: DECK_TAB_ICONS[p.name] })) : [];
 }
 // Onglet allumé : la page affichée, ou la page d'où vient le dossier ouvert.
 function deckCurrentTab() {
@@ -798,16 +810,19 @@ function makeDeckPage() {
 
   // Molettes et bande tactile.
   const dials = [];
-  if (m.encoders) {
+  const dl = DeckCore.dialLayout(m);
+  if (dl) {
     const row = el("div", "dk-dials");
+    row.classList.toggle("no-knobs", !dl.knobs);
     row.style.setProperty("--dials", m.encoders);
+    row.style.setProperty("--strip", dl.strip);
     for (let i = 0; i < m.encoders; i++) {
       const d = (page.dials || []).find((x) => x.at === i);
       if (!d) { row.append(el("div", "dk-dial empty")); continue; }
-      const dl = makeDial(d, m.id + ":" + page.name + ":" + i);
-      for (const p of dl.needs || []) needs.add(p);
-      dials.push(dl);
-      row.append(dl.node);
+      const dial = makeDial(d, m.id + ":" + page.name + ":" + i, dl.knobs);
+      for (const p of dial.needs || []) needs.add(p);
+      dials.push(dial);
+      row.append(dial.node);
     }
     face.append(row);
   }
@@ -858,10 +873,8 @@ function fitDeck(face, m) {
     const page = $("#page");
     const w = (page ? page.clientWidth : window.innerWidth) - 24;
     const h = window.innerHeight - (($("#bar") || {}).offsetHeight || 60) - 90;
-    // En unités de touche : touches, espaces de 0,12, bord de 0,22 de chaque côté ;
-    // molettes : bande 1,05 + bouton 0,7 + espaces.
-    const across = m.columns + (m.columns - 1) * 0.12 + 0.44;
-    const down = m.rows + (m.rows - 1) * 0.12 + 0.44 + (m.encoders ? 0.18 + 1.05 + 0.12 + 0.75 : 0);
+    // En unités de touche (DeckCore.faceUnits) : touches, espaces, bord, molettes.
+    const { across, down } = DeckCore.faceUnits(m);
     const k = Math.max(40, Math.min(150, Math.floor(Math.min(w / across, h / down))));
     face.style.setProperty("--k", k + "px");
   };
@@ -874,7 +887,23 @@ function fitDeck(face, m) {
   }
 }
 
-// Icône de l'onglet : une grille de touches.
+// Icônes des onglets des pages du Deck, dans le style des autres onglets
+// (24×24, formes pleines). MINAGE et RÉCUP reprennent celles des anciennes pages.
+const DECK_TAB_ICONS = {
+  "Flight": "deck-pilote", "Ship": "deck-bord", "Ship Weapons": "deck-armes", "Ship IFCS": "deck-ifcs",
+  "On Foot": "deck-a-pied", "Social": "deck-social", "Mining": "minage", "Salvage": "salvage", "Scanning": "deck-scan",
+};
+
+// Icônes des onglets : grille de touches pour le Deck, et celles des pages.
 if (typeof PP_ICONS !== "undefined") {
+  Object.assign(PP_ICONS, {
+    "deck-pilote": '<svg viewBox="0 0 24 24"><path d="M9 2h6a2 2 0 012 2v5a2 2 0 01-2 2h-2v6h-2v-6H9a2 2 0 01-2-2V4a2 2 0 012-2zm1 3v2h4V5zM4 18h16v4H4z"/></svg>',
+    "deck-bord": '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M12 3a10 10 0 0110 10v6H2v-6A10 10 0 0112 3zm0 2a8 8 0 00-8 8v4h16v-4a8 8 0 00-8-8zM11 14.3l4.6-5.4 1.4 1.2-4.6 5.5a1.6 1.6 0 11-1.4-1.3zM5 12h2v1.5H5zM17 12h2v1.5h-2zM11.2 6h1.6v2h-1.6z"/></svg>',
+    "deck-armes": '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M12 4a8 8 0 110 16 8 8 0 010-16zm0 2a6 6 0 100 12 6 6 0 000-12zM11 1h2v6h-2zM11 17h2v6h-2zM1 11h6v2H1zM17 11h6v2h-6zM12 10.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3z"/></svg>',
+    "deck-ifcs": '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M6 6h12v12H6zm3 3v6h6V9zM8 2h2v3H8zM14 2h2v3h-2zM8 19h2v3H8zM14 19h2v3h-2zM2 8h3v2H2zM2 14h3v2H2zM19 8h3v2h-3zM19 14h3v2h-3z"/></svg>',
+    "deck-a-pied": '<svg viewBox="0 0 24 24"><path d="M13.5 2a2.2 2.2 0 110 4.4 2.2 2.2 0 010-4.4zM10.8 7.4l3.2.6 1.5 3.4 3 1.4-.8 1.8-3.6-1.6-.8-1.6-.9 3.6 2.6 2.6V23h-2v-4.7l-2.6-2.4L9 23H7l2.3-9.3-1.6.8V18h-2v-4.8z"/></svg>',
+    "deck-social": '<svg viewBox="0 0 24 24"><path d="M2 3h13a1 1 0 011 1v8a1 1 0 01-1 1H7l-4 3.5V13H2a1 1 0 01-1-1V4a1 1 0 011-1zM18 7h4a1 1 0 011 1v8a1 1 0 01-1 1h-1v3.5L17 17h-7a1 1 0 01-1-1v-1h8a2 2 0 002-2V7z"/></svg>',
+    "deck-scan": '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm0 2a8 8 0 100 16 8 8 0 000-16zm0 3a5 5 0 110 10 5 5 0 010-10zm0 2a3 3 0 100 6 3 3 0 000-6zM12 11l7.1-7.1 1.4 1.4L13.4 12.4A1.5 1.5 0 1112 11z"/></svg>',
+  });
   PP_ICONS.deck = '<svg viewBox="0 0 24 24"><path d="M3 5h5v5H3zM9.5 5h5v5h-5zM16 5h5v5h-5zM3 11.5h5v5H3zM9.5 11.5h5v5h-5zM16 11.5h5v5h-5zM5 19a2 2 0 104 0 2 2 0 00-4 0zM15 19a2 2 0 104 0 2 2 0 00-4 0z"/></svg>';
 }

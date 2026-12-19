@@ -12,6 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"grotouch/internal/testnet"
 )
 
 var jpeg = []byte("\xff\xd8\xff\xe0fausse image jpeg")
@@ -28,7 +30,7 @@ type fakeWiki struct {
 
 func newFakeWiki(t *testing.T) *fakeWiki {
 	w := &fakeWiki{}
-	w.srv = httptest.NewTLSServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+	w.srv = httptest.NewUnstartedServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api.php":
 			w.searches.Add(1)
@@ -87,6 +89,14 @@ func newFakeWiki(t *testing.T) *fakeWiki {
 			http.NotFound(rw, r)
 		}
 	}))
+	// Socket locale plutôt que TCP : l'analyse HTTPS d'un antivirus (AVG)
+	// remplaçait le certificat du faux wiki par le sien.
+	ln, err := testnet.Server(w.srv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.srv.StartTLS()
+	testnet.UseClient(w.srv, ln)
 	t.Cleanup(w.srv.Close)
 	return w
 }

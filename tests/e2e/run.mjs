@@ -162,6 +162,8 @@ try {
   await ip.click("#fullscreen");
   await waitFor(() => ip.evaluate(() => /Safari/.test(document.querySelector("#toast").textContent)), "conseil Safari sur iPad");
   // En plein écran sur iPad, les onglets laissent la place à la croix de Safari.
+  // Les onglets arrivent avec les pages du Deck (/api/deck) : on les attend.
+  await ip.waitForSelector("#tabs button");
   const left = await ip.evaluate(() => {
     document.documentElement.classList.add("fs-ios");
     return document.querySelector("#tabs button").getBoundingClientRect().left;

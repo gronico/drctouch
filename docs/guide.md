@@ -67,7 +67,7 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 **Le modèle.** La liste en haut à gauche choisit le Stream Deck à reproduire : MK.2 (5×3), XL (8×4), + (4×2 et 4 molettes), + XL (9×4 et 6 molettes), Mini (3×2), Neo (4×2), Galleon 100 SD, Virtual et Mobile. Au premier affichage, GroTouch prend le plus grand qui tient sur l'écran avec des touches lisibles (+ XL sur une tablette couchée, MK.2 sur un téléphone). Le choix est gardé par appareil.
 
-**Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes du vaisseau), **ARMES** (armes du vaisseau), **IFCS** (contrôle de vol), **À PIED**, **SOCIAL** (radio, émotes, casque VR), **MINAGE**, **RÉCUP** (salvage) et **SCAN**. Seuls le XL et le + XL ont ARMES et IFCS ; le Stream Deck + a PILOTE, À PIED, MINAGE, RÉCUP et SCAN. Les touches de la première colonne (XL, + XL) et les onglets en haut de l'écran changent de page ; un onglet du Deck ramène aussi au Deck depuis Vaisseau, Diagnostic ou Debug. Une touche **dossier** (émotes de la page SOCIAL : SIGNES, JOIE, HOSTILE, HUMEUR) ouvre une sous-page ; sa touche en haut à gauche ramène à la page parente.
+**Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes du vaisseau), **ARMES** (armes du vaisseau), **IFCS** (contrôle de vol), **À PIED**, **SOCIAL** (radio, émotes, casque VR), **MINAGE**, **RÉCUP** (salvage) et **SCAN**. Seuls le XL et le + XL ont ARMES et IFCS ; le Stream Deck + a PILOTE, À PIED, MINAGE, RÉCUP et SCAN. Chaque onglet de page a son icône : manche de vol (PILOTE), cadran (BORD), réticule (ARMES), puce (IFCS), silhouette qui marche (À PIED), bulles (SOCIAL), cristal (MINAGE), cadre de découpe (RÉCUP) et radar (SCAN). Les touches de la première colonne (XL, + XL) et les onglets en haut de l'écran changent de page ; un onglet du Deck ramène aussi au Deck depuis Vaisseau, Diagnostic ou Debug. Une touche **dossier** (émotes de la page SOCIAL : SIGNES, JOIE, HOSTILE, HUMEUR) ouvre une sous-page ; sa touche en haut à gauche ramène à la page parente.
 
 ![Dossier SIGNES de la page SOCIAL](captures/deck-dossier-tablette.png)
 
@@ -88,10 +88,10 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 | --- | --- | --- |
 | Action (rond bleu) | Le nom de l'action et sa catégorie | Déclenche l'action du jeu |
 | Interrupteur | Un système et son état : ON, OFF, DÉPLOIE / RENTRE (train), N/I (pas installé sur ce vaisseau) | Bascule le système |
-| Jauge | Une valeur (VITESSE, BOUCLIERS, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau, arc de voyants ou courbe ; orange puis rouge aux seuils de CIG (carburant bas, santé basse…) | Rien, sauf la jauge G du XL (remise à zéro du G max) |
+| Jauge | Une valeur (VITESSE, BOUCLIER, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau, arc de voyants ou courbe ; orange puis rouge aux seuils de CIG (carburant bas, santé basse…) | Rien, sauf la jauge G du XL (remise à zéro du G max) |
 | Voyant | Un voyant d'alerte du vaisseau (IMPACT, PROX, MISSILE…) : éteint, vert (normal), orange (mineur), rouge (majeur), clignotant | Rien |
 | BOOST | La réserve de boost (segments), la sortie quand il est engagé, rouge clignotant s'il est critique | Rien |
-| Instrument de vol | Vitesse (km/h comme le HUD du jeu), cap, altitude, altitude radar, vitesse verticale, densité de l'atmosphère, G | Rien |
+| Instrument de vol | Vitesse (en m/s comme le HUD du jeu et la page Vaisseau ; « 25k » au-delà de 10 000 m/s), cap, altitude, altitude radar, vitesse verticale, densité de l'atmosphère, G | Rien |
 | MODE | Le mode maître (NAV ou SCM) | Passe de NAV à SCM et inversement |
 | MODE OP | Le mode opérateur (VOL, CANONS, TOUR, MINAGE, RÉCUP, SCAN, QT…) | Mode suivant |
 | QUANTIQUE | L'état du moteur quantique (OFF, PRÊT, ALIGN avec l'avancement, EN ROUTE avec le temps restant) | Engage ou désengage le saut |
@@ -99,7 +99,7 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 | JEU | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), avec les FPS quand le jeu les envoie | Rien |
 | Page, dossier, retour | Le nom de la page (soulignée quand elle est affichée) | Change de page sur cet appareil |
 
-**Les molettes** (Stream Deck + et + XL). Sous les touches, chaque molette a sa bande tactile et ses onglets : **PILOTE** (PILOTE, LOI, SIÈGE), **NAVIGATION** (LIEU, QT), **MISSION** (CONTRAT, OBJECTIF), **INSTRUMENTS** (TOUT, CAP, VIT, ALT, ATM, G), **JEU** (ÉTAT, PERF, CHARGE, RÉSEAU) et **VAISSEAU** (TOUT, BCL, CARB, ARMES). Les flèches ◀ ▶ « tournent » la molette (onglet précédent ou suivant) ; toucher un onglet ou glisser le doigt sur la bande fait de même. Appuyer au centre de la molette NAVIGATION passe en mode quantique ; celui de la molette INSTRUMENTS remet à zéro le G max.
+**Les molettes** (Stream Deck + et + XL). Sous les touches, chaque molette a sa bande tactile et ses onglets : **PILOTE** (PILOTE, LOI, SIÈGE), **NAVIGATION** (LIEU, QT), **MISSION** (CONTRAT, OBJECTIF), **INSTRUMENTS** (TOUT, CAP, VIT, ALT, ATM, G), **JEU** (ÉTAT, PERF, CHARGE, RÉSEAU) et **VAISSEAU** (TOUT, BCL, CARB, ARMES). Sur le Stream Deck +, les flèches ◀ ▶ « tournent » la molette (onglet précédent ou suivant) ; toucher un onglet ou glisser le doigt sur la bande fait de même. Appuyer au centre de la molette NAVIGATION passe en mode quantique ; celui de la molette INSTRUMENTS remet à zéro le G max. Sur le + XL, il n'y a ni flèches ni bouton de molette : les six bandes tactiles prennent leur place, plus hautes ; on change d'onglet en le touchant ou en glissant le doigt, et l'appui de molette (NAVIGATION, INSTRUMENTS) se fait en touchant le titre de la bande.
 
 ![Stream Deck + avec ses quatre molettes](captures/deck-plus-tablette.png)
 

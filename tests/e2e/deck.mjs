@@ -53,7 +53,15 @@ try {
   const page = await tab.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  // « Failed to load resource » ne donne pas l'adresse : les réponses en erreur
+  // sont relevées à part, avec leur adresse. Hors ligne, l'onglet Vaisseau
+  // n'a pas d'image ni de fiche pour le vaisseau : ses 404 sont normaux.
+  page.on("console", (m) => { if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) errors.push(m.text()); });
+  page.on("response", (r) => {
+    if (r.status() < 400) return;
+    if (r.status() === 404 && new URL(r.url()).pathname.startsWith("/api/vaisseau/")) return;
+    errors.push(`${r.status()} ${r.url()}`);
+  });
   await page.goto(await pairing("control"));
   // Le Deck est l'affichage principal : ses pages en premier dans la barre des
   // onglets, puis seulement Vaisseau, Diagnostic et Debug.
@@ -96,7 +104,7 @@ try {
   const speed = await keyText(page, 2, 0);
   if (!/VITESSE \| \d+/.test(speed)) fail("touche VITESSE : " + speed);
   await waitFor(async () => (await keyText(page, 2, 0)) !== speed, "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[3, 0, /BOUCLIERS \| \d+%/], [4, 0, /COQUE \| 97%/], [5, 0, /H2 \| 82%/], [7, 0, /MODE \| SCM/], [1, 1, /IMPACT/], [7, 1, /MODE OP \| VOL/], [7, 2, /QUANTIQUE \| PRÊT/], [7, 3, /JEU \| EN JEU/]]) {
+  for (const [x, y, re] of [[3, 0, /BOUCLIER \| \d+%/], [4, 0, /COQUE \| 97%/], [5, 0, /H2 \| 82%/], [7, 0, /MODE \| SCM/], [1, 1, /IMPACT/], [7, 1, /MODE OP \| VOL/], [7, 2, /QUANTIQUE \| PRÊT/], [7, 3, /JEU \| EN JEU/]]) {
     const t = await keyText(page, x, y);
     if (!re.test(t)) fail(`touche ${x},${y} : ${t}`);
   }
@@ -151,14 +159,14 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "Signal", "dossier SIGNAL");
   if (!/RETOUR/.test(await keyText(page, 0, 0))) fail("touche retour du dossier absente");
   if ((await page.getAttribute('#tabs button[data-deck="Social"]', "aria-current")) !== "page") fail("dossier ouvert : l'onglet SOCIAL doit rester allumé");
-  if (!/EMOTE|WAVE/.test(await keyText(page, 1, 0))) fail("émote du dossier : " + (await keyText(page, 1, 0)));
+  if (!/COUCOU|ÉMOTE/.test(await keyText(page, 1, 0))) fail("émote du dossier : " + (await keyText(page, 1, 0)));
   await page.screenshot({ path: join(shots, "deck-dossier-tablette.png") });
   await keyAt(page, 0, 0).click();
   if ((await deckPageName(page)) !== "Social") fail("retour du dossier vers SOCIAL");
 
   // Commande dangereuse : appui long protégé (barre qui se remplit), relâcher annule.
   const exit = keyAt(page, 6, 3);
-  if (!/EXT SEAT/.test(await keyText(page, 6, 3))) fail("touche sortie de siège : " + (await keyText(page, 6, 3)));
+  if (!/SORTIE URG/.test(await keyText(page, 6, 3))) fail("touche sortie de siège : " + (await keyText(page, 6, 3)));
   const box = await exit.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();

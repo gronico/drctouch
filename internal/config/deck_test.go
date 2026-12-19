@@ -3,9 +3,12 @@ package config
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"grotouch/internal/actions"
 	"grotouch/internal/secret"
@@ -244,7 +247,7 @@ func TestDeckFieldsMatchSchema(t *testing.T) {
 		if f.Cycle != nil && (!official[f.Cycle.Forward] || !official[f.Cycle.Back]) {
 			t.Errorf("%s : actions %+v absentes de la liste officielle", id, *f.Cycle)
 		}
-		if len(f.Label) == 0 || len(f.Label) > 8 {
+		if n := utf8.RuneCountInString(f.Label); n == 0 || n > 8 { // en caractères : « DÉCOUPLÉ » en fait 8
 			t.Errorf("%s : libellé %q (8 caractères au plus)", id, f.Label)
 		}
 	}
@@ -295,6 +298,45 @@ func BenchmarkDeckLoad(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		if _, err := s.Deck(); err != nil {
 			b.Fatal(err)
+		}
+	}
+}
+
+// Chaque page du Deck (hors dossiers) a une icône d'onglet dans deck.js
+// (DECK_TAB_ICONS), et cette icône est dessinée : dans deck.js pour les
+// nouvelles, dans PP_ICONS d'app.js pour MINAGE et RÉCUP.
+func TestDeckTabIcons(t *testing.T) {
+	deckJS, err := os.ReadFile(filepath.Join("..", "web", "static", "deck.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	appJS, err := os.ReadFile(filepath.Join("..", "web", "static", "app.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	block := regexp.MustCompile(`(?s)const DECK_TAB_ICONS = \{(.*?)\n\};`).FindSubmatch(deckJS)
+	if block == nil {
+		t.Fatal("DECK_TAB_ICONS absent de deck.js")
+	}
+	icons := map[string]string{}
+	for _, m := range regexp.MustCompile(`"([^"]+)": "([^"]+)"`).FindAllStringSubmatch(string(block[1]), -1) {
+		icons[m[1]] = m[2]
+	}
+	d := loadDeck(t)
+	for _, m := range d.Decks {
+		for _, p := range m.Pages {
+			if p.Folder {
+				continue
+			}
+			icon, ok := icons[p.Name]
+			if !ok {
+				t.Errorf("%s : page %q sans icône d'onglet", m.ID, p.Name)
+				continue
+			}
+			drawn := strings.Contains(string(deckJS), `"`+icon+`": '<svg`) || strings.Contains(string(appJS), "  "+icon+": '<svg")
+			if !drawn {
+				t.Errorf("icône %q de la page %q introuvable", icon, p.Name)
+			}
 		}
 	}
 }

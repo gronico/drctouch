@@ -18,7 +18,12 @@ test("format : nombres, unités, sentinelles (format.rs)", () => {
   assert.equal(fmt("uec", { "actor.state.uec_balance": 1234567 }, "touch"), "1,234,567 aUEC");
   assert.equal(fmt("uec", { "actor.state.uec_balance": 842 }), "842");
   assert.equal(fmt("uec", { "actor.state.uec_balance": "1284355" }), "1.28M", "int64 en texte");
-  assert.equal(fmt("speed", { "vehicle.flight.instruments.speed": 60 }), "216", "m/s → km/h comme le HUD du jeu");
+  assert.equal(fmt("speed", { "vehicle.flight.instruments.speed": 60 }), "60", "m/s comme le HUD du jeu, sans conversion");
+  assert.equal(fmt("speed", { "vehicle.flight.instruments.speed": 219.6 }, "touch"), "220 m/s");
+  assert.equal(fmt("speed", { "vehicle.flight.instruments.speed": 1234.4 }), "1234", "vitesse NAV en entier, comme le HUD");
+  assert.equal(fmt("speed", { "vehicle.flight.instruments.speed": 1234.4 }, "touch"), "1234 m/s");
+  assert.equal(fmt("speed", { "vehicle.flight.instruments.speed": 25300 }), "25k", "au-delà de 10 000 m/s : en milliers");
+  assert.equal(fmt("speed", { "vehicle.flight.instruments.speed": 25300 }, "touch"), "25.3k");
   assert.equal(fmt("alt", { "vehicle.flight.instruments.altitude": 1e6 }), "—", "altitude dans l'espace");
   assert.equal(fmt("alt", { "vehicle.flight.instruments.altitude": 170000 }), "170k");
   assert.equal(fmt("alt", { "vehicle.flight.instruments.altitude": 170000 }, "touch"), "170.0k");
@@ -103,7 +108,7 @@ test("seuils et jauges", () => {
   assert.equal(D.ratio(F.shields, D.read(F.shields, ctxOf({ "vehicle.shields.level": 0.4 }))), 0.4);
   assert.equal(D.ratio(F.health, D.read(F.health, ctxOf({ "actor.vitals.health.current": 50, "actor.vitals.health.max": 200 }))), 0.25);
   assert.equal(D.ratio(F.speed, D.read(F.speed, ctxOf({ "vehicle.flight.instruments.speed": 50 }))), null, "pas d'échelle");
-  assert.equal(D.ratio(F.speed, D.read(F.speed, ctxOf({ "vehicle.flight.instruments.speed": 50 })), { range_min: "0", range_max: "360" }), 0.5);
+  assert.equal(D.ratio(F.speed, D.read(F.speed, ctxOf({ "vehicle.flight.instruments.speed": 180 })), { range_min: "0", range_max: "360" }), 0.5, "échelle en m/s");
   assert.deepEqual(D.annunciator({ t: "enum", v: "MAJOR_FLASHING" }), { lamp: "major", flash: true });
   assert.deepEqual(D.annunciator(null), { lamp: "unknown", flash: false });
 });
@@ -155,6 +160,23 @@ test("délais de changement : 1 s, 3 s pour atmosphère ↔ espace", () => {
   assert.equal(t.observe(space, 4001), true);
   assert.equal(t.observe({ "actor.state.locomotion": "ON_FOOT" }, 5000), false);
   assert.equal(t.observe({ "actor.state.locomotion": "ON_FOOT" }, 6000), true, "changement de place : 1 s");
+});
+
+test("molettes : boutons dessinés sauf sur le + XL, dont les bandes prennent la place", () => {
+  const model = (id) => deck.decks.find((d) => d.id === id);
+  assert.equal(D.dialLayout(model("xl")), null, "XL : pas de molettes");
+  assert.equal(D.dialLayout(model("mk2")), null);
+  assert.equal(D.dialLayout(null), null);
+  assert.deepEqual(D.dialLayout(model("plus")), { knobs: true, strip: 1.05 });
+  const pxl = D.dialLayout(model("plus-xl"));
+  assert.equal(pxl.knobs, false, "+ XL : ni flèches ni bouton de molette");
+  assert.ok(pxl.strip > 1.05, "+ XL : bandes tactiles plus hautes");
+  // Les bandes du + XL occupent exactement la place des boutons retirés : la façade garde sa taille.
+  const units = (id) => D.faceUnits(model(id));
+  assert.ok(Math.abs(units("plus-xl").down - (4 + 3 * 0.12 + 0.44 + 2.1)) < 1e-9);
+  assert.ok(Math.abs(units("plus").down - (2 + 0.12 + 0.44 + 2.1)) < 1e-9);
+  assert.ok(Math.abs(units("xl").down - (4 + 3 * 0.12 + 0.44)) < 1e-9);
+  assert.ok(Math.abs(units("plus-xl").across - (9 + 8 * 0.12 + 0.44)) < 1e-9);
 });
 
 test("modèle par défaut selon l'écran", () => {

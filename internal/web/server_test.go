@@ -393,7 +393,7 @@ func TestDocCaptures(t *testing.T) {
 	s, _ := newServer(t)
 	h := s.HTTPSHandler()
 	const tab, host = "192.168.1.20:5000", "192.168.1.10:8443"
-	w := req(h, "GET", "/docs/captures/vol-tablette.png", tab, host, "", "")
+	w := req(h, "GET", "/docs/captures/deck-xl-tablette.png", tab, host, "", "")
 	if w.Code != 200 || w.Header().Get("Content-Type") != "image/png" || !strings.HasPrefix(w.Body.String(), "\x89PNG") {
 		t.Fatalf("capture : %d %s", w.Code, w.Header().Get("Content-Type"))
 	}
@@ -403,7 +403,7 @@ func TestDocCaptures(t *testing.T) {
 		}
 	}
 	// La page du guide montre les captures.
-	if w := req(h, "GET", "/docs/guide.md", tab, host, "", ""); !strings.Contains(w.Body.String(), `<img src="captures/vol-tablette.png"`) {
-		t.Error("le guide doit afficher la capture de la page Vol")
+	if w := req(h, "GET", "/docs/guide.md", tab, host, "", ""); !strings.Contains(w.Body.String(), `<img src="captures/deck-xl-tablette.png"`) {
+		t.Error("le guide doit afficher la capture de l'onglet Deck")
 	}
 }
