@@ -1,6 +1,6 @@
 ﻿# Vérifie puis lance GroTouch sur le PC Windows, en une commande :
 #   1. construit dist\GroTouch.exe (scripts\build.ps1) ;
-#   2. lance tous les tests : gofmt, go vet, go test, tests Node du Deck,
+#   2. lance tous les tests : gofmt, go vet, go test, tests Node (Deck, écran allumé),
 #      tests navigateur (run.mjs et deck.mjs, captures de la documentation
 #      régénérées dans docs\captures) ;
 #   3. si tout passe, arrête le GroTouch en service (même ports 8443 et 8080,
@@ -42,9 +42,9 @@ Etape 'go test'
 go test -count=1 ./...
 Verifie 'go test'
 
-Etape 'Tests Node du Deck'
-node --test tests/deck/deck-core.test.mjs
-Verifie 'tests Node du Deck'
+Etape 'Tests Node (Deck, écran allumé)'
+node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs
+Verifie 'tests Node (Deck, écran allumé)'
 
 if ($SansNavigateur) {
     Write-Host 'Tests navigateur sautés (-SansNavigateur).' -ForegroundColor Yellow

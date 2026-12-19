@@ -457,3 +457,6 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 
 @media (max-width: 520px) { .dk-info { width: 100%; text-align: center; } }
 .dk-svg .dk-value { paint-order: stroke; stroke: #000; stroke-width: 3px; stroke-linejoin: round; }
+
+/* Vidéo muette de l'écran toujours allumé (wake-core.js) : invisible, sans toucher. */
+.veille-video { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

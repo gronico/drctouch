@@ -1155,12 +1155,28 @@ function toast(text) {
 
 // ---------- Écran toujours allumé ----------
 
-async function keepAwake() {
-  try {
-    if ("wakeLock" in navigator && document.visibilityState === "visible") app.wakeLock = await navigator.wakeLock.request("screen");
-  } catch (_) { /* refusé : sans gravité */ }
+// Verrou d'écran, redemandé au retour sur la page et à chaque toucher, avec
+// une vidéo muette en repli (wake-core.js).
+function veilleVideo() {
+  const v = document.createElement("video");
+  v.className = "veille-video";
+  v.muted = true; v.loop = true; v.playsInline = true;
+  v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
+  v.src = "/veille.mp4";
+  document.body.appendChild(v);
+  return v;
 }
+app.wakeLock = WakeCore.KeepAwake({
+  wakeLock: "wakeLock" in navigator ? navigator.wakeLock : null,
+  visible: () => document.visibilityState === "visible",
+  video: veilleVideo,
+  videoAlways: () => isIOS() && fs.standalone(), // fs et isIOS sont définis plus bas
+});
+function keepAwake() { app.wakeLock.acquire(); }
 document.addEventListener("visibilitychange", keepAwake);
+// touchend et click : seuls événements qui autorisent Safari à lancer la vidéo.
+document.addEventListener("touchend", keepAwake, { capture: true, passive: true });
+document.addEventListener("click", keepAwake, { capture: true, passive: true });
 
 // ---------- Démarrage ----------
 

@@ -40,6 +40,8 @@ Dans l'administration, clique sur **Appareil avec boutons** (ou **Appareil en le
 
 Sur iPad : **Partager › Sur l'écran d'accueil** pour ouvrir GroTouch en plein écran, comme une application.
 
+**Écran toujours allumé** : tant que la page GroTouch est affichée, la tablette ne se met pas en veille. Si elle s'éteint quand même, touche une fois la page après l'avoir ouverte : Safari n'autorise souvent ce maintien qu'après un premier toucher, et GroTouch le redemande à chaque toucher. Le maintien s'arrête quand tu changes d'application ou que tu verrouilles l'iPad, et reprend au retour sur la page.
+
 Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son choix : une tablette sur la page PILOTE du Deck, un téléphone sur la page Vaisseau, sans que l'un gêne l'autre.
 
 ## 4. Utiliser les pages
@@ -242,5 +244,7 @@ Dans l'administration, la liste **Appareils appairés** montre chaque appareil, 
 **L'adresse du PC a changé.** GroTouch s'en rend compte et refait son certificat de serveur. Scanne à nouveau le QR code d'appairage pour avoir la bonne adresse ; inutile de réinstaller le certificat.
 
 **Un bouton ne fait rien dans le jeu.** Regarde le message qui s'affiche. S'il passe par les touches (⌨), vérifie tes raccourcis. Le fichier `journal-actions.jsonl` du dossier `%APPDATA%\GroTouch` garde une trace de chaque action.
+
+**La tablette se met en veille pendant que GroTouch est affiché.** Touche la page une fois : Safari peut refuser de garder l'écran allumé tant que la page n'a pas été touchée. Sur un iPad trop ancien pour ça (avant iPadOS 16.4), ou ouvert depuis l'écran d'accueil (avant iPadOS 18.4), GroTouch fait tourner une petite vidéo noire, muette et invisible, qui a le même effet. En mode économie d'énergie, iPadOS peut quand même éteindre l'écran : désactive-le, ou règle **Réglages › Luminosité et affichage › Verrouillage automatique** sur **Jamais** (pour tout l'iPad).
 
 **Où sont mes réglages ?** Dans `%APPDATA%\GroTouch` (tape-le dans la barre d'adresse de l'explorateur Windows).

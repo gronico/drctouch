@@ -131,6 +131,11 @@ func (s *Server) HTTPSHandler() http.Handler {
 		if !s.check(w, r) {
 			return
 		}
+		// Vidéo muette de l'écran toujours allumé (wake-core.js) : Go ne connaît
+		// pas .mp4 de lui-même, et Windows ne l'a pas toujours dans le registre.
+		if strings.HasSuffix(r.URL.Path, ".mp4") {
+			w.Header().Set("Content-Type", "video/mp4")
+		}
 		files.ServeHTTP(w, r)
 	}))
 	mux.HandleFunc("GET /docs/{$}", s.docs("/"))
