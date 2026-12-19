@@ -125,6 +125,7 @@ var previousDefaults = map[string][]string{
 		"7d0a67df127715bbd0b47301091cba0d072c46056b75407f9385a7f76f94bcbb", // 0.10.0 et 0.10.1
 		"a7b23164e24e69c3c07336c7f5e4363f9d11b431f14a4c5e35ca280f5fd054da", // 0.11.0
 		"fde57731b05562cefa6cb77d57a67e249ae6a8fb515ae6c96f731e704d8b0d66", // develop (avant 0.12.0)
+		"ada05872ce74dc0675d64ec6b83e775afeeec7210b521760ac96425a7035d629", // develop d66c0ba
 		"cb69609a31995950f7fe71e71e4e60bbd9071f7e78dd013a35e8d681233eaa80", // 0.12.0
 		"b1ef887c30d89be4500c8d875582f3b6026dcefd1edff70f296eea90ffe6f4d3", // develop (après 0.12.0)
 		"3af8fe4e2ea5a083ff350b878ac62c6bdbce3efdfef16e3af4c5e2170a032fd9", // feature/personnage (lampe dans Interface)
