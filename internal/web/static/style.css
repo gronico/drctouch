@@ -339,3 +339,6 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
 .dbg .list code { font-size: 12px; }
 @media (max-width: 520px) { .dbg-row { grid-template-columns: 1fr; } .dbg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .dbg-info .grp-val { font-size: 14px; }
+/* Captures d'écran dans la documentation. */
+.md img { display: block; max-width: 100%; height: auto; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; }
+.md p:has(> img) { margin: 0; }

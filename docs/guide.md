@@ -60,15 +60,21 @@ Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
 ## Page Vol
 
+![Page Vol sur une tablette](captures/vol-tablette.png)
+
 En haut de la page, la carte **Instruments de vol** réunit en un seul bloc, côte à côte, le **cap** (en degrés), l'**altitude radar** (hauteur au-dessus du sol, « — » dans l'espace), la **vitesse verticale** (m/s, négative quand tu descends) et le **G** subi. Sur un téléphone debout, ils passent sur deux lignes de deux. La vitesse et l'altitude gardent chacune leur case.
 
 ## Page Énergie
+
+![Page Énergie sur une tablette](captures/energie-tablette.png)
 
 Le jeu dit seulement si chaque système est alimenté, pas son niveau : il n'y a donc pas de jauge, le bouton **ON / OFF** de chaque colonne s'allume quand le système est alimenté. Les boutons plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser) ; MAX et MIN maintiennent la touche, **Répartition égale** envoie F8, et F9 et F10 règlent la puissance totale. Le quantique, le radar, le support vital et les refroidisseurs ne peuvent pas être allumés ou éteints depuis une application : le bandeau du haut montre seulement leur état.
 
 Sous le panneau, trois zones regroupent les autres boutons utiles pour l'énergie : **Allumage** (Prêt au vol), **Quantique** (Mode quantique, Saut quantique) et **Radar** (Mode scan, Ping radar). Pour allumer ou éteindre tout le vaisseau, c'est le gros bouton éclair du bloc Vaisseau.
 
 ## Onglet Debug
+
+![Onglet Debug sur une tablette](captures/debug-tablette.png)
 
 Le dernier onglet, **Debug**, montre en vrac tout ce que GroTouch sait afficher ou déclencher, pour choisir ensuite où ranger chaque élément dans les autres pages. Il est toujours là, même si tu as modifié `layout.json`.
 
@@ -90,6 +96,8 @@ Quand un patch ajoute des actions, elles apparaissent dans l'onglet Debug au dé
 Un appui court sur **Ping radar** envoie un ping. Un **appui long** (0,7 s, la barre se remplit) lance le **ping automatique** : le PC envoie un ping toutes les 3 secondes, et tous les boutons Ping radar pulsent pour le montrer, sur toutes les tablettes. Un nouvel appui long l'arrête ; il s'arrête aussi quand GroTouch s'arrête.
 
 ## Page Personnage
+
+![Page Personnage sur une tablette](captures/perso-tablette.png)
 
 - **Santé, oxygène, faim et soif** sont des jauges rondes de 0 à 100 %. Elles passent en orange puis en rouge quand la santé ou l'oxygène baissent (50, 25 et 10 %), et sous 40 et 20 % pour la faim et la soif.
 - **Corps** regroupe la température du corps et le rythme cardiaque.
@@ -124,6 +132,8 @@ Si rien n'est trouvé, la carte affiche « Pas d'image » ; GroTouch réessaie a
 
 ## Caractéristiques du vaisseau
 
+![Page Vaisseau sur une tablette](captures/vaisseau-tablette.png)
+
 À côté du modèle 3D, la case **Modèle** affiche la fiche officielle du vaisseau piloté, tirée du site de RSI : constructeur, rôle, taille, dimensions, masse, équipage, soute, vitesses SCM et maximale, armes, tourelles et lance-missiles par taille (par exemple « 3 × S3 »), et statut. GroTouch récupère la liste des vaisseaux de RSI une fois par semaine et la garde sur le PC (`vaisseaux\rsi-vaisseaux-2.json`) : la fiche s'affiche ensuite même sans Internet. Ce sont les chiffres publiés par RSI, pas ceux de ton équipement en jeu.
 
 Sous la fiche RSI, la case affiche les **données de jeu** du vaisseau, tirées des fichiers du jeu par le [Star Citizen Wiki](https://starcitizen.tools) :
@@ -143,6 +153,14 @@ Ces données sont celles de l'équipement d'origine du vaisseau. GroTouch les de
 Quand un bouton bascule existe (portes, verrous des portes, feux, vision nocturne, vaisseau on/off, modes), c'est lui qui montre l'état : il est allumé quand c'est activé. Il n'y a donc plus de case « oui / non » à côté, ni de boutons séparés « allumer », « éteindre », « fermer » ou « verrouiller » qui faisaient la même chose. Les sas extérieurs gardent deux boutons, **Verrouiller les sas** et **Déverrouiller les sas** (ce dernier en appui long), parce que le jeu ne donne pas leur état.
 
 ## Portrait ou paysage
+
+![Page Vol sur un téléphone debout](captures/vol-telephone.png)
+
+![Page Énergie, téléphone debout](captures/energie-telephone-portrait.png)
+
+![Page Énergie, téléphone couché](captures/energie-telephone-paysage.png)
+
+![Page Personnage, téléphone debout](captures/perso-telephone.png)
 
 La mise en page suit toute seule la rotation du téléphone ou de la tablette, sans réglage :
 

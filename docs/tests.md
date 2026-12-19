@@ -79,3 +79,13 @@ Ce que les tests automatiques ne peuvent pas couvrir :
 - **Pull request vers develop** : rien ne se lance ; on vérifie seulement qu'elle se merge sans conflit.
 - **develop et main** : rien ne se lance tout seul.
 - **À la demande** (onglet Actions, « CI », « Run workflow », ou `gh workflow run ci.yml -r develop -f quoi=tests`) : `build` pour l'exe seul, `tests` pour tous les tests (Go, navigateur, Windows) puis l'exe.
+
+## Captures de la documentation
+
+Les images de la documentation (`docs/captures/`) sont prises par le test navigateur. À chaque série de tests, on les régénère :
+
+```
+DOC_CAPTURES=docs/captures node tests/e2e/run.mjs /tmp/grotouch /tmp/captures
+```
+
+puis on les committe avec le reste. Elles sont intégrées à l'exe et servies sur `/docs/captures/`.

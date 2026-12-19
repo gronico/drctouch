@@ -3,7 +3,7 @@
 // Lance GroTouch avec le faux jeu, appaire un appareil, puis vérifie
 // l'affichage des pages, les boutons et deux appareils en parallèle.
 import { spawn } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
@@ -48,6 +48,17 @@ proc.stderr.on("data", (d) => { out += d; });
 // dizaines de ms ; la machine partagée de GitHub est parfois 10 à 40 fois plus
 // lente, d'où une limite large qui n'attrape que les vraies régressions.
 const LIMITE_PAGE = 1000;
+
+// Captures reprises dans la documentation (docs/captures), avec DOC_CAPTURES.
+const DOC_SHOTS = ["vol-tablette.png", "energie-tablette.png", "perso-tablette.png", "vaisseau-tablette.png", "debug-tablette.png",
+  "vol-telephone.png", "perso-telephone.png", "energie-telephone-portrait.png", "energie-telephone-paysage.png"];
+
+// Capture d'écran sans le message temporaire (toast) qui cacherait la page.
+async function shot(p, name, opts = {}) {
+  await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.style.visibility = "hidden"; });
+  await p.screenshot({ path: join(shots, name), ...opts });
+  await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.style.visibility = ""; });
+}
 
 async function bestOf(n, f) {
   let best = Infinity;
@@ -107,7 +118,7 @@ try {
   await waitFor(() => page.evaluate(() => /^\d+/.test(document.querySelector('[data-type="value"] .val')?.textContent || "")), "vitesse affichée");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
-  await page.screenshot({ path: join(shots, "vol-tablette.png") });
+  await shot(page, "vol-tablette.png");
 
   // Version du serveur en haut à droite, après les autres pastilles.
   const ver = await page.evaluate(() => {
@@ -171,7 +182,7 @@ try {
     }), "modèle 3D du vaisseau", 60000);
     console.log("modèle 3D :", await page.textContent('[data-type="ship"] .credit'));
     await page.waitForTimeout(1500);
-    await page.screenshot({ path: join(shots, "vaisseau-3d.png") });
+    await shot(page, "vaisseau-3d.png");
   } else {
     // Image du vaisseau : celle du joueur, avec sa mention.
     await waitFor(() => page.evaluate(() => {
@@ -210,7 +221,7 @@ try {
   await page.waitForTimeout(300);
   await eject.dispatchEvent("pointerup", { pointerId: 2 });
   await waitFor(() => page.evaluate(() => document.querySelector("#toast").textContent.includes("Annulé")), "annulation de l'éjection : " + (await page.textContent("#toast")));
-  await page.screenshot({ path: join(shots, "vaisseau-tablette.png") });
+  await shot(page, "vaisseau-tablette.png");
 
   // Page Énergie : systèmes alimentés, note sur les limites du jeu, boutons plus et moins.
   await page.click("#tabs button:has-text('Énergie')");
@@ -232,7 +243,7 @@ try {
   const ezones = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].map((z) => [z.querySelector(".lbl").textContent, [...z.querySelectorAll(".btn")].map((b) => b.childNodes[0].textContent)]));
   const ewant = [["Allumage", ["Prêt au vol"]], ["Quantique", ["Mode quantique", "Saut quantique"]], ["Radar", ["Mode scan", "Ping radar"]]];
   if (JSON.stringify(ezones) !== JSON.stringify(ewant)) fail("zones de boutons de la page Énergie : " + JSON.stringify(ezones));
-  await page.screenshot({ path: join(shots, "energie-tablette.png"), fullPage: true });
+  await shot(page, "energie-tablette.png", { fullPage: true });
   // Performance : aller-retour vers la page Énergie, tout est dessiné en moins de LIMITE_PAGE.
   const dt = await bestOf(3, async () => {
     await page.click("#tabs button:has-text('Vol')");
@@ -263,7 +274,7 @@ try {
   if (F.lines !== 1 || F.overflow) fail("instruments de vol pas côte à côte sur la tablette : " + JSON.stringify(F));
   if (F.alone.length) fail("case en double à côté des instruments de vol : " + F.alone.join());
   if (!F.altitude) fail("l'altitude doit rester dans sa propre case");
-  await page.screenshot({ path: join(shots, "vol-tablette.png") });
+  await shot(page, "vol-tablette.png");
   // Performance : aller-retour vers la page Vol, la carte est dessinée en moins de LIMITE_PAGE.
   const dtv = await bestOf(3, async () => {
     await page.click("#tabs button:has-text('Énergie')");
@@ -327,10 +338,10 @@ try {
   if (!pil || pil[0] !== "Pilote" || pil[1] !== "Nom,Solde,CrimeStat" || !pil[2] || !pil[3] || !pil[4].startsWith("Testeur") || pil[5] === "0") fail("carte Pilote (nom, solde, CrimeStat, contrat) : " + JSON.stringify(pil));
   if (loc !== "Zone d'armistice") fail("l'armistice doit être dans la carte Position : " + loc);
   if (await page.$('.w[data-type="value"] .lbl >> text=/^Pilote$/i')) fail("le pilote doit être dans une carte groupée");
-  await page.screenshot({ path: join(shots, "perso-tablette.png") });
+  await shot(page, "perso-tablette.png");
   // Même page sur un iPad de 1024 px (6 colonnes au lieu de 7).
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.screenshot({ path: join(shots, "perso-ipad.png") });
+  await shot(page, "perso-ipad.png");
   await page.setViewportSize({ width: 1180, height: 820 });
   // Performance : aller-retour vers la page Personnage, les deux zones de boutons dessinées en moins de LIMITE_PAGE.
   const dtp = await bestOf(3, async () => {
@@ -351,7 +362,7 @@ try {
   await waitFor(() => phone.evaluate(() => [...document.querySelectorAll(".w .val, .ring-val")].some((v) => v.textContent.includes("%"))), "constantes vitales");
   const disabled = await phone.$$eval(".btn", (bs) => bs.length > 0 && bs.every((b) => b.disabled));
   if (!disabled) fail("les boutons doivent être désactivés en lecture seule");
-  await phone.screenshot({ path: join(shots, "perso-telephone.png") });
+  await shot(phone, "perso-telephone.png");
 
   // Portrait / paysage : on tourne le téléphone, la mise en page suit toute seule.
   const layout = () => phone.evaluate(() => {
@@ -366,12 +377,12 @@ try {
   if (L.o !== "portrait" || !L.tabsBelow || L.cols !== 3 || L.overflow) fail("téléphone debout mal mis en page : " + JSON.stringify(L));
   const tabVisible = () => phone.evaluate(() => { const b = document.querySelector('#tabs button[aria-current="page"]').getBoundingClientRect(), t = document.querySelector("#tabs").getBoundingClientRect(); return b.left >= t.left - 1 && b.right <= t.right + 1; });
   if (!(await tabVisible())) fail("onglet actif hors de vue sur le téléphone debout");
-  await phone.screenshot({ path: join(shots, "energie-telephone-portrait.png") });
+  await shot(phone, "energie-telephone-portrait.png");
   await phone.setViewportSize({ width: 844, height: 390 });
   await waitFor(async () => (await layout()).o === "paysage", "passage en paysage");
   L = await layout();
   if (L.tabsBelow || L.cols !== 4 || L.overflow || L.bar > 56) fail("téléphone couché mal mis en page : " + JSON.stringify(L));
-  await phone.screenshot({ path: join(shots, "energie-telephone-paysage.png") });
+  await shot(phone, "energie-telephone-paysage.png");
   await phone.setViewportSize({ width: 390, height: 844 });
   await waitFor(async () => (await layout()).o === "portrait", "retour en portrait");
   if (!(await tabVisible())) fail("onglet actif hors de vue après rotation");
@@ -380,14 +391,14 @@ try {
   await phone.waitForSelector(FLIGHT + " .grp-row");
   const PF = await flightBlock(phone);
   if (PF.cards !== 1 || PF.lines !== 2 || PF.overflow) fail("instruments de vol sur le téléphone : " + JSON.stringify(PF));
-  await phone.screenshot({ path: join(shots, "vol-telephone.png") });
+  await shot(phone, "vol-telephone.png");
   // Onglet Debug sur le téléphone en lecture seule : tout est là, rien ne déborde, aucun bouton actif.
   await phone.click("#tabs button[data-page='debug']");
   await phone.waitForSelector(".dbg-sdk .dbg-cell");
   const PD = await phone.evaluate(() => ({ overflow: document.documentElement.scrollWidth > innerWidth,
     active: [...document.querySelectorAll(".dbg .btn:not(.dbg-refresh)")].filter((b) => !b.disabled).length }));
   if (PD.overflow || PD.active) fail("onglet Debug sur le téléphone : " + JSON.stringify(PD));
-  await phone.screenshot({ path: join(shots, "debug-telephone.png") });
+  await shot(phone, "debug-telephone.png");
 
   // Onglet Debug : toutes les valeurs, tous les boutons, toutes les actions du jeu.
   const d0 = Date.now();
@@ -416,7 +427,7 @@ try {
   const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 20; });
   console.log("mise à jour de l'onglet Debug :", upd.toFixed(2), "ms");
   if (upd > 25) fail("mise à jour de l'onglet Debug trop lente : " + upd + " ms");
-  await page.screenshot({ path: join(shots, "debug-tablette.png") });
+  await shot(page, "debug-tablette.png");
   // Filtre.
   await page.fill(".dbg-search", "lights_enabled");
   const shownRows = await page.$$eval(".dbg-row", (rs) => rs.filter((r) => !r.hidden).map((r) => r.querySelector(".dbg-path").textContent));
@@ -441,6 +452,12 @@ try {
   if (v1 === v2) fail("la vitesse ne change plus sur la tablette");
 
   if (errors.length) fail("erreurs JavaScript : " + errors.join(" | "));
+  // DOC_CAPTURES=docs/captures : les captures servent d'illustrations à la documentation.
+  if (process.env.DOC_CAPTURES) {
+    mkdirSync(process.env.DOC_CAPTURES, { recursive: true });
+    for (const f of DOC_SHOTS) copyFileSync(join(shots, f), join(process.env.DOC_CAPTURES, f));
+    console.log("captures de la documentation mises à jour dans", process.env.DOC_CAPTURES);
+  }
   console.log("OK : pages, boutons, protections et deux appareils vérifiés. Captures dans", shots);
 } finally {
   if (browser) await browser.close();

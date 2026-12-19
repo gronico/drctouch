@@ -117,6 +117,7 @@ func (s *Server) HTTPSHandler() http.Handler {
 	}))
 	mux.HandleFunc("GET /docs/{$}", s.docs("/"))
 	mux.HandleFunc("GET /docs/{name}", s.docs("/"))
+	mux.HandleFunc("GET /docs/captures/{name}", s.docCapture)
 	mux.Handle("GET /ws", s.d.WS)
 	mux.HandleFunc("POST /api/pair", s.pair)
 	mux.HandleFunc("GET /api/vaisseau/image", s.shipImage)
@@ -147,6 +148,7 @@ func (s *Server) SetupHandler() http.Handler {
 	})
 	mux.HandleFunc("GET /docs/{$}", s.docs(""))
 	mux.HandleFunc("GET /docs/{name}", s.docs(""))
+	mux.HandleFunc("GET /docs/captures/{name}", s.docCapture)
 	mux.HandleFunc("GET /admin/api/status", s.adminAPI(s.apiStatus))
 	mux.HandleFunc("POST /admin/api/pairing", s.adminAPI(s.apiPairing))
 	mux.HandleFunc("POST /admin/api/devices/{id}/revoke", s.adminAPI(s.apiRevoke))
@@ -194,6 +196,21 @@ func (s *Server) docs(back string) http.HandlerFunc {
 			"Back": back,
 		})
 	}
+}
+
+// docCapture sert une capture d'écran intégrée à la documentation.
+func (s *Server) docCapture(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	b, ok := docs.Capture(r.PathValue("name"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Write(b)
 }
 
 func (s *Server) caCert(w http.ResponseWriter, r *http.Request) {
