@@ -15,21 +15,21 @@ Affiche : Propulsion (Vitesse, Boost), Altitudes (Altitude, Alt. radar), Instrum
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
 | Prêt au vol | `v_flightready` | natif |  |
-| Train | `v_toggle_landing_system` | natif, sinon touches `N` | s'allume selon l'état du jeu |
-| VTOL | `v_vtol_toggle` | natif, sinon touches `K` | s'allume selon l'état du jeu |
-| Feux | `v_lights` | natif, sinon touches `L` | s'allume selon l'état du jeu |
-| NAV | `v_master_mode_set_nav` | natif | s'allume selon l'état du jeu |
-| SCM | `v_master_mode_set_scm` | natif | s'allume selon l'état du jeu |
-| Découplé | `v_ifcs_vector_decoupling_toggle` | natif, sinon touches `C` | s'allume selon l'état du jeu |
-| G-safe | `v_ifcs_toggle_gforce_safety` | natif | s'allume selon l'état du jeu |
-| ESP | `v_ifcs_toggle_esp` | natif | s'allume selon l'état du jeu |
-| Assist. proximité | `v_ifcs_proximity_assist_toggle` | natif | s'allume selon l'état du jeu |
-| Compens. gravité | `v_ifcs_gravity_compensation_toggle` | natif | s'allume selon l'état du jeu |
-| Régulateur | `v_ifcs_throttle_swap_mode` | natif | s'allume selon l'état du jeu |
-| Limiteur de vitesse | `v_ifcs_speed_limiter_toggle` | natif | s'allume selon l'état du jeu |
+| Train | `v_toggle_landing_system` | natif, sinon touches `N` | check bouton : son interrupteur suit l'état du jeu |
+| VTOL | `v_vtol_toggle` | natif, sinon touches `K` | check bouton : son interrupteur suit l'état du jeu |
+| Feux | `v_lights` | natif, sinon touches `L` | check bouton : son interrupteur suit l'état du jeu |
+| NAV | `v_master_mode_set_nav` | natif | check bouton : son interrupteur suit l'état du jeu |
+| SCM | `v_master_mode_set_scm` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Découplé | `v_ifcs_vector_decoupling_toggle` | natif, sinon touches `C` | check bouton : son interrupteur suit l'état du jeu |
+| G-safe | `v_ifcs_toggle_gforce_safety` | natif | check bouton : son interrupteur suit l'état du jeu |
+| ESP | `v_ifcs_toggle_esp` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Assist. proximité | `v_ifcs_proximity_assist_toggle` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Compens. gravité | `v_ifcs_gravity_compensation_toggle` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Régulateur | `v_ifcs_throttle_swap_mode` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Limiteur de vitesse | `v_ifcs_speed_limiter_toggle` | natif | check bouton : son interrupteur suit l'état du jeu |
 | Limiteur − | `v_ifcs_speed_limiter_down` | natif | maintenir le doigt |
 | Limiteur + | `v_ifcs_speed_limiter_up` | natif | maintenir le doigt |
-| Saut quantique | `v_toggle_qdrive_engagement` | natif, sinon touches `B` | s'allume selon l'état du jeu |
+| Saut quantique | `v_toggle_qdrive_engagement` | natif, sinon touches `B` | check bouton : son interrupteur suit l'état du jeu |
 | Demande ATC | `v_atc_request` | natif, sinon touches `LAlt+N` |  |
 | Amarrage | `v_toggle_docking_request` | natif |  |
 | Ping radar | `v_invoke_ping` | natif | appui long : ping automatique toutes les 3 s (appui long à nouveau pour l'arrêter) |
@@ -40,14 +40,14 @@ Affiche : Boucliers, Coque, Groupe, Contre-mesures, Armes, Alertes.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
-| Alim. armes | `v_power_toggle_weapons` | natif, sinon touches `P` | s'allume selon l'état du jeu |
-| Alim. boucliers | `v_power_toggle_shields` | natif, sinon touches `O` | s'allume selon l'état du jeu |
-| Alim. propulseurs | `v_power_toggle_thrusters` | natif, sinon touches `I` | s'allume selon l'état du jeu |
-| Mode canons | `v_set_guns_mode` | natif | s'allume selon l'état du jeu |
-| Mode scan | `v_set_scan_mode` | natif | s'allume selon l'état du jeu |
-| Cardans verrouillés | `v_weapon_gimbals_state_toggle` | natif | s'allume selon l'état du jeu |
-| Tir décalé | `v_weapon_staggered_fire_toggle` | natif | s'allume selon l'état du jeu |
-| Lignes de visée | `v_weapon_pip_prec_line_toggle` | natif | s'allume selon l'état du jeu |
+| Alim. armes | `v_power_toggle_weapons` | natif, sinon touches `P` | check bouton : son interrupteur suit l'état du jeu |
+| Alim. boucliers | `v_power_toggle_shields` | natif, sinon touches `O` | check bouton : son interrupteur suit l'état du jeu |
+| Alim. propulseurs | `v_power_toggle_thrusters` | natif, sinon touches `I` | check bouton : son interrupteur suit l'état du jeu |
+| Mode canons | `v_set_guns_mode` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Mode scan | `v_set_scan_mode` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Cardans verrouillés | `v_weapon_gimbals_state_toggle` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Tir décalé | `v_weapon_staggered_fire_toggle` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Lignes de visée | `v_weapon_pip_prec_line_toggle` | natif | check bouton : son interrupteur suit l'état du jeu |
 | Leurres | — | touches `H` |  |
 | Bruit | — | touches `J` |  |
 | Ping radar | `v_invoke_ping` | natif | appui long : ping automatique toutes les 3 s (appui long à nouveau pour l'arrêter) |
@@ -62,7 +62,7 @@ Affiche : Hydrogène, Boucliers, Alertes.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
-| Mode minage | `v_set_mining_mode` | natif | s'allume selon l'état du jeu |
+| Mode minage | `v_set_mining_mode` | natif | check bouton : son interrupteur suit l'état du jeu |
 | Type de laser | `v_toggle_mining_laser_type` | natif |  |
 | Module 1 | `v_mining_use_consumable1` | natif |  |
 | Module 2 | `v_mining_use_consumable2` | natif |  |
@@ -70,11 +70,11 @@ Affiche : Hydrogène, Boucliers, Alertes.
 | Scanner | `v_scanning_trigger_scan` | natif | maintenir le doigt |
 | Focus scan − | `v_dec_scan_focus_level` | natif |  |
 | Focus scan + | `v_inc_scan_focus_level` | natif |  |
-| Mode vol | `v_set_flight_mode` | natif | s'allume selon l'état du jeu |
-| Mode scan | `v_set_scan_mode` | natif | s'allume selon l'état du jeu |
+| Mode vol | `v_set_flight_mode` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Mode scan | `v_set_scan_mode` | natif | check bouton : son interrupteur suit l'état du jeu |
 | Ping radar | `v_invoke_ping` | natif | appui long : ping automatique toutes les 3 s (appui long à nouveau pour l'arrêter) |
-| Feux | `v_lights` | natif, sinon touches `L` | s'allume selon l'état du jeu |
-| Train | `v_toggle_landing_system` | natif, sinon touches `N` | s'allume selon l'état du jeu |
+| Feux | `v_lights` | natif, sinon touches `L` | check bouton : son interrupteur suit l'état du jeu |
+| Train | `v_toggle_landing_system` | natif, sinon touches `N` | check bouton : son interrupteur suit l'état du jeu |
 
 ## Salvage
 
@@ -82,7 +82,7 @@ Affiche : Boucliers, Coque.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
-| Mode salvage | `v_set_salvage_mode` | natif | s'allume selon l'état du jeu |
+| Mode salvage | `v_set_salvage_mode` | natif | check bouton : son interrupteur suit l'état du jeu |
 | Toutes les têtes | `v_salvage_focus_all_heads` | natif |  |
 | Tête gauche | `v_salvage_focus_left` | natif |  |
 | Tête droite | `v_salvage_focus_right` | natif |  |
@@ -96,9 +96,9 @@ Affiche : Boucliers, Coque.
 | Recentrer | `v_salvage_reset_gimbal` | natif |  |
 | Rayon tracteur − | `tractor_beam_vehicle_decrease_distance` | natif |  |
 | Rayon tracteur + | `tractor_beam_vehicle_increase_distance` | natif |  |
-| Mode vol | `v_set_flight_mode` | natif | s'allume selon l'état du jeu |
-| Feux | `v_lights` | natif, sinon touches `L` | s'allume selon l'état du jeu |
-| Train | `v_toggle_landing_system` | natif, sinon touches `N` | s'allume selon l'état du jeu |
+| Mode vol | `v_set_flight_mode` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Feux | `v_lights` | natif, sinon touches `L` | check bouton : son interrupteur suit l'état du jeu |
+| Train | `v_toggle_landing_system` | natif, sinon touches `N` | check bouton : son interrupteur suit l'état du jeu |
 
 ## Personnage
 
@@ -159,13 +159,13 @@ Affiche : Vaisseau, Modèle, Alimentation.
 
 | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- |
-| Vaisseau on/off | `v_power_toggle` | natif, sinon touches `U` | s'allume selon l'état du jeu |
-| Portes | `v_toggle_all_doors` | natif | s'allume selon l'état du jeu |
-| Verrous | `v_toggle_all_doorlocks` | natif | s'allume selon l'état du jeu |
-| Feux | `v_lights` | natif, sinon touches `L` | s'allume selon l'état du jeu |
+| Vaisseau on/off | `v_power_toggle` | natif, sinon touches `U` | check bouton : son interrupteur suit l'état du jeu |
+| Portes | `v_toggle_all_doors` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Verrous | `v_toggle_all_doorlocks` | natif | check bouton : son interrupteur suit l'état du jeu |
+| Feux | `v_lights` | natif, sinon touches `L` | check bouton : son interrupteur suit l'état du jeu |
 | ATC zone de chargement | `v_atc_loading_area_request` | natif |  |
 | Verrouiller les sas | `v_lock_all_ports` | natif |  |
-| Vision nocturne | `v_light_amplification_toggle` | natif | s'allume selon l'état du jeu |
+| Vision nocturne | `v_light_amplification_toggle` | natif | check bouton : son interrupteur suit l'état du jeu |
 | Mode précédent | `v_operator_mode_cycle_back` | natif |  |
 | Mode suivant | `v_operator_mode_cycle_forward` | natif |  |
 | Déverrouiller les sas | `v_unlock_all_ports` | natif | appui long |

@@ -972,6 +972,15 @@ function makeButton(w) {
   const via = el("span", "via");
   const fill = el("span", "fill");
   node.append(via, fill);
+  // Bouton à état (« check bouton ») : le nom à gauche et un interrupteur à
+  // droite qui bascule avec l'état du jeu, comme l'écran Configuration du
+  // cockpit. Les boutons du panneau d'énergie (cls) gardent leur forme.
+  if (w.state_path && !w.cls) {
+    node.classList.add("check");
+    const sw = el("span", "sw");
+    sw.setAttribute("aria-hidden", "true");
+    node.append(sw);
+  }
   const protectedBtn = !!def.protect;
   if (protectedBtn) { node.classList.add("protected"); node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms"); }
   if (app.hello.device.role !== "control") node.disabled = true;
@@ -1045,7 +1054,9 @@ function makeButton(w) {
     }
     if (!w.state_path) return;
     const v = get(w.state_path);
-    node.classList.toggle("on", (w.on || [true]).includes(v === undefined ? null : v) || (v === undefined && (w.on || []).includes(false)));
+    const on = (w.on || [true]).includes(v === undefined ? null : v) || (v === undefined && (w.on || []).includes(false));
+    node.classList.toggle("on", on);
+    if (node.classList.contains("check")) node.setAttribute("aria-pressed", String(on));
     // Réglage { enabled, active } : enabled faux = système absent ou non pilotable.
     if (w.state_path.endsWith(".active")) {
       // Le jeu omet un réglage entièrement faux : on juge sur la présence

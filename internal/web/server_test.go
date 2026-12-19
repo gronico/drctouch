@@ -335,6 +335,35 @@ func TestDebugTabServed(t *testing.T) {
 	}
 }
 
+// Check boutons : un bouton à état (state_path) hors panneau d'énergie reçoit
+// un interrupteur, et la feuille de style le dessine (curseur à droite quand
+// il est allumé, bouton qui reste sombre).
+func TestCheckButtons(t *testing.T) {
+	js, err := staticFS.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`if (w.state_path && !w.cls) {`, `node.classList.add("check")`, `el("span", "sw")`, `setAttribute("aria-pressed", String(on))`} {
+		if !strings.Contains(string(js), want) {
+			t.Errorf("app.js : %s absent", want)
+		}
+	}
+	css, err := staticFS.ReadFile("static/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`body:not(.doc) .btn.check { justify-content: space-between;`,
+		`.btn.check .sw { position: relative; flex: none; width: 40px; height: 22px;`,
+		`.btn.check.on .sw::after { left: 20px;`,
+		`body:not(.doc) .btn.check.on { background: rgba(63, 224, 255, .1);`,
+	} {
+		if !strings.Contains(string(css), want) {
+			t.Errorf("règle absente de style.css : %s", want)
+		}
+	}
+}
+
 // Carte groupée « inline » (Instruments de vol) : app.js la reconnaît, et la
 // feuille de style met les mesures côte à côte, deux par ligne sur téléphone.
 func TestInlineGroupStyle(t *testing.T) {

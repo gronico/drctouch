@@ -118,6 +118,29 @@ try {
   await waitFor(() => page.evaluate(() => /^\d+/.test(document.querySelector('[data-type="value"] .val')?.textContent || "")), "vitesse affichée");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
+  // Check boutons : chaque bouton à état a son interrupteur (curseur à droite
+  // quand il est allumé), les autres boutons et ceux du panneau d'énergie n'en ont pas.
+  const CHECKS = ["Train", "VTOL", "Feux", "NAV", "SCM", "Découplé", "G-safe", "ESP", "Assist. proximité", "Compens. gravité", "Régulateur", "Limiteur de vitesse", "Saut quantique"];
+  const C = await page.evaluate(() => [...document.querySelectorAll("#page .btn")].map((b) => {
+    const sw = b.querySelector(".sw"), knob = sw && getComputedStyle(sw, "::after");
+    return { name: b.childNodes[0].textContent, check: b.classList.contains("check"), sw: !!sw, on: b.classList.contains("on"),
+      pressed: b.getAttribute("aria-pressed"), knob: knob ? parseFloat(knob.left) : null, swRight: sw ? Math.round(b.getBoundingClientRect().right - sw.getBoundingClientRect().right) : null };
+  }));
+  const checkNames = C.filter((b) => b.check).map((b) => b.name);
+  if (JSON.stringify(checkNames) !== JSON.stringify(CHECKS)) fail("check boutons de la page Vol : " + JSON.stringify(checkNames));
+  for (const b of C) {
+    if (b.check !== b.sw) fail("interrupteur mal placé : " + JSON.stringify(b));
+    if (!b.check) continue;
+    if (b.pressed !== String(b.on) || (b.on ? b.knob < 15 : b.knob > 8)) fail("interrupteur qui ne suit pas l'état : " + JSON.stringify(b));
+    if (b.swRight < 0 || b.swRight > 20) fail("interrupteur pas à droite du bouton : " + JSON.stringify(b));
+  }
+  // Train : l'appui bascule l'état du faux jeu, l'interrupteur suit.
+  const train = page.locator(".btn.check", { hasText: "Train" });
+  const wasOn = await train.evaluate((b) => b.classList.contains("on"));
+  await train.dispatchEvent("pointerdown", { pointerId: 11 });
+  await train.dispatchEvent("pointerup", { pointerId: 11 });
+  await waitFor(() => train.evaluate((b, was) => b.getAttribute("aria-pressed") === String(!was) &&
+    (parseFloat(getComputedStyle(b.querySelector(".sw"), "::after").left) > 15) === !was, wasOn), "interrupteur du train basculé");
   await shot(page, "vol-tablette.png");
 
   // Version du serveur en haut à droite, après les autres pastilles.
@@ -232,6 +255,7 @@ try {
   }
   // Plus de jauges (le jeu ne donne pas les niveaux) : le bouton ON / OFF de chaque système alimenté s'allume.
   if (await page.locator(".pp-gauge").count()) fail("la page Énergie ne doit plus avoir de jauges");
+  if (await page.locator(".pp .btn.check, .pp .sw").count()) fail("les boutons du panneau d'énergie ne doivent pas devenir des check boutons");
   await waitFor(() => page.evaluate(() => document.querySelectorAll(".pp-col:not(.off) .btn.pp-toggle.on").length === 3), "trois systèmes alimentés");
   await waitFor(() => page.evaluate(() => document.querySelectorAll(".pp-pill.ON, .pp-pill.NOMINAL").length >= 6), "bandeau des systèmes");
   if (!(await page.locator(".pp .btn.pp-bolt.on").count())) fail("bouton éclair non allumé");

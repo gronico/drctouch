@@ -101,7 +101,7 @@ Types de widgets :
 | `heading` | Un titre de section |
 | `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets : `widgets` = leur liste. En général des boutons, mais aussi des mesures (zones Propulsion, Carburant et Défense de la page Vol) ; pas de `w` pour les widgets d'une zone |
 | `stack` | Une pile : plusieurs cartes l'une sous l'autre dans une seule case de la grille, qui se partagent sa hauteur (`widgets` = leur liste, `w` = largeur de la pile). Exemple : Position et Communication sur la page Personnage |
-| `button` | Un bouton de `actions.json` ; `state_path` et `on` l'allument selon l'état du jeu ; `long` = automatisme lancé par un appui long (`autoping`) |
+| `button` | Un bouton de `actions.json` ; avec `state_path` et `on`, c'est un check bouton : le nom à gauche et un interrupteur à droite, allumé quand la valeur de `state_path` est dans `on` (par défaut `[true]`) ; `long` = automatisme lancé par un appui long (`autoping`) |
 
 `w` donne la largeur en colonnes (1 par défaut).
 

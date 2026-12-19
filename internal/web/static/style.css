@@ -200,6 +200,19 @@ body:not(.doc) .btn:active, body:not(.doc) .btn.pressed { background: rgba(63, 2
 body:not(.doc) .btn.on { background: var(--cy); color: #032029; border-color: var(--cy); box-shadow: 0 0 14px rgba(63, 224, 255, .45); }
 body:not(.doc) .btn.protected { border-color: rgba(239, 75, 75, .7); color: #ff9c9c; background: rgba(239, 75, 75, .06); }
 body:not(.doc) .btn .via { color: var(--cy); opacity: .7; }
+/* Check boutons : boutons à état (Train, G-safe, Découplé...). Comme l'écran
+   Configuration du cockpit : « › NOM » à gauche, interrupteur à droite ; allumé,
+   le bouton reste sombre, seul l'interrupteur s'allume (curseur à droite). */
+body:not(.doc) .btn.check { justify-content: space-between; gap: 10px; text-align: left; padding: 8px 12px 8px 22px; }
+body:not(.doc) .btn.check::before { content: "›"; position: absolute; left: 9px; top: 50%; transform: translateY(-52%); font-size: 18px; font-weight: 400; opacity: .7; }
+body:not(.doc) .btn.check.on { background: rgba(63, 224, 255, .1); color: #e9fbff; border-color: var(--cy); box-shadow: 0 0 10px rgba(63, 224, 255, .22); }
+body:not(.doc) .btn.check.pressed { background: rgba(63, 224, 255, .22); }
+.btn.check .sw { position: relative; flex: none; width: 40px; height: 22px; border-radius: 11px; border: 1.5px solid rgba(63, 224, 255, .55);
+  background: rgba(3, 32, 41, .7); transition: background .15s, border-color .15s, box-shadow .15s; }
+.btn.check .sw::after { content: ""; position: absolute; top: 2.5px; left: 3px; width: 14px; height: 14px; border-radius: 50%;
+  background: rgba(63, 224, 255, .45); transition: left .15s, background .15s, box-shadow .15s; }
+.btn.check.on .sw { background: rgba(63, 224, 255, .28); border-color: var(--cy); box-shadow: 0 0 8px rgba(63, 224, 255, .5); }
+.btn.check.on .sw::after { left: 20px; background: #e9fbff; box-shadow: 0 0 6px rgba(63, 224, 255, .9); }
 body:not(.doc) #toast { background: #0d2a36; border: 1px solid var(--cy-dim); }
 body:not(.doc) #confirm .box { background: #0a1820; }
 body:not(.doc) .pp { background: rgba(6, 16, 22, .55); }

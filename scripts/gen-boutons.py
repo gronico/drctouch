@@ -64,7 +64,7 @@ for p in lay["pages"]:
             if b.get("tap_ms", 0) >= 300:
                 notes.append(f"touche tenue {b['tap_ms']} ms")
             if w.get("state_path"):
-                notes.append("s'allume selon l'état du jeu")
+                notes.append("check bouton : son interrupteur suit l'état du jeu")
             out.append(f"| {b['label']} | {'`' + nat + '`' if nat else '—'} | {voie} | {', '.join(notes)} |")
         out.append("")
 rest = [k for k in acts if k not in seen]
