@@ -114,7 +114,7 @@ try {
   await page.goto(await pairing("control"));
   await page.waitForSelector("#tabs button", { timeout: 10000 });
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.textContent));
-  if (tabs.length !== 9 || tabs[8] !== "Debug") fail("8 pages et l'onglet Debug attendus, obtenu " + tabs.join(", "));
+  if (tabs.length !== 10 || tabs[8] !== "Deck" || tabs[9] !== "Debug") fail("8 pages, l'onglet Deck et l'onglet Debug attendus, obtenu " + tabs.join(", "));
   await waitFor(() => page.evaluate(() => /^\d+/.test(document.querySelector('[data-type="value"] .val')?.textContent || "")), "vitesse affichée");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);

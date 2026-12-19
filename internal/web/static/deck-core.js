@@ -1,0 +1,413 @@
+// GroTouch : cœur du mode Deck, sans DOM (testé sous Node : tests/deck).
+// Lecture des valeurs du catalogue de StarDeck (deck.json, « fields »),
+// mise en forme, seuils, états des interrupteurs, et choix automatique de la
+// page selon la place du joueur (pilote, équipage, à pied, minage…).
+// Règles reprises de StarDeck (Cloud Imperium Games) : sc-field-catalog
+// format.rs et extract.rs, sc-streamdeck switching.rs et context.rs.
+"use strict";
+
+(function (root) {
+  const NO_DATA = "—";
+  const UNKNOWN = "UNKNOWN";
+
+  // ---------- Présence ----------
+
+  // Ensemble des préfixes présents dans l'état : « vehicle », « vehicle.flight »…
+  // Le jeu omet les valeurs nulles ou fausses : une valeur absente vaut zéro
+  // si son groupe est là, et « pas de donnée » si le groupe manque (hors du
+  // vaisseau, pas de « vehicle »).
+  function presence(values) {
+    const set = new Set();
+    for (const k of Object.keys(values)) {
+      let i = k.indexOf(".");
+      while (i > 0) { set.add(k.slice(0, i)); i = k.indexOf(".", i + 1); }
+      set.add(k);
+    }
+    return set;
+  }
+  const parentOf = (p) => p.slice(0, Math.max(0, p.lastIndexOf(".")));
+
+  // ---------- Lecture ----------
+
+  // Valeur brute d'un champ : { t: "num"|"bool"|"enum"|"str"|"gauge"|"avail", v, max, enabled }
+  // ou null quand il n'y a pas de donnée. ctx = { values, present, optional }.
+  function read(field, ctx) {
+    if (!field) return null;
+    if (field.extract) return extract(field.extract, ctx);
+    const p = field.path, vals = ctx.values;
+    if (field.kind === "Gauge") {
+      const cur = vals[p + ".current"], max = vals[p + ".max"];
+      if (cur === undefined && max === undefined && !ctx.present.has(p) && !ctx.present.has(parentOf(p))) return null;
+      return { t: "gauge", v: num(cur), max: num(max) };
+    }
+    // Réglage { enabled, active } (IFCS) : enabled faux = pas installé.
+    if (vals[p + ".enabled"] !== undefined || vals[p + ".active"] !== undefined || (ctx.present.has(p) && field.kind === "Enum" && !(p in vals))) {
+      return { t: "avail", enabled: vals[p + ".enabled"] === true, v: vals[p + ".active"] === true };
+    }
+    let v = vals[p];
+    if (v === undefined) {
+      if (ctx.optional && ctx.optional.has(p)) return null;
+      if (!ctx.present.has(parentOf(p))) return null;
+      if (field.kind === "Bool") return { t: "bool", v: false };
+      if (field.kind === "Enum") return isAvailPath(p) ? { t: "avail", enabled: false, v: false } : { t: "enum", v: "UNSPECIFIED" };
+      return { t: "num", v: 0 };
+    }
+    if (typeof v === "boolean") return { t: "bool", v };
+    if (typeof v === "number") return { t: "num", v };
+    if (typeof v === "string") {
+      if (field.kind === "Enum" && /^[A-Z0-9_]+$/.test(v)) return { t: "enum", v };
+      if (field.kind !== "Enum" && field.kind !== "Bool" && v !== "" && !Number.isNaN(Number(v))) return { t: "num", v: Number(v) }; // int64 en texte
+      return { t: "str", v };
+    }
+    return null;
+  }
+  const num = (v) => (typeof v === "number" ? v : typeof v === "string" && v !== "" ? Number(v) : 0);
+  const isAvailPath = (p) => p.startsWith("vehicle.flight.settings.ifcs_");
+
+  // Valeurs calculées (extract.rs de StarDeck).
+  function extract(name, ctx) {
+    const vals = ctx.values;
+    let m = /^ShieldFace\((\w+)\)$/.exec(name);
+    if (m) {
+      const faces = vals["vehicle.shields.faces"];
+      const i = ["FRONT", "BACK", "LEFT", "RIGHT"].indexOf(m[1]);
+      return Array.isArray(faces) && i >= 0 && i < faces.length ? { t: "num", v: num(faces[i]) } : null;
+    }
+    m = /^CountermeasureAmount\((\w+)\)$/.exec(name);
+    if (m) {
+      const list = vals["weapons.countermeasures"];
+      if (!ctx.present.has("weapons")) return null;
+      const c = Array.isArray(list) ? list.find((x) => x && x.type === m[1]) : null;
+      return c ? { t: "num", v: num(c.amount) } : null;
+    }
+    m = /^FirstPresent\(([\w.]+),\s*([\w.]+)\)$/.exec(name);
+    if (m) {
+      if (ctx.present.has(m[1].split(".")[0])) return { t: "bool", v: vals[m[1]] === true };
+      if (ctx.present.has(parentOf(m[2]))) return { t: "bool", v: vals[m[2]] === true };
+      return null;
+    }
+    switch (name) {
+      case "ReadyWeaponCount":
+      case "TotalWeaponCount": {
+        if (!ctx.present.has("weapons")) return null;
+        const list = Array.isArray(vals["weapons.weapons"]) ? vals["weapons.weapons"] : [];
+        return { t: "num", v: name === "TotalWeaponCount" ? list.length : list.filter((w) => w && w.ready_to_fire).length };
+      }
+      case "ActivePresetName": {
+        const s = String(vals["weapons.preset_name"] || "").trim();
+        return s ? { t: "str", v: s } : null;
+      }
+      case "AllPowerOn": {
+        if (!ctx.present.has("vehicle.power")) return null;
+        const all = ["powerplants", "engines", "weapons", "coolers", "life_support", "gravity_generators", "sensors", "shield_generators", "shield_emitters"];
+        return { t: "bool", v: all.every((k) => vals["vehicle.power." + k] === true) };
+      }
+      case "LocationLocal":
+      case "LocationSystem": {
+        const h = vals["actor.state.location.hierarchy"];
+        if (!Array.isArray(h) || !h.length) return null;
+        const n = name === "LocationLocal" ? h[h.length - 1] : h[0];
+        return { t: "str", v: (n && (n.display_name || n.id)) || "" };
+      }
+      case "LocationJurisdiction": {
+        const n = vals["actor.state.location.jurisdiction.display_name"] || vals["actor.state.location.jurisdiction.id"];
+        return n ? { t: "str", v: n } : null;
+      }
+    }
+    return null;
+  }
+
+  // Préfixes d'abonnement nécessaires à un champ.
+  function needs(field) {
+    if (!field) return [];
+    if (field.path) return [field.path];
+    const x = field.extract || "";
+    if (x.startsWith("ShieldFace")) return ["vehicle.shields.faces"];
+    if (x.startsWith("Countermeasure")) return ["weapons.countermeasures"];
+    if (x.includes("WeaponCount")) return ["weapons.weapons"];
+    if (x === "ActivePresetName") return ["weapons.preset_name"];
+    if (x === "AllPowerOn") return ["vehicle.power"];
+    if (x.startsWith("Location")) return ["actor.state.location"];
+    const m = /^FirstPresent\(([\w.]+),\s*([\w.]+)\)$/.exec(x);
+    if (m) return [m[1], m[2]];
+    return [];
+  }
+
+  // ---------- Mise en forme (format.rs) ----------
+
+  // surface : "key" (touche : court, sans unité sauf %) ou "touch" (bande tactile : complet, avec unité).
+  function format(field, raw, surface) {
+    if (!raw) return NO_DATA;
+    const text = full(field, raw, surface || "key");
+    if ((surface || "key") === "key" && field.short && field.short[text]) return field.short[text];
+    return text;
+  }
+
+  function full(field, raw, surface) {
+    switch (raw.t) {
+      case "num": case "gauge": return numeric(field, raw.v, surface);
+      case "bool": { const w = raw.v ? "ON" : "OFF"; return (field.words && field.words[raw.v ? "on" : "off"]) || w; }
+      case "avail": return raw.enabled ? (raw.v ? "ON" : "OFF") : "N/I";
+      case "str": { const s = String(raw.v).trim(); return s || field.zero_sentinel || NO_DATA; }
+      case "enum": {
+        if (field.words && field.words[raw.v]) return field.words[raw.v];
+        if (raw.v === "UNSPECIFIED") return field.zero_sentinel || UNKNOWN;
+        return String(raw.v).replace(/_/g, " ");
+      }
+    }
+    return NO_DATA;
+  }
+
+  function numeric(field, raw, surface) {
+    const compact = surface === "key" ? field.compact : null;
+    if (raw === 0 && field.zero_sentinel) return field.zero_sentinel;
+    const s = field.sentinel;
+    if (s) {
+      if (s.also_non_finite && !Number.isFinite(raw)) return s.render;
+      if (s.abs_ge !== undefined && Math.abs(raw) >= s.abs_ge) return s.render;
+    }
+    if (!Number.isFinite(raw)) return NO_DATA;
+    if (field.levels && field.levels.length) return field.levels[Math.min(field.levels.length - 1, Math.max(0, Math.floor(raw)))];
+    let v = raw;
+    if (field.transform && field.transform.multiply !== undefined) v *= field.transform.multiply;
+    if (field.deadband !== undefined && Math.abs(v) < field.deadband) v = 0;
+    if (compact && compact.style === "SiSuffix") return siSuffix(v);
+    let precision = (compact && compact.precision !== undefined ? compact.precision : field.precision) || 0;
+    let suffix = "";
+    const sum = field.summarize;
+    if (sum === "duration") return duration(v);
+    if (sum === "distance") return distance(v, surface === "key");
+    if (sum && typeof sum === "object" && Math.abs(v) >= sum.threshold) {
+      v /= sum.divisor; suffix = sum.suffix;
+      precision = compact && compact.summarize_precision !== undefined ? compact.summarize_precision : sum.precision;
+    }
+    let out = fixed(v, precision, field.kind === "Count" && !suffix) + suffix;
+    if (!suffix && field.unit && (surface !== "key" || field.unit === "%")) {
+      out += (/^[°%]/.test(field.unit) ? "" : " ") + field.unit;
+    }
+    return out;
+  }
+
+  function fixed(v, precision, group) {
+    if (!Number.isFinite(v)) return NO_DATA;
+    let s = (Math.round(v * 10 ** precision) / 10 ** precision).toFixed(precision);
+    if (/^-0(\.0*)?$/.test(s)) s = s.slice(1);
+    if (group) {
+      const [i, d] = s.split(".");
+      s = i.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (d !== undefined ? "." + d : "");
+    }
+    return s;
+  }
+
+  function siSuffix(v) {
+    const SUF = ["", "k", "M", "B", "T"];
+    const sign = v < 0 ? "-" : "";
+    let m = Math.abs(v), step = 0;
+    while (m >= 1000 && step + 1 < SUF.length) { m /= 1000; step++; }
+    if (step === 0) return fixed(v, 0, false);
+    let p = m >= 100 ? 0 : m >= 10 ? 1 : 2;
+    let r = Number(m.toFixed(p));
+    if (r >= 1000 && step + 1 < SUF.length) { m /= 1000; step++; p = 2; r = Number(m.toFixed(p)); }
+    return sign + r.toFixed(r >= 100 ? 0 : r >= 10 ? Math.min(p, 1) : p) + SUF[step];
+  }
+
+  function duration(seconds) {
+    const total = Math.max(0, Math.ceil(seconds));
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    const two = (n) => String(n).padStart(2, "0");
+    return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+  }
+
+  function distance(metres, compact) {
+    const m = metres > 0 ? metres : 0;
+    const gap = compact ? "" : " ";
+    if (m >= 1e9) return (m / 1e9).toFixed(2) + gap + "Gm";
+    if (m >= 1e6) return (m / 1e6).toFixed(2) + gap + "Mm";
+    if (m >= 1e3) return (m / 1e3).toFixed(1) + gap + "km";
+    return m.toFixed(0) + gap + "m";
+  }
+
+  // ---------- Grandeurs pour les jauges ----------
+
+  // Valeur affichée en nombre (après transform), pour les seuils.
+  function shownNumber(field, raw) {
+    if (!raw) return null;
+    if (raw.t === "gauge") return raw.max > 0 ? (raw.v / raw.max) * 100 : raw.v;
+    if (raw.t !== "num" || !Number.isFinite(raw.v)) return null;
+    let v = raw.v;
+    if (field.transform && field.transform.multiply !== undefined) v *= field.transform.multiply;
+    return v;
+  }
+
+  // Remplissage de 0 à 1 pour une barre ou un anneau ; null si la valeur n'a pas d'échelle.
+  function ratio(field, raw, settings) {
+    if (!raw) return null;
+    const st = settings || {};
+    if (raw.t === "gauge") {
+      if (st.range_max !== undefined) return clamp01((raw.v - Number(st.range_min || 0)) / (Number(st.range_max) - Number(st.range_min || 0)));
+      return raw.max > 0 ? clamp01(raw.v / raw.max) : null;
+    }
+    if (raw.t === "bool") return raw.v ? 1 : 0;
+    if (raw.t !== "num") return null;
+    if (st.range_max !== undefined) {
+      const v = shownNumber(field, raw);
+      return clamp01((v - Number(st.range_min || 0)) / (Number(st.range_max) - Number(st.range_min || 0)));
+    }
+    if (field.kind === "Ratio01") return clamp01(raw.v);
+    if (field.transform && field.transform.multiply === 100) return clamp01(raw.v);
+    return null;
+  }
+  const clamp01 = (x) => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : null);
+
+  // Seuil franchi : "", "warning", "danger" ou "critical" (low : à la valeur ou
+  // en dessous ; high : à la valeur ou au-dessus). Les seuils de la touche
+  // remplacent ceux du catalogue.
+  function level(field, raw, settings) {
+    const v = shownNumber(field, raw);
+    if (v === null) return "";
+    const low = (settings && settings.low) || field.low, high = (settings && settings.high) || field.high;
+    for (const name of ["critical", "danger", "warning"]) {
+      if (low && low[name] !== undefined && v <= low[name]) return name;
+      if (high && high[name] !== undefined && v >= high[name]) return name;
+    }
+    return "";
+  }
+
+  // ---------- Interrupteurs ----------
+
+  // État d'un interrupteur : on, off, deploying, retracting, na (pas installé), unknown.
+  function toggleState(field, raw) {
+    if (!raw) return "unknown";
+    let s;
+    switch (raw.t) {
+      case "avail": s = raw.enabled ? (raw.v ? "on" : "off") : "na"; break;
+      case "bool": s = raw.v ? "on" : "off"; break;
+      case "num": s = raw.v ? "on" : "off"; break;
+      case "enum":
+        s = { DEPLOYED: "on", RETRACTED: "off", DEPLOYING: "deploying", RETRACTING: "retracting",
+          OPENED: "on", CLOSED: "off", LOCKED: "on", UNLOCKED: "off" }[raw.v] || "unknown";
+        break;
+      default: s = "unknown";
+    }
+    if (field.invert) s = { on: "off", off: "on", deploying: "retracting", retracting: "deploying" }[s] || s;
+    return s;
+  }
+
+  // Voyant (annonciateur) : off, nominal, minor, major ; flash pour les états clignotants.
+  function annunciator(raw) {
+    const v = raw && raw.t === "enum" ? raw.v : "UNSPECIFIED";
+    return {
+      NOMINAL: { lamp: "nominal", flash: false }, OFF: { lamp: "off", flash: false },
+      MINOR_FLASHING: { lamp: "minor", flash: true }, MINOR_ON: { lamp: "minor", flash: false },
+      MAJOR_FLASHING: { lamp: "major", flash: true }, MAJOR_ON: { lamp: "major", flash: false },
+    }[v] || { lamp: "unknown", flash: false };
+  }
+
+  // ---------- Place du joueur (context.rs) ----------
+
+  // Régime : on_foot, eva, vehicle_atmo, vehicle_space, unknown ; siège : pilot, gunner, crew, null.
+  function place(values, lastVehicle) {
+    if (!Object.keys(values).some((k) => k.startsWith("actor."))) return { regime: "unknown", seat: null, operator: null };
+    const loco = values["actor.state.locomotion"];
+    if (loco === "ON_FOOT") return { regime: "on_foot", seat: null, operator: null };
+    if (loco === "EVA") return { regime: "eva", seat: null, operator: null };
+    if (loco !== "SEATED") return { regime: "unknown", seat: null, operator: null };
+    const role = { PILOT: "pilot", GUNNER: "gunner", CREW: "crew" }[values["actor.state.crew_role"]] || null;
+    const op = values["actor.state.operator_mode"] || null;
+    return { regime: vehicleRegime(values, lastVehicle), seat: role, operator: role ? op : null };
+  }
+
+  function vehicleRegime(values, lastVehicle) {
+    const type = values["vehicle.type"];
+    if (type === "GROUND" || type === "GRAVLEV" || type === "BOAT") return "vehicle_atmo";
+    const hasInstruments = Object.keys(values).some((k) => k.startsWith("vehicle.flight.instruments."));
+    if (!hasInstruments) return lastVehicle && lastVehicle.startsWith("vehicle_") ? lastVehicle : "vehicle_atmo";
+    const alt = values["vehicle.flight.instruments.altitude"];
+    return typeof alt === "number" && Math.abs(alt) < 1e6 ? "vehicle_atmo" : "vehicle_space";
+  }
+
+  // Suit la place du joueur avec les délais de StarDeck : une nouvelle place
+  // n'est retenue qu'après switch_ms (1 s), ou altitude_ms (3 s) pour un
+  // passage atmosphère ↔ espace sans changement de siège.
+  class Tracker {
+    constructor(rules) {
+      this.rules = rules || {};
+      this.published = { regime: "unknown", seat: null, operator: null };
+      this.pending = null;
+      this.lastVehicle = null;
+      this.first = true;
+    }
+    // Renvoie true quand la place retenue change.
+    observe(values, now) {
+      const p = place(values, this.lastVehicle);
+      if (p.regime.startsWith("vehicle_")) this.lastVehicle = p.regime;
+      else if (p.regime === "on_foot" || p.regime === "eva") this.lastVehicle = null;
+      const same = (a, b) => a.regime === b.regime && a.seat === b.seat && a.operator === b.operator;
+      // Première trame : la place est retenue tout de suite (pas d'attente à l'ouverture).
+      if (this.first && p.regime !== "unknown") { this.first = false; this.published = p; return true; }
+      if (same(p, this.published)) { this.pending = null; return false; }
+      if (!this.pending || !same(this.pending.place, p)) this.pending = { place: p, since: now };
+      const crosses = this.published.regime.startsWith("vehicle_") && p.regime.startsWith("vehicle_") && p.regime !== this.published.regime;
+      const sameSeat = p.seat === this.published.seat && p.operator === this.published.operator;
+      const wait = crosses && sameSeat ? (this.rules.altitude_ms ?? 3000) : crosses ? Math.max(this.rules.altitude_ms ?? 3000, this.rules.switch_ms ?? 1000) : (this.rules.switch_ms ?? 1000);
+      if (now - this.pending.since < wait) return false;
+      this.published = p;
+      this.pending = null;
+      return true;
+    }
+  }
+
+  // ---------- Règles de page (switching.rs) ----------
+
+  const named = (x) => (x && x !== "same" && x !== "none" ? x : null);
+  const orFallback = (x, fb) => (x === "same" ? fb : named(x));
+
+  // Pages voulues pour une place : { sub, seat, seatFallback } ou null (pas d'avis).
+  function resolve(rules, p) {
+    const r = rules || {};
+    const crewPage = orFallback(r.crew, named(r.pilot));
+    let seat = null, fb = null;
+    const veh = p.regime === "vehicle_atmo" || p.regime === "vehicle_space";
+    if (veh && p.seat === "pilot") seat = p.regime === "vehicle_space" ? orFallback(r.space, named(r.pilot)) : named(r.pilot);
+    else if (veh && p.seat === "crew") seat = crewPage;
+    else if (veh && p.seat === "gunner") {
+      if (r.gunner === "same") seat = crewPage;
+      else if (r.gunner === "none") seat = null;
+      else { seat = named(r.gunner); fb = crewPage; }
+    } else if (p.regime === "on_foot") seat = named(r.on_foot);
+    else if (p.regime === "eva") seat = orFallback(r.eva, named(r.on_foot));
+    else return null;
+    let sub = null;
+    if (p.seat && (p.seat === "pilot" || r.submodes_from_crew !== false)) {
+      sub = { MINING: named(r.mining), SALVAGE: named(r.salvage), SCANNING: named(r.scanning) }[p.operator] || null;
+    }
+    return { sub, seat, seatFallback: fb };
+  }
+
+  // Page à montrer sur un modèle : la première des pages voulues qu'il possède ;
+  // null = rester sur la page actuelle.
+  function pickPage(deck, res) {
+    if (!res || !deck) return null;
+    const has = (n) => n && deck.pages.some((p) => p.name === n && !p.folder);
+    for (const n of [res.sub, res.seat, res.seatFallback]) if (has(n)) return n;
+    return null;
+  }
+
+  // Modèle par défaut selon l'écran : le plus grand qui garde des touches d'au moins 64 px.
+  function defaultDeck(decks, width, height) {
+    // Même calcul que la façade (deck.js fitDeck) : touches, espaces, bord, molettes.
+    const fit = (d) => Math.min(width / (d.columns + (d.columns - 1) * 0.12 + 0.44),
+      height / (d.rows + (d.rows - 1) * 0.12 + 0.44 + (d.encoders ? 2.1 : 0)));
+    const order = ["plus-xl", "xl", "mk2", "plus", "neo", "mini"];
+    for (const id of order) {
+      const d = decks.find((x) => x.id === id);
+      if (d && fit(d) >= 64) return d.id;
+    }
+    return (decks.find((x) => x.id === "mini") || decks[0] || {}).id;
+  }
+
+  const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
+    toggleState, annunciator, place, Tracker, resolve, pickPage, defaultDeck };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.DeckCore = api;
+})(typeof window !== "undefined" ? window : globalThis);

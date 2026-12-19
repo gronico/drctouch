@@ -170,9 +170,14 @@ function setLink(state, message) {
 // ---------- Pages ----------
 
 function pages() { return (app.hello && app.hello.layout && app.hello.layout.pages) || []; }
-// Onglets affichés : ceux de layout.json, puis l'onglet Debug (debug.js),
-// toujours présent même avec un layout.json personnalisé.
-function tabs() { return typeof DEBUG_PAGE === "undefined" ? pages() : [...pages(), DEBUG_PAGE]; }
+// Onglets affichés : ceux de layout.json, puis l'onglet Deck (deck.js) et
+// l'onglet Debug (debug.js), toujours présents même avec un layout.json personnalisé.
+function tabs() {
+  const extra = [];
+  if (typeof DECK_PAGE !== "undefined") extra.push(DECK_PAGE);
+  if (typeof DEBUG_PAGE !== "undefined") extra.push(DEBUG_PAGE);
+  return [...pages(), ...extra];
+}
 
 function pickPage() {
   const saved = localStorage.getItem(PAGE_KEY);
@@ -205,7 +210,8 @@ setFollow(app.follow);
 
 function maybeFollow() {
   const f = app.hello && app.hello.layout && app.hello.layout.follow;
-  if (!app.follow || !f) return;
+  // L'onglet Deck change de page lui-même (règles de StarDeck) : on ne le quitte pas.
+  if (!app.follow || !f || app.page === "deck") return;
   const target = f.pages[app.values[f.path]];
   if (target && target !== app.page) showPage(target);
 }
@@ -236,8 +242,10 @@ function showPage(id) {
   const root = $("#page");
   root.replaceChildren();
   root.dataset.page = id;
-  if (typeof DEBUG_PAGE !== "undefined" && p === DEBUG_PAGE) {
-    const d = makeDebugPage();
+  const special = (typeof DEBUG_PAGE !== "undefined" && p === DEBUG_PAGE) ? makeDebugPage
+    : (typeof DECK_PAGE !== "undefined" && p === DECK_PAGE) ? makeDeckPage : null;
+  if (special) {
+    const d = special();
     app.widgets = d.widgets;
     for (const w of app.widgets) root.append(w.node);
     send({ t: "subscribe", page: id, paths: d.paths });
