@@ -190,23 +190,15 @@
           "global": {"power": "power", "state_path": "vehicle.power.powerplants", "reset": "power_reset", "throttle_up": "power_throttle_up", "throttle_down": "power_throttle_down"}
         },
         {"type": "panel", "label": "Allumage", "w": 2, "widgets": [
-          {"type": "button", "button": "power_on"},
-          {"type": "button", "button": "power_off"},
           {"type": "button", "button": "flightready"}
         ]},
-        {"type": "panel", "label": "Quantique et radar", "w": 2, "widgets": [
+        {"type": "panel", "label": "Quantique", "w": 2, "widgets": [
           {"type": "button", "button": "quantum_mode"},
-          {"type": "button", "button": "quantum"},
+          {"type": "button", "button": "quantum"}
+        ]},
+        {"type": "panel", "label": "Radar", "w": 2, "widgets": [
           {"type": "button", "button": "scan_mode"},
           {"type": "button", "button": "ping"}
-        ]},
-        {"type": "panel", "label": "Systèmes un par un", "w": 4, "widgets": [
-          {"type": "button", "button": "weapons_on"},
-          {"type": "button", "button": "weapons_off"},
-          {"type": "button", "button": "thrusters_on"},
-          {"type": "button", "button": "thrusters_off"},
-          {"type": "button", "button": "shields_on"},
-          {"type": "button", "button": "shields_off"}
         ]}
       ]
     },

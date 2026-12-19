@@ -7,7 +7,7 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `t` | Champs | Rôle |
 | --- | --- | --- |
 | `auth` | `token` | Obligatoire, premier message, dans les 5 s |
-| `subscribe` | `paths` (préfixes), `page` | Choisit les données reçues. Rien n'est envoyé avant. À renvoyer à chaque changement de page. |
+| `subscribe` | `paths` (préfixes), `page` | Choisit les données reçues. Rien n'est envoyé avant. À renvoyer à chaque changement de page. Le préfixe vide `""` veut dire tout l'état (onglet Debug). |
 | `press` | `button`, `id` | Appui sur un bouton |
 | `release` | `button` | Doigt levé (boutons `mode: hold` et protections par appui long) |
 | `confirm` | `token`, `id` | Second appui d'un bouton `protect: confirm` |
@@ -19,7 +19,7 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 
 | `t` | Champs | Rôle |
 | --- | --- | --- |
-| `hello` | `version`, `device`, `buttons`, `layout` | Juste après `auth` |
+| `hello` | `version`, `device`, `buttons`, `layout`, `debug` | Juste après `auth` |
 | `link` | `game`, `message` | État de la connexion au jeu : `connecting`, `connected`, `no_game`, `bad_secret`, `error` |
 | `state` | `seq`, `time_ms`, `values` | État complet de la page, après chaque `subscribe` |
 | `delta` | `seq`, `time_ms`, `values` | Changements depuis le dernier envoi ; `null` = chemin disparu |
@@ -29,6 +29,19 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `pong` | `ts` | Réponse au `ping` |
 
 `values` est un objet plat dont les clés sont des chemins pointés, par exemple `"vehicle.flight.instruments.speed": 53.2`.
+
+### Partie `debug` du `hello`
+
+Ce que l'onglet Debug affiche en plus de l'état :
+
+| Champ | Contenu |
+| --- | --- |
+| `telemetry` | Tous les chemins que le jeu peut envoyer, d'après le schéma : `path`, `kind` (`bool`, `number`, `string`, `enum`, `list`), `optional`, `enum` (valeurs possibles), `item` (champs d'un élément de liste), `doc` (commentaire du schéma, en anglais) |
+| `actions` | Toutes les actions natives connues (liste officielle de CIG, plus celles de la dernière liste reçue du jeu) : `name`, `category`, `holdable`, `button` (identifiant du bouton à utiliser dans `press`) |
+| `game_actions` | Actions que le jeu proposait au moment de la connexion (`ListTriggerableActions`), vide si la liste n'était pas encore reçue |
+| `modes` | Noms des automatismes du PC (`keepalive`, `autoping`) |
+
+Les boutons de l'onglet Debug s'appellent `sdk:<action>` (par exemple `sdk:v_lights`) et figurent dans `buttons` comme les autres.
 
 ## Statuts de `result`
 

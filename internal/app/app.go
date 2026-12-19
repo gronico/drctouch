@@ -71,7 +71,9 @@ type App struct {
 	started     time.Time
 	mu          sync.Mutex
 	gameActions []game.Action
-	auditFile   *os.File
+	// configButtons compte les boutons d'actions.json (sans ceux de l'onglet Debug).
+	configButtons int
+	auditFile     *os.File
 }
 
 // Run démarre GroTouch et bloque jusqu'à l'annulation de ctx.
@@ -147,6 +149,12 @@ func Run(ctx context.Context, opt Options) error {
 	if err != nil {
 		return err
 	}
+	a.configButtons = len(buttons)
+	// Onglet Debug : un bouton de plus par action native connue (liste
+	// officielle de CIG et dernière liste reçue du jeu).
+	nativeActs := debugActions(a.Config.Dir)
+	buttons = actions.WithDebugButtons(buttons, nativeActs)
+	telemetryPaths := state.SchemaPaths(a.Schema.StreamResponse, state.DefaultMapping)
 	if a.Engine, err = actions.NewEngine(buttons, a.Game, opt.Keyboard, actions.Options{
 		RequireForeground: st.RequireForeground && !opt.Fake,
 		Logger:            log,
@@ -192,7 +200,8 @@ func Run(ctx context.Context, opt Options) error {
 		Modes:    map[string]hub.Mode{"keepalive": mode("keepalive", ka), "autoping": mode("autoping", ap)},
 		Link:     func() (string, string) { l, m := a.Game.Link(); return string(l), m },
 		Hello: func(security.Device) map[string]any {
-			return map[string]any{"version": Version, "buttons": a.Engine.Buttons(), "layout": json.RawMessage(layout)}
+			return map[string]any{"version": Version, "buttons": a.Engine.Buttons(), "layout": json.RawMessage(layout),
+				"debug": a.debugHello(nativeActs, telemetryPaths)}
 		},
 	})
 
@@ -299,6 +308,60 @@ func (a *App) refreshActions(ctx context.Context) {
 	_ = os.WriteFile(filepath.Join(a.Config.Dir, "actions-du-jeu.json"), b, 0o644)
 }
 
+// debugActions renvoie les actions natives connues sans le jeu : la liste
+// officielle de CIG, plus celles de la dernière liste reçue du jeu
+// (actions-du-jeu.json) qui n'y figurent pas. Un patch qui ajoute des
+// actions les fait donc apparaître dans l'onglet Debug au démarrage suivant.
+func debugActions(dir string) []actions.NativeAction {
+	var out []actions.NativeAction
+	seen := map[string]bool{}
+	add := func(name, cat string, hold bool) {
+		if name == "" || seen[name] {
+			return
+		}
+		seen[name] = true
+		out = append(out, actions.NativeAction{Name: name, Category: cat, Holdable: hold})
+	}
+	for _, o := range config.OfficialActions() {
+		add(o.Name, o.Category, o.Holdable)
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "actions-du-jeu.json")); err == nil {
+		var f struct {
+			Actions []game.Action `json:"actions"`
+		}
+		if json.Unmarshal(b, &f) == nil {
+			for _, x := range f.Actions {
+				add(x.Name, x.Category, x.Holdable)
+			}
+		}
+	}
+	return out
+}
+
+// debugHello est la partie « debug » du message hello : tout ce que l'onglet
+// Debug affiche en plus de l'état (chemins du schéma, actions natives et
+// celles que le jeu propose en ce moment, automatismes).
+func (a *App) debugHello(acts []actions.NativeAction, paths []state.PathInfo) map[string]any {
+	a.mu.Lock()
+	live := make([]game.Action, len(a.gameActions))
+	copy(live, a.gameActions)
+	a.mu.Unlock()
+	type act struct {
+		actions.NativeAction
+		Button string `json:"button"`
+	}
+	list := make([]act, len(acts))
+	for i, x := range acts {
+		list[i] = act{x, actions.DebugButtonID(x.Name)}
+	}
+	return map[string]any{
+		"telemetry":    paths,
+		"actions":      list,
+		"game_actions": live,
+		"modes":        []string{"keepalive", "autoping"},
+	}
+}
+
 func (a *App) audit(device, button string, r actions.Result) {
 	if a.auditFile == nil {
 		return
@@ -318,7 +381,7 @@ func (a *App) status() web.Status {
 	return web.Status{
 		Version: Version, Link: string(l), LinkMessage: msg, PassphraseSource: src,
 		Channel: channelShown(a.Config), SchemaSource: a.Schema.Source,
-		GameActions: n, Buttons: len(a.Engine.Buttons()),
+		GameActions: n, Buttons: a.configButtons,
 		URLs: a.urls("https", a.HTTPSAddr), SetupURLs: a.urls("http", a.SetupAddr),
 		CAFingerprint: a.Certs.CAFingerprint(), Clients: a.Hub.Clients(), Devices: a.Registry.Devices(),
 		Started: a.started, DataDir: a.Config.Dir,

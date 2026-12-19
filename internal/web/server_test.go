@@ -304,3 +304,33 @@ func TestKeepAliveExplanation(t *testing.T) {
 		t.Error("l'ancienne explication du Keep Alive doit avoir disparu")
 	}
 }
+
+// Onglet Debug : script servi par la page des tablettes, chargé après
+// app.js, sans innerHTML pour les textes du jeu ni nom d'action libre.
+func TestDebugTabServed(t *testing.T) {
+	s, _ := newServer(t)
+	w := req(s.HTTPSHandler(), "GET", "/", "192.168.1.20:5000", "192.168.1.10:8443", "", "")
+	page := w.Body.String()
+	app, dbg := strings.Index(page, `<script src="/app.js">`), strings.Index(page, `<script src="/debug.js">`)
+	if app < 0 || dbg < app {
+		t.Fatalf("debug.js doit être chargé après app.js : %d, %d", app, dbg)
+	}
+	w = req(s.HTTPSHandler(), "GET", "/debug.js", "192.168.1.20:5000", "192.168.1.10:8443", "", "")
+	if w.Code != 200 || !strings.Contains(w.Header().Get("Content-Type"), "javascript") {
+		t.Fatalf("debug.js : %d %q", w.Code, w.Header().Get("Content-Type"))
+	}
+	js := w.Body.String()
+	if strings.Contains(js, "innerHTML") {
+		t.Error("debug.js ne doit pas utiliser innerHTML")
+	}
+	if strings.Contains(js, `t: "press"`) {
+		t.Error("debug.js doit passer par makeButton (identifiant de bouton), pas envoyer d'appui lui-même")
+	}
+	if !strings.Contains(js, `paths: [""]`) {
+		t.Error("l'onglet Debug doit s'abonner à tout l'état")
+	}
+	b, _ := staticFS.ReadFile("static/app.js")
+	if !strings.Contains(string(b), "function tabs()") || !strings.Contains(string(b), "DEBUG_PAGE") {
+		t.Error("app.js doit ajouter l'onglet Debug après les pages de layout.json")
+	}
+}
