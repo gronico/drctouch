@@ -82,7 +82,7 @@ Types de widgets :
 | `value` | Une valeur (`unit`, `digits`, `optional`) |
 | `enum` | Une valeur d'énumération, traduite |
 | `gauge` | Une jauge (`max` ou `max_path`) ; `"style": "ring"` la dessine en rond de 0 à 100 % |
-| `group` | Plusieurs mesures dans la même carte, une par ligne : `items` = liste de `{label, path, unit, digits, low, high, scale…}` comme un `value`, ou `"kind": "indicator"` avec `on` pour un voyant |
+| `group` | Plusieurs mesures dans la même carte, une par ligne : `items` = liste de `{label, path, unit, digits, low, high, scale…}` comme un `value`, ou `"kind": "indicator"` avec `on` pour un voyant. Avec `"style": "inline"`, les mesures sont côte à côte, en grand, comme de petites cases (deux par ligne sur téléphone) : c'est la carte Instruments de vol de la page Vol |
 | `indicator` | Un voyant vrai/faux |
 | `shields` | Les faces de boucliers (`level` pour le niveau global) |
 | `annunciators` | Le panneau d'alertes (`only` pour en garder une partie) |

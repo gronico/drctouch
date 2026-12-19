@@ -236,6 +236,37 @@ try {
   if (dt > 300) fail("page Énergie trop lente à s'afficher : " + dt + " ms");
   console.log("page Énergie affichée en", dt, "ms");
 
+  // Page Vol : cap, altitude radar, vitesse verticale et G réunis dans une seule
+  // carte « Instruments de vol », côte à côte, sans case séparée en double.
+  const FLIGHT = '.w[data-type="group"].inline';
+  const flightBlock = (p) => p.evaluate((sel) => {
+    const cards = [...document.querySelectorAll(sel)], c = cards[0];
+    const rows = c ? [...c.querySelectorAll(".grp-row")] : [];
+    const alone = [...document.querySelectorAll(".w .lbl")].map((l) => l.textContent).filter((t) => ["Cap", "Alt. radar", "Vit. verticale", "G"].includes(t));
+    return { cards: cards.length, label: c && c.querySelector(".lbl").textContent,
+      names: rows.map((r) => r.querySelector(".grp-name").textContent), vals: rows.map((r) => r.querySelector(".grp-val").textContent),
+      lines: new Set(rows.map((r) => Math.round(r.getBoundingClientRect().top))).size, alone,
+      altitude: [...document.querySelectorAll(".w .lbl")].some((l) => l.textContent === "Altitude"),
+      overflow: !!c && (c.scrollWidth > c.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth) };
+  }, FLIGHT);
+  await page.click("#tabs button:has-text('Vol')");
+  await waitFor(() => page.evaluate((sel) => [...document.querySelectorAll(sel + " .grp-val")].every((v) => /\d/.test(v.textContent)), FLIGHT), "instruments de vol");
+  const F = await flightBlock(page);
+  if (F.cards !== 1 || F.label !== "Instruments de vol" || JSON.stringify(F.names) !== JSON.stringify(["Cap", "Alt. radar", "Vit. verticale", "G"]))
+    fail("carte Instruments de vol : " + JSON.stringify(F));
+  if (!F.vals[0].endsWith("°") || !F.vals[1].endsWith("m") || !F.vals[2].endsWith("m/s")) fail("unités des instruments de vol : " + JSON.stringify(F.vals));
+  if (F.lines !== 1 || F.overflow) fail("instruments de vol pas côte à côte sur la tablette : " + JSON.stringify(F));
+  if (F.alone.length) fail("case en double à côté des instruments de vol : " + F.alone.join());
+  if (!F.altitude) fail("l'altitude doit rester dans sa propre case");
+  await page.screenshot({ path: join(shots, "vol-tablette.png") });
+  // Performance : aller-retour vers la page Vol, la carte est dessinée en moins de 300 ms.
+  const dtv = await bestOf(3, async () => {
+    await page.click("#tabs button:has-text('Énergie')");
+    return pageTime(page, "vol", [[FLIGHT + " .grp-row", 4, true]]);
+  });
+  if (dtv > 300) fail("page Vol trop lente à s'afficher : " + dtv + " ms");
+  console.log("page Vol affichée en", dtv, "ms");
+
   // Ping radar : appui long = ping automatique (le bouton pulse), appui long à nouveau = arrêt.
   await page.click("#tabs button:has-text('Vol')");
   const ping = page.locator(".btn", { hasText: "Ping radar" });
@@ -339,6 +370,12 @@ try {
   await phone.setViewportSize({ width: 390, height: 844 });
   await waitFor(async () => (await layout()).o === "portrait", "retour en portrait");
   if (!(await tabVisible())) fail("onglet actif hors de vue après rotation");
+  // Instruments de vol sur le téléphone debout : deux par ligne, rien ne déborde.
+  await phone.click("#tabs button:has-text('Vol')");
+  await phone.waitForSelector(FLIGHT + " .grp-row");
+  const PF = await flightBlock(phone);
+  if (PF.cards !== 1 || PF.lines !== 2 || PF.overflow) fail("instruments de vol sur le téléphone : " + JSON.stringify(PF));
+  await phone.screenshot({ path: join(shots, "vol-telephone.png") });
   // Onglet Debug sur le téléphone en lecture seule : tout est là, rien ne déborde, aucun bouton actif.
   await phone.click("#tabs button[data-page='debug']");
   await phone.waitForSelector(".dbg-sdk .dbg-cell");
