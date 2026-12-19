@@ -213,7 +213,7 @@ try {
   await page.click(".ka-btn");
   await waitFor(() => page.evaluate(() => document.querySelector(".ka-btn").classList.contains("on") && /Actif · prochain geste dans [0-3]:\d\d/.test(document.querySelector(".ka-info").textContent)), "Keep Alive allumé");
   const kaSize = await page.evaluate(() => { const r = document.querySelector(".ka-btn").getBoundingClientRect(), c = document.querySelector('.w[data-type="keepalive"]').getBoundingClientRect(); return [Math.round(r.height), Math.round(r.width), Math.round(c.width)]; });
-  if (kaSize[0] > 44 || kaSize[1] >= kaSize[2] * 0.8) fail("le bouton Keep Alive doit être petit (hauteur, largeur, carte) : " + JSON.stringify(kaSize));
+  if (kaSize[0] > 44 || kaSize[1] > kaSize[2]) fail("le bouton Keep Alive doit être petit (hauteur, largeur, carte) : " + JSON.stringify(kaSize));
   // Personnage : santé, oxygène, faim et soif en jauges rondes ; mesures regroupées par carte.
   const perso = await page.evaluate(() => ({
     rings: [...document.querySelectorAll('.w[data-type="ring"]')].map((c) => [c.querySelector(".lbl").textContent, c.querySelector(".ring-val").textContent, c.querySelector(".ring-arc").getAttribute("stroke-dashoffset")]),
@@ -224,8 +224,19 @@ try {
   if (JSON.stringify(perso.groups) !== JSON.stringify([["Corps", ["Temp. corps", "Cœur"]], ["Environnement", ["Temp. extérieure", "Radiations", "Pression", "Gravité", "Air respirable"]]]))
     fail("cartes groupées du Personnage : " + JSON.stringify(perso.groups));
   const zones = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].map((z) => [z.querySelector(".lbl").textContent, z.querySelectorAll(".btn").length]));
-  if (JSON.stringify(zones) !== JSON.stringify([["Interface", 3], ["Communication", 2], ["Interactions", 12]])) fail("zones de boutons du Personnage : " + JSON.stringify(zones));
+  if (JSON.stringify(zones) !== JSON.stringify([["Communication", 2], ["Interface", 3], ["Interactions", 12]])) fail("zones de boutons du Personnage : " + JSON.stringify(zones));
   const iface = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].find((z) => z.querySelector(".lbl").textContent === "Interface")?.querySelector(".btn:last-child")?.textContent || "");
+  // Position et Communication empilées dans la même colonne, chacune à peu près à mi-hauteur ;
+  // Keep Alive sur une colonne, Interface sur trois.
+  const geo = await page.evaluate(() => {
+    const r = (sel) => document.querySelector(sel).getBoundingClientRect();
+    const zone = (name) => [...document.querySelectorAll('.w[data-type="panel"]')].find((z) => z.querySelector(".lbl").textContent === name).getBoundingClientRect();
+    const pos = r('.w[data-type="location"]'), com = zone("Communication"), env = [...document.querySelectorAll('.w[data-type="group"]')].find((g) => g.querySelector(".lbl").textContent === "Environnement").getBoundingClientRect();
+    const ka = r('.w[data-type="keepalive"]'), itf = zone("Interface");
+    return { sameCol: Math.abs(pos.left - com.left) < 2 && com.top > pos.bottom, posH: pos.height, envH: env.height, rowBottom: Math.abs(com.bottom - env.bottom) < 2, kaW: ka.width, itfW: itf.width };
+  });
+  if (!geo.sameCol || !geo.rowBottom || geo.posH > geo.envH * 0.6) fail("Position et Communication doivent être empilées à côté d'Environnement : " + JSON.stringify(geo));
+  if (geo.kaW * 2.5 > geo.itfW) fail("Keep Alive sur une colonne, Interface sur trois : " + JSON.stringify(geo));
   if (!/Lampe/.test(iface)) fail("la lampe doit être dans la zone Interface : " + iface);
   const comm = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].find((z) => z.querySelector(".lbl").textContent === "Communication")?.textContent || "");
   if (!/Parler \(radio\)/.test(comm) || !/Parler \(proximité\)/.test(comm)) fail("radio et proximité doivent être dans la zone Communication : " + comm);
@@ -235,6 +246,10 @@ try {
   if (loc !== "Zone d'armistice") fail("l'armistice doit être dans la carte Position : " + loc);
   if (await page.$('.w[data-type="value"] .lbl >> text=/^Pilote$/i')) fail("le pilote doit être dans une carte groupée");
   await page.screenshot({ path: join(shots, "perso-tablette.png") });
+  // Même page sur un iPad de 1024 px (6 colonnes au lieu de 7).
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.screenshot({ path: join(shots, "perso-ipad.png") });
+  await page.setViewportSize({ width: 1180, height: 820 });
   // Performance : aller-retour vers la page Personnage, les deux zones de boutons dessinées en moins de 300 ms.
   await page.click("#tabs button:has-text('Vol')");
   const tp = Date.now();

@@ -74,9 +74,9 @@ Un appui court sur **Ping radar** envoie un ping. Un **appui long** (0,7 s, la b
 - **Corps** regroupe la température du corps et le rythme cardiaque.
 - **Environnement** regroupe la température extérieure, les radiations, la pression, la gravité et l'air respirable. Chaque ligne se colore seule quand une valeur devient dangereuse.
 - **Pilote** regroupe le nom, le solde, le CrimeStat et le contrat suivi.
-- **Position** montre le lieu et si tu es en zone d'armistice.
-- **Interface** : MobiGlas, carte stellaire et lampe, à part.
-- **Communication** : parler à la radio et parler à proximité (maintenir le doigt).
+- **Position** montre le lieu et si tu es en zone d'armistice. Elle prend la moitié de la hauteur, avec **Communication** juste en dessous : parler à la radio et parler à proximité (maintenir le doigt).
+- **Keep Alive** tient sur une seule colonne (voir plus bas).
+- **Interface** : MobiGlas, carte stellaire et lampe, sur une ligne.
 - **Interactions** : tous les gestes du personnage dans une même zone (accroupi, visière, casque, recentrer la tête et les émotes).
 
 ## Keep Alive (page Personnage)

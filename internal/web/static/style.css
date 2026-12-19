@@ -26,7 +26,9 @@ a.chip { text-decoration: none; }
 
 #page { display: grid; gap: var(--gap); padding: var(--gap); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .w { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; min-height: 76px; }
-.w.span2 { grid-column: span 2; } .w.span3 { grid-column: span 3; } .w.span4 { grid-column: 1 / -1; }
+.w.span2, .stack.span2 { grid-column: span 2; } .w.span3, .stack.span3 { grid-column: span 3; } .w.span4, .stack.span4 { grid-column: 1 / -1; }
+.stack { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.stack > .w { flex: 1 1 0; }
 .w .lbl { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 .w .val { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .w .val small { font-size: 14px; color: var(--muted); font-weight: 400; margin-left: 4px; }
