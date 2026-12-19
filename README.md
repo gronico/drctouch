@@ -6,7 +6,7 @@ Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie locale officie
 
 - Un seul programme `GroTouch.exe`, sans installation, sans dépendance.
 - HTTPS dès le départ, avec une autorité de certification locale propre à ton PC.
-- Plusieurs appareils en même temps, chacun sur sa page (vol, combat, minage, salvage, personnage, vaisseau, diagnostic). Un appareil lent ne ralentit jamais les autres.
+- Plusieurs appareils en même temps, chacun sur sa page (pages du Deck, vaisseau, diagnostic). Un appareil lent ne ralentit jamais les autres.
 - Liste blanche des boutons : la page n'envoie qu'un identifiant de bouton, jamais une touche ou une action libre.
 - Protections : appui long ou double confirmation pour les actions dangereuses (autodestruction, éjection, extinction...).
 
@@ -16,7 +16,7 @@ Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie locale officie
 2. Si Windows demande l'autorisation du pare-feu, accepte pour les **réseaux privés** (ports 8080 et 8443).
 3. Active la télémétrie dans le jeu : **Options › Comms, FOIP, VR & Head Tracking**, tout en bas, mets **Game Telemetry** et **Game Telemetry Actions** sur **Oui**. Laisse **Local Services Access** sur **Local Only** : GroTouch tourne sur le même PC et n'a pas besoin d'autre chose. Tu peux aussi cliquer dans l'administration sur **Activer la télémétrie dans USER.cfg**, qui fait la même chose (avec une copie de sauvegarde). La phrase secrète est lue toute seule (USER.cfg puis profil du jeu), et relue si tu la régénères ; tu peux aussi la coller à la main.
 4. Clique sur **Appareil avec boutons** (ou **lecture seule**). Deux QR codes apparaissent. Sur la tablette, scanne le premier pour installer le certificat (une seule fois par appareil), puis le second pour appairer l'appareil (ou tape le code à 6 chiffres, valable 2 minutes).
-5. C'est prêt. La page suit automatiquement le mode opérateur du jeu (bouton **Auto**), ou tu choisis la page à la main.
+5. C'est prêt. Le Deck s'ouvre et change de page selon ta place dans le jeu (bouton **Auto** du Deck), ou tu choisis la page à la main.
 
 Pour essayer sans le jeu : `GroTouch.exe -fake` démarre un faux jeu intégré qui simule un vol.
 

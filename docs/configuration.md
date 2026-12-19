@@ -96,19 +96,16 @@ python3 scripts/import-stardeck.py /tmp/sc-stardeck-plugin
 
 ```json
 {
-  "follow": {"path": "actor.state.operator_mode", "pages": {"MINING": "minage", "COMBAT": "combat"}},
   "pages": [
-    {"id": "minage", "title": "Minage", "widgets": [
-      {"type": "gauge", "label": "Hydrogène", "path": "vehicle.flight.instruments.hydrogen_fuel", "max": 1},
-      {"type": "button", "button": "gear", "state_path": "vehicle.flight.state.gear", "on": ["DEPLOYED"]}
+    {"id": "vaisseau", "title": "Vaisseau", "widgets": [
+      {"type": "power", "label": "Alimentation", "path": "vehicle.power", "w": 2},
+      {"type": "button", "button": "lights", "state_path": "vehicle.lights_enabled", "on": [true]}
     ]}
   ]
 }
 ```
 
-`follow` permet à la page de changer toute seule selon le mode opérateur du jeu (bouton **Auto** en haut de la page). Avec le Deck en affichage principal, ce suivi est coupé : le Deck change de page lui-même avec ses propres règles.
-
-Chaque page peut avoir une `icon` pour son onglet : `vol`, `combat`, `minage`, `salvage`, `perso`, `energie`, `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
+Seules les pages **Vaisseau** (`vaisseau`) et **Diagnostic** (`diag`) de `layout.json` sont affichées, après celles du Deck (liste `DECK_APP_PAGES` dans `app.js`). Chaque page peut avoir une `icon` pour son onglet : `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
 
 Types de widgets :
 
@@ -117,7 +114,7 @@ Types de widgets :
 | `value` | Une valeur (`unit`, `digits`, `optional`) |
 | `enum` | Une valeur d'énumération, traduite |
 | `gauge` | Une jauge (`max` ou `max_path`) ; `"style": "ring"` la dessine en rond de 0 à 100 % |
-| `group` | Plusieurs mesures dans la même carte, une par ligne : `items` = liste de `{label, path, unit, digits, low, high, scale…}` comme un `value`, ou `"kind": "indicator"` avec `on` pour un voyant. Avec `"style": "inline"`, les mesures sont côte à côte, en grand, comme de petites cases (deux par ligne sur téléphone) : ce sont les cartes Altitudes et Instruments de vol de la page Vol |
+| `group` | Plusieurs mesures dans la même carte, une par ligne : `items` = liste de `{label, path, unit, digits, low, high, scale…}` comme un `value`, ou `"kind": "indicator"` avec `on` pour un voyant. Avec `"style": "inline"`, les mesures sont côte à côte, en grand, comme de petites cases (deux par ligne sur téléphone) |
 | `indicator` | Un voyant vrai/faux |
 | `shields` | Les faces de boucliers (`level` pour le niveau global) |
 | `annunciators` | Le panneau d'alertes (`only` pour en garder une partie) |
@@ -131,12 +128,10 @@ Types de widgets :
 | `link` | L'état de la connexion au jeu |
 | `ship` | L'image du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` (voir le [guide](guide.md#image-du-vaisseau)) |
 | `ship_stats` | Le nom, la fiche officielle RSI et les données de jeu du vaisseau (coque, boucliers, résistances, DPS, agilité, quantique, signatures ; Star Citizen Wiki) : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` |
-| `power_panel` | Le panneau d'énergie : `strip` (voyants en haut, `kind` = `ann` pour un voyant du jeu, `quantum` pour le quantique, rien pour un booléen), `columns` (armes, moteurs, boucliers : `state_path`, `toggle`, `up`, `down`, `max`, `min`), `global` (`power`, `state_path`, `reset`, `throttle_up`, `throttle_down`) |
-| `keepalive` | Le bouton Keep Alive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes (boutons `flashlight` et `crouch`) |
 | `heading` | Un titre de section |
-| `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets : `widgets` = leur liste. En général des boutons, mais aussi des mesures (zones Propulsion, Carburant et Défense de la page Vol) ; pas de `w` pour les widgets d'une zone |
-| `stack` | Une pile : plusieurs cartes l'une sous l'autre dans une seule case de la grille, qui se partagent sa hauteur (`widgets` = leur liste, `w` = largeur de la pile). Exemple : Position et Communication sur la page Personnage |
-| `button` | Un bouton de `actions.json` ; avec `state_path` et `on`, c'est un check bouton : le nom à gauche et un interrupteur à droite, allumé quand la valeur de `state_path` est dans `on` (par défaut `[true]`) ; `long` = automatisme lancé par un appui long (`autoping`) |
+| `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets : `widgets` = leur liste. En général des boutons, mais aussi des mesures ; pas de `w` pour les widgets d'une zone |
+| `stack` | Une pile : plusieurs cartes l'une sous l'autre dans une seule case de la grille, qui se partagent sa hauteur (`widgets` = leur liste, `w` = largeur de la pile). |
+| `button` | Un bouton de `actions.json` ; avec `state_path` et `on`, c'est un check bouton : le nom à gauche et un interrupteur à droite, allumé quand la valeur de `state_path` est dans `on` (par défaut `[true]`)  |
 
 `w` donne la largeur en colonnes (1 par défaut).
 

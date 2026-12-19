@@ -40,46 +40,24 @@ Dans l'administration, clique sur **Appareil avec boutons** (ou **Appareil en le
 
 Sur iPad : **Partager › Sur l'écran d'accueil** pour ouvrir GroTouch en plein écran, comme une application.
 
-Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son choix : une tablette sur la page Vol, un téléphone sur la page Minage, sans que l'un gêne l'autre.
+Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son choix : une tablette sur la page PILOT du Deck, un téléphone sur la page Vaisseau, sans que l'un gêne l'autre.
 
 ## 4. Utiliser les pages
 
-Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. En haut, les onglets sont d'abord les pages du Deck (**PILOT**, **SHIP**, **WEP**, **IFCS**, **SELF**, **SOCIAL**, **MINE**, **SALV**, **SCAN**, selon le modèle choisi), puis **Vaisseau**, **Diagnostic** et **Debug**. Les anciennes pages Vol, Combat, Minage, Salvage, Personnage et Énergie ne sont plus affichées : le Deck les remplace (elles restent dans `layout.json`). À droite des onglets, quelques pastilles :
+Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. En haut, les onglets sont d'abord les pages du Deck (**PILOT**, **SHIP**, **WEP**, **IFCS**, **SELF**, **SOCIAL**, **MINE**, **SALV**, **SCAN**, selon le modèle choisi), puis **Vaisseau**, **Diagnostic** et **Debug**. À droite des onglets, quelques pastilles :
 
 - **État du jeu** : vert « Jeu connecté » quand tout va bien. Voir plus bas pour les autres messages.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
 - **⛶ Plein écran** : cache les barres du navigateur ; touche-le à nouveau pour en sortir. Il marche sur Android, sur PC et sur iPad **dans Safari**. Sur iPad et iPhone, ouvre GroTouch dans **Safari** : Chrome, Firefox et Edge pour iOS ne permettent pas le plein écran. Sur iPhone, même Safari ne le permet pas pour une page : GroTouch te propose alors d'installer son icône (**Partager › Sur l'écran d'accueil** dans Safari), qui l'ouvre sans barre. Ouvert ainsi, le bouton disparaît, puisqu'il ne sert plus.
 - **Numéro de version** (par exemple **v0.8.0**), tout à droite : la version de GroTouch qui tourne sur le PC. Touche-le pour ouvrir cette aide.
 
-Les boutons qui ont un état (Train, G-safe, Découplé, Feux...) sont des **check boutons**, comme sur l'écran Configuration du cockpit : leur nom à gauche, un **interrupteur** à droite. Interrupteur allumé, curseur à droite : le système est actif dans le jeu (train sorti, G-safe actif...) ; éteint, curseur à gauche. Touche le bouton pour basculer, l'interrupteur suit ce que dit le jeu. Les autres boutons (Prêt au vol, Demande ATC...) font une action à chaque appui. Un bouton **grisé** correspond à un système absent de ton vaisseau. Un ⌨ sur un bouton indique que l'action est passée par le clavier du PC plutôt que directement par le jeu.
+Sur la page Vaisseau, les boutons qui ont un état (Portes, Verrous, Feux, Vision nocturne...) sont des **check boutons**, comme sur l'écran Configuration du cockpit : leur nom à gauche, un **interrupteur** à droite. Interrupteur allumé, curseur à droite : le système est actif dans le jeu (portes ouvertes, feux allumés...) ; éteint, curseur à gauche. Touche le bouton pour basculer, l'interrupteur suit ce que dit le jeu. Les autres boutons (ATC zone de chargement, Mode suivant...) font une action à chaque appui. Un bouton **grisé** correspond à un système absent de ton vaisseau. Un ⌨ sur un bouton indique que l'action est passée par le clavier du PC plutôt que directement par le jeu.
 
 Les valeurs passent en **orange** ou en **rouge** quand elles deviennent préoccupantes (carburant, santé, oxygène, température), avec les seuils du jeu.
 
 Le changement de page selon ton mode dans le jeu (pilote, à pied, minage, salvage, scan) se fait avec le bouton **Auto** du Deck (voir plus bas).
 
 Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
-
-## Page Vol
-
-Cette page n'est plus affichée : les pages **PILOT** et **IFCS** du Deck la remplacent. Elle montrait ceci.
-
-Les mesures de vol sont réunies par blocs, en haut de la page :
-
-- **Propulsion** : la **vitesse** et la réserve de **boost**.
-- **Altitudes** : l'**altitude** et l'**altitude radar** (hauteur au-dessus du sol), côte à côte ; « — » dans l'espace.
-- **Instruments de vol** : le **cap** (en degrés), la **vitesse verticale** (m/s, négative quand tu descends) et le **G** subi, côte à côte.
-- **Carburant** : l'**hydrogène** et le carburant **quantique**.
-- **Défense** : les **boucliers** (une case par face) et la **coque**.
-
-Sur un téléphone debout, chaque bloc prend toute la largeur, avec deux mesures par ligne.
-
-## Page Énergie
-
-Cette page n'est plus affichée : la page **SHIP** du Deck a les commandes d'énergie. Elle montrait ceci.
-
-Le jeu dit seulement si chaque système est alimenté, pas son niveau : il n'y a donc pas de jauge, le bouton **ON / OFF** de chaque colonne s'allume quand le système est alimenté. Les boutons plus et moins passent par le clavier (F5 armes, F6 moteurs, F7 boucliers, Alt pour baisser) ; MAX et MIN maintiennent la touche, **Répartition égale** envoie F8, et F9 et F10 règlent la puissance totale. Le quantique, le radar, le support vital et les refroidisseurs ne peuvent pas être allumés ou éteints depuis une application : le bandeau du haut montre seulement leur état.
-
-Sous le panneau, trois zones regroupent les autres boutons utiles pour l'énergie : **Allumage** (Prêt au vol), **Quantique** (Mode quantique, Saut quantique) et **Radar** (Mode scan, Ping radar). Pour allumer ou éteindre tout le vaisseau, c'est le gros bouton éclair du bloc Vaisseau.
 
 ## Onglet Deck
 
@@ -100,7 +78,7 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 - à pied ou en EVA : SELF ;
 - en mode minage, salvage ou scan (pilote ou équipage) : MINE, SALV ou SCAN.
 
-Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la ligne d'état sous les boutons l'indique (« page choisie à la main »). Bouton **Auto** éteint : la page ne change plus toute seule. Le bouton **Auto** de la barre du haut (mode opérateur pour les autres pages) ne fait jamais quitter l'onglet Deck.
+Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la ligne d'état sous les boutons l'indique (« page choisie à la main »). Bouton **Auto** éteint : la page ne change plus toute seule.
 
 ![Passage automatique sur MINE en mode minage](captures/deck-mine-tablette.png)
 
@@ -158,26 +136,13 @@ Quand un patch ajoute des actions, elles apparaissent dans l'onglet Debug au dé
 
 ## Ping radar automatique
 
-Le bouton **Ping radar** était sur les pages Vol et Énergie, qui ne sont plus affichées : le ping automatique s'allume et s'éteint maintenant depuis la zone **Automatismes du PC** de l'onglet Debug. Un appui court sur **Ping radar** envoie un ping. Un **appui long** (0,7 s, la barre se remplit) lance le **ping automatique** : le PC envoie un ping toutes les 3 secondes, et tous les boutons Ping radar pulsent pour le montrer, sur toutes les tablettes. Un nouvel appui long l'arrête ; il s'arrête aussi quand GroTouch s'arrête.
+Dans la zone **Automatismes du PC** de l'onglet Debug, le bouton **Ping radar automatique** fait envoyer un ping radar par le PC toutes les 3 secondes, pour toutes les tablettes. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand GroTouch s'arrête.
 
-## Page Personnage
+## Keep Alive
 
-Cette page n'est plus affichée : la page **SELF** du Deck la remplace. Elle montrait ceci.
+Le bouton **Keep Alive**, dans la zone **Automatismes du PC** de l'onglet Debug, évite que le jeu se mette en pause ou en veille pendant une longue attente. Tant qu'il est allumé, GroTouch fait un geste toutes les **2 à 3 minutes, au hasard** : allumer puis éteindre la lampe (T), s'accroupir puis se relever (C), ou les deux dans un ordre au hasard, avec des pauses variables entre les appuis. Un premier geste part dès que tu l'allumes, et l'heure du suivant s'affiche sous le bouton. C'est le PC qui le fait : la tablette peut se mettre en veille, ça continue. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand GroTouch s'arrête.
 
-- **Santé, oxygène, faim et soif** sont des jauges rondes de 0 à 100 %. Elles passent en orange puis en rouge quand la santé ou l'oxygène baissent (50, 25 et 10 %), et sous 40 et 20 % pour la faim et la soif.
-- **Corps** regroupe la température du corps et le rythme cardiaque.
-- **Environnement** regroupe la température extérieure, les radiations, la pression, la gravité et l'air respirable. Chaque ligne se colore seule quand une valeur devient dangereuse.
-- **Pilote** regroupe le nom, le solde, le CrimeStat et le contrat suivi.
-- **Position** montre le lieu et si tu es en zone d'armistice. Elle prend la moitié de la hauteur, avec **Communication** juste en dessous : parler à la radio et parler à proximité (maintenir le doigt).
-- **Keep Alive** tient sur une seule colonne (voir plus bas).
-- **Interface** : MobiGlas, carte stellaire et lampe, sur une ligne.
-- **Interactions** : tous les gestes du personnage dans une même zone (accroupi, visière, casque, recentrer la tête et les émotes).
-
-## Keep Alive (page Personnage)
-
-La page Personnage n'étant plus affichée, Keep Alive s'allume et s'éteint depuis la zone **Automatismes du PC** de l'onglet Debug. Le petit bouton **Keep Alive** évite que le jeu se mette en pause ou en veille pendant une longue attente. Tant qu'il est allumé, GroTouch fait un geste toutes les **2 à 3 minutes, au hasard** : allumer puis éteindre la lampe (T), s'accroupir puis se relever (C), ou les deux dans un ordre au hasard, avec des pauses variables entre les appuis. Arrêté, il affiche en dessous : « Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes. » Un premier geste part dès que tu l'allumes, et la carte affiche le temps avant le suivant. C'est le PC qui le fait : la tablette peut se mettre en veille, ça continue. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand GroTouch s'arrête.
-
-Les touches ne partent que si Star Citizen est au premier plan ; sinon la carte affiche « dernier geste : Star Citizen n'est pas au premier plan ». Si tu as changé les touches de la lampe ou de l'accroupissement dans le jeu, change `flashlight` et `crouch` dans `actions.json`.
+Les touches ne partent que si Star Citizen est au premier plan ; sinon le résultat affiché sous le bouton le signale. Si tu as changé les touches de la lampe ou de l'accroupissement dans le jeu, change `flashlight` et `crouch` dans `actions.json`.
 
 ## Modèle 3D et image du vaisseau
 

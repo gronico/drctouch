@@ -43,7 +43,7 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 
 **Rien ne bloque.** Le Store publie un instantané immuable (pointeur atomique). Chaque appareil a sa propre goroutine d'écriture qui compare ce qu'elle a déjà envoyé à l'instantané courant. Un appareil figé ne ralentit ni le jeu ni les autres appareils ; au bout de 5 s d'écriture bloquée il est déconnecté. Les événements passent par des files bornées : si une file est pleine, l'événement est abandonné pour cet appareil seulement.
 
-**Une page, ses données.** Chaque page annonce les préfixes de chemins dont elle a besoin (`subscribe`). Le serveur n'envoie que ceux-là : une tablette sur la page minage ne reçoit pas les données de combat.
+**Une page, ses données.** Chaque page annonce les préfixes de chemins dont elle a besoin (`subscribe`). Le serveur n'envoie que ceux-là : une tablette sur la page Diagnostic ne reçoit pas les données du vaisseau.
 
 **Onglet Debug.** Au démarrage, le serveur liste tous les chemins de télémétrie du schéma (`state.SchemaPaths`, avec les commentaires du `.proto`) et ajoute un bouton `sdk:<action>` par action native connue (`actions.WithDebugButtons`). Le tout part dans le `hello` ; l'onglet, dessiné par `static/debug.js` après les pages de `layout.json`, s'abonne à tout l'état (préfixe vide).
 
