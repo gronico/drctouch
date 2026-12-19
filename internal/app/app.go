@@ -175,6 +175,13 @@ func Run(ctx context.Context, opt Options) error {
 	if err != nil {
 		return err
 	}
+	// Mode Deck (touches et molettes façon Stream Deck) : servi sur /api/deck.
+	// Un deck.json illisible n'empêche pas GroTouch de démarrer.
+	deck, err := a.Config.Deck()
+	if err != nil {
+		log.Warn("deck.json ignoré", "erreur", err)
+		deck = nil
+	}
 	// Automatismes pilotés depuis les tablettes ; les appuis passent par le
 	// moteur comme les autres.
 	//   keepalive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes ;
@@ -225,6 +232,7 @@ func Run(ctx context.Context, opt Options) error {
 	a.HTTPSAddr, a.SetupAddr = httpsLn.Addr(), setupLn.Addr()
 
 	srv := web.New(web.Deps{
+		Deck:          deck,
 		Ships:         &ships.Finder{Dir: filepath.Join(a.Config.Dir, "vaisseaux"), Offline: os.Getenv("GROTOUCH_HORS_LIGNE") == "1"},
 		Registry:      a.Registry,
 		WS:            a.Hub,

@@ -4,6 +4,8 @@
 package web
 
 import (
+	"bytes"
+	"compress/gzip"
 	"crypto/subtle"
 	"embed"
 	"encoding/base64"
@@ -66,6 +68,8 @@ type Deps struct {
 	FixUserCfg    func() ([]string, error)
 	// Disconnect coupe les connexions d'un appareil (révocation, changement de rôle).
 	Disconnect func(deviceID string)
+	// Deck est le contenu de deck.json (profils du mode Deck) ; nil = pas de mode Deck.
+	Deck []byte
 	// Ships trouve l'image du vaisseau piloté ; nil si absent.
 	Ships *ships.Finder
 	// AdminKey protège l'administration ; transmis dans l'adresse ouverte au démarrage.
@@ -77,10 +81,24 @@ type Deps struct {
 }
 
 // Server regroupe les gestionnaires HTTP.
-type Server struct{ d Deps }
+type Server struct {
+	d Deps
+	// deckGz est deck.json compressé une fois pour toutes (≈ 120 Ko → 12 Ko).
+	deckGz []byte
+}
 
 // New crée les gestionnaires.
-func New(d Deps) *Server { return &Server{d: d} }
+func New(d Deps) *Server {
+	s := &Server{d: d}
+	if len(d.Deck) > 0 {
+		var b bytes.Buffer
+		zw, _ := gzip.NewWriterLevel(&b, gzip.BestCompression)
+		zw.Write(d.Deck)
+		zw.Close()
+		s.deckGz = b.Bytes()
+	}
+	return s
+}
 
 func secureHeaders(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -120,6 +138,7 @@ func (s *Server) HTTPSHandler() http.Handler {
 	mux.HandleFunc("GET /docs/captures/{name}", s.docCapture)
 	mux.Handle("GET /ws", s.d.WS)
 	mux.HandleFunc("POST /api/pair", s.pair)
+	mux.HandleFunc("GET /api/deck", s.deck)
 	mux.HandleFunc("GET /api/vaisseau/image", s.shipImage)
 	mux.HandleFunc("GET /api/vaisseau/info", s.shipInfo)
 	mux.HandleFunc("GET /api/vaisseau/modele", s.shipModel)
@@ -489,6 +508,28 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	if err := json.NewEncoder(w).Encode(v); err != nil {
 		fmt.Println(err)
 	}
+}
+
+// deck sert deck.json, les profils du mode Deck (touches et molettes façon
+// Stream Deck). Rien de secret : ce sont les profils publics de StarDeck,
+// adaptés. Compressé si le navigateur l'accepte (toujours le cas en pratique).
+func (s *Server) deck(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	if len(s.d.Deck) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", "application/json; charset=utf-8")
+	h.Set("Vary", "Accept-Encoding")
+	if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		h.Set("Content-Encoding", "gzip")
+		w.Write(s.deckGz)
+		return
+	}
+	w.Write(s.d.Deck)
 }
 
 // shipImage sert l'image du vaisseau : ?c=classe&n=nom affiché.
