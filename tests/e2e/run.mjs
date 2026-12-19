@@ -50,6 +50,24 @@ async function bestOf(n, f) {
   return best;
 }
 
+// Temps d'affichage d'une page, mesuré dans la page : de l'appui sur l'onglet à
+// l'image suivante, quand « ready » est vrai. Ne compte pas les vérifications et
+// nouvelles tentatives de clic de Playwright (onglet qui défile, etc.).
+async function pageTime(page, id, ready) {
+  // ready : liste de [sélecteur, nombre, exact] (au moins ce nombre si exact est faux).
+  return page.evaluate(async ([id, ready]) => {
+    const ok = () => ready.every(([sel, n, exact]) => { const c = document.querySelectorAll(sel).length; return exact ? c === n : c >= n; });
+    const t = performance.now();
+    document.querySelector(`#tabs button[data-page="${id}"]`).click();
+    while (!ok()) {
+      if (performance.now() - t > 5000) return 99999;
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+    return Math.round(performance.now() - t);
+  }, [id, ready]);
+}
+
 async function waitFor(f, what, ms = 10000) {
   const end = Date.now() + ms;
   while (Date.now() < end) { const v = await f(); if (v) return v; await new Promise((r) => setTimeout(r, 100)); }
@@ -213,10 +231,7 @@ try {
   // Performance : aller-retour vers la page Énergie, tout est dessiné en moins de 300 ms.
   const dt = await bestOf(3, async () => {
     await page.click("#tabs button:has-text('Vol')");
-    const t0 = Date.now();
-    await page.click("#tabs button:has-text('Énergie')");
-    await page.waitForFunction(() => document.querySelectorAll(".pp .btn").length >= 19 && document.querySelectorAll('.w[data-type="panel"] .btn').length === 5);
-    return Date.now() - t0;
+    return pageTime(page, "energie", [[".pp .btn", 19, false], ['.w[data-type="panel"] .btn', 5, true]]);
   });
   if (dt > 300) fail("page Énergie trop lente à s'afficher : " + dt + " ms");
   console.log("page Énergie affichée en", dt, "ms");
@@ -269,10 +284,7 @@ try {
   // Performance : aller-retour vers la page Personnage, les deux zones de boutons dessinées en moins de 300 ms.
   const dtp = await bestOf(3, async () => {
     await page.click("#tabs button:has-text('Vol')");
-    const tp = Date.now();
-    await page.click("#tabs button:has-text('Personnage')");
-    await page.waitForFunction(() => document.querySelectorAll('.w[data-type="panel"] .btn').length === 17);
-    return Date.now() - tp;
+    return pageTime(page, "perso", [['.w[data-type="panel"] .btn', 17, true]]);
   });
   if (dtp > 300) fail("page Personnage trop lente à s'afficher : " + dtp + " ms");
   console.log("page Personnage affichée en", dtp, "ms");
