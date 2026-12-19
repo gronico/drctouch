@@ -764,8 +764,7 @@ function makeKeepAlive(w) {
     if (navigator.vibrate) navigator.vibrate(15);
     send({ t: "mode", name: "keepalive", on, id: ++app.reqId });
   });
-  const tick = () => {
-    if (!node.isConnected) return clearInterval(timer);
+  const show = () => {
     const st = app.modes.keepalive || {};
     btn.classList.toggle("on", !!st.on);
     if (!st.on) { info.textContent = KA_TEXT; info.className = "ka-info"; return; }
@@ -776,8 +775,10 @@ function makeKeepAlive(w) {
     info.textContent = txt;
     info.className = "ka-info" + (bad ? " warn" : "");
   };
-  const timer = setInterval(tick, 1000);
-  return { node, update: tick };
+  // Compte à rebours chaque seconde, tant que la carte est affichée.
+  const timer = setInterval(() => (node.isConnected ? show() : clearInterval(timer)), 1000);
+  show(); // l'explication s'affiche tout de suite, sans attendre la première seconde
+  return { node, update: show };
 }
 
 // ---------- Panneau d'énergie ----------
