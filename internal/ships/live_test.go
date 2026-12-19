@@ -50,6 +50,7 @@ func TestLiveRSI(t *testing.T) {
 		{"CRUS_Starfighter_Ion", "Crusader Ares Star Fighter Ion"},
 		{"RSI_Constellation_Andromeda", "RSI Constellation Andromeda"},
 		{"ORIG_300i", "Origin 300i"},
+		{"DRAK_Clipper", "Drake Clipper"},
 	} {
 		m, err := f.Model(context.Background(), c[0], c[1])
 		if err != nil {

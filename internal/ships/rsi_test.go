@@ -206,3 +206,30 @@ func TestFlexNum(t *testing.T) {
 		}
 	}
 }
+
+// RSI donne parfois les emplacements d'armes en texte ("2") ou null : la
+// liste doit quand même se lire (sinon plus aucun modèle 3D n'est trouvé),
+// et une entrée illisible ne fait perdre que ses caractéristiques.
+func TestParseShipMatrixTolerant(t *testing.T) {
+	list, err := parseShipMatrix([]byte(`{"data":[
+		{"name":"Clipper","url":"/pledge/ships/clipper/Clipper","manufacturer":{"code":"DRAK","name":"Drake Interplanetary"},"length":26.5,
+		 "compiled":{"RSIWeapon":{"weapons":[{"size":"3","mounts":"2","quantity":"1"},{"size":"1","mounts":1,"quantity":null}],"missiles":[]}}},
+		{"name":"Bizarre","url":"/pledge/ships/b/Bizarre","manufacturer":{"code":"XXXX"},"length":{"objet":1},"compiled":[]},
+		{"name":"Hors liste","url":"/autre","manufacturer":{"code":"XXXX"}},
+		"pas un objet"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 2 || list[0].Name != "Clipper" || list[1].Name != "Bizarre" || list[1].Code != "XXXX" {
+		t.Fatalf("liste = %+v", list)
+	}
+	if fmt.Sprint(list[0].Stats.Weapons) != "[{3 2} {1 1}]" || list[0].Stats.Length != 26.5 {
+		t.Fatalf("Clipper = %+v", list[0].Stats)
+	}
+	if _, err := parseShipMatrix([]byte(`{"data":[]}`)); err == nil {
+		t.Fatal("liste vide acceptée")
+	}
+	if _, err := parseShipMatrix([]byte(`<html>`)); err == nil {
+		t.Fatal("page HTML acceptée")
+	}
+}

@@ -85,18 +85,19 @@ type Mount struct {
 }
 
 // rsiMount est un emplacement de la fiche RSI (compiled.RSIWeapon).
+// RSI donne les nombres tantôt en nombre (2), tantôt en texte ("2"), tantôt null.
 type rsiMount struct {
-	Size     string `json:"size"`
-	Mounts   int    `json:"mounts"`
-	Quantity int    `json:"quantity"`
+	Size     flexNum `json:"size"`
+	Mounts   flexNum `json:"mounts"`
+	Quantity flexNum `json:"quantity"`
 }
 
 // countMounts regroupe les emplacements par taille, de la plus grande à la plus petite.
 func countMounts(in []rsiMount) []Mount {
 	by := map[int]int{}
 	for _, m := range in {
-		size, _ := strconv.Atoi(m.Size)
-		n := max(m.Mounts, 1) * max(m.Quantity, 1)
+		size := int(m.Size)
+		n := max(int(m.Mounts), 1) * max(int(m.Quantity), 1)
 		by[size] += n
 	}
 	var out []Mount
@@ -303,41 +304,78 @@ func (f *Finder) rsiShips(ctx context.Context) ([]RSIShip, error) {
 	if err != nil {
 		return nil, err
 	}
+	list, err := parseShipMatrix(b)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(f.Dir, 0o755); err == nil {
+		out, _ := json.Marshal(list)
+		_ = os.WriteFile(p, out, 0o644)
+	}
+	return list, nil
+}
+
+// matrixEntry est une entrée brute de la liste ship-matrix.
+type matrixEntry struct {
+	Name         string `json:"name"`
+	URL          string `json:"url"`
+	Manufacturer struct {
+		Code string `json:"code"`
+		Name string `json:"name"`
+	} `json:"manufacturer"`
+	Focus            string  `json:"focus"`
+	Type             string  `json:"type"`
+	Size             string  `json:"size"`
+	ProductionStatus string  `json:"production_status"`
+	Length           flexNum `json:"length"`
+	Beam             flexNum `json:"beam"`
+	Height           flexNum `json:"height"`
+	Mass             flexNum `json:"mass"`
+	Cargo            flexNum `json:"cargocapacity"`
+	MinCrew          flexNum `json:"min_crew"`
+	MaxCrew          flexNum `json:"max_crew"`
+	SCMSpeed         flexNum `json:"scm_speed"`
+	MaxSpeed         flexNum `json:"afterburner_speed"`
+	Compiled         struct {
+		Weapon struct {
+			Weapons  []rsiMount `json:"weapons"`
+			Turrets  []rsiMount `json:"turrets"`
+			Missiles []rsiMount `json:"missiles"`
+		} `json:"RSIWeapon"`
+	} `json:"compiled"`
+}
+
+// parseShipMatrix lit la liste ship-matrix. Chaque vaisseau est lu à part :
+// un champ inattendu (RSI change parfois un nombre en texte) ne fait perdre
+// que les caractéristiques de ce vaisseau, jamais toute la liste, donc jamais
+// les modèles 3D des autres.
+func parseShipMatrix(b []byte) ([]RSIShip, error) {
 	var raw struct {
-		Data []struct {
-			Name         string `json:"name"`
-			URL          string `json:"url"`
-			Manufacturer struct {
-				Code string `json:"code"`
-				Name string `json:"name"`
-			} `json:"manufacturer"`
-			Focus            string  `json:"focus"`
-			Type             string  `json:"type"`
-			Size             string  `json:"size"`
-			ProductionStatus string  `json:"production_status"`
-			Length           flexNum `json:"length"`
-			Beam             flexNum `json:"beam"`
-			Height           flexNum `json:"height"`
-			Mass             flexNum `json:"mass"`
-			Cargo            flexNum `json:"cargocapacity"`
-			MinCrew          flexNum `json:"min_crew"`
-			MaxCrew          flexNum `json:"max_crew"`
-			SCMSpeed         flexNum `json:"scm_speed"`
-			MaxSpeed         flexNum `json:"afterburner_speed"`
-			Compiled         struct {
-				Weapon struct {
-					Weapons  []rsiMount `json:"weapons"`
-					Turrets  []rsiMount `json:"turrets"`
-					Missiles []rsiMount `json:"missiles"`
-				} `json:"RSIWeapon"`
-			} `json:"compiled"`
-		} `json:"data"`
+		Data []json.RawMessage `json:"data"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
 		return nil, fmt.Errorf("liste des vaisseaux RSI : %w", err)
 	}
 	var list []RSIShip
-	for _, d := range raw.Data {
+	for _, e := range raw.Data {
+		var d matrixEntry
+		if json.Unmarshal(e, &d) != nil {
+			// Lecture minimale : le nom, la page et le constructeur suffisent
+			// pour trouver le modèle 3D.
+			var m struct {
+				Name         string `json:"name"`
+				URL          string `json:"url"`
+				Manufacturer struct {
+					Code string `json:"code"`
+					Name string `json:"name"`
+				} `json:"manufacturer"`
+			}
+			if json.Unmarshal(e, &m) != nil {
+				continue
+			}
+			d = matrixEntry{Name: m.Name, URL: m.URL}
+			d.Manufacturer.Code, d.Manufacturer.Name = m.Manufacturer.Code, m.Manufacturer.Name
+		}
 		if d.Name != "" && strings.HasPrefix(d.URL, "/pledge/ships/") {
 			list = append(list, RSIShip{Name: d.Name, URL: d.URL, Code: d.Manufacturer.Code, Stats: Stats{
 				Manufacturer: d.Manufacturer.Name, Focus: d.Focus, Type: d.Type, Size: d.Size, Status: d.ProductionStatus,
@@ -352,59 +390,7 @@ func (f *Finder) rsiShips(ctx context.Context) ([]RSIShip, error) {
 	if len(list) == 0 {
 		return nil, errors.New("liste des vaisseaux RSI vide")
 	}
-	if err := os.MkdirAll(f.Dir, 0o755); err == nil {
-		out, _ := json.Marshal(list)
-		_ = os.WriteFile(p, out, 0o644)
-	}
 	return list, nil
-}
-
-// MatchRSIShip choisit le vaisseau de la liste RSI qui correspond au
-// vaisseau du jeu : même constructeur (préfixe de la classe, AEGS_Gladius),
-// tous les mots du nom officiel présents dans le nom du jeu ou la classe, et
-// le plus de mots en commun (« Aurora Mk I MR » plutôt que « Aurora Mk II »).
-func MatchRSIShip(list []RSIShip, class, name string) (RSIShip, bool) {
-	have := words(name + " " + strings.ReplaceAll(class, "_", " "))
-	code := ""
-	if i := strings.IndexByte(class, '_'); i > 0 {
-		code = strings.ToUpper(class[:i])
-	}
-	// Score : deux points par mot en commun, un de moins par mot du nom
-	// officiel absent. Tous les mots présents passent devant tout le reste ;
-	// sinon il faut au moins deux mots en commun (« Aurora MR » pour
-	// « Aurora Mk I MR » quand le jeu ne donne que la classe).
-	pick := func(sameMaker bool) (RSIShip, bool) {
-		best, bestScore, bestFull := RSIShip{}, 0, false
-		for _, s := range list {
-			if sameMaker && !strings.EqualFold(s.Code, code) {
-				continue
-			}
-			w := words(s.Name)
-			common, missing := 0, 0
-			for k := range w {
-				if have[k] {
-					common++
-				} else {
-					missing++
-				}
-			}
-			full := common > 0 && missing == 0
-			score := 2*common - missing
-			if !full && (common < 2 || score <= 0) {
-				continue
-			}
-			if full && !bestFull || full == bestFull && score > bestScore {
-				best, bestScore, bestFull = s, score, full
-			}
-		}
-		return best, bestScore > 0
-	}
-	if code != "" {
-		if s, ok := pick(true); ok {
-			return s, true
-		}
-	}
-	return pick(false)
 }
 
 // flexNum lit un nombre que RSI donne parfois en texte ("21"), ou null.
