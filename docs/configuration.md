@@ -91,6 +91,7 @@ Types de widgets :
 | `keepalive` | Le bouton Keep Alive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes (boutons `flashlight` et `crouch`) |
 | `heading` | Un titre de section |
 | `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets, en général des boutons : `widgets` = leur liste |
+| `stack` | Une pile : plusieurs cartes l'une sous l'autre dans une seule case de la grille, qui se partagent sa hauteur (`widgets` = leur liste, `w` = largeur de la pile). Exemple : Position et Communication sur la page Personnage |
 | `button` | Un bouton de `actions.json` ; `state_path` et `on` l'allument selon l'état du jeu ; `long` = automatisme lancé par un appui long (`autoping`) |
 
 `w` donne la largeur en colonnes (1 par défaut).

@@ -135,18 +135,20 @@
           {"label": "Solde", "path": "actor.state.uec_balance", "unit": "aUEC", "digits": 0, "thousands": true},
           {"label": "CrimeStat", "path": "actor.state.crime_stat", "digits": 0, "high": {"warning": 1, "danger": 3}}
         ]},
-        {"type": "location", "label": "Position", "path": "actor.state.location", "w": 2, "items": [
-          {"kind": "indicator", "label": "Zone d'armistice", "path": "actor.state.location.armistice_zone", "on": [true]}
+        {"type": "stack", "w": 2, "widgets": [
+          {"type": "location", "label": "Position", "path": "actor.state.location", "items": [
+            {"kind": "indicator", "label": "Zone d'armistice", "path": "actor.state.location.armistice_zone", "on": [true]}
+          ]},
+          {"type": "panel", "label": "Communication", "widgets": [
+            {"type": "button", "button": "ptt"},
+            {"type": "button", "button": "ptt_proximity"}
+          ]}
         ]},
-        {"type": "keepalive", "label": "Keep Alive", "w": 2},
-        {"type": "panel", "label": "Interface", "w": 2, "widgets": [
+        {"type": "keepalive", "label": "Keep Alive"},
+        {"type": "panel", "label": "Interface", "w": 3, "widgets": [
           {"type": "button", "button": "mobiglas"},
           {"type": "button", "button": "starmap"},
           {"type": "button", "button": "flashlight"}
-        ]},
-        {"type": "panel", "label": "Communication", "w": 2, "widgets": [
-          {"type": "button", "button": "ptt"},
-          {"type": "button", "button": "ptt_proximity"}
         ]},
         {"type": "panel", "label": "Interactions", "w": 4, "widgets": [
           {"type": "button", "button": "crouch"},

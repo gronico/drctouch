@@ -251,8 +251,9 @@ function showPage(id) {
 
   // Abonnement : uniquement les chemins utilisés par cette page.
   const paths = new Set();
-  // Une zone (« panel ») contient d'autres widgets : on les compte aussi.
-  const all = p.widgets.flatMap((w) => (w.type === "panel" ? [w, ...(w.widgets || [])] : [w]));
+  // Une zone (« panel ») ou une pile (« stack ») contient d'autres widgets : on les compte aussi.
+  const flat = (ws) => ws.flatMap((w) => (w.type === "panel" || w.type === "stack" ? [w, ...flat(w.widgets || [])] : [w]));
+  const all = flat(p.widgets);
   for (const w of all) for (const k of ["path", "state_path", "max_path", "level", "name_path"]) if (w[k]) paths.add(w[k]);
   // Pour un réglage { enabled, active }, il faut aussi « enabled » (système installé ?).
   for (const w of all) if (w.state_path && w.state_path.endsWith(".active")) paths.add(availPath(w.state_path));
@@ -796,6 +797,15 @@ function makeWidget(w) {
       node.append(grid);
       return { node, update() { for (const k of kids) k.update(); } };
     }
+    case "stack": {
+      // Pile : plusieurs cartes l'une sous l'autre dans une seule case de la
+      // grille ; elles se partagent sa hauteur (ex. Position et Communication).
+      const node = el("div", "stack" + (w.w > 1 ? " span" + w.w : ""));
+      node.dataset.type = "stack";
+      const kids = (w.widgets || []).map((x) => makeWidget(x)).filter(Boolean);
+      for (const k of kids) node.append(k.node);
+      return { node, update() { for (const k of kids) k.update(); } };
+    }
   }
   return null;
 }
@@ -849,8 +859,7 @@ function makeKeepAlive(w) {
     if (navigator.vibrate) navigator.vibrate(15);
     send({ t: "mode", name: "keepalive", on, id: ++app.reqId });
   });
-  const tick = () => {
-    if (!node.isConnected) return clearInterval(timer);
+  const show = () => {
     const st = app.modes.keepalive || {};
     btn.classList.toggle("on", !!st.on);
     if (!st.on) { info.textContent = KA_TEXT; info.className = "ka-info"; return; }
@@ -861,8 +870,10 @@ function makeKeepAlive(w) {
     info.textContent = txt;
     info.className = "ka-info" + (bad ? " warn" : "");
   };
-  const timer = setInterval(tick, 1000);
-  return { node, update: tick };
+  // Compte à rebours chaque seconde, tant que la carte est affichée.
+  const timer = setInterval(() => (node.isConnected ? show() : clearInterval(timer)), 1000);
+  show(); // l'explication s'affiche tout de suite, sans attendre la première seconde
+  return { node, update: show };
 }
 
 // ---------- Panneau d'énergie ----------
