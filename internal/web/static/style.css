@@ -1,5 +1,5 @@
 :root {
-  --bg: #0b0f14; --panel: #131a22; --line: #24303c; --text: #e6edf3; --muted: #8b98a5;
+  --bg: #0c0d0f; --panel: #131a22; --line: #24303c; --text: #e6edf3; --muted: #8b98a5;
   --accent: #3ba7ff; --ok: #2fbf71; --warn: #f0a531; --bad: #ef4b4b; --on: #1f6feb;
   --gap: 10px; --radius: 12px;
 }
@@ -137,7 +137,7 @@ body.doc { overflow-y: auto; }
 .w[data-type="ship"] .credit a { color: inherit; }
 
 /* Panneau d'énergie : ambiance cockpit, cyan sur fond sombre. */
-.pp { --cy: #3fe0ff; --cy-dim: rgba(63, 224, 255, .18); background: radial-gradient(120% 90% at 50% 0%, #0d2a36 0%, #0a1820 55%, #081016 100%);
+.pp { --cy: #3fe0ff; --cy-dim: rgba(63, 224, 255, .18); background: rgba(63, 224, 255, .03);
   border: 1px solid rgba(63, 224, 255, .35); border-radius: var(--radius); padding: 12px; box-shadow: inset 0 0 30px rgba(63, 224, 255, .06); }
 .pp-strip { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--cy-dim); }
 .pp-pill { font-size: 11px; font-weight: 700; letter-spacing: .08em; padding: 5px 10px; border-radius: 4px; border: 1px solid #23414c; color: #4d6874; }
@@ -172,8 +172,8 @@ body.doc { overflow-y: auto; }
 
 /* Thème cockpit (cyan) pour toutes les pages des tablettes, dans l'esprit du panneau d'énergie. */
 body:not(.doc) { --cy: #3fe0ff; --cy-dim: rgba(63, 224, 255, .18); --accent: #3fe0ff; --line: #1d3a46; --muted: #7fa3b0;
-  background: radial-gradient(140% 80% at 50% -10%, #0d2a36 0%, #091820 45%, #060d12 100%) fixed; }
-body:not(.doc) #bar { background: rgba(6, 16, 22, .92); border-bottom: 1px solid var(--cy-dim); box-shadow: 0 1px 12px rgba(63, 224, 255, .08); }
+  background: var(--bg); } /* fond noir du Deck partout, sans dégradé vert */
+body:not(.doc) #bar { background: rgba(12, 13, 15, .95); border-bottom: 1px solid var(--cy-dim); box-shadow: 0 1px 12px rgba(63, 224, 255, .08); }
 body:not(.doc) #tabs button { display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; border-color: rgba(63, 224, 255, .35);
   color: var(--cy); text-transform: uppercase; letter-spacing: .06em; font-size: 13px; font-weight: 700; background: rgba(63, 224, 255, .04); }
 body:not(.doc) #tabs button .pp-ico svg { width: 16px; height: 16px; filter: none; }
@@ -359,6 +359,8 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
 
 /* ---------- Onglet Deck : un Stream Deck dans le navigateur (profils de StarDeck) ---------- */
 #page[data-page="deck"] { grid-template-columns: 1fr; }
+/* Le Deck est posé directement sur le fond noir : ni cadre de panneau autour, ni boîtier dessiné. */
+body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 0; }
 .dk-wrap { --dk-accent: #3fd0ff; background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .dk-loading { color: var(--muted); }
 .dk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; width: 100%; }
@@ -366,8 +368,7 @@ a.chip.ver { color: var(--muted); text-decoration: none; }
 .dk-auto[aria-pressed="true"] { color: var(--dk-accent); border-color: var(--dk-accent); }
 .dk-info { color: var(--muted); font-size: 12px; }
 
-.dk-face { --k: 96px; position: relative; padding: calc(var(--k) * .22); background: linear-gradient(#17191c, #0c0d0f); border-radius: calc(var(--k) * .28);
-  box-shadow: 0 0 0 1px #2a2d31, 0 12px 30px rgba(0, 0, 0, .5); display: flex; flex-direction: column; gap: calc(var(--k) * .18); max-width: 100%; }
+.dk-face { --k: 96px; position: relative; padding: calc(var(--k) * .22); background: none; border-radius: calc(var(--k) * .28); display: flex; flex-direction: column; gap: calc(var(--k) * .18); max-width: 100%; }
 .dk-grid { display: grid; grid-template-columns: repeat(var(--cols), var(--k)); grid-auto-rows: var(--k); gap: calc(var(--k) * .12); }
 .dk-key { position: relative; width: var(--k); height: var(--k); padding: 0; border: 0; border-radius: calc(var(--k) * .14); background: #000;
   box-shadow: inset 0 0 0 1px #24282d, 0 2px 0 #050505; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; }

@@ -119,6 +119,16 @@ func TestDeckTabServed(t *testing.T) {
 			t.Errorf("style.css : %s absent", want)
 		}
 	}
+
+	// Tout est sur le fond noir du Deck : pas de dégradé vert derrière, ni de
+	// cadre de panneau autour du Deck.
+	cssText := string(css)
+	if !strings.Contains(cssText, "--bg: #0c0d0f;") || strings.Contains(cssText, "#0d2a36 0%") {
+		t.Error("style.css : le fond doit être le noir du Deck, sans dégradé")
+	}
+	if !strings.Contains(cssText, "body .w.dk-wrap { background: none; border: 0; box-shadow: none;") {
+		t.Error("style.css : le Deck ne doit pas être dans un panneau")
+	}
 }
 
 // Servir deck.json compressé ne coûte presque rien (compression faite une fois au démarrage).

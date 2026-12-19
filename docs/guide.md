@@ -63,7 +63,7 @@ Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
 ![Onglet Deck, Stream Deck XL, page PILOTE](captures/deck-xl-tablette.png)
 
-Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les profils de **StarDeck**, le plugin Stream Deck officiel de CIG ([article de présentation](https://robertsspaceindustries.com/en/comm-link/transmission/21500-Introducing-Telemetry-StarDeck), [code source](https://github.com/cig-oss/sc-stardeck-plugin)). Pas besoin de Stream Deck ni du logiciel d'Elgato : tout se passe dans la page, avec la même liaison que les autres onglets.
+Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les profils de **StarDeck**, le plugin Stream Deck officiel de CIG ([article de présentation](https://robertsspaceindustries.com/en/comm-link/transmission/21500-Introducing-Telemetry-StarDeck), [code source](https://github.com/cig-oss/sc-stardeck-plugin)). Pas besoin de Stream Deck ni du logiciel d'Elgato : tout se passe dans la page, avec la même liaison que les autres onglets. Les touches sont posées directement sur le fond noir, le même pour toute l'interface (barre des onglets, Vaisseau, Diagnostic, Debug) : pas de cadre autour du Deck.
 
 **Le modèle.** La liste en haut à gauche choisit le Stream Deck à reproduire : MK.2 (5×3), XL (8×4), + (4×2 et 4 molettes), + XL (9×4 et 6 molettes), Mini (3×2), Neo (4×2), Galleon 100 SD, Virtual et Mobile. Au premier affichage, GroTouch prend le plus grand qui tient sur l'écran avec des touches lisibles (+ XL sur une tablette couchée, MK.2 sur un téléphone). Le choix est gardé par appareil.
 
