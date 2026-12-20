@@ -3,7 +3,7 @@
 // Les valeurs attendues des formats viennent des tests de StarDeck (format.rs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -227,4 +227,62 @@ test("libellés en français (scripts/stardeck-fr.json appliqué à deck.json)",
   for (const m of deck.decks) for (const p of m.pages) assert.equal(p.label, fr.pages[p.name], `page ${p.name}`);
   // Un libellé de touche tient sur la touche (fitText réduit la police au-delà).
   for (const t of [...Object.values(fr.actions), ...Object.values(fr.fields).map((x) => x.label)]) assert.ok(t.length <= 10, `libellé trop long : ${t}`);
+});
+
+// Icônes de CIG : copie de tools/sc-icons de StarDeck dans internal/web/static/sc-icons.
+const ICONS = new URL("../../internal/web/static/sc-icons/", import.meta.url);
+const iconFile = (href) => new URL(decodeURIComponent(href.replace(/^\/sc-icons\//, "")), ICONS);
+
+test("icônes : adresse servie, et rien hors du dossier", () => {
+  assert.equal(D.iconHref("3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg"),
+    "/sc-icons/3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg");
+  assert.equal(D.iconHref("1-logo/plugin_icon+category_icon__emblem.svg"), "/sc-icons/1-logo/plugin_icon%2Bcategory_icon__emblem.svg");
+  for (const bad of ["../config.json", "3-ship/../../x.svg", "/etc/x.svg", "a//b.svg", "x.png", "x.svg?y", "", null, undefined, 3, "a b.svg", "./x.svg"]) {
+    assert.equal(D.iconHref(bad), "", String(bad));
+  }
+});
+
+test("icônes : chaque action, interrupteur et dossier de deck.json a son fichier", () => {
+  const A = deck.actions;
+  assert.equal(D.actionGlyph(A, "v_lights"), "/sc-icons/3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg");
+  assert.equal(D.actionGlyph(A, "action_inconnue"), "");
+  assert.equal(D.actionGlyph(undefined, "v_lights"), "");
+  assert.ok(A.v_self_destruct.danger && A.v_eject.danger, "éjection et autodestruction en rouge");
+  let n = 0;
+  for (const name of Object.keys(A)) {
+    const href = D.actionGlyph(A, name);
+    if (!href) continue;
+    n++;
+    assert.ok(existsSync(iconFile(href)), `${name} : ${href}`);
+  }
+  assert.ok(n >= 150, `${n} actions avec icône`);
+  // Interrupteur : l'icône de l'action qu'il déclenche (bascule, ou sortie d'un cycle).
+  assert.equal(D.toggleGlyph(F.gear, A), D.actionGlyph(A, "v_toggle_landing_system"));
+  assert.notEqual(D.toggleGlyph(F.gear, A), "");
+  assert.equal(D.toggleGlyph({}, A), "");
+  assert.equal(D.toggleGlyph(undefined, A), "");
+  let folders = 0;
+  for (const d of deck.decks) for (const p of d.pages) {
+    if (!p.folder) { assert.equal(p.icon, undefined, `${d.id}/${p.name}`); continue; }
+    folders++;
+    assert.ok(p.icon && existsSync(iconFile(D.iconHref(p.icon))), `${d.id}/${p.name} : ${p.icon}`);
+  }
+  assert.ok(folders >= 8, `${folders} dossiers`);
+  for (const f of [D.EMBLEM, D.CRIME_SEAL]) assert.ok(existsSync(iconFile(D.iconHref(f))), f);
+  assert.ok(existsSync(new URL("LICENSE.md", ICONS)), "licence des visuels de CIG gardée avec les fichiers");
+});
+
+test("constructeur : code et logo d'après le nom et le constructeur (StarDeck ship.rs)", () => {
+  assert.equal(D.makerCode("Drake Cutlass Black", "Drake Interplanetary"), "DRAK", "premier mot du nom");
+  assert.equal(D.makerCode("Cutlass Black", "Drake Interplanetary"), "DRAK", "premier mot du constructeur");
+  assert.equal(D.makerCode("RSI Aurora MR", "Roberts Space Industries"), "RSI", "initiales");
+  assert.equal(D.makerCode("ANVL Arrow", "Anvil Aerospace"), "ANVL", "code du jeu");
+  assert.equal(D.makerCode("MSR", "Musashi Industrial & Starflight Concern"), "MISC");
+  assert.equal(D.makerCode("Scythe", "Vanduul"), "VNCL");
+  assert.equal(D.makerLogo("Scythe", "Vanduul"), "", "Vanduul : pas de logo");
+  assert.equal(D.makerCode("", ""), "");
+  assert.equal(D.makerCode(undefined, null), "");
+  assert.equal(D.makerCode("Truc", "Inconnu SA"), "");
+  assert.equal(D.makerLogo("Avenger Titan", "Aegis Dynamics"), "/sc-icons/11-makers/aegs__icon_brand_aegis.svg");
+  for (const file of Object.values(D.MAKER_LOGOS)) assert.ok(existsSync(new URL("11-makers/" + file, ICONS)), file);
 });

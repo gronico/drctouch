@@ -199,6 +199,7 @@ var previousDefaults = map[string][]string{
 		"908d041fa70a6e9eea334237ad7ebc32c6230585e88bb7de96036d95a58cdfdb", // feature/starDeck-import f3bcbe7 (libellés en anglais)
 		"4ce5218400f05b4a6c7f7a7d24ddf376ffd02d87dab2f3929a2f7cd9c6f690d5", // develop 1dc8416 (libellés en français, avant les libellés raccourcis)
 		"cd6b829acb2649d9da58e3c890dddd190299edd17ba8e07807e097d3bc86797d", // develop f8aa811 (dernier sous le nom GroTouch)
+		"4eeaee519d6e5852a9388b31352b296a29060b2c6f1f93a5ae87e7c7b9a09e7b", // develop e031b00 (DRCTouch, avant les icônes de CIG)
 	},
 }
 

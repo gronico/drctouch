@@ -424,8 +424,65 @@
     return (decks.find((x) => x.id === "mini") || decks[0] || {}).id;
   }
 
+
+  // ---------- Icônes de CIG (tools/sc-icons de StarDeck, copiées dans sc-icons/) ----------
+
+  // Adresse servie d'une icône nommée par deck.json (« 3-ship/v_lights__….svg »).
+  // "" pour un chemin qui sortirait du dossier ou ne serait pas un SVG.
+  const ICON_PATH = /^[A-Za-z0-9_+.-]+(\/[A-Za-z0-9_+.-]+)*\.svg$/;
+  function iconHref(path) {
+    if (typeof path !== "string" || !ICON_PATH.test(path) || path.split("/").some((s) => s === "." || s === "..")) return "";
+    return "/sc-icons/" + path.split("/").map(encodeURIComponent).join("/");
+  }
+  // Icône d'une action (« glyph » d'assets.toml) ; "" si StarDeck n'en a pas.
+  const actionGlyph = (actions, name) => iconHref(((actions || {})[name] || {}).glyph);
+  // Icône d'un interrupteur : celle de l'action qu'il déclenche, comme les
+  // images d'état de StarDeck (imgs/derived), tirées de la touche de l'action.
+  function toggleGlyph(field, actions) {
+    const f = field || {};
+    return actionGlyph(actions, f.toggle || (f.cycle && f.cycle.forward));
+  }
+  // Emblème de StarDeck (touche JEU) et sceau CrimeStat du jeu (touche PILOTE).
+  const EMBLEM = "brand/stardeck_emblem.svg";
+  const CRIME_SEAL = "9-law/crimestat__icon_common_status_widget_crime_advocacy.svg";
+
+  // Constructeurs : codes du jeu (préfixe des classes, DRAK_Cutlass_Black),
+  // par premier mot du nom (StarDeck keys/ship.rs MAKER_CODES), et leurs logos
+  // (keys/ship/maker.rs). Vanduul n'a pas de logo.
+  const MAKER_CODES = {
+    AEGIS: "AEGS", ANVIL: "ANVL", AOPOA: "XNAA", ARGO: "ARGO", BANU: "BANU", CONSOLIDATED: "CNOU",
+    CRUSADER: "CRUS", DRAKE: "DRAK", ESPERIA: "ESPR", GATAC: "GAMA", GREYCAT: "GRIN", KRUGER: "KRIG",
+    MIRAI: "MRAI", MISC: "MISC", MUSASHI: "MISC", ORIGIN: "ORIG", ROBERTS: "RSI", RSI: "RSI",
+    TUMBRIL: "TMBL", VANDUUL: "VNCL",
+  };
+  const MAKER_LOGOS = {
+    AEGS: "aegs__icon_brand_aegis.svg", ANVL: "anvl__icon_brand_anvil.svg", XNAA: "xnaa__icon_brand_aopoa.svg",
+    ARGO: "argo__icon_brand_argo.svg", BANU: "banu__icon_brand_banu.svg", CNOU: "cnou__icon_brand_consolidated_outland.svg",
+    CRUS: "crus__icon_brand_crusader.svg", DRAK: "drak__icon_brand_drake.svg", ESPR: "espr__logo_esperia_a.svg",
+    GAMA: "gama__icon_brand_gatac.svg", GRIN: "grin__icon_brand_grey_cat.svg", KRIG: "krig__icon_brand_kruger.svg",
+    MRAI: "mrai__icon_brand_mirai.svg", MISC: "misc__icon_brand_misc.svg", ORIG: "orig__icon_brand_origin.svg",
+    RSI: "rsi__icon_brand_rsi.svg", TMBL: "tmbl__icon_brand_tumbril.svg",
+  };
+  // Code du constructeur d'après le nom du vaisseau et le constructeur (ship.rs
+  // name_parts) : le premier mot du nom s'il est celui du constructeur, ses
+  // initiales ou son code, sinon le premier mot du constructeur. "" si inconnu.
+  function makerCode(name, manufacturer) {
+    const words = String(name || "").trim().toUpperCase().split(/\s+/).filter(Boolean);
+    const mf = String(manufacturer || "").trim().toUpperCase().split(/\s+/).filter(Boolean);
+    const first = words[0] || "", makerFirst = mf[0] || "";
+    const initials = mf.map((w) => w[0]).join("");
+    const named = first && (first === makerFirst || (initials.length >= 2 && first === initials) || MAKER_CODES[makerFirst] === first);
+    return MAKER_CODES[named ? first : makerFirst] || "";
+  }
+  // Logo du constructeur (adresse servie), "" sans logo.
+  function makerLogo(name, manufacturer) {
+    const file = MAKER_LOGOS[makerCode(name, manufacturer)];
+    return file ? iconHref("11-makers/" + file) : "";
+  }
+
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, place, Tracker, resolve, pickPage, dialLayout, faceUnits, defaultDeck };
+    toggleState, annunciator, place, Tracker, resolve, pickPage, dialLayout, faceUnits, defaultDeck,
+    iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

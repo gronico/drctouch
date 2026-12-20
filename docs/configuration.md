@@ -68,7 +68,7 @@ Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de 
   "switch": {"pilot": "Flight", "crew": "Ship", "gunner": "Ship Weapons", "on_foot": "On Foot",
              "mining": "Mining", "salvage": "Salvage", "scanning": "Scanning", "switch_ms": 1000, "altitude_ms": 3000},
   "fields": {"gear": {"path": "vehicle.flight.state.gear", "label": "TRAIN", "kind": "Enum", "toggle": "v_toggle_landing_system"}},
-  "actions": {"v_lights": {"label": "FEUX", "category": "Vaisseau"}},
+  "actions": {"v_lights": {"label": "FEUX", "category": "Vaisseau", "glyph": "3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg"}},
   "decks": [{"id": "xl", "label": "Stream Deck XL", "columns": 8, "rows": 4, "pages": [
     {"name": "Flight", "label": "PILOTE", "keys": [
       {"x": 1, "y": 2, "kind": "state-toggle", "field": "gear"},
@@ -82,14 +82,14 @@ Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de 
 | --- | --- |
 | `switch` | Règles du changement de page automatique : page pour le siège pilote (`pilot`), dans l'espace (`space`, `same` = comme `pilot`), équipage (`crew`), artilleur (`gunner`), à pied (`on_foot`), EVA (`eva`), minage, salvage, scan ; `none` = ne pas changer. `switch_ms` et `altitude_ms` : délais avant de changer ; `manual` : `stay` (une page choisie à la main reste jusqu'au changement de place), `return` (elle revient après `return_s` secondes) ou `hold` ; `stale_s` : délai avant FIGÉ ; `dead_timeout_s` : durée maximale de la teinte rouge |
 | `fields` | Catalogue des valeurs (`fields.toml` de CIG) : `path` (chemin de télémétrie) ou `extract` (valeur calculée : face de bouclier, contre-mesures, lieu…), `label` (8 caractères), `unit`, `kind`, `precision`, `transform`, `sentinel`, `summarize`, `low`, `high`, `words`, `short` ; `toggle` (action d'un interrupteur, `invert` si l'action fait l'inverse), `cycle` (deux actions : sortir, rentrer) |
-| `actions` | Libellé court et catégorie de chaque action du jeu |
-| `decks` | Les modèles : `columns`, `rows`, `encoders` (molettes), et leurs `pages` (`name`, `label`, `folder` et `parent` pour un dossier) |
+| `actions` | Libellé court et catégorie de chaque action du jeu ; `glyph` : son icône, chemin sous `internal/web/static/sc-icons/` (sans `glyph`, la touche garde le rond bleu) ; `danger` : icône en rouge |
+| `decks` | Les modèles : `columns`, `rows`, `encoders` (molettes), et leurs `pages` (`name`, `label`, `folder` et `parent` pour un dossier, `icon` pour l'icône d'un dossier) |
 
 Une touche a une place (`x`, `y`, à partir de 0 en haut à gauche) et un `kind` : `trigger` (`game_action`), `state-toggle` (`field`), `gauge` (`field`, et dans `settings` : `visual` = `number`, `progress`, `ring`, `led_arc` ou `graph`, `progress_style` = `segments`, `range_min`, `range_max`, `accent_color`, `low`, `high`, `press_kind` = `game` avec `press_action`), `annunciator` (`field`), `page` ou `folder` (`target`, `also` = pages où elle est soulignée), `boost`, `flight-instrument` (`settings.fi_metric` = `speed`, `heading`, `alt`, `radar_alt`, `vsi`, `density`, `g`), `master-mode` (`settings.mm_press` = `cycle`, `nav`, `scm` ou `nav_scm`), `operator-mode`, `quantum-drive`, `pilot`, `mission`, `navigation`, `status`. Une page a aussi ses `dials` : `{"at": 0, "dial": "encoder-pilot"}` (`encoder-pilot`, `encoder-navigation`, `encoder-mission`, `encoder-instruments`, `encoder-game`, `encoder-ship`).
 
 `name` (page) et les identifiants restent ceux de StarDeck : les règles de `switch` et les `target` des touches s'en servent. Seul ce qui s'affiche est en français (`label`, `long`, `words`, `short`, `levels`, catégories) ; la traduction est dans `scripts/stardeck-fr.json`, que l'import applique et qui signale ce qui manque.
 
-Une touche ne peut déclencher qu'une action du jeu (bouton `sdk:<action>`) : pas de touche de clavier libre. Pour réimporter une version plus récente de StarDeck :
+Une touche ne peut déclencher qu'une action du jeu (bouton `sdk:<action>`) : pas de touche de clavier libre. Les icônes (`glyph`, `icon`) viennent du dossier `tools` de StarDeck : l'import le recopie dans `internal/web/static/sc-icons/` (avec `LICENSE.md`, la licence des visuels de CIG, et l'emblème de StarDeck dans `brand/`) et signale une icône nommée mais absente. Une icône ajoutée à la main dans `deck.json` doit donc être un des fichiers de ce dossier. Pour réimporter une version plus récente de StarDeck :
 
 ```sh
 git clone https://github.com/cig-oss/sc-stardeck-plugin /tmp/sc-stardeck-plugin

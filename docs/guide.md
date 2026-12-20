@@ -84,12 +84,12 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 
 ![Passage automatique sur MINAGE en mode minage](captures/deck-mine-tablette.png)
 
-**Les touches.** Elles reprennent les types de StarDeck. Tous les libellés (pages, actions, valeurs, états) sont en français ; ils viennent de `scripts/stardeck-fr.json`, appliqué à chaque import. Restent tels quels les sigles d'usage (ON, OFF, SCM, NAV, IFCS, ESP, G-SAFE, VTOL, HUD, QT, FPS, PING) :
+**Les touches.** Elles reprennent les types de StarDeck, avec les mêmes icônes, celles de l'interface du jeu que CIG fournit avec StarDeck (dossier `tools` de son dépôt). Tous les libellés (pages, actions, valeurs, états) sont en français ; ils viennent de `scripts/stardeck-fr.json`, appliqué à chaque import. Restent tels quels les sigles d'usage (ON, OFF, SCM, NAV, IFCS, ESP, G-SAFE, VTOL, HUD, QT, FPS, PING) :
 
 | Touche | Ce qu'elle montre | Ce que fait un appui |
 | --- | --- | --- |
-| Action (rond bleu) | Le nom de l'action et sa catégorie | Déclenche l'action du jeu |
-| Interrupteur | Un système et son état : ON, OFF, DÉPLOIE / RENTRE (train), N/I (pas installé sur ce vaisseau) | Bascule le système |
+| Action | L'icône de l'action (en rouge pour l'éjection et l'autodestruction), son nom et sa catégorie ; un rond bleu pour les quelques actions sans icône dans StarDeck | Déclenche l'action du jeu |
+| Interrupteur | Un système, l'icône de son action (verte s'il est allumé, grise s'il est éteint, orange pendant qu'il bouge) et son état : ON, OFF, DÉPLOIE / RENTRE (train), N/I (pas installé sur ce vaisseau) ; l'interrupteur à glissière si l'action n'a pas d'icône | Bascule le système |
 | Jauge | Une valeur (VITESSE, BOUCLIER, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau, arc de voyants ou courbe ; orange puis rouge aux seuils de CIG (carburant bas, santé basse…) | Rien, sauf la jauge G du XL (remise à zéro du G max) |
 | Voyant | Un voyant d'alerte du vaisseau (IMPACT, PROX, MISSILE…) : éteint, vert (normal), orange (mineur), rouge (majeur), clignotant | Rien |
 | BOOST | La réserve de boost (segments), la sortie quand il est engagé, rouge clignotant s'il est critique | Rien |
@@ -97,11 +97,11 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 | MODE | Le mode maître (NAV ou SCM) | Passe de NAV à SCM et inversement |
 | MODE OP | Le mode opérateur (VOL, CANONS, TOUR, MINAGE, RÉCUP, SCAN, QT…) | Mode suivant |
 | QUANTIQUE | L'état du moteur quantique (OFF, PRÊT, ALIGN avec l'avancement, EN ROUTE avec le temps restant) | Engage ou désengage le saut |
-| CRIMESTAT, MISSION, LIEU | Niveau de recherche et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
-| JEU | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), avec les FPS quand le jeu les envoie | Rien |
-| Page, dossier, retour | Le nom de la page (soulignée quand elle est affichée) | Change de page sur cet appareil |
+| CRIMESTAT, MISSION, LIEU | Sceau CrimeStat du jeu avec le niveau de recherche (gris à 0, orange à 1 et 2, rouge à partir de 3) et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
+| JEU | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), avec les FPS quand le jeu les envoie, sur l'emblème de StarDeck en filigrane de la couleur de l'état | Rien |
+| Page, dossier, retour | Le nom de la page (soulignée quand elle est affichée) ; un dossier montre aussi son icône (celle de StarDeck) et l’étiquette DOSSIER | Change de page sur cet appareil |
 
-**Les molettes** (Stream Deck + et + XL). Sous les touches, chaque molette a sa bande tactile et ses onglets : **PILOTE** (PILOTE, LOI, SIÈGE), **NAVIGATION** (LIEU, QT), **MISSION** (CONTRAT, OBJECTIF), **INSTRUMENTS** (TOUT, CAP, VIT, ALT, ATM, G), **JEU** (ÉTAT, PERF, CHARGE, RÉSEAU) et **VAISSEAU** (TOUT, BCL, CARB, ARMES). Sur le Stream Deck +, les flèches ◀ ▶ « tournent » la molette (onglet précédent ou suivant) ; toucher un onglet ou glisser le doigt sur la bande fait de même. Appuyer au centre de la molette NAVIGATION passe en mode quantique ; celui de la molette INSTRUMENTS remet à zéro le G max. Sur le + XL, il n'y a ni flèches ni bouton de molette : les six bandes tactiles prennent leur place, plus hautes ; on change d'onglet en le touchant ou en glissant le doigt, et l'appui de molette (NAVIGATION, INSTRUMENTS) se fait en touchant le titre de la bande.
+**Les molettes** (Stream Deck + et + XL). Sous les touches, chaque molette a sa bande tactile et ses onglets : **PILOTE** (PILOTE, LOI, SIÈGE), **NAVIGATION** (LIEU, QT), **MISSION** (CONTRAT, OBJECTIF), **INSTRUMENTS** (TOUT, CAP, VIT, ALT, ATM, G), **JEU** (ÉTAT, PERF, CHARGE, RÉSEAU) et **VAISSEAU** (TOUT, BCL, CARB, ARMES). Le titre de la bande VAISSEAU montre le logo du constructeur (Aegis, Anvil, Drake, RSI…) et le nom du vaisseau, comme StarDeck. Sur le Stream Deck +, les flèches ◀ ▶ « tournent » la molette (onglet précédent ou suivant) ; toucher un onglet ou glisser le doigt sur la bande fait de même. Appuyer au centre de la molette NAVIGATION passe en mode quantique ; celui de la molette INSTRUMENTS remet à zéro le G max. Sur le + XL, il n'y a ni flèches ni bouton de molette : les six bandes tactiles prennent leur place, plus hautes ; on change d'onglet en le touchant ou en glissant le doigt, et l'appui de molette (NAVIGATION, INSTRUMENTS) se fait en touchant le titre de la bande.
 
 ![Stream Deck + avec ses quatre molettes](captures/deck-plus-tablette.png)
 
@@ -115,7 +115,7 @@ Les commandes dangereuses (éjection, sortie de siège, autodestruction, larguer
 
 ![Onglet Deck sur un téléphone en lecture seule](captures/deck-telephone.png)
 
-Différences avec le plugin d'Elgato : pas d'icônes ni de police de CIG (leur licence ne permet pas de les reprendre), pas de réglages touche par touche (couleurs, polices) dans la page, et la touche Santé de la page À PIED ne tape plus la touche `V` (DRCTouch n'envoie que des boutons de sa liste). Les profils se changent dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
+Les icônes sont celles de CIG, sous leur propre licence (`internal/web/static/sc-icons/LICENSE.md`, gardée avec les fichiers) : usage gratuit, seulement dans un logiciel lié à Star Citizen, sans laisser croire que CIG soutient le projet. Différences avec le plugin d'Elgato : pas de police de CIG, pas de réglages touche par touche (couleurs, polices) dans la page, et la touche Santé de la page À PIED ne tape plus la touche `V` (DRCTouch n'envoie que des boutons de sa liste). Les profils se changent dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
 
 ## Onglet Debug
 

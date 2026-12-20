@@ -3,9 +3,12 @@ package web
 import (
 	"bytes"
 	"compress/gzip"
+	"encoding/json"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
@@ -128,6 +131,91 @@ func TestDeckTabServed(t *testing.T) {
 	}
 	if !strings.Contains(cssText, "body .w.dk-wrap { background: none; border: 0; box-shadow: none;") {
 		t.Error("style.css : le Deck ne doit pas être dans un panneau")
+	}
+}
+
+// Icônes de CIG (copie de tools/sc-icons de StarDeck) : intégrées à l'exe avec
+// leur licence, servies en SVG, et chaque icône nommée par deck.json existe.
+func TestDeckIconsServed(t *testing.T) {
+	s, _ := newServer(t)
+	get := func(path string) *httptest.ResponseRecorder {
+		return req(s.HTTPSHandler(), "GET", path, "192.168.1.20:5000", "192.168.1.10:8443", "", "")
+	}
+	w := get("/sc-icons/3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg")
+	if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), "image/svg+xml") {
+		t.Fatalf("icône : %d %q", w.Code, w.Header().Get("Content-Type"))
+	}
+	if w := get("/sc-icons/1-logo/plugin_icon%2Bcategory_icon__emblem.svg"); w.Code != 200 {
+		t.Errorf("nom avec « + » : %d", w.Code)
+	}
+	if w := get("/sc-icons/brand/stardeck_emblem.svg"); w.Code != 200 {
+		t.Errorf("emblème de StarDeck : %d", w.Code)
+	}
+	lic, err := staticFS.ReadFile("static/sc-icons/LICENSE.md")
+	if err != nil || !strings.Contains(string(lic), "Cloud Imperium Games") {
+		t.Fatal("sc-icons/LICENSE.md (licence des visuels de CIG) doit accompagner les icônes")
+	}
+	// Même contrôle réseau que le reste.
+	if w := req(s.HTTPSHandler(), "GET", "/sc-icons/brand/stardeck_emblem.svg", "192.168.1.20:5000", "evil.example:8443", "", ""); w.Code != http.StatusForbidden {
+		t.Errorf("hôte étranger : %d", w.Code)
+	}
+
+	b, err := os.ReadFile("../config/defaults/deck.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d struct {
+		Actions map[string]struct {
+			Glyph string `json:"glyph"`
+		} `json:"actions"`
+		Decks []struct {
+			ID    string `json:"id"`
+			Pages []struct {
+				Name string `json:"name"`
+				Icon string `json:"icon"`
+			} `json:"pages"`
+		} `json:"decks"`
+	}
+	if err := json.Unmarshal(b, &d); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{}
+	for name, a := range d.Actions {
+		if a.Glyph != "" {
+			want[a.Glyph] = "action " + name
+		}
+	}
+	for _, dk := range d.Decks {
+		for _, p := range dk.Pages {
+			if p.Icon != "" {
+				want[p.Icon] = "dossier " + dk.ID + "/" + p.Name
+			}
+		}
+	}
+	if len(want) < 100 {
+		t.Errorf("%d icônes nommées par deck.json seulement", len(want))
+	}
+	for icon, who := range want {
+		if _, err := fs.Stat(staticFS, "static/sc-icons/"+icon); err != nil {
+			t.Errorf("%s : icône %s absente de static/sc-icons", who, icon)
+		}
+	}
+
+	// deck.js teinte les icônes par un masque (pas de HTML brut), et garde
+	// le dessin d'avant pour une action sans icône (deck.json modifié à la main).
+	js, _ := staticFS.ReadFile("static/deck.js")
+	for _, want := range []string{"function svIcon(", `"mask-type": "alpha"`, "DeckCore.actionGlyph(deck.data.actions, name)",
+		"DeckCore.toggleGlyph(f, deck.data.actions)", "DeckCore.iconHref(target && target.icon)", "DeckCore.CRIME_SEAL", "DeckCore.EMBLEM",
+		"DeckCore.makerLogo(", `class: "dk-glyph"`, `class: "dk-track"`} {
+		if !strings.Contains(string(js), want) {
+			t.Errorf("deck.js : %s absent", want)
+		}
+	}
+	css, _ := staticFS.ReadFile("static/style.css")
+	for _, want := range []string{".dk-icon mask { mask-type: alpha; }", ".dk-icon-ink", ".dk-icon.danger .dk-icon-ink"} {
+		if !strings.Contains(string(css), want) {
+			t.Errorf("style.css : %s absent", want)
+		}
 	}
 }
 
