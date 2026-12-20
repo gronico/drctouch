@@ -1,5 +1,5 @@
 {
- "_source": "Liste des actions déclenchables publiée par CIG (dépôt cig-oss/sc-stardeck-plugin, actions.toml). Le jeu reste l'autorité : GroTouch relit la liste réelle à chaque connexion (actions-du-jeu.json).",
+ "_source": "Liste des actions déclenchables publiée par CIG (dépôt cig-oss/sc-stardeck-plugin, actions.toml). Le jeu reste l'autorité : DRCTouch relit la liste réelle à chaque connexion (actions-du-jeu.json).",
  "actions": [
   {
    "name": "v_lights",

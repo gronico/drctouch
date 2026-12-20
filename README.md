@@ -1,10 +1,10 @@
-# GroTouch
+# DRCTouch
 
-GroTouch transforme une tablette, un téléphone ou un autre PC en tableau de bord tactile pour **Star Citizen**.
+DRCTouch transforme une tablette, un téléphone ou un autre PC en tableau de bord tactile pour **Star Citizen**. (Anciennement GroTouch.)
 
 Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie locale officielle du jeu ([SDK Star Citizen de CIG](https://developers.robertsspaceindustries.com/), service gRPC `sc.game.telemetry.v1`, environ 20 fois par seconde), l'envoie en direct à une page web, et transforme chaque bouton touché sur la page en action dans le jeu : action native du jeu quand elle existe, sinon frappe de touches simulée sur le PC.
 
-- Un seul programme `GroTouch.exe`, sans installation, sans dépendance.
+- Un seul programme `DRCTouch.exe`, sans installation, sans dépendance.
 - HTTPS dès le départ, avec une autorité de certification locale propre à ton PC.
 - Plusieurs appareils en même temps, chacun sur sa page (pages du Deck, vaisseau, diagnostic). Un appareil lent ne ralentit jamais les autres.
 - Liste blanche des boutons : la page n'envoie qu'un identifiant de bouton, jamais une touche ou une action libre.
@@ -12,27 +12,27 @@ Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie locale officie
 
 ## Démarrage rapide
 
-1. Lance `GroTouch.exe` sur le PC de jeu. La page d'administration s'ouvre dans le navigateur du PC.
+1. Lance `DRCTouch.exe` sur le PC de jeu. La page d'administration s'ouvre dans le navigateur du PC.
 2. Si Windows demande l'autorisation du pare-feu, accepte pour les **réseaux privés** (ports 8080 et 8443).
-3. Active la télémétrie dans le jeu : **Options › Comms, FOIP, VR & Head Tracking**, tout en bas, mets **Game Telemetry** et **Game Telemetry Actions** sur **Oui**. Laisse **Local Services Access** sur **Local Only** : GroTouch tourne sur le même PC et n'a pas besoin d'autre chose. Tu peux aussi cliquer dans l'administration sur **Activer la télémétrie dans USER.cfg**, qui fait la même chose (avec une copie de sauvegarde). La phrase secrète est lue toute seule (USER.cfg puis profil du jeu), et relue si tu la régénères ; tu peux aussi la coller à la main.
+3. Active la télémétrie dans le jeu : **Options › Comms, FOIP, VR & Head Tracking**, tout en bas, mets **Game Telemetry** et **Game Telemetry Actions** sur **Oui**. Laisse **Local Services Access** sur **Local Only** : DRCTouch tourne sur le même PC et n'a pas besoin d'autre chose. Tu peux aussi cliquer dans l'administration sur **Activer la télémétrie dans USER.cfg**, qui fait la même chose (avec une copie de sauvegarde). La phrase secrète est lue toute seule (USER.cfg puis profil du jeu), et relue si tu la régénères ; tu peux aussi la coller à la main.
 4. Clique sur **Appareil avec boutons** (ou **lecture seule**). Deux QR codes apparaissent. Sur la tablette, scanne le premier pour installer le certificat (une seule fois par appareil), puis le second pour appairer l'appareil (ou tape le code à 6 chiffres, valable 2 minutes).
 5. C'est prêt. Le Deck s'ouvre et change de page selon ta place dans le jeu (bouton **Auto** du Deck), ou tu choisis la page à la main.
 
-Pour essayer sans le jeu : `GroTouch.exe -fake` démarre un faux jeu intégré qui simule un vol.
+Pour essayer sans le jeu : `DRCTouch.exe -fake` démarre un faux jeu intégré qui simule un vol.
 
 ## Options de la ligne de commande
 
 | Option | Rôle |
 | --- | --- |
 | `-fake` | Faux jeu intégré, pour essayer ou faire une démo |
-| `-data <dossier>` | Dossier de configuration (par défaut `%APPDATA%\GroTouch`) |
+| `-data <dossier>` | Dossier de configuration (par défaut `%APPDATA%\DRCTouch`) |
 | `-https :8443` | Adresse d'écoute HTTPS (sinon `config.json`) |
 | `-setup :8080` | Adresse de la page d'installation en HTTP (sinon `config.json`) |
 | `-no-browser` | Ne pas ouvrir l'administration au démarrage |
 | `-v` | Journal détaillé |
 | `-version` | Afficher la version |
 
-## Fichiers dans `%APPDATA%\GroTouch`
+## Fichiers dans `%APPDATA%\DRCTouch`
 
 | Fichier | Contenu |
 | --- | --- |
@@ -44,12 +44,12 @@ Pour essayer sans le jeu : `GroTouch.exe -fake` démarre un faux jeu intégré q
 | `tls\ca.crt`, `tls\ca-key.bin` | Autorité de certification locale (clé chiffrée avec DPAPI) |
 | `actions-du-jeu.json` | Actions natives que le jeu accepte, relues à chaque connexion |
 | `journal-actions.jsonl` | Journal de toutes les actions déclenchées |
-| `grotouch.log` | Journal du programme |
+| `drctouch.log` | Journal du programme |
 | `proto\` | (facultatif) schéma `.proto` plus récent, voir [après un patch](docs/apres-un-patch.md) |
 
 ## Documentation
 
-La documentation est intégrée à `GroTouch.exe` et consultable dans le navigateur : bouton **?** en haut de la page GroTouch, ou `https://<adresse du PC>:8443/docs/` (aussi sur `http://localhost:8080/docs/` depuis le PC). Chaque page existe aussi en Markdown brut (`?format=md`) et dans le dossier `docs/`.
+La documentation est intégrée à `DRCTouch.exe` et consultable dans le navigateur : bouton **?** en haut de la page DRCTouch, ou `https://<adresse du PC>:8443/docs/` (aussi sur `http://localhost:8080/docs/` depuis le PC). Chaque page existe aussi en Markdown brut (`?format=md`) et dans le dossier `docs/`.
 
 - [Guide d'utilisation](docs/guide.md)
 - [Pages et boutons](docs/boutons-et-pages.md)
@@ -66,14 +66,14 @@ Il faut Go 1.26 ou plus récent.
 
 ```sh
 go test -race ./...
-scripts/build.sh            # écrit dist/GroTouch.exe, version lue dans VERSION
+scripts/build.sh            # écrit dist/DRCTouch.exe, version lue dans VERSION
 ```
 
 Sous Windows, `scripts\build.ps1` fait la même chose en PowerShell. Installation des outils et commandes de test sur le PC : voir [Tests, en local sur le PC Windows](docs/tests.md#en-local-sur-le-pc-windows).
 
 ## Projet indépendant
 
-GroTouch est un projet indépendant, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Il utilise l'interface de télémétrie que CIG publie pour les applications compagnons et le matériel. Le schéma `.proto` intégré vient du SDK officiel 5.0.4, sous la licence « Star Citizen Developer Terms » (voir `internal/schema/proto/`). Les profils de l'onglet Deck (`deck.json`, produit par `scripts/import-stardeck.py`) sont adaptés du plugin open source Telemetry StarDeck de CIG (`cig-oss/sc-stardeck-plugin`, même licence), sans ses icônes ni ses polices ; GroTouch n'est pas StarDeck et n'est pas affilié à ce projet. Les données du jeu restent sur ton réseau local et ne sont envoyées nulle part ailleurs. Chaque action part d'un appui de ta part : GroTouch ne déclenche jamais rien tout seul.
+DRCTouch est un projet indépendant, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Il utilise l'interface de télémétrie que CIG publie pour les applications compagnons et le matériel. Le schéma `.proto` intégré vient du SDK officiel 5.0.4, sous la licence « Star Citizen Developer Terms » (voir `internal/schema/proto/`). Les profils de l'onglet Deck (`deck.json`, produit par `scripts/import-stardeck.py`) sont adaptés du plugin open source Telemetry StarDeck de CIG (`cig-oss/sc-stardeck-plugin`, même licence), sans ses icônes ni ses polices ; DRCTouch n'est pas StarDeck et n'est pas affilié à ce projet. Les données du jeu restent sur ton réseau local et ne sont envoyées nulle part ailleurs. Chaque action part d'un appui de ta part : DRCTouch ne déclenche jamais rien tout seul.
 
 ## Limites connues
 
@@ -88,5 +88,5 @@ Chaque modification fait l'objet d'un commit séparé, et chaque version livrée
 augmente le numéro du fichier `VERSION`. Le commit de chaque version est
 celui qui change `VERSION` (`git log -- VERSION`). Pour revenir en arrière :
 `git checkout <commit> && scripts/build.sh`, ou `git revert <commit>`.
-L'exe affiche sa version dans le journal (« GroTouch démarre ») et avec
-`GroTouch.exe -version`.
+L'exe affiche sa version dans le journal (« DRCTouch démarre ») et avec
+`DRCTouch.exe -version`.

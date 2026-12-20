@@ -1,4 +1,4 @@
-// Package docs embarque la documentation Markdown de GroTouch pour la servir
+// Package docs embarque la documentation Markdown de DRCTouch pour la servir
 // sur le serveur web (/docs/), rendue en HTML ou telle quelle.
 package docs
 

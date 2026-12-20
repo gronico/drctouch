@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"grotouch/internal/actions"
-	"grotouch/internal/game"
-	"grotouch/internal/security"
-	"grotouch/internal/state"
-	"grotouch/internal/testnet"
+	"drctouch/internal/actions"
+	"drctouch/internal/game"
+	"drctouch/internal/security"
+	"drctouch/internal/state"
+	"drctouch/internal/testnet"
 
 	"github.com/coder/websocket"
 )

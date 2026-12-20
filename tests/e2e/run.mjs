@@ -1,6 +1,6 @@
 // Test de bout en bout de la page web dans un vrai navigateur (Playwright).
-// Usage : node tests/e2e/run.mjs <chemin de l'exécutable grotouch> [dossier des captures]
-// Lance GroTouch avec le faux jeu, appaire un appareil, puis vérifie la barre
+// Usage : node tests/e2e/run.mjs <chemin de l'exécutable drctouch> [dossier des captures]
+// Lance DRCTouch avec le faux jeu, appaire un appareil, puis vérifie la barre
 // des onglets (Deck, Vaisseau, Diagnostic, Debug), ces pages, les boutons et deux
 // appareils en parallèle. L'onglet Deck lui-même est vérifié par deck.mjs.
 import { spawn } from "node:child_process";
@@ -13,12 +13,12 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const exe = process.argv[2];
-const shots = process.argv[3] || join(tmpdir(), "grotouch-captures");
+const shots = process.argv[3] || join(tmpdir(), "drctouch-captures");
 mkdirSync(shots, { recursive: true });
-if (!exe) { console.error("usage : node run.mjs <grotouch>"); process.exit(2); }
+if (!exe) { console.error("usage : node run.mjs <drctouch>"); process.exit(2); }
 
 const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; throw new Error(msg); };
-const data = mkdtempSync(join(tmpdir(), "grotouch-e2e-"));
+const data = mkdtempSync(join(tmpdir(), "drctouch-e2e-"));
 // Vaisseau du faux jeu : l'Aurora, ou E2E_VAISSEAU=DRAK_Clipper (avec E2E_RSI=1)
 // pour vérifier qu'un autre vaisseau s'affiche bien en 3D.
 const ship = process.env.E2E_VAISSEAU || "RSI_Aurora_MR";
@@ -34,11 +34,11 @@ if (aurora) writeFileSync(join(data, "vaisseaux", "rsi-vaisseaux-2.json"), JSON.
   stats: { manufacturer: "Roberts Space Industries", focus: "Light Fighter", size: "Small", length: 18, beam: 10.5, height: 4, mass: 25000, cargo: 3, min_crew: 1, max_crew: 1,
     scm_speed: 190, max_speed: 1140, weapons: [{ size: 1, count: 4 }], missiles: [{ size: 2, count: 1 }], status: "flight-ready" } }]));
 if (aurora) writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGNgYPj/n4GBgQEADvsB/xVwDrUAAAAASUVORK5CYII=", "base64"));
-// Sans E2E_RSI=1, GroTouch ne va pas sur Internet : la page montre l'image du joueur.
+// Sans E2E_RSI=1, DRCTouch ne va pas sur Internet : la page montre l'image du joueur.
 // Avec E2E_RSI=1, le vrai modèle 3D est chargé depuis le site de RSI.
 const live = process.env.E2E_RSI === "1";
 const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
-  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GROTOUCH_HORS_LIGNE: live ? "" : "1", GROTOUCH_FAUX_VAISSEAU: ship } });
+  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, DRCTOUCH_HORS_LIGNE: live ? "" : "1", DRCTOUCH_FAUX_VAISSEAU: ship } });
 let out = "";
 proc.stdout.on("data", (d) => { out += d; });
 proc.stderr.on("data", (d) => { out += d; });
@@ -131,7 +131,7 @@ try {
     const others = [...document.querySelectorAll("#status > :not(#version)")].filter((e) => e.offsetParent);
     return { text: v.textContent, title: v.title, right: r.right, last: others.every((e) => e.getBoundingClientRect().right <= r.left + 1), width: innerWidth };
   });
-  if (!/^v\S+/.test(ver.text) || !ver.title.startsWith("GroTouch ") || !ver.last || ver.width - ver.right > 40) fail("version en haut à droite : " + JSON.stringify(ver));
+  if (!/^v\S+/.test(ver.text) || !ver.title.startsWith("DRCTouch ") || !ver.last || ver.width - ver.right > 40) fail("version en haut à droite : " + JSON.stringify(ver));
   if ((await page.getAttribute("#version", "href")) !== "/docs/guide.md") fail("la version doit mener à l'aide");
   if (await page.locator('#status a:has-text("?")').count()) fail("le bouton ? doit avoir disparu");
   await waitFor(() => page.evaluate(() => /^\d+ ms$/.test(document.querySelector("#link #latency").textContent)), "latence sous « Jeu connecté »");
@@ -149,7 +149,7 @@ try {
   });
   await page.click("#fullscreen");
   await waitFor(() => page.evaluate(() => /écran d'accueil/.test(document.querySelector("#toast").textContent)), "conseil écran d'accueil");
-  // iPad avec Chrome pour iOS : le conseil est d'ouvrir GroTouch dans Safari.
+  // iPad avec Chrome pour iOS : le conseil est d'ouvrir DRCTouch dans Safari.
   const ipadChrome = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1024, height: 768 }, hasTouch: true,
     userAgent: "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1" });
   const ip = await ipadChrome.newPage();

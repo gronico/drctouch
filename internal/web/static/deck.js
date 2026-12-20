@@ -1,4 +1,4 @@
-// GroTouch : onglet Deck. Un Stream Deck dans le navigateur, avec les profils
+// DRCTouch : onglet Deck. Un Stream Deck dans le navigateur, avec les profils
 // de StarDeck (plugin Stream Deck officiel de CIG) importés par
 // scripts/import-stardeck.py : touches vivantes (jauges, voyants,
 // interrupteurs, instruments, mode maître, quantique…), molettes et bande
@@ -10,9 +10,9 @@
 "use strict";
 
 const DECK_PAGE = { id: "deck", title: "Deck", icon: "deck" };
-const DECK_MODEL_KEY = "grotouch.deck.modele";
-const DECK_AUTO_KEY = "grotouch.deck.auto";
-const DECK_PAGE_KEY = "grotouch.deck.page";
+const DECK_MODEL_KEY = "drctouch.deck.modele";
+const DECK_AUTO_KEY = "drctouch.deck.auto";
+const DECK_PAGE_KEY = "drctouch.deck.page";
 const SVGNS = "http://www.w3.org/2000/svg";
 
 const deck = {
@@ -90,7 +90,7 @@ function arcPath(cx, cy, r, a0, a1) {
 
 // ---------- Appuis ----------
 
-// Relie une touche à un bouton GroTouch (« sdk:<action> ») : même protocole
+// Relie une touche à un bouton DRCTouch (« sdk:<action> ») : même protocole
 // que les autres boutons (press, release, confirmation, appui long protégé).
 // Les touches de page et de dossier (local) marchent aussi en lecture seule :
 // elles ne font que changer de page sur l'appareil.

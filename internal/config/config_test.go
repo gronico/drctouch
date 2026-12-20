@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"slices"
 
-	"grotouch/internal/schema"
+	"drctouch/internal/schema"
 
 	"encoding/json"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -15,8 +15,8 @@ import (
 	"strings"
 	"testing"
 
-	"grotouch/internal/actions"
-	"grotouch/internal/secret"
+	"drctouch/internal/actions"
+	"drctouch/internal/secret"
 )
 
 func TestOpenWritesDefaults(t *testing.T) {
@@ -216,7 +216,7 @@ func TestEnsureUserCfg(t *testing.T) {
 	if !strings.Contains(string(b), "r_displayInfo = 0") || !strings.Contains(string(b), "trigger.actions.enabled = 1") {
 		t.Errorf("USER.cfg = %q", b)
 	}
-	if _, err := os.Stat(p + ".grotouch-sauvegarde"); err != nil {
+	if _, err := os.Stat(p + ".drctouch-sauvegarde"); err != nil {
 		t.Error("sauvegarde attendue")
 	}
 	if again, _ := EnsureUserCfg(root, "LIVE"); len(again) != 0 {

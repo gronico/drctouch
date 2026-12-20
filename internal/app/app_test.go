@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"grotouch/internal/actions"
-	"grotouch/internal/secret"
-	"grotouch/internal/testnet"
+	"drctouch/internal/actions"
+	"drctouch/internal/secret"
+	"drctouch/internal/testnet"
 
 	"github.com/coder/websocket"
 )
@@ -64,7 +64,7 @@ func start(t *testing.T) *harness {
 	return startIn(t, t.TempDir())
 }
 
-// startIn démarre GroTouch sur un dossier de données préparé à l'avance.
+// startIn démarre DRCTouch sur un dossier de données préparé à l'avance.
 func startIn(t *testing.T, dir string) *harness {
 	t.Helper()
 	// Sockets locales plutôt que TCP : l'analyse web d'un antivirus (AVG)

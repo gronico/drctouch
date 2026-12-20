@@ -1,5 +1,5 @@
 // Package fakegame est un faux Star Citizen : un serveur gRPC qui implémente
-// le même service de télémétrie, pour développer et tester GroTouch sans
+// le même service de télémétrie, pour développer et tester DRCTouch sans
 // lancer le jeu. Il rejoue un scénario de vol et répond aux actions.
 package fakegame
 
@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"grotouch/internal/schema"
+	"drctouch/internal/schema"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -370,13 +370,13 @@ func (s *Server) frameJSON(i int) string {
 	return ScenarioState(i, st)
 }
 
-// ShipClass est la classe du vaisseau du faux jeu ; GROTOUCH_FAUX_VAISSEAU
+// ShipClass est la classe du vaisseau du faux jeu ; DRCTOUCH_FAUX_VAISSEAU
 // la change (DRAK_Clipper...) pour essayer la page Vaisseau avec un autre
 // vaisseau.
 var ShipClass = shipClassFromEnv()
 
 func shipClassFromEnv() string {
-	if c := os.Getenv("GROTOUCH_FAUX_VAISSEAU"); regexp.MustCompile(`^[A-Za-z0-9_-]{1,60}$`).MatchString(c) {
+	if c := os.Getenv("DRCTOUCH_FAUX_VAISSEAU"); regexp.MustCompile(`^[A-Za-z0-9_-]{1,60}$`).MatchString(c) {
 		return c
 	}
 	return "RSI_Aurora_MR"

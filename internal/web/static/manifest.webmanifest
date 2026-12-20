@@ -1,6 +1,6 @@
 {
-  "name": "GroTouch",
-  "short_name": "GroTouch",
+  "name": "DRCTouch",
+  "short_name": "DRCTouch",
   "start_url": "/",
   "display": "fullscreen",
   "orientation": "any",

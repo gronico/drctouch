@@ -7,12 +7,12 @@ import (
 	"bytes"
 	"compress/gzip"
 	"crypto/subtle"
+	"drctouch/internal/ships"
 	"embed"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"grotouch/internal/ships"
 	"html/template"
 	"io/fs"
 	"net"
@@ -20,8 +20,8 @@ import (
 	"strings"
 	"time"
 
-	"grotouch/docs"
-	"grotouch/internal/security"
+	"drctouch/docs"
+	"drctouch/internal/security"
 
 	qrcode "github.com/skip2/go-qrcode"
 )
@@ -242,7 +242,7 @@ func (s *Server) caCert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/x-x509-ca-cert")
-	w.Header().Set("Content-Disposition", `attachment; filename="GroTouch.crt"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="DRCTouch.crt"`)
 	w.Write(s.d.CADER())
 }
 
@@ -385,7 +385,7 @@ func (s *Server) adminAPI(f http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Admin-Key")), []byte(s.d.AdminKey)) != 1 {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "clé d'administration absente : rouvre l'administration depuis GroTouch"})
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "clé d'administration absente : rouvre l'administration depuis DRCTouch"})
 			return
 		}
 		f(w, r)

@@ -1,4 +1,4 @@
-// GroTouch : page affichée sur la tablette, le téléphone ou un autre PC.
+// DRCTouch : page affichée sur la tablette, le téléphone ou un autre PC.
 // Elle reçoit l'état du jeu par WebSocket et envoie les appuis de boutons.
 // Les textes venant du jeu passent toujours par textContent, jamais innerHTML.
 "use strict";
@@ -11,9 +11,9 @@ const el = (tag, cls, text) => {
   return e;
 };
 
-const TOKEN_KEY = "grotouch.token";
-const PAGE_KEY = "grotouch.page";
-const FOLLOW_KEY = "grotouch.follow";
+const TOKEN_KEY = "drctouch.token";
+const PAGE_KEY = "drctouch.page";
+const FOLLOW_KEY = "drctouch.follow";
 const STALE_MS = 1000;
 
 const app = {
@@ -102,7 +102,7 @@ function showVersion(v) {
   const e = $("#version");
   if (!e || !v) return;
   e.textContent = "v" + String(v).split("-")[0];
-  e.title = "GroTouch " + v + " · aide";
+  e.title = "DRCTouch " + v + " · aide";
 }
 
 function onMessage(m) {
@@ -1194,7 +1194,7 @@ document.addEventListener("click", keepAwake, { capture: true, passive: true });
 // ---------- Plein écran ----------
 // API Fullscreen (préfixée webkit sur iPad). Sur iPhone, elle n'existe pas
 // pour une page : on explique l'ajout à l'écran d'accueil, qui ouvre
-// GroTouch sans barre du navigateur (manifest display: fullscreen).
+// DRCTouch sans barre du navigateur (manifest display: fullscreen).
 const fs = {
   element: () => document.fullscreenElement || document.webkitFullscreenElement || null,
   supported: () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen),
@@ -1214,9 +1214,9 @@ const fs = {
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isIOSSafari = () => isIOS() && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(navigator.userAgent);
 function fullscreenTip() {
-  if (isIOS() && !isIOSSafari()) return "Plein écran impossible dans ce navigateur sur iPad ou iPhone : ouvre GroTouch dans Safari.";
-  if (isIOS()) return "Plein écran impossible ici : dans Safari, touche Partager puis « Sur l'écran d'accueil », et ouvre GroTouch depuis son icône.";
-  return "Plein écran indisponible dans ce navigateur : ajoute GroTouch à l'écran d'accueil (menu du navigateur).";
+  if (isIOS() && !isIOSSafari()) return "Plein écran impossible dans ce navigateur sur iPad ou iPhone : ouvre DRCTouch dans Safari.";
+  if (isIOS()) return "Plein écran impossible ici : dans Safari, touche Partager puis « Sur l'écran d'accueil », et ouvre DRCTouch depuis son icône.";
+  return "Plein écran indisponible dans ce navigateur : ajoute DRCTouch à l'écran d'accueil (menu du navigateur).";
 }
 function updateFullscreenButton() {
   const b = $("#fullscreen");

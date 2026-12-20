@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"grotouch/internal/testnet"
+	"drctouch/internal/testnet"
 )
 
 // fakeRSI imite le site de RSI : liste des vaisseaux, page du Gladius et API.

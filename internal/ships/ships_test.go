@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"grotouch/internal/testnet"
+	"drctouch/internal/testnet"
 )
 
 var jpeg = []byte("\xff\xd8\xff\xe0fausse image jpeg")

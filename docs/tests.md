@@ -35,9 +35,9 @@ go test -bench . -run '^$' ./internal/state/ ./internal/actions/ ./internal/app/
 | Intégration | `internal/ships` `wiki_test.go`, `internal/web` `TestShipModel` | Données de jeu contre un faux wiki : valeurs du Clipper, résistances converties en %, recherche par classe puis par nom, gardées sur le PC, hors ligne, réponse vide traitée comme une panne passagère, échappement des requêtes ; adresse `/api/vaisseau/combat` |
 | Unitaire | `internal/keepalive` | Délai tiré entre 2 et 3 minutes, gestes au hasard (lampe, accroupi, les deux dans un ordre au hasard), arrêt immédiat même pendant une pause, résultat remonté |
 | Intégration | `internal/hub` `TestKeepAlive` | Allumé par une tablette, état envoyé à tous, refusé en lecture seule |
-| Réseau réel | `internal/ships` `TestLiveRSI` | Neuf modèles (dont le Clipper) cherchés sur le vrai site de RSI ; seulement avec `GROTOUCH_LIVE_RSI=1` |
-| Réseau réel | `internal/ships` `TestLiveCombat` | Données de jeu du Clipper, du Gladius, du Hornet Mk II et de l'Aurora sur le vrai wiki ; seulement avec `GROTOUCH_LIVE_WIKI=1` (le wiki peut répondre vide s'il reçoit trop de requêtes d'affilée) |
-| Réseau réel | `internal/ships` `TestLiveWiki` | Huit vaisseaux cherchés sur le vrai Star Citizen Wiki ; seulement avec `GROTOUCH_LIVE_WIKI=1` |
+| Réseau réel | `internal/ships` `TestLiveRSI` | Neuf modèles (dont le Clipper) cherchés sur le vrai site de RSI ; seulement avec `DRCTOUCH_LIVE_RSI=1` |
+| Réseau réel | `internal/ships` `TestLiveCombat` | Données de jeu du Clipper, du Gladius, du Hornet Mk II et de l'Aurora sur le vrai wiki ; seulement avec `DRCTOUCH_LIVE_WIKI=1` (le wiki peut répondre vide s'il reçoit trop de requêtes d'affilée) |
+| Réseau réel | `internal/ships` `TestLiveWiki` | Huit vaisseaux cherchés sur le vrai Star Citizen Wiki ; seulement avec `DRCTOUCH_LIVE_WIKI=1` |
 | Navigateur | `tests/e2e/run.mjs` | Vraie page dans Chrome : tablette et téléphone, barre des onglets (Deck, Vaisseau, Diagnostic, Debug), boutons, protections, captures |
 | Unitaires | `internal/state` `TestSchemaPaths*` | Onglet Debug : chaque valeur envoyée par le faux jeu figure dans la liste du schéma ; liste triée, sans `events`, renommage `vehicle.state` appliqué, types, valeurs d'énumération, champs des listes, commentaires |
 | Unitaires | `internal/actions` `TestWithDebugButtons`, `TestDebugButtonsThroughEngine` | Boutons `sdk:` : un par action, sans doublon, action native seule, protections reprises d'`actions.json`, actions dangereuses toujours protégées, refus en lecture seule, action absente du jeu indisponible |
@@ -47,6 +47,8 @@ go test -bench . -run '^$' ./internal/state/ ./internal/actions/ ./internal/app/
 | Unitaires | `internal/config` `deck_test.go` | Onglet Deck (`deck.json`, importé de StarDeck) : les 9 modèles et leur grille, noms de pages uniques, dossiers rattachés à une page, touches dans la grille sans chevauchement, types de touches connus de `deck.js`, cibles de pages existantes, actions dans la liste officielle de CIG, valeurs présentes dans le schéma officiel, interrupteurs avec action, aucune touche clavier, molettes connues, icône d'onglet dessinée pour chaque page (`TestDeckTabIcons`), règles de changement de page, actions dangereuses protégées |
 | Unitaires | `internal/web` `TestDeckServed`, `TestDeckRequestChecked`, `TestDeckTabServed` | `/api/deck` servi (compressé si demandé), Host étranger refusé, `deck-core.js` et `deck.js` chargés entre `app.js` et `debug.js`, pas de HTML brut, styles présents, fond noir du Deck partout et Deck sans cadre de panneau |
 | Unitaires | `tests/deck/deck-core.test.mjs` | Calculs de l'onglet Deck sans navigateur (`node --test tests/deck/*.test.mjs`) : lecture et formats des valeurs, interrupteurs, voyants, lieu et page automatique avec ses délais, modèle choisi selon l'écran, molettes du + XL sans boutons et bandes tactiles agrandies sans changer la taille de la façade, libellés en français (chaque valeur, action et page traduite dans `scripts/stardeck-fr.json`, libellés courts) |
+| Unitaires | `internal/config` `TestMigrateOldDir…`, `internal/web` `TestOldNameStorageMigrationServed` | Ancien nom (GroTouch) : dossier `%APPDATA%\GroTouch` renommé en `DRCTouch` (réglages, `tls`, journal), jamais quand le nouveau existe déjà ; `ancien-nom.js` servi et chargé avant tous les autres scripts |
+| Unitaires | `tests/nom/ancien-nom.test.mjs` | Clés `grotouch.*` du navigateur reprises sous `drctouch.*` (`node --test tests/nom/`), sans écraser une clé déjà sous le nouveau nom |
 | Unitaires | `tests/veille/wake-core.test.mjs` | Écran toujours allumé sans navigateur (`node --test tests/veille/wake-core.test.mjs`) : verrou accordé sans vidéo, redemandé quand le système le libère et au retour sur la page, rien de demandé page cachée, refusé avant le premier toucher puis redemandé au toucher, vidéo de repli sans verrou (lancée au toucher, une seule fois, un seul élément), vidéo en plus du verrou dans l'app de l'écran d'accueil sur iPad, vidéo arrêtée quand le verrou revient, une seule demande pour des touchers simultanés |
 | Unitaires | `internal/web` `TestKeepAwakeServed` | `wake-core.js` chargé avant `app.js` et sans DOM, `app.js` redemande le verrou au retour et aux touchers, vidéo cachée par une classe, `veille.mp4` servie en `video/mp4` par morceaux (Range) et légère |
 | Intégration | `internal/app` `TestDeckTab` | Programme complet avec faux jeu : profils servis, chaque action d'une touche a son bouton `sdk:`, `hello` inchangé, abonnement aux seules valeurs du Deck, appui sur Train qui sort le train |
@@ -62,20 +64,20 @@ Les tests Go qui parlent à un serveur (programme complet dans `internal/app`, c
 Il faut Node et Playwright avec Chrome.
 
 ```sh
-go build -o /tmp/grotouch ./cmd/grotouch
-node tests/e2e/run.mjs /tmp/grotouch /tmp/captures
-node tests/e2e/deck.mjs /tmp/grotouch /tmp/captures
+go build -o /tmp/drctouch ./cmd/drctouch
+node tests/e2e/run.mjs /tmp/drctouch /tmp/captures
+node tests/e2e/deck.mjs /tmp/drctouch /tmp/captures
 ```
 
-Avec `E2E_RSI=1`, le script charge aussi le vrai modèle 3D depuis le site de RSI et vérifie qu'il s'affiche à la place de l'image fixe (WebGL logiciel). Avec en plus `E2E_VAISSEAU=DRAK_Clipper` (ou une autre classe), le faux jeu pilote ce vaisseau (`GROTOUCH_FAUX_VAISSEAU`) : le script vérifie son modèle 3D, sa fiche RSI et ses données de jeu. Sans, GroTouch est lancé hors ligne (`GROTOUCH_HORS_LIGNE=1`).
+Avec `E2E_RSI=1`, le script charge aussi le vrai modèle 3D depuis le site de RSI et vérifie qu'il s'affiche à la place de l'image fixe (WebGL logiciel). Avec en plus `E2E_VAISSEAU=DRAK_Clipper` (ou une autre classe), le faux jeu pilote ce vaisseau (`DRCTOUCH_FAUX_VAISSEAU`) : le script vérifie son modèle 3D, sa fiche RSI et ses données de jeu. Sans, DRCTouch est lancé hors ligne (`DRCTOUCH_HORS_LIGNE=1`).
 
-Le script lance GroTouch avec `-fake`, appaire une tablette (boutons) et un téléphone (lecture seule), vérifie la barre des onglets (pages du Deck, puis seulement Vaisseau, Diagnostic et Debug), la version, l'entrée et la sortie du plein écran (et le conseil affiché quand le navigateur ne le permet pas), la fiche du vaisseau (liste RSI déposée à l'avance) et ses données de jeu (coque, boucliers, résistances, voyage), l'absence de voyants et de boutons en double, l'appui long annulé sur l'éjection, la page Diagnostic (et son temps d'affichage), l'onglet Debug (toutes les valeurs, tous les boutons et toutes les actions du jeu, le filtre, une action du jeu qui agit, l'autodestruction protégée, le téléphone en lecture seule, ses temps d'affichage et de mise à jour), fait tourner le téléphone (portrait puis paysage puis portrait) en vérifiant que la mise en page suit, vérifie que le Deck continue d'être mis à jour, et enregistre des captures. L'onglet Deck lui-même est vérifié par `tests/e2e/deck.mjs`.
+Le script lance DRCTouch avec `-fake`, appaire une tablette (boutons) et un téléphone (lecture seule), vérifie la barre des onglets (pages du Deck, puis seulement Vaisseau, Diagnostic et Debug), la version, l'entrée et la sortie du plein écran (et le conseil affiché quand le navigateur ne le permet pas), la fiche du vaisseau (liste RSI déposée à l'avance) et ses données de jeu (coque, boucliers, résistances, voyage), l'absence de voyants et de boutons en double, l'appui long annulé sur l'éjection, la page Diagnostic (et son temps d'affichage), l'onglet Debug (toutes les valeurs, tous les boutons et toutes les actions du jeu, le filtre, une action du jeu qui agit, l'autodestruction protégée, le téléphone en lecture seule, ses temps d'affichage et de mise à jour), fait tourner le téléphone (portrait puis paysage puis portrait) en vérifiant que la mise en page suit, vérifie que le Deck continue d'être mis à jour, et enregistre des captures. L'onglet Deck lui-même est vérifié par `tests/e2e/deck.mjs`.
 
 ## À vérifier à la main sur Windows
 
 Ce que les tests automatiques ne peuvent pas couvrir :
 
-1. Lancer `GroTouch.exe`, l'administration s'ouvre.
+1. Lancer `DRCTouch.exe`, l'administration s'ouvre.
 2. Installer le certificat sur la tablette, appairer.
 3. Jeu lancé : l'état passe à « Jeu connecté », les valeurs bougent.
 4. Bouton **Train** : le train sort (action native).
@@ -85,7 +87,7 @@ Ce que les tests automatiques ne peuvent pas couvrir :
 
 ## En local sur le PC Windows
 
-Le PC de jeu est bien plus rapide que les machines de GitHub : on peut y construire et tester GroTouch directement. En local, on ne lance le build ou les tests que quand Nicolas le demande (sur GitHub, voir plus bas : un push sur develop lance tous les tests).
+Le PC de jeu est bien plus rapide que les machines de GitHub : on peut y construire et tester DRCTouch directement. En local, on ne lance le build ou les tests que quand Nicolas le demande (sur GitHub, voir plus bas : un push sur develop lance tous les tests).
 
 **Installé une fois pour toutes** (décembre 2026) :
 
@@ -97,7 +99,7 @@ Le PC de jeu est bien plus rapide que les machines de GitHub : on peut y constru
 
 `outils\go\bin`, `outils\node` et `C:\Users\groni\go\bin` sont dans le `Path` de l'utilisateur. Le dépôt est cloné dans `C:\Users\groni\Documents\grotouch-dev`, sur `develop` ; Git utilise le compte GitHub de `gh` (`gh auth setup-git`). Ce dossier est séparé de `Documents\GroTouch`, qui contient l'exe en service et n'est jamais touché par le build. Pour mettre à jour Go ou Node, remplacer le dossier dans `outils` par la nouvelle archive.
 
-**Construire l'exe** (écrit `dist\GroTouch.exe`, version lue dans `VERSION` suivie du commit) :
+**Construire l'exe** (écrit `dist\DRCTouch.exe`, version lue dans `VERSION` suivie du commit) :
 
 ```powershell
 cd C:\Users\groni\Documents\grotouch-dev
@@ -120,30 +122,30 @@ go test -run '^$' -bench . -benchtime 200x ./internal/state/ ./internal/hub/
 ```powershell
 npm install --no-save --prefix tests/e2e playwright
 npx --prefix tests/e2e playwright install chromium
-go build -o dist\grotouch-test.exe ./cmd/grotouch
-node tests/e2e/run.mjs dist\grotouch-test.exe captures
+go build -o dist\drctouch-test.exe ./cmd/drctouch
+node tests/e2e/run.mjs dist\drctouch-test.exe captures
 ```
 
 Pour régénérer les captures de la documentation, définir `$env:DOC_CAPTURES = 'docs/captures'` avant la dernière commande.
 
-**Tout en une commande** : `scripts\verifier-et-lancer.ps1` construit l'exe, lance tous les tests ci-dessus (gofmt, go vet, go test, `node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs`, puis `run.mjs` et `deck.mjs` avec les captures de la documentation régénérées dans `docs\captures`) et, si tout passe, lance l'application. On l'ouvre dans sa propre fenêtre PowerShell, qui reste ouverte à la fin :
+**Tout en une commande** : `scripts\verifier-et-lancer.ps1` construit l'exe, lance tous les tests ci-dessus (gofmt, go vet, go test, `node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs`, puis `run.mjs` et `deck.mjs` avec les captures de la documentation régénérées dans `docs\captures`) et, si tout passe, lance l'application. On l'ouvre dans sa propre fenêtre PowerShell, qui reste ouverte à la fin :
 
 ```powershell
 cd C:\Users\groni\Documents\grotouch-dev
 Start-Process powershell -ArgumentList '-NoExit','-ExecutionPolicy','Bypass','-File','scripts\verifier-et-lancer.ps1'
 ```
 
-- Au premier échec, le script s'arrête en rouge avec l'étape fautive, sans toucher au GroTouch en service.
-- Si tout passe, il **arrête le GroTouch en service** (un seul GroTouch peut tenir les ports 8443 et 8080), puis lance `dist\GroTouch.exe` dans sa fenêtre, avec les mêmes réglages et appareils (`%APPDATA%\GroTouch`).
+- Au premier échec, le script s'arrête en rouge avec l'étape fautive, sans toucher au DRCTouch en service.
+- Si tout passe, il **arrête le DRCTouch en service** (ou l'ancien `GroTouch.exe` ; un seul peut tenir les ports 8443 et 8080), puis lance `dist\DRCTouch.exe` dans sa fenêtre, avec les mêmes réglages et appareils (`%APPDATA%\DRCTouch`).
 - L'exe de `Documents\GroTouch` n'est pas remplacé : relancé à la main ou au prochain démarrage du PC, c'est lui qui revient. Le déploiement reste une étape à part.
 - La première fois, il installe Playwright et son Chromium dans `tests\e2e` (téléchargement). `-SansNavigateur` saute les tests navigateur.
 - Les captures régénérées sont à committer si elles ont changé.
 
 ## Sur GitHub
 
-- **Push sur une branche `feature/...`** : seulement la construction de `GroTouch.exe` sous Windows (pas de tests). L'exe est dans les artefacts du run.
+- **Push sur une branche `feature/...`** : seulement la construction de `DRCTouch.exe` sous Windows (pas de tests). L'exe est dans les artefacts du run.
 - **Pull request vers develop** : rien ne se lance ; on vérifie seulement qu'elle se merge sans conflit.
-- **Push sur develop** : tous les tests (Go, tests Node (Deck, écran allumé), navigateur, Windows) puis la construction de `GroTouch.exe` ; l'exe et les captures sont dans les artefacts du run.
+- **Push sur develop** : tous les tests (Go, tests Node (Deck, écran allumé, ancien nom), navigateur, Windows) puis la construction de `DRCTouch.exe` ; l'exe et les captures sont dans les artefacts du run.
 - **main** : rien ne se lance tout seul.
 - **À la demande** (onglet Actions, « CI », « Run workflow », ou `gh workflow run ci.yml -r develop -f quoi=tests`) : `build` pour l'exe seul, `tests` pour tous les tests (Go, navigateur, Windows) puis l'exe.
 
@@ -152,8 +154,8 @@ Start-Process powershell -ArgumentList '-NoExit','-ExecutionPolicy','Bypass','-F
 Les images de la documentation (`docs/captures/`) sont prises par le test navigateur. À chaque série de tests, on les régénère :
 
 ```
-DOC_CAPTURES=docs/captures node tests/e2e/run.mjs /tmp/grotouch /tmp/captures
-DOC_CAPTURES=docs/captures node tests/e2e/deck.mjs /tmp/grotouch /tmp/captures
+DOC_CAPTURES=docs/captures node tests/e2e/run.mjs /tmp/drctouch /tmp/captures
+DOC_CAPTURES=docs/captures node tests/e2e/deck.mjs /tmp/drctouch /tmp/captures
 ```
 
 puis on les committe avec le reste. Elles sont intégrées à l'exe et servies sur `/docs/captures/`.

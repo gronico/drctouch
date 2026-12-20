@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Importe les tables de StarDeck (plugin Stream Deck officiel de CIG) dans GroTouch.
+"""Importe les tables de StarDeck (plugin Stream Deck officiel de CIG) dans DRCTouch.
 
 Usage :
     git clone https://github.com/cig-oss/sc-stardeck-plugin /tmp/sc-stardeck-plugin
@@ -8,11 +8,11 @@ Usage :
 Écrit internal/config/defaults/deck.json : le catalogue des valeurs (fields.toml),
 les libellés des actions (actions.toml + assets.toml), les règles de changement
 de page automatique et les profils de chaque modèle de Stream Deck
-(profiles.toml + profiles/*.toml), convertis pour GroTouch :
+(profiles.toml + profiles/*.toml), convertis pour DRCTouch :
 
-  - chemins de télémétrie renommés comme dans GroTouch (vehicle.state → vehicle) ;
+  - chemins de télémétrie renommés comme dans DRCTouch (vehicle.state → vehicle) ;
   - une touche qui tape une touche libre du clavier (press_kind = "keys") perd
-    cet appui : GroTouch n'envoie que des boutons de sa liste blanche ;
+    cet appui : DRCTouch n'envoie que des boutons de sa liste blanche ;
   - les icônes et polices de CIG ne sont pas reprises (licence des visuels) ;
   - les libellés affichés (pages, touches, actions, valeurs) sont traduits en
     français d'après scripts/stardeck-fr.json ; les identifiants restent ceux de CIG ;
@@ -43,7 +43,7 @@ SWITCH = {
     "dead_timeout_s": 30, "stale_s": 5,
 }
 
-# Valeurs que GroTouch affiche autrement que StarDeck. La vitesse reste en m/s,
+# Valeurs que DRCTouch affiche autrement que StarDeck. La vitesse reste en m/s,
 # l'unité du jeu (proto : « meters per second »), de son HUD et de la page
 # Vaisseau, au lieu des km/h de StarDeck ; au-delà de 10 000 m/s, en milliers
 # (« 12k »), comme l'altitude.
@@ -60,7 +60,7 @@ DROPPED_SETTINGS = {"press_keys"}
 
 
 def rename(path: str) -> str:
-    """Chemin du SDK → chemin GroTouch (state.DefaultMapping)."""
+    """Chemin du SDK → chemin DRCTouch (state.DefaultMapping)."""
     if path.startswith("vehicle.state."):
         return "vehicle." + path[len("vehicle.state."):]
     if path == "vehicle.state":
@@ -245,7 +245,7 @@ def main() -> int:
 
     doc = {
         "source": {
-            "name": "StarDeck (Cloud Imperium Games), adapté pour GroTouch",
+            "name": "StarDeck (Cloud Imperium Games), adapté pour DRCTouch",
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",

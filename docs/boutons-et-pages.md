@@ -1,8 +1,8 @@
 # Pages et boutons
 
-Cette page décrit les pages et les boutons livrés avec GroTouch. Tu peux tout changer dans `actions.json` et `layout.json` (voir [Configuration](configuration.md)).
+Cette page décrit les pages et les boutons livrés avec DRCTouch. Tu peux tout changer dans `actions.json` et `layout.json` (voir [Configuration](configuration.md)).
 
-Dans la colonne **Voie** : *natif* veut dire que GroTouch demande l'action directement au jeu ; *touches* qu'il simule le clavier du PC ; *natif, sinon touches* qu'il utilise le jeu quand c'est possible et retombe sur le clavier sinon.
+Dans la colonne **Voie** : *natif* veut dire que DRCTouch demande l'action directement au jeu ; *touches* qu'il simule le clavier du PC ; *natif, sinon touches* qu'il utilise le jeu quand c'est possible et retombe sur le clavier sinon.
 
 Les touches indiquées sont les raccourcis par défaut du jeu. Si tu as changé les tiens, adapte `actions.json`.
 
@@ -151,7 +151,7 @@ Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets 
 
 ## Debug
 
-Dernier onglet, ajouté par GroTouch, toujours présent. Il affiche en vrac toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG), les automatismes du PC et le journal. Voir le [guide](guide.md#onglet-debug).
+Dernier onglet, ajouté par DRCTouch, toujours présent. Il affiche en vrac toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG), les automatismes du PC et le journal. Voir le [guide](guide.md#onglet-debug).
 
 ## Protections
 

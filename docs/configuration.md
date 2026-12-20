@@ -1,8 +1,10 @@
 # Configuration
 
-Les fichiers sont dans `%APPDATA%\GroTouch`. Ils sont créés au premier lancement à partir des valeurs par défaut. Après une modification, relance GroTouch.
+Les fichiers sont dans `%APPDATA%\DRCTouch`. Ils sont créés au premier lancement à partir des valeurs par défaut. Après une modification, relance DRCTouch.
 
-Quand une nouvelle version de GroTouch apporte de nouveaux boutons ou pages, `actions.json` et `layout.json` sont mis à jour tout seuls, sauf si tu les as modifiés : un fichier modifié à la main n'est jamais écrasé.
+DRCTouch s'appelait GroTouch : au premier lancement, s'il trouve `%APPDATA%\GroTouch` et pas encore `%APPDATA%\DRCTouch`, il renomme le dossier (réglages, appareils appairés, autorité de certification et journal gardés). Les tablettes déjà appairées le restent : la page reprend toute seule son jeton et ses réglages enregistrés sous l'ancien nom.
+
+Quand une nouvelle version de DRCTouch apporte de nouveaux boutons ou pages, `actions.json` et `layout.json` sont mis à jour tout seuls, sauf si tu les as modifiés : un fichier modifié à la main n'est jamais écrasé.
 
 ## config.json
 
@@ -16,15 +18,15 @@ Quand une nouvelle version de GroTouch apporte de nouveaux boutons ou pages, `ac
 | `interval_ms` | `100` | Intervalle d'envoi des mises à jour aux appareils |
 | `require_foreground` | `true` | N'envoyer des touches que si Star Citizen est au premier plan |
 | `passphrase_sealed` | | Phrase secrète saisie à la main, chiffrée avec DPAPI (ne pas modifier) |
-| `version` | `1` | Version du format du fichier, gérée par GroTouch (ne pas modifier) |
+| `version` | `1` | Version du format du fichier, gérée par DRCTouch (ne pas modifier) |
 
 ### Canal du jeu
 
-Star Citizen 5.0 est en LIVE : GroTouch pointe sur la **LIVE** (`StarCitizen\LIVE`), pour la phrase secrète (profil et `USER.cfg`), le port du service du jeu et l'écriture de `USER.cfg`.
+Star Citizen 5.0 est en LIVE : DRCTouch pointe sur la **LIVE** (`StarCitizen\LIVE`), pour la phrase secrète (profil et `USER.cfg`), le port du service du jeu et l'écriture de `USER.cfg`.
 
 - Si le dossier du canal choisi (LIVE par défaut) est installé, c'est lui qui sert, même s'il n'a pas encore de phrase secrète. Une ancienne phrase restée dans le profil du PTU n'est plus utilisée : active **Game Telemetry** dans le jeu LIVE pour qu'il crée la sienne.
 - Les autres canaux (PTU, EPTU, TECH-PREVIEW) ne servent que si le canal choisi n'est pas installé : d'abord celui qui a une phrase secrète, sinon le premier trouvé.
-- Si tu avais choisi le PTU (ou EPTU, TECH-PREVIEW) pour essayer la 5.0, GroTouch te remet sur LIVE une fois, au premier lancement de cette version. Pour tester un futur patch sur le PTU, choisis de nouveau **PTU** dans l'administration : ce choix est gardé.
+- Si tu avais choisi le PTU (ou EPTU, TECH-PREVIEW) pour essayer la 5.0, DRCTouch te remet sur LIVE une fois, au premier lancement de cette version. Pour tester un futur patch sur le PTU, choisis de nouveau **PTU** dans l'administration : ce choix est gardé.
 
 ## actions.json : les boutons
 
@@ -59,7 +61,7 @@ Les touches sont envoyées en codes de balayage (scan codes), comme un vrai clav
 
 ## deck.json : le mode Deck
 
-Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de chaque modèle de Stream Deck. Ils sont importés de StarDeck (plugin Stream Deck officiel de CIG) par `scripts/import-stardeck.py` ; comme `layout.json`, le fichier est mis à jour tout seul avec GroTouch tant que tu ne l'as pas modifié.
+Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de chaque modèle de Stream Deck. Ils sont importés de StarDeck (plugin Stream Deck officiel de CIG) par `scripts/import-stardeck.py` ; comme `layout.json`, le fichier est mis à jour tout seul avec DRCTouch tant que tu ne l'as pas modifié.
 
 ```json
 {

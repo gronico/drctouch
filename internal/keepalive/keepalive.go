@@ -145,7 +145,7 @@ func (r *Runner) Set(on bool) {
 	go r.loop(ctx, done)
 }
 
-// Stop éteint (arrêt de GroTouch).
+// Stop éteint (arrêt de DRCTouch).
 func (r *Runner) Stop() { r.Set(false) }
 
 func (r *Runner) loop(ctx context.Context, done chan struct{}) {

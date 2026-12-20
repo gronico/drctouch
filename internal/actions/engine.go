@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"grotouch/internal/game"
+	"drctouch/internal/game"
 )
 
 // Protection d'un bouton dangereux.

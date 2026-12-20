@@ -51,18 +51,18 @@ jobs:
       # Tests du Deck : seulement quand ils sont dans le code poussé.
       - name: Tests Node du Deck
         if: hashFiles('tests/deck/deck-core.test.mjs') != ''
-        run: node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs
+        run: node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs
       - name: Playwright
         run: |
           npm install --no-save --prefix tests/e2e playwright
           npx --prefix tests/e2e playwright install --with-deps chromium
       - name: Test de bout en bout
         run: |
-          go build -o grotouch-test ./cmd/grotouch
-          node tests/e2e/run.mjs ./grotouch-test captures
+          go build -o drctouch-test ./cmd/drctouch
+          node tests/e2e/run.mjs ./drctouch-test captures
       - name: Test de bout en bout du Deck
         if: hashFiles('tests/e2e/deck.mjs') != ''
-        run: node tests/e2e/deck.mjs ./grotouch-test captures
+        run: node tests/e2e/deck.mjs ./drctouch-test captures
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -80,8 +80,8 @@ jobs:
         if: github.ref_name == 'develop' && github.event_name == 'push' || inputs.quoi == 'tests'
         run: go test -count=1 ./...
       - name: Exe
-        run: go build -trimpath -ldflags "-s -w -X grotouch/internal/app.Version=$(cat VERSION)-${{ github.sha }}" -o GroTouch.exe ./cmd/grotouch
+        run: go build -trimpath -ldflags "-s -w -X drctouch/internal/app.Version=$(cat VERSION)-${{ github.sha }}" -o DRCTouch.exe ./cmd/drctouch
       - uses: actions/upload-artifact@v4
         with:
-          name: GroTouch
-          path: GroTouch.exe
+          name: DRCTouch
+          path: DRCTouch.exe

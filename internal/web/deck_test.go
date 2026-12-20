@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"grotouch/internal/security"
+	"drctouch/internal/security"
 )
 
 func deckServer(t testing.TB, deck []byte) *Server {

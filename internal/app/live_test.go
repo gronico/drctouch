@@ -6,11 +6,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"grotouch/internal/config"
+	"drctouch/internal/config"
 )
 
 // Star Citizen 5.0 est passé en LIVE. De bout en bout : un joueur qui avait
-// réglé GroTouch sur le PTU pour tester la 5.0 démarre la nouvelle version ;
+// réglé DRCTouch sur le PTU pour tester la 5.0 démarre la nouvelle version ;
 // config.json repasse sur LIVE, le statut affiche LIVE, la phrase secrète est
 // lue dans le profil LIVE (pas dans l'ancien profil PTU) et USER.cfg est
 // écrit dans LIVE.

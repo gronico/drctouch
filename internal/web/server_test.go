@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"grotouch/internal/security"
-	"grotouch/internal/ships"
+	"drctouch/internal/security"
+	"drctouch/internal/ships"
 )
 
 func newServer(t *testing.T) (*Server, *[]string) {

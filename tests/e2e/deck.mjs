@@ -1,5 +1,5 @@
 // Test de bout en bout de l'onglet Deck (profils de StarDeck) dans un vrai navigateur.
-// Usage : node tests/e2e/deck.mjs <chemin de l'exécutable grotouch> [dossier des captures]
+// Usage : node tests/e2e/deck.mjs <chemin de l'exécutable drctouch> [dossier des captures]
 // Avec DOC_CAPTURES=docs/captures, les captures de la documentation sont mises à jour.
 import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, mkdirSync } from "node:fs";
@@ -11,14 +11,14 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const exe = process.argv[2];
-const shots = process.argv[3] || join(tmpdir(), "grotouch-captures");
+const shots = process.argv[3] || join(tmpdir(), "drctouch-captures");
 mkdirSync(shots, { recursive: true });
-if (!exe) { console.error("usage : node deck.mjs <grotouch>"); process.exit(2); }
+if (!exe) { console.error("usage : node deck.mjs <drctouch>"); process.exit(2); }
 
 const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; throw new Error(msg); };
-const data = mkdtempSync(join(tmpdir(), "grotouch-deck-"));
+const data = mkdtempSync(join(tmpdir(), "drctouch-deck-"));
 const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
-  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GROTOUCH_HORS_LIGNE: "1" } });
+  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, DRCTOUCH_HORS_LIGNE: "1" } });
 let out = "";
 proc.stdout.on("data", (d) => { out += d; });
 proc.stderr.on("data", (d) => { out += d; });

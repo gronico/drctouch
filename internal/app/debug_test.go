@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"grotouch/internal/schema"
-	"grotouch/internal/state"
+	"drctouch/internal/schema"
+	"drctouch/internal/state"
 )
 
 // Onglet Debug, de bout en bout avec le faux jeu : le hello porte tous les

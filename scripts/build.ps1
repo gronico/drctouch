@@ -1,8 +1,8 @@
-# Construit GroTouch.exe sous Windows, comme scripts/build.sh : numéro de
+# Construit DRCTouch.exe sous Windows, comme scripts/build.sh : numéro de
 # version du fichier VERSION suivi du commit (0.5.4-0e096b2, ou
 # 0.5.4-0e096b2-modifie si des fichiers ne sont pas committés).
 # Usage : powershell -ExecutionPolicy Bypass -File scripts\build.ps1 [sortie]
-param([string]$Sortie = 'dist\GroTouch.exe')
+param([string]$Sortie = 'dist\DRCTouch.exe')
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
@@ -15,6 +15,6 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
 }
 
 $env:GOOS = 'windows'; $env:GOARCH = 'amd64'; $env:CGO_ENABLED = '0'
-go build -trimpath -ldflags "-s -w -X grotouch/internal/app.Version=$v-$c" -o $Sortie ./cmd/grotouch
+go build -trimpath -ldflags "-s -w -X drctouch/internal/app.Version=$v-$c" -o $Sortie ./cmd/drctouch
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-Write-Output "$Sortie : GroTouch $v-$c"
+Write-Output "$Sortie : DRCTouch $v-$c"

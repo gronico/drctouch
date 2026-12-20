@@ -18,7 +18,7 @@ import (
 )
 
 // Modèle 3D officiel du vaisseau, celui de la vue holographique des pages
-// du site de RSI. GroTouch ne garde que son adresse : la tablette le charge
+// du site de RSI. DRCTouch ne garde que son adresse : la tablette le charge
 // elle-même depuis le site de RSI à chaque affichage (le site l'autorise,
 // en-tête Access-Control-Allow-Origin: *).
 //
@@ -291,7 +291,7 @@ var (
 	ctmPathRe = regexp.MustCompile(`^(/media/[A-Za-z0-9]+/source/[A-Za-z0-9._-]+|https://media\.robertsspaceindustries\.com/[A-Za-z0-9]+/source)\.ctm$`)
 )
 
-const userAgent = "GroTouch (tableau de bord local pour Star Citizen)"
+const userAgent = "DRCTouch (tableau de bord local pour Star Citizen)"
 
 func (f *Finder) get(ctx context.Context, u string, max int64) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)

@@ -1,4 +1,4 @@
-// GroTouch : cœur du mode Deck, sans DOM (testé sous Node : tests/deck).
+// DRCTouch : cœur du mode Deck, sans DOM (testé sous Node : tests/deck).
 // Lecture des valeurs du catalogue de StarDeck (deck.json, « fields »),
 // mise en forme, seuils, états des interrupteurs, et choix automatique de la
 // page selon la place du joueur (pilote, équipage, à pied, minage…).

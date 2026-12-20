@@ -1,5 +1,5 @@
-// Package config lit et écrit la configuration de GroTouch dans son dossier
-// de données (%APPDATA%\GroTouch sous Windows) : réglages, boutons, pages.
+// Package config lit et écrit la configuration de DRCTouch dans son dossier
+// de données (%APPDATA%\DRCTouch sous Windows) : réglages, boutons, pages.
 package config
 
 import (
@@ -17,8 +17,8 @@ import (
 	"strconv"
 	"sync"
 
-	"grotouch/internal/actions"
-	"grotouch/internal/secret"
+	"drctouch/internal/actions"
+	"drctouch/internal/secret"
 )
 
 //go:embed defaults/*.json
@@ -93,13 +93,36 @@ type Store struct {
 	settings Settings
 }
 
-// DefaultDir renvoie %APPDATA%\GroTouch (ou ~/.config/GroTouch).
+// DefaultDir renvoie %APPDATA%\DRCTouch (ou ~/.config/DRCTouch). Le dossier
+// de l'ancien nom (GroTouch) est repris s'il existe encore.
 func DefaultDir() (string, error) {
 	base, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(base, "GroTouch"), nil
+	return migrateOldDir(base)
+}
+
+// migrateOldDir renomme base\GroTouch en base\DRCTouch quand seul l'ancien
+// existe, pour garder réglages, appareils appairés et autorité de
+// certification. Si le renommage échoue (fichier ouvert par l'ancien exe),
+// l'ancien dossier est utilisé tel quel plutôt que de repartir de zéro.
+func migrateOldDir(base string) (string, error) {
+	dir := filepath.Join(base, "DRCTouch")
+	old := filepath.Join(base, "GroTouch")
+	if _, err := os.Stat(dir); err == nil {
+		return dir, nil
+	}
+	if fi, err := os.Stat(old); err != nil || !fi.IsDir() {
+		return dir, nil
+	}
+	if err := os.Rename(old, dir); err != nil {
+		return old, nil
+	}
+	if _, err := os.Stat(filepath.Join(dir, "grotouch.log")); err == nil {
+		_ = os.Rename(filepath.Join(dir, "grotouch.log"), filepath.Join(dir, "drctouch.log"))
+	}
+	return dir, nil
 }
 
 // Open prépare le dossier et y copie les fichiers par défaut manquants.
@@ -175,11 +198,12 @@ var previousDefaults = map[string][]string{
 	"deck.json": {
 		"908d041fa70a6e9eea334237ad7ebc32c6230585e88bb7de96036d95a58cdfdb", // feature/starDeck-import f3bcbe7 (libellés en anglais)
 		"4ce5218400f05b4a6c7f7a7d24ddf376ffd02d87dab2f3929a2f7cd9c6f690d5", // develop 1dc8416 (libellés en français, avant les libellés raccourcis)
+		"cd6b829acb2649d9da58e3c890dddd190299edd17ba8e07807e097d3bc86797d", // develop f8aa811 (dernier sous le nom GroTouch)
 	},
 }
 
 // installDefault écrit un fichier par défaut absent, ou met à jour un
-// fichier resté tel que GroTouch l'avait écrit. Un fichier modifié à la main
+// fichier resté tel que DRCTouch l'avait écrit. Un fichier modifié à la main
 // n'est jamais touché.
 func installDefault(dir, name string) error {
 	p := filepath.Join(dir, name)
@@ -289,7 +313,7 @@ var Channels = []string{"LIVE", "PTU", "EPTU", "TECH-PREVIEW"}
 
 // Install trouve le dossier et le canal du jeu à utiliser. Le canal
 // configuré (LIVE par défaut) est pris dès qu'il est installé, même si son
-// profil n'a pas encore de phrase secrète : GroTouch pointe sur la LIVE et
+// profil n'a pas encore de phrase secrète : DRCTouch pointe sur la LIVE et
 // ne bascule pas sur le PTU parce qu'une ancienne phrase y traîne. Les
 // autres canaux ne servent que si le canal configuré n'est installé nulle
 // part : d'abord celui dont le profil contient une phrase secrète, sinon le

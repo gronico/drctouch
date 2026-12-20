@@ -1,4 +1,4 @@
-// Package app assemble les morceaux de GroTouch : configuration, client du
+// Package app assemble les morceaux de DRCTouch : configuration, client du
 // jeu, moteur d'actions, hub WebSocket et serveurs HTTP(S).
 package app
 
@@ -19,22 +19,22 @@ import (
 	"sync"
 	"time"
 
-	"grotouch/internal/actions"
-	"grotouch/internal/certs"
-	"grotouch/internal/config"
-	"grotouch/internal/fakegame"
-	"grotouch/internal/game"
-	"grotouch/internal/hub"
-	"grotouch/internal/keepalive"
-	"grotouch/internal/schema"
-	"grotouch/internal/secret"
-	"grotouch/internal/security"
-	"grotouch/internal/ships"
-	"grotouch/internal/state"
-	"grotouch/internal/web"
+	"drctouch/internal/actions"
+	"drctouch/internal/certs"
+	"drctouch/internal/config"
+	"drctouch/internal/fakegame"
+	"drctouch/internal/game"
+	"drctouch/internal/hub"
+	"drctouch/internal/keepalive"
+	"drctouch/internal/schema"
+	"drctouch/internal/secret"
+	"drctouch/internal/security"
+	"drctouch/internal/ships"
+	"drctouch/internal/state"
+	"drctouch/internal/web"
 )
 
-// Version est remplacée à la compilation (-ldflags "-X grotouch/internal/app.Version=…").
+// Version est remplacée à la compilation (-ldflags "-X drctouch/internal/app.Version=…").
 var Version = "dev"
 
 // Options règle le démarrage.
@@ -56,7 +56,7 @@ type Options struct {
 	Ready func(*App)
 }
 
-// App est GroTouch en fonctionnement.
+// App est DRCTouch en fonctionnement.
 type App struct {
 	Config   *config.Store
 	Registry *security.Registry
@@ -80,7 +80,7 @@ type App struct {
 	auditFile     *os.File
 }
 
-// Run démarre GroTouch et bloque jusqu'à l'annulation de ctx.
+// Run démarre DRCTouch et bloque jusqu'à l'annulation de ctx.
 func Run(ctx context.Context, opt Options) error {
 	if opt.Logger == nil {
 		opt.Logger = slog.Default()
@@ -100,7 +100,7 @@ func Run(ctx context.Context, opt Options) error {
 	}
 	log := opt.Logger
 	a := &App{log: log, started: time.Now(), AdminKey: LoadAdminKey(opt.DataDir)}
-	log.Info("GroTouch démarre", "version", Version)
+	log.Info("DRCTouch démarre", "version", Version)
 
 	var err error
 	if a.Config, err = config.Open(opt.DataDir, opt.Box); err != nil {
@@ -133,13 +133,13 @@ func Run(ctx context.Context, opt Options) error {
 	log.Info("service de télémétrie du jeu", "adresse", gameAddr, "installation", root, "canal", channel)
 	passphrase := func() string { p, _ := a.Config.Passphrase(); return p }
 	if opt.Fake {
-		fg, err := fakegame.Start("127.0.0.1:0", fakegame.Options{Passphrase: "faux-jeu-groTouch"})
+		fg, err := fakegame.Start("127.0.0.1:0", fakegame.Options{Passphrase: "faux-jeu-drcTouch"})
 		if err != nil {
 			return err
 		}
 		defer fg.Stop()
 		gameAddr = fg.Addr()
-		passphrase = func() string { return "faux-jeu-groTouch" }
+		passphrase = func() string { return "faux-jeu-drcTouch" }
 		log.Info("faux jeu démarré", "adresse", gameAddr)
 	}
 
@@ -180,7 +180,7 @@ func Run(ctx context.Context, opt Options) error {
 		return err
 	}
 	// Mode Deck (touches et molettes façon Stream Deck) : servi sur /api/deck.
-	// Un deck.json illisible n'empêche pas GroTouch de démarrer.
+	// Un deck.json illisible n'empêche pas DRCTouch de démarrer.
 	deck, err := a.Config.Deck()
 	if err != nil {
 		log.Warn("deck.json ignoré", "erreur", err)
@@ -241,7 +241,7 @@ func Run(ctx context.Context, opt Options) error {
 
 	srv := web.New(web.Deps{
 		Deck:          deck,
-		Ships:         &ships.Finder{Dir: filepath.Join(a.Config.Dir, "vaisseaux"), Offline: os.Getenv("GROTOUCH_HORS_LIGNE") == "1"},
+		Ships:         &ships.Finder{Dir: filepath.Join(a.Config.Dir, "vaisseaux"), Offline: os.Getenv("DRCTOUCH_HORS_LIGNE") == "1"},
 		Registry:      a.Registry,
 		WS:            a.Hub,
 		CADER:         a.Certs.CADER,
@@ -258,7 +258,7 @@ func Run(ctx context.Context, opt Options) error {
 		MinVersion: tls.VersionTLS12,
 		GetCertificate: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
 			ips := append(certs.LocalIPs(), net.ParseIP("127.0.0.1"))
-			return a.Certs.ServerCert([]string{"grotouch.local", "localhost"}, ips)
+			return a.Certs.ServerCert([]string{"drctouch.local", "localhost"}, ips)
 		},
 	}
 	httpsSrv := &http.Server{Handler: srv.HTTPSHandler(), TLSConfig: tlsConf, ReadHeaderTimeout: 10 * time.Second, ErrorLog: slogStd(log)}

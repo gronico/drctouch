@@ -10,8 +10,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"grotouch/internal/actions"
-	"grotouch/internal/secret"
+	"drctouch/internal/actions"
+	"drctouch/internal/secret"
 )
 
 // deckFile reprend la forme de deck.json (scripts/import-stardeck.py).

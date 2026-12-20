@@ -1,4 +1,4 @@
-// GroTouch : serveur à lancer sur le PC de jeu. Il relaie la télémétrie de
+// DRCTouch : serveur à lancer sur le PC de jeu. Il relaie la télémétrie de
 // Star Citizen vers une page web (tablette, téléphone, autre PC) et
 // transforme les appuis de boutons en actions dans le jeu.
 package main
@@ -13,12 +13,12 @@ import (
 	"os/signal"
 	"path/filepath"
 
-	"grotouch/internal/app"
-	"grotouch/internal/config"
+	"drctouch/internal/app"
+	"drctouch/internal/config"
 )
 
 func main() {
-	dataDir := flag.String("data", "", "dossier de configuration (par défaut %APPDATA%\\GroTouch)")
+	dataDir := flag.String("data", "", "dossier de configuration (par défaut %APPDATA%\\DRCTouch)")
 	fake := flag.Bool("fake", false, "démarrer un faux jeu intégré, pour essayer sans Star Citizen")
 	noBrowser := flag.Bool("no-browser", false, "ne pas ouvrir l'administration au démarrage")
 	verbose := flag.Bool("v", false, "journal détaillé")
@@ -27,7 +27,7 @@ func main() {
 	version := flag.Bool("version", false, "afficher la version")
 	flag.Parse()
 	if *version {
-		fmt.Println("GroTouch", app.Version)
+		fmt.Println("DRCTouch", app.Version)
 		return
 	}
 	if *dataDir == "" {
@@ -43,9 +43,9 @@ func main() {
 		os.Exit(1)
 	}
 
-	// GroTouch tourne déjà (double-clic sur l'exe) : on rouvre son administration.
+	// DRCTouch tourne déjà (double-clic sur l'exe) : on rouvre son administration.
 	if u := app.RunningAdminURL(*dataDir); u != "" && !*fake {
-		fmt.Println("GroTouch tourne déjà. Administration :", u)
+		fmt.Println("DRCTouch tourne déjà. Administration :", u)
 		if !*noBrowser {
 			openBrowser(u)
 		}
@@ -57,7 +57,7 @@ func main() {
 		level = slog.LevelDebug
 	}
 	var out io.Writer = os.Stderr
-	if f, err := os.OpenFile(filepath.Join(*dataDir, "grotouch.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
+	if f, err := os.OpenFile(filepath.Join(*dataDir, "drctouch.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
 		defer f.Close()
 		out = io.MultiWriter(os.Stderr, f)
 	}
@@ -74,7 +74,7 @@ func main() {
 		SetupAddr: *setupAddr,
 		Ready: func(a *app.App) {
 			fmt.Println()
-			fmt.Println("GroTouch est lancé. Administration :", a.AdminURL())
+			fmt.Println("DRCTouch est lancé. Administration :", a.AdminURL())
 			fmt.Println("Ctrl+C pour arrêter.")
 			if !*noBrowser {
 				openBrowser(a.AdminURL())

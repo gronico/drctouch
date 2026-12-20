@@ -1,4 +1,4 @@
-// GroTouch : onglet Debug. Il montre en vrac tout ce que GroTouch sait
+// DRCTouch : onglet Debug. Il montre en vrac tout ce que DRCTouch sait
 // afficher ou déclencher, pour choisir ensuite où ranger chaque élément :
 //   - toutes les valeurs de télémétrie du schéma du jeu, reçues ou non ;
 //   - tous les boutons d'actions.json (natifs et raccourcis clavier simulés) ;
@@ -113,7 +113,7 @@ function makeDebugPage() {
   };
 
   // --- Barre de recherche ---
-  const bar = debugSection("Debug : tout ce que GroTouch peut afficher ou déclencher", "dbg-bar");
+  const bar = debugSection("Debug : tout ce que DRCTouch peut afficher ou déclencher", "dbg-bar");
   const intro = el("p", "dbg-note", "Tout est ici en vrac. Repère ce que tu veux garder et dis où le ranger. " +
     "Les boutons agissent vraiment dans le jeu (les commandes dangereuses demandent un appui long).");
   const search = el("input", "dbg-search");
@@ -265,7 +265,7 @@ function makeDebugPage() {
     for (const id of ids) { const c = cellFor(id, cfgMeta(id)); if (c) { grid.append(c.cell); parts.push(c.b); } }
     widgets.push({ node: sec.node, update() { for (const p of parts) p.update(); } });
   };
-  buttonSection("Boutons GroTouch avec action du jeu (actions.json)", cfg.filter((id) => buttons[id].native),
+  buttonSection("Boutons DRCTouch avec action du jeu (actions.json)", cfg.filter((id) => buttons[id].native),
     "Action native du jeu, avec les touches de secours quand elles existent.");
   buttonSection("Raccourcis clavier simulés (actions.json, touches seulement)", cfg.filter((id) => !buttons[id].native),
     "Le PC tape la touche dans Star Citizen, qui doit être au premier plan.");
@@ -295,7 +295,7 @@ function makeDebugPage() {
       const c = cellFor(a.button, [
         liveActs.length ? (live.has(a.name) ? "proposée par le jeu" : "non proposée en ce moment") : "",
         a.holdable ? "maintenable (maintenir le doigt)" : "", PROTECT_FR[d.protect] || "",
-        also.length ? "déjà en bouton : " + also.join(", ") : "pas encore de bouton GroTouch",
+        also.length ? "déjà en bouton : " + also.join(", ") : "pas encore de bouton DRCTouch",
       ]);
       if (!c) continue;
       if (liveActs.length && !live.has(a.name)) c.cell.classList.add("absent");
@@ -305,7 +305,7 @@ function makeDebugPage() {
   // Actions que le jeu propose mais que ce serveur ne connaissait pas au démarrage.
   const unknown = liveActs.filter((a) => !acts.some((x) => x.name === a.name));
   if (unknown.length) {
-    const head = el("div", "dbg-group", `Proposées par le jeu, sans bouton (redémarre GroTouch pour les avoir) : ${unknown.length}`);
+    const head = el("div", "dbg-group", `Proposées par le jeu, sans bouton (redémarre DRCTouch pour les avoir) : ${unknown.length}`);
     const ul = el("ul", "list");
     zones = [sdk.node, head, ul];
     for (const a of unknown) {

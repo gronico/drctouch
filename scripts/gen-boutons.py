@@ -12,8 +12,8 @@ lay = json.load(open(D + "layout.json", encoding="utf-8"))
 prot = {"hold": "appui long", "confirm": "double confirmation"}
 
 out = ["# Pages et boutons", "",
-       "Cette page décrit les pages et les boutons livrés avec GroTouch. Tu peux tout changer dans `actions.json` et `layout.json` (voir [Configuration](configuration.md)).", "",
-       "Dans la colonne **Voie** : *natif* veut dire que GroTouch demande l'action directement au jeu ; *touches* qu'il simule le clavier du PC ; *natif, sinon touches* qu'il utilise le jeu quand c'est possible et retombe sur le clavier sinon.", "",
+       "Cette page décrit les pages et les boutons livrés avec DRCTouch. Tu peux tout changer dans `actions.json` et `layout.json` (voir [Configuration](configuration.md)).", "",
+       "Dans la colonne **Voie** : *natif* veut dire que DRCTouch demande l'action directement au jeu ; *touches* qu'il simule le clavier du PC ; *natif, sinon touches* qu'il utilise le jeu quand c'est possible et retombe sur le clavier sinon.", "",
        "Les touches indiquées sont les raccourcis par défaut du jeu. Si tu as changé les tiens, adapte `actions.json`.", "",
        "Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.", ""]
 seen = set()
@@ -77,7 +77,7 @@ if rest:
         out.append(f"| `{k}` | {b['label']} | {'`' + b['native'] + '`' if b.get('native') else 'touches `' + b.get('keys', '') + '`'} |")
     out.append("")
 out += ["## Debug", "",
-        "Onglet ajouté par GroTouch après les pages de `layout.json`, toujours présent. Il affiche en vrac toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG), les automatismes du PC et le journal. Voir le [guide](guide.md#onglet-debug).", ""]
+        "Onglet ajouté par DRCTouch après les pages de `layout.json`, toujours présent. Il affiche en vrac toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG), les automatismes du PC et le journal. Voir le [guide](guide.md#onglet-debug).", ""]
 out += ["## Protections", "",
         "- **Appui long** : garde le doigt posé jusqu'à ce que la barre rouge se remplisse (1,5 s par défaut). Lever le doigt avant annule.",
         "- **Double confirmation** : un premier appui ouvre une fenêtre de confirmation ; il faut confirmer dans les 5 secondes.",

@@ -35,14 +35,14 @@ func LoadAdminKey(dir string) string {
 }
 
 // saveAdminURL écrit l'adresse de l'administration pour qu'un second
-// lancement de GroTouch.exe puisse la rouvrir.
+// lancement de DRCTouch.exe puisse la rouvrir.
 func saveAdminURL(dir, u string) {
 	_ = os.WriteFile(filepath.Join(dir, adminURLFile), []byte(u+"\n"), 0o600)
 }
 
 func removeAdminURL(dir string) { _ = os.Remove(filepath.Join(dir, adminURLFile)) }
 
-// RunningAdminURL renvoie l'adresse de l'administration d'un GroTouch qui
+// RunningAdminURL renvoie l'adresse de l'administration d'un DRCTouch qui
 // tourne déjà avec ce dossier de données, ou "" s'il n'y en a pas.
 func RunningAdminURL(dir string) string {
 	b, err := os.ReadFile(filepath.Join(dir, adminURLFile))
@@ -56,7 +56,7 @@ func RunningAdminURL(dir string) string {
 	}
 	c, err := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", u.Port()), 500*time.Millisecond)
 	if err != nil {
-		return "" // fichier laissé par un GroTouch arrêté brutalement
+		return "" // fichier laissé par un DRCTouch arrêté brutalement
 	}
 	c.Close()
 	return s

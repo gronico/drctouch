@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0c0d0f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>GroTouch</title>
+<title>DRCTouch</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
@@ -26,7 +26,7 @@
 
 <section id="pair" hidden>
   <h1>Appairer cet appareil</h1>
-  <p>Sur le PC, ouvre l'administration de GroTouch et lis le code à 6 chiffres, ou scanne le QR code.</p>
+  <p>Sur le PC, ouvre l'administration de DRCTouch et lis le code à 6 chiffres, ou scanne le QR code.</p>
   <form id="pair-form">
     <label>Code<input id="pair-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
     <label>Nom de l'appareil<input id="pair-name" maxlength="40" placeholder="iPad salon"></label>
@@ -43,6 +43,7 @@
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="/ancien-nom.js"></script>
 <script src="/wake-core.js"></script>
 <script src="/app.js"></script>
 <script src="/deck-core.js"></script>

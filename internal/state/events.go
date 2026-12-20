@@ -12,7 +12,7 @@ type Event struct {
 	// l'heure de réception sur le PC.
 	TimeMs int64 `json:"time_ms"`
 	// Source vaut "game" pour un événement envoyé par le jeu et "derived"
-	// pour un événement déduit par GroTouch en comparant deux états.
+	// pour un événement déduit par DRCTouch en comparant deux états.
 	Source string `json:"source"`
 }
 

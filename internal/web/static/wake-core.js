@@ -1,4 +1,4 @@
-// GroTouch : écran toujours allumé, sans DOM (testé sous Node : tests/veille).
+// DRCTouch : écran toujours allumé, sans DOM (testé sous Node : tests/veille).
 // 1. Screen Wake Lock (navigator.wakeLock) : Safari iPad depuis iPadOS 16.4,
 //    Chrome, Edge. Redemandé à chaque toucher (Safari peut refuser tant que la
 //    page n'a pas été touchée), au retour sur la page, et quand le système le

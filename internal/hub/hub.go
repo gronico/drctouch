@@ -15,9 +15,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"grotouch/internal/actions"
-	"grotouch/internal/security"
-	"grotouch/internal/state"
+	"drctouch/internal/actions"
+	"drctouch/internal/security"
+	"drctouch/internal/state"
 
 	"github.com/coder/websocket"
 )
