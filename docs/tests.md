@@ -14,6 +14,7 @@ go test -bench . -run '^$' ./internal/state/ ./internal/actions/ ./internal/app/
 | Unitaires | `internal/state` | Aplatissement, champs absents, différences, filtres, événements dérivés |
 | Unitaires | `internal/actions` | Routage natif ou touches, repli, anti-rebond, appui long, confirmation, touches maintenues, premier plan, lecture seule |
 | Unitaires | `internal/security`, `internal/certs` | Appairage, blocage après 5 échecs, jetons, révocation, contrôle Host/Origin, contraintes de noms du certificat |
+| Unitaires | `internal/secret` | DPAPI : aller-retour, secret scellé par GroTouch (avant le renommage) toujours lisible, autre entropie refusée |
 | Unitaires | `internal/web` | En-têtes de sécurité, contrôles Host et adresse, administration réservée au PC, révocation qui coupe la connexion |
 | Conformité | `internal/config` | Chaque action native est dans la liste officielle de CIG ; chaque chemin des pages existe dans le schéma officiel ; un bouton maintenu natif est maintenable |
 | Unitaires | `internal/config` | Lecture du profil, `USER.cfg`, cohérence entre `layout.json` et `actions.json` |
