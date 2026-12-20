@@ -101,8 +101,9 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
   const info = await page.textContent(".dk-info");
   if (!/pilote/.test(info)) fail("place du joueur non affichée : " + info);
-  const speed = await keyText(page, 2, 0);
-  if (!/VITESSE \| \d+/.test(speed)) fail("touche VITESSE : " + speed);
+  // La vitesse affiche « — » tant que la première télémétrie n'est pas arrivée :
+  // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
+  const speed = await waitFor(async () => { const t = await keyText(page, 2, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
   await waitFor(async () => (await keyText(page, 2, 0)) !== speed, "vitesse qui bouge sur la touche");
   for (const [x, y, re] of [[3, 0, /BOUCLIER \| \d+%/], [4, 0, /COQUE \| 97%/], [5, 0, /H2 \| 82%/], [7, 0, /MODE \| SCM/], [1, 1, /IMPACT/], [7, 1, /MODE OP \| VOL/], [7, 2, /QUANTIQUE \| PRÊT/], [7, 3, /JEU \| EN JEU/]]) {
     const t = await keyText(page, x, y);

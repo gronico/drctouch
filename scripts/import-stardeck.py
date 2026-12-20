@@ -13,7 +13,12 @@ de page automatique et les profils de chaque modèle de Stream Deck
   - chemins de télémétrie renommés comme dans DRCTouch (vehicle.state → vehicle) ;
   - une touche qui tape une touche libre du clavier (press_kind = "keys") perd
     cet appui : DRCTouch n'envoie que des boutons de sa liste blanche ;
-  - les icônes et polices de CIG ne sont pas reprises (licence des visuels) ;
+  - les icônes de l'interface du jeu (tools/sc-icons) et l'emblème de StarDeck
+    (tools/brand) sont copiés dans internal/web/static/sc-icons, avec leur
+    licence (LICENSE.md, à garder avec les fichiers) ; chaque action reçoit son
+    icône (« glyph » d'assets.toml, « danger » pour la dessiner en rouge) et
+    chaque dossier la sienne (« icon ») ;
+    la police de CIG n'est pas reprise ;
   - les libellés affichés (pages, touches, actions, valeurs) sont traduits en
     français d'après scripts/stardeck-fr.json ; les identifiants restent ceux de CIG ;
   - la vitesse reste en m/s, comme le HUD du jeu (FIELD_OVERRIDES).
@@ -24,6 +29,7 @@ Aucune dépendance : Python 3.11+ (tomllib).
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -31,6 +37,7 @@ import tomllib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "internal" / "config" / "defaults" / "deck.json"
 FR = ROOT / "scripts" / "stardeck-fr.json"
+ICONS = ROOT / "internal" / "web" / "static" / "sc-icons"
 
 # Règles de changement de page de StarDeck (crates/sc-streamdeck/src/switching.rs,
 # SwitchRules::default, context.rs Delays::default, life.rs DEFAULT_TIMEOUT,
@@ -120,7 +127,9 @@ def convert_page(p: dict, dropped: list, deck: str) -> dict:
     out = {"name": p["name"], "label": p.get("label", p["name"].upper())}
     if "parent" in p:
         out["parent"] = p["parent"]
-    # « icon » (visuel de CIG) n'est pas repris.
+    # Icône d'un dossier : chemin sous sc-icons/ (copie de tools/sc-icons).
+    if "icon" in p:
+        out["icon"] = p["icon"]
     out["keys"] = [convert_key(k, dropped, f"{deck}/{p['name']}") for k in p.get("key", [])]
     dials = []
     for d in p.get("dial", []):
@@ -188,6 +197,27 @@ def apply_overrides(fields: dict) -> None:
                 f[k] = v
 
 
+def copy_icons(src: pathlib.Path) -> int:
+    """Copie tools/sc-icons et l'emblème de StarDeck dans sc-icons/ ; renvoie le nombre de fichiers.
+
+    La copie remplace l'ancienne : une icône retirée par CIG disparaît aussi.
+    LICENSE.md (licence des visuels de CIG) voyage avec les fichiers.
+    """
+    if ICONS.exists():
+        shutil.rmtree(ICONS)
+    shutil.copytree(src / "tools" / "sc-icons", ICONS)
+    (ICONS / "brand").mkdir()
+    shutil.copy2(src / "tools" / "brand" / "stardeck_emblem.svg", ICONS / "brand" / "stardeck_emblem.svg")
+    return sum(1 for f in ICONS.rglob("*") if f.is_file())
+
+
+def missing_icons(acts: dict, decks: list) -> list[str]:
+    """Icônes nommées par deck.json et absentes de la copie."""
+    want = {a["glyph"] for a in acts.values() if "glyph" in a}
+    want |= {p["icon"] for d in decks for p in d["pages"] if "icon" in p}
+    return sorted(w for w in want if not (ICONS / w).is_file())
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(__doc__)
@@ -204,6 +234,10 @@ def main() -> int:
         x = {"label": asset.get("label", a["name"]), "category": asset.get("category", a["category"])}
         if asset.get("hold_to_confirm"):
             x["hold_to_confirm"] = True
+        if asset.get("danger"):
+            x["danger"] = True  # icône en rouge (éjection, autodestruction)
+        if asset.get("glyph"):
+            x["glyph"] = asset["glyph"]
         acts[a["name"]] = x
 
     dropped: list[str] = []
@@ -240,6 +274,8 @@ def main() -> int:
     except (OSError, subprocess.CalledProcessError):
         pass
     untranslated = apply_fr(fields, acts, decks)
+    n_icons = copy_icons(src)
+    lost = missing_icons(acts, decks)
     apply_overrides(fields)
     version = load("Cargo.toml").get("workspace", {}).get("package", {}).get("version", "")
 
@@ -249,7 +285,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, sans icônes ni polices de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s",
         },
         "switch": SWITCH,
         "fields": fields,
@@ -260,11 +296,14 @@ def main() -> int:
     print(f"{OUT.relative_to(ROOT)} : {len(fields)} valeurs, {len(acts)} actions, {len(decks)} modèles, "
           f"{sum(len(d['pages']) for d in decks)} pages, {sum(len(p['keys']) for d in decks for p in d['pages'])} touches, "
           f"{OUT.stat().st_size // 1024} Ko")
+    print(f"{ICONS.relative_to(ROOT)} : {n_icons} fichiers")
+    for line in lost:
+        print("  icône absente de tools/sc-icons :", line)
     for line in dropped:
         print("  appui clavier libre retiré :", line)
     for line in untranslated:
         print("  à traduire dans scripts/stardeck-fr.json :", line)
-    return 0
+    return 1 if lost else 0
 
 
 if __name__ == "__main__":

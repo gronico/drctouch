@@ -13,7 +13,7 @@ DRCTouch peut appuyer sur des touches de ton PC. Il faut donc que seuls tes appa
 
 Au premier lancement, DRCTouch crée sa propre autorité de certification (valable 10 ans) et un certificat de serveur (397 jours, renouvelé tout seul, et recréé si l'adresse IP du PC change).
 
-L'autorité porte des **contraintes de noms critiques** : elle ne peut signer que pour les adresses privées (`10.x`, `172.16-31.x`, `192.168.x`, `127.x`) et les noms en `.local` ou `localhost`. Même si sa clé était volée, elle ne pourrait pas servir à usurper un site Internet. La clé privée de l'autorité est chiffrée avec DPAPI dans `%APPDATA%\DRCTouch\tls`, et celle du serveur ne quitte pas la mémoire.
+L'autorité porte des **contraintes de noms critiques** : elle ne peut signer que pour les adresses privées (`10.x`, `172.16-31.x`, `192.168.x`, `127.x`) et les noms en `.local` ou `localhost`. Même si sa clé était volée, elle ne pourrait pas servir à usurper un site Internet. La clé privée de l'autorité est chiffrée avec DPAPI dans `%APPDATA%\DRCTouch\tls`, et celle du serveur ne quitte pas la mémoire. DPAPI n'utilise qu'une clé d'application, l'entropie « DRCTouch v1 » : l'ancienne « GroTouch v1 » n'est plus lue (les secrets déjà enregistrés ont été rechiffrés avec la nouvelle).
 
 L'empreinte SHA-256 du certificat est affichée sur la page d'installation et dans l'administration, pour vérifier que c'est bien le bon.
 

@@ -78,6 +78,20 @@ function fitText(node, t, base, width) {
   const size = n * base * 0.62 > width ? Math.max(8, Math.floor(width / (n * 0.62))) : base;
   setAttr(node, "font-size", size);
 }
+// Icône de CIG (sc-icons/, copie de tools/sc-icons de StarDeck), teintée :
+// sa silhouette (canal alpha) masque un carré de la couleur de la classe,
+// comme les tuiles de StarDeck (xtask assets.rs, silhouette puis teinte).
+// La couleur vient du CSS (.dk-icon-ink), donc des états de la touche.
+let deckMaskSeq = 0;
+function svIcon(parent, href, x, y, size, cls, height = size, align = "xMidYMid") {
+  const g = sv("g", { class: "dk-icon " + (cls || "") }, parent);
+  const id = "dk-icon-" + (++deckMaskSeq);
+  const box = { x, y, width: size, height };
+  const mask = sv("mask", { id, "mask-type": "alpha", maskUnits: "userSpaceOnUse", ...box }, g);
+  sv("image", { href, ...box, preserveAspectRatio: align + " meet" }, mask);
+  sv("rect", { ...box, mask: `url(#${id})`, class: "dk-icon-ink" }, g);
+  return g;
+}
 const LEVEL_COLOR = { "": "var(--dk-accent)", warning: "var(--warn)", danger: "var(--bad)", critical: "var(--bad)" };
 
 // Arc de cercle de a0 à a1 (degrés, 0 = en haut, sens horaire).
@@ -142,9 +156,16 @@ const KEY_KINDS = {
     const svg = keyFrame("dk-trigger");
     const name = k.game_action;
     const label = k.label || actionLabel(name);
-    const cat = (((deck.data.actions || {})[name] || {}).category || "").toUpperCase();
-    sv("circle", { cx: 36, cy: 26, r: 11, class: "dk-glyph" }, svg);
-    sv("circle", { cx: 36, cy: 26, r: 4, class: "dk-glyph-dot" }, svg);
+    const act = (deck.data.actions || {})[name] || {};
+    const cat = (act.category || "").toUpperCase();
+    // Icône de l'action (assets.toml de StarDeck), en rouge pour les dangereuses ;
+    // sans icône, le rond bleu.
+    const glyph = DeckCore.actionGlyph(deck.data.actions, name);
+    if (glyph) svIcon(svg, glyph, 20, 6, 32, act.danger ? "danger" : "");
+    else {
+      sv("circle", { cx: 36, cy: 26, r: 11, class: "dk-glyph" }, svg);
+      sv("circle", { cx: 36, cy: 26, r: 4, class: "dk-glyph-dot" }, svg);
+    }
     const t = svText(svg, 36, 52, 12, "dk-label");
     fitText(t, label, 12, 64);
     const c = svText(svg, 36, 65, 7, "dk-sub");
@@ -158,8 +179,12 @@ const KEY_KINDS = {
     const svg = keyFrame("dk-toggle");
     const lbl = svText(svg, 36, 14, 10, "dk-label");
     fitText(lbl, k.label || f.label || k.field, 10, 64);
-    const track = sv("rect", { x: 14, y: 26, width: 44, height: 20, rx: 10, class: "dk-track" }, svg);
-    const knob = sv("circle", { cx: 24, cy: 36, r: 7, class: "dk-knob" }, svg);
+    // Icône de l'action liée (comme les images d'état de StarDeck), teinte selon
+    // l'état ; sans icône, l'interrupteur à glissière.
+    const glyph = DeckCore.toggleGlyph(f, deck.data.actions);
+    const track = glyph ? null : sv("rect", { x: 14, y: 26, width: 44, height: 20, rx: 10, class: "dk-track" }, svg);
+    const knob = glyph ? null : sv("circle", { cx: 24, cy: 36, r: 7, class: "dk-knob" }, svg);
+    if (glyph) svIcon(svg, glyph, 22, 20, 28, "dk-toggle-icon");
     const st = svText(svg, 36, 63, 10, "dk-state");
     let state = "unknown";
     return {
@@ -171,7 +196,7 @@ const KEY_KINDS = {
         const s = DeckCore.toggleState(f, DeckCore.read(f, rc));
         state = s;
         svg.dataset.state = s;
-        setAttr(knob, "cx", s === "on" ? 48 : s === "deploying" || s === "retracting" ? 36 : 24);
+        if (knob) setAttr(knob, "cx", s === "on" ? 48 : s === "deploying" || s === "retracting" ? 36 : 24);
         setText(st, { on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---" }[s]);
         void track;
       },
@@ -273,7 +298,14 @@ const KEY_KINDS = {
   folder(k, ctx) {
     const svg = keyFrame("dk-folder");
     const target = ctx.model.pages.find((p) => p.name === k.target);
-    sv("path", { d: "M20 22h12l4 5h16v20H20z", class: "dk-glyph" }, svg);
+    // Comme la touche dossier de StarDeck (xtask folder_art.rs) : l'icône du
+    // dossier au-dessus du nom, l'étiquette DOSSIER en haut à droite.
+    const icon = DeckCore.iconHref(target && target.icon);
+    if (icon) {
+      sv("path", { d: "M8 5h3l1 1h4v5H8z", class: "dk-folder-tag" }, svg);
+      setText(svText(svg, 44, 11, 7, "dk-sub"), "DOSSIER");
+      svIcon(svg, icon, 22, 17, 28, "");
+    } else sv("path", { d: "M20 22h12l4 5h16v20H20z", class: "dk-glyph" }, svg);
     const t = svText(svg, 36, 62, 11, "dk-label");
     fitText(t, target ? target.label : k.target, 11, 64);
     return { svg, title: "Dossier " + k.target, press: () => ({ local: () => deckOpenPage(k.target, true) }), update() {} };
@@ -289,6 +321,8 @@ const KEY_KINDS = {
 
   status() {
     const svg = keyFrame("dk-status");
+    // Emblème de StarDeck en filigrane (touche Game de StarDeck), de la couleur de l'état.
+    svIcon(svg, DeckCore.iconHref(DeckCore.EMBLEM), 14, 18, 44, "dk-emblem");
     const top = svText(svg, 36, 14, 9, "dk-label");
     setText(top, "JEU");
     const val = svText(svg, 36, 42, 13, "dk-value");
@@ -445,14 +479,15 @@ const KEY_KINDS = {
     const svg = keyFrame("dk-pilot");
     const lbl = svText(svg, 36, 13, 10, "dk-label");
     setText(lbl, "CRIMESTAT");
-    const stars = [];
-    for (let i = 0; i < 5; i++) stars.push(sv("path", { d: starPath(12 + i * 12, 36, 5.5), class: "dk-star" }, svg));
-    const name = svText(svg, 36, 62, 10, "dk-sub");
+    // Sceau CrimeStat du jeu (StarDeck keys/pilot.rs), le niveau dans son disque.
+    svIcon(svg, DeckCore.iconHref(DeckCore.CRIME_SEAL), 19, 17, 34, "dk-seal");
+    const lvl = svText(svg, 36, 42, 12, "dk-seal-level");
+    const name = svText(svg, 36, 64, 10, "dk-sub");
     return {
       svg, title: "Pilote",
       update(rc) {
         const cs = Number(rc.values["actor.state.crime_stat"] || 0);
-        stars.forEach((s, i) => s.classList.toggle("lit", i < cs));
+        setText(lvl, cs > 0 ? String(cs) : "");
         svg.dataset.level = cs >= 3 ? "danger" : cs >= 1 ? "warning" : "";
         fitText(name, rc.values["actor.state.player_name"] || "---", 10, 66);
       },
@@ -496,15 +531,6 @@ const KEY_KINDS = {
   },
 };
 KEY_KINDS.game = KEY_KINDS.status;
-
-function starPath(cx, cy, r) {
-  const pts = [];
-  for (let i = 0; i < 10; i++) {
-    const a = (Math.PI / 5) * i - Math.PI / 2, rr = i % 2 ? r * 0.45 : r;
-    pts.push(`${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`);
-  }
-  return "M" + pts.join("L") + "Z";
-}
 
 // Champs lus par une touche, pour l'abonnement.
 function keyNeeds(k) {
@@ -578,7 +604,9 @@ const DIALS = {
     DEF: (rc) => [["Avant", fmtField("shield_front", rc)], ["Arrière", fmtField("shield_back", rc)], ["Gauche", fmtField("shield_left", rc)], ["Droite", fmtField("shield_right", rc)]],
     FUEL: (rc) => [["Hydrogène", fmtField("h2_fuel", rc)], ["Quantique", fmtField("qt_fuel", rc)]],
     ARMS: (rc) => [["Armes prêtes", `${fmtField("wpn_ready_count", rc)} / ${fmtField("wpn_total_count", rc)}`], ["Leurres", fmtField("wpn_decoys", rc)], ["Bruit", fmtField("wpn_noise", rc)]],
-  }, needs: ["vehicle.shields", "vehicle.health", "vehicle.flight.instruments", "weapons"] },
+  }, needs: ["vehicle.shields", "vehicle.health", "vehicle.flight.instruments", "weapons", "vehicle.name", "vehicle.manufacturer"],
+  // Titre de la bande : logo du constructeur et nom du vaisseau (onglet ALL de StarDeck).
+  head: (rc) => ({ logo: DeckCore.makerLogo(rc.values["vehicle.name"], rc.values["vehicle.manufacturer"]), text: rc.values["vehicle.name"] || "" }) },
 };
 
 // Noms affichés des onglets des molettes (les clés restent celles de StarDeck,
@@ -614,6 +642,21 @@ function makeDial(d, key, knobs = true) {
   const body = el("div", "dk-strip-body");
   const title = el("div", "dk-strip-title", def.title);
   strip.append(title, head, body);
+  let shownHead = null;
+  // Titre vivant (VAISSEAU) : logo teinté dans un petit SVG, puis le texte.
+  const setHead = (h) => {
+    const sig = h.logo + "|" + h.text;
+    if (sig === shownHead) return;
+    shownHead = sig;
+    const parts = [];
+    if (h.logo) {
+      const s = sv("svg", { viewBox: "0 0 48 16", class: "dk-strip-logo", "aria-hidden": "true" });
+      svIcon(s, h.logo, 0, 0, 48, "", 16, "xMinYMid");
+      parts.push(s);
+    }
+    parts.push(document.createTextNode(h.text || def.title));
+    title.replaceChildren(...parts);
+  };
   const turn = (dir) => {
     const i = tabNames.indexOf(deck.dialTabs[key]);
     deck.dialTabs[key] = tabNames[(i + dir + tabNames.length) % tabNames.length];
@@ -646,6 +689,7 @@ function makeDial(d, key, knobs = true) {
     node, needs: def.needs,
     update(rc) {
       const tab = deck.dialTabs[key];
+      if (def.head) setHead(def.head(rc));
       tabBtns.forEach((b, i) => b.setAttribute("aria-current", tabNames[i] === tab ? "true" : "false"));
       const lines = def.tabs[tab](rc);
       if (rows.length !== lines.length) {

@@ -402,7 +402,24 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-graph { fill: none; stroke-width: 2; stroke-linejoin: round; }
 .dk-seg { fill: #13232e; } .dk-seg.lit { fill: var(--dk-accent); }
 .dk-mm.spooling .dk-seg.lit { animation: dk-pulse .6s steps(2) infinite; }
-.dk-star { fill: #1b2731; } .dk-star.lit { fill: var(--bad); }
+
+/* Icônes de CIG (sc-icons/, deck.js svIcon) : silhouette teintée par .dk-icon-ink */
+.dk-icon mask { mask-type: alpha; }
+.dk-icon-ink { fill: var(--dk-accent); }
+.dk-icon.danger .dk-icon-ink { fill: var(--bad); }
+.dk-folder-tag { fill: none; stroke: #6a8597; stroke-width: 1; stroke-linejoin: round; }
+.dk-toggle-icon .dk-icon-ink { fill: #5d7586; }
+.dk-toggle[data-state="on"] .dk-toggle-icon .dk-icon-ink { fill: var(--ok); }
+.dk-toggle[data-state="deploying"] .dk-toggle-icon .dk-icon-ink, .dk-toggle[data-state="retracting"] .dk-toggle-icon .dk-icon-ink { fill: var(--warn); }
+.dk-seal .dk-icon-ink { fill: #4f6676; }
+.dk-pilot[data-level="warning"] .dk-seal .dk-icon-ink { fill: var(--warn); }
+.dk-pilot[data-level="danger"] .dk-seal .dk-icon-ink { fill: var(--bad); }
+.dk-seal-level { fill: #eaf4ff; font-weight: 800; }
+.dk-emblem { opacity: .22; }
+.dk-status[data-level="ok"] .dk-emblem .dk-icon-ink { fill: var(--ok); }
+.dk-status[data-level="warn"] .dk-emblem .dk-icon-ink { fill: var(--warn); }
+.dk-status[data-level="bad"] .dk-emblem .dk-icon-ink { fill: var(--bad); }
+.dk-strip-logo { width: 3em; height: 1em; vertical-align: -.15em; margin-right: .4em; }
 
 /* Interrupteur (state-toggle, style « switch ») */
 .dk-track { fill: #1c2730; stroke: #2e3d49; }
