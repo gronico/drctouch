@@ -57,7 +57,7 @@ type Image struct {
 
 // Finder cherche et garde les images.
 type Finder struct {
-	Dir     string        // dossier des images (…\GroTouch\vaisseaux)
+	Dir     string        // dossier des images (…\DRCTouch\vaisseaux)
 	API     string        // API MediaWiki ; WikiAPI si vide
 	Client  *http.Client  // client HTTP ; délai de 15 s si nil
 	Retry   time.Duration // délai avant de rechercher à nouveau après un échec ; 10 min si nul

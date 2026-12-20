@@ -7,10 +7,10 @@ import (
 )
 
 // TestLiveWiki interroge le vrai Star Citizen Wiki. Lancé seulement avec
-// GROTOUCH_LIVE_WIKI=1 (réseau requis) : go test -run Live -v ./internal/ships/
+// DRCTOUCH_LIVE_WIKI=1 (réseau requis) : go test -run Live -v ./internal/ships/
 func TestLiveWiki(t *testing.T) {
-	if os.Getenv("GROTOUCH_LIVE_WIKI") == "" {
-		t.Skip("GROTOUCH_LIVE_WIKI non défini")
+	if os.Getenv("DRCTOUCH_LIVE_WIKI") == "" {
+		t.Skip("DRCTOUCH_LIVE_WIKI non défini")
 	}
 	f := &Finder{Dir: t.TempDir()}
 	for _, c := range [][2]string{
@@ -34,10 +34,10 @@ func TestLiveWiki(t *testing.T) {
 }
 
 // TestLiveRSI cherche le modèle 3D de huit vaisseaux sur le vrai site de RSI.
-// Seulement avec GROTOUCH_LIVE_RSI=1.
+// Seulement avec DRCTOUCH_LIVE_RSI=1.
 func TestLiveRSI(t *testing.T) {
-	if os.Getenv("GROTOUCH_LIVE_RSI") == "" {
-		t.Skip("GROTOUCH_LIVE_RSI non défini")
+	if os.Getenv("DRCTOUCH_LIVE_RSI") == "" {
+		t.Skip("DRCTOUCH_LIVE_RSI non défini")
 	}
 	f := &Finder{Dir: t.TempDir()}
 	found := 0
@@ -66,10 +66,10 @@ func TestLiveRSI(t *testing.T) {
 }
 
 // TestLiveCombat lit les données de jeu de quelques vaisseaux sur le vrai
-// Star Citizen Wiki. Seulement avec GROTOUCH_LIVE_WIKI=1.
+// Star Citizen Wiki. Seulement avec DRCTOUCH_LIVE_WIKI=1.
 func TestLiveCombat(t *testing.T) {
-	if os.Getenv("GROTOUCH_LIVE_WIKI") == "" {
-		t.Skip("GROTOUCH_LIVE_WIKI non défini")
+	if os.Getenv("DRCTOUCH_LIVE_WIKI") == "" {
+		t.Skip("DRCTOUCH_LIVE_WIKI non défini")
 	}
 	f := &Finder{Dir: t.TempDir()}
 	for _, c := range [][2]string{

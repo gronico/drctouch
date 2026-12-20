@@ -1,5 +1,5 @@
 // Package fakegame est un faux Star Citizen : un serveur gRPC qui implémente
-// le même service de télémétrie, pour développer et tester GroTouch sans
+// le même service de télémétrie, pour développer et tester DRCTouch sans
 // lancer le jeu. Il rejoue un scénario de vol et répond aux actions.
 package fakegame
 
@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"grotouch/internal/schema"
+	"drctouch/internal/schema"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -93,6 +93,9 @@ var DefaultActions = []ActionDef{
 	{"v_eject", "seat_general", false},
 	{"v_self_destruct", "spaceship_general", false},
 	{"v_set_mining_mode", "seat_general", false},
+	{"v_set_salvage_mode", "seat_general", false},
+	{"v_set_scan_mode", "seat_general", false},
+	{"v_set_flight_mode", "seat_general", false},
 	{"mobiglas", "player", false},
 	{"toggle_flashlight", "player", false},
 	{"emote_wave", "player_emotes", false},
@@ -322,6 +325,11 @@ func (s *Server) apply(name string, hold uint32) (string, string) {
 		s.state["power"] = !s.state["power"]
 	case "v_power_set_off":
 		s.state["power"] = false
+	case "v_master_mode_set_nav", "v_master_mode_set_scm":
+		s.state["nav"] = name == "v_master_mode_set_nav"
+	case "v_set_mining_mode", "v_set_salvage_mode", "v_set_scan_mode", "v_set_flight_mode":
+		// Mode opérateur (le Deck change de page selon lui : MINE, SALV, SCAN).
+		s.state["mining"], s.state["salvage"], s.state["scan"] = name == "v_set_mining_mode", name == "v_set_salvage_mode", name == "v_set_scan_mode"
 	}
 	return "OK", ""
 }
@@ -362,13 +370,13 @@ func (s *Server) frameJSON(i int) string {
 	return ScenarioState(i, st)
 }
 
-// ShipClass est la classe du vaisseau du faux jeu ; GROTOUCH_FAUX_VAISSEAU
+// ShipClass est la classe du vaisseau du faux jeu ; DRCTOUCH_FAUX_VAISSEAU
 // la change (DRAK_Clipper...) pour essayer la page Vaisseau avec un autre
 // vaisseau.
 var ShipClass = shipClassFromEnv()
 
 func shipClassFromEnv() string {
-	if c := os.Getenv("GROTOUCH_FAUX_VAISSEAU"); regexp.MustCompile(`^[A-Za-z0-9_-]{1,60}$`).MatchString(c) {
+	if c := os.Getenv("DRCTOUCH_FAUX_VAISSEAU"); regexp.MustCompile(`^[A-Za-z0-9_-]{1,60}$`).MatchString(c) {
 		return c
 	}
 	return "RSI_Aurora_MR"
@@ -432,7 +440,7 @@ func ScenarioState(i int, st map[string]bool) string {
     "power": {"powerplants": %v, "engines": %v, "weapons": %v, "coolers": %v, "lifeSupport": true, "sensors": %v, "shieldGenerators": %v, "shieldEmitters": %v},
     "shields": {"level": %.3f, "faces": [%.3f, %.3f, %.3f, %.3f]},
     "health": 0.97,
-    "masterMode": {"mode": "VEHICLE_MASTER_MODE_SCM", "spooled": true},
+    "masterMode": {"mode": %q, "spooled": true},
     "quantumTravel": {"state": "QUANTUM_TRAVEL_STATE_IDLE"}
   }},
   "weapons": {"presetIndex": 1, "presetName": "Groupe 1",
@@ -443,7 +451,7 @@ func ScenarioState(i int, st map[string]bool) string {
     "vitals": {"health": {"current": 100, "max": 100}, "oxygen": {"current": 1, "max": 1}, "hunger": {"current": 72, "max": 100},
       "thirst": {"current": 64, "max": 100}, "bodyTemperature": {"current": 36.5, "max": 100}, "heartRate": %.1f, "gravity": 1, "pressure": 1},
     "state": {"locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", "crewRole": "ACTOR_CREW_ROLE_PILOT", "seatName": "pilot_seat",
-      "uecBalance": "1284355", "operatorMode": "ACTOR_OPERATOR_MODE_FLIGHT", "playerName": "Testeur",
+      "uecBalance": "1284355", "operatorMode": %q, "playerName": "Testeur",
       "location": {"hierarchy": [{"id": "stanton", "displayName": "Stanton"}, {"id": "crusader", "displayName": "Crusader"}], "armisticeZone": false},
       "trackedContract": %s},
     "environment": {"externalTemperature": -12, "breathableAtmosphere": false}
@@ -455,9 +463,28 @@ func ScenarioState(i int, st map[string]bool) string {
 		gearState, avail(st["coupled"]), avail(st["esp"]), avail(st["gsafe"]), avail(st["gravity"]), avail(st["limiter"]), speed, alt, alt-4, 3*math.Cos(t/5), heading,
 		power, power, power, power, power, power, power,
 		shield, shield, shield*0.9, shield*0.95, shield,
-		power, power, power, power,
-		72+5*math.Sin(t), contractJSON(i),
+		masterMode(st), power, power, power, power,
+		72+5*math.Sin(t), operatorMode(st), contractJSON(i),
 	)
+}
+
+func masterMode(st map[string]bool) string {
+	if st["nav"] {
+		return "VEHICLE_MASTER_MODE_NAVIGATION"
+	}
+	return "VEHICLE_MASTER_MODE_SCM"
+}
+
+func operatorMode(st map[string]bool) string {
+	switch {
+	case st["mining"]:
+		return "ACTOR_OPERATOR_MODE_MINING"
+	case st["salvage"]:
+		return "ACTOR_OPERATOR_MODE_SALVAGE"
+	case st["scan"]:
+		return "ACTOR_OPERATOR_MODE_SCANNING"
+	}
+	return "ACTOR_OPERATOR_MODE_FLIGHT"
 }
 
 func annOr(power bool, s string) string {

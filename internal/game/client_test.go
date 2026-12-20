@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"grotouch/internal/fakegame"
-	"grotouch/internal/schema"
-	"grotouch/internal/state"
+	"drctouch/internal/fakegame"
+	"drctouch/internal/schema"
+	"drctouch/internal/state"
 )
 
 func startClient(t *testing.T, addr, pass string) (*Client, *state.Store, context.CancelFunc) {

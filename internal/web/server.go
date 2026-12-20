@@ -4,13 +4,15 @@
 package web
 
 import (
+	"bytes"
+	"compress/gzip"
 	"crypto/subtle"
+	"drctouch/internal/ships"
 	"embed"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"grotouch/internal/ships"
 	"html/template"
 	"io/fs"
 	"net"
@@ -18,8 +20,8 @@ import (
 	"strings"
 	"time"
 
-	"grotouch/docs"
-	"grotouch/internal/security"
+	"drctouch/docs"
+	"drctouch/internal/security"
 
 	qrcode "github.com/skip2/go-qrcode"
 )
@@ -66,6 +68,8 @@ type Deps struct {
 	FixUserCfg    func() ([]string, error)
 	// Disconnect coupe les connexions d'un appareil (révocation, changement de rôle).
 	Disconnect func(deviceID string)
+	// Deck est le contenu de deck.json (profils du mode Deck) ; nil = pas de mode Deck.
+	Deck []byte
 	// Ships trouve l'image du vaisseau piloté ; nil si absent.
 	Ships *ships.Finder
 	// AdminKey protège l'administration ; transmis dans l'adresse ouverte au démarrage.
@@ -77,10 +81,24 @@ type Deps struct {
 }
 
 // Server regroupe les gestionnaires HTTP.
-type Server struct{ d Deps }
+type Server struct {
+	d Deps
+	// deckGz est deck.json compressé une fois pour toutes (≈ 120 Ko → 12 Ko).
+	deckGz []byte
+}
 
 // New crée les gestionnaires.
-func New(d Deps) *Server { return &Server{d: d} }
+func New(d Deps) *Server {
+	s := &Server{d: d}
+	if len(d.Deck) > 0 {
+		var b bytes.Buffer
+		zw, _ := gzip.NewWriterLevel(&b, gzip.BestCompression)
+		zw.Write(d.Deck)
+		zw.Close()
+		s.deckGz = b.Bytes()
+	}
+	return s
+}
 
 func secureHeaders(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -113,12 +131,19 @@ func (s *Server) HTTPSHandler() http.Handler {
 		if !s.check(w, r) {
 			return
 		}
+		// Vidéo muette de l'écran toujours allumé (wake-core.js) : Go ne connaît
+		// pas .mp4 de lui-même, et Windows ne l'a pas toujours dans le registre.
+		if strings.HasSuffix(r.URL.Path, ".mp4") {
+			w.Header().Set("Content-Type", "video/mp4")
+		}
 		files.ServeHTTP(w, r)
 	}))
 	mux.HandleFunc("GET /docs/{$}", s.docs("/"))
 	mux.HandleFunc("GET /docs/{name}", s.docs("/"))
+	mux.HandleFunc("GET /docs/captures/{name}", s.docCapture)
 	mux.Handle("GET /ws", s.d.WS)
 	mux.HandleFunc("POST /api/pair", s.pair)
+	mux.HandleFunc("GET /api/deck", s.deck)
 	mux.HandleFunc("GET /api/vaisseau/image", s.shipImage)
 	mux.HandleFunc("GET /api/vaisseau/info", s.shipInfo)
 	mux.HandleFunc("GET /api/vaisseau/modele", s.shipModel)
@@ -147,6 +172,7 @@ func (s *Server) SetupHandler() http.Handler {
 	})
 	mux.HandleFunc("GET /docs/{$}", s.docs(""))
 	mux.HandleFunc("GET /docs/{name}", s.docs(""))
+	mux.HandleFunc("GET /docs/captures/{name}", s.docCapture)
 	mux.HandleFunc("GET /admin/api/status", s.adminAPI(s.apiStatus))
 	mux.HandleFunc("POST /admin/api/pairing", s.adminAPI(s.apiPairing))
 	mux.HandleFunc("POST /admin/api/devices/{id}/revoke", s.adminAPI(s.apiRevoke))
@@ -196,12 +222,27 @@ func (s *Server) docs(back string) http.HandlerFunc {
 	}
 }
 
+// docCapture sert une capture d'écran intégrée à la documentation.
+func (s *Server) docCapture(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	b, ok := docs.Capture(r.PathValue("name"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Write(b)
+}
+
 func (s *Server) caCert(w http.ResponseWriter, r *http.Request) {
 	if !s.check(w, r) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/x-x509-ca-cert")
-	w.Header().Set("Content-Disposition", `attachment; filename="GroTouch.crt"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="DRCTouch.crt"`)
 	w.Write(s.d.CADER())
 }
 
@@ -344,7 +385,7 @@ func (s *Server) adminAPI(f http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Admin-Key")), []byte(s.d.AdminKey)) != 1 {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "clé d'administration absente : rouvre l'administration depuis GroTouch"})
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "clé d'administration absente : rouvre l'administration depuis DRCTouch"})
 			return
 		}
 		f(w, r)
@@ -472,6 +513,28 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	if err := json.NewEncoder(w).Encode(v); err != nil {
 		fmt.Println(err)
 	}
+}
+
+// deck sert deck.json, les profils du mode Deck (touches et molettes façon
+// Stream Deck). Rien de secret : ce sont les profils publics de StarDeck,
+// adaptés. Compressé si le navigateur l'accepte (toujours le cas en pratique).
+func (s *Server) deck(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	if len(s.d.Deck) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", "application/json; charset=utf-8")
+	h.Set("Vary", "Accept-Encoding")
+	if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		h.Set("Content-Encoding", "gzip")
+		w.Write(s.deckGz)
+		return
+	}
+	w.Write(s.d.Deck)
 }
 
 // shipImage sert l'image du vaisseau : ?c=classe&n=nom affiché.

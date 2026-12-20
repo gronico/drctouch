@@ -1,15 +1,27 @@
 name: CI
 
+# Push sur une branche feature/... : build seul (exe Windows, sans tests).
+# Push sur develop : tous les tests (Go avec -race et benchmarks rapides,
+# tests Node du Deck, navigateur, Windows) puis l'exe.
+# Rien sur les PR ni sur main. À la demande de Nicolas : « build » (exe seul)
+# ou « tests » (tous les tests puis l'exe).
 on:
   push:
-    branches: [main, develop]
-  pull_request:
+    branches: ["feature/**", "develop"]
+  workflow_dispatch:
+    inputs:
+      quoi:
+        description: "build = exe Windows seulement ; tests = tous les tests et l'exe"
+        type: choice
+        options: [build, tests]
+        default: build
 
 permissions:
   contents: read
 
 jobs:
   tests:
+    if: github.ref_name == 'develop' && github.event_name == 'push' || inputs.quoi == 'tests'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +38,7 @@ jobs:
         run: go test -run '^$' -bench . -benchtime 200x ./internal/state/ ./internal/hub/
 
   navigateur:
+    if: github.ref_name == 'develop' && github.event_name == 'push' || inputs.quoi == 'tests'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,14 +48,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Tests du Deck : seulement quand ils sont dans le code poussé.
+      - name: Tests Node du Deck
+        if: hashFiles('tests/deck/deck-core.test.mjs') != ''
+        run: node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs
       - name: Playwright
         run: |
           npm install --no-save --prefix tests/e2e playwright
           npx --prefix tests/e2e playwright install --with-deps chromium
       - name: Test de bout en bout
         run: |
-          go build -o grotouch-test ./cmd/grotouch
-          node tests/e2e/run.mjs ./grotouch-test captures
+          go build -o drctouch-test ./cmd/drctouch
+          node tests/e2e/run.mjs ./drctouch-test captures
+      - name: Test de bout en bout du Deck
+        if: hashFiles('tests/e2e/deck.mjs') != ''
+        run: node tests/e2e/deck.mjs ./drctouch-test captures
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -57,10 +77,11 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Tests sous Windows
+        if: github.ref_name == 'develop' && github.event_name == 'push' || inputs.quoi == 'tests'
         run: go test -count=1 ./...
       - name: Exe
-        run: go build -trimpath -ldflags "-s -w -X grotouch/internal/app.Version=$(cat VERSION)-${{ github.sha }}" -o GroTouch.exe ./cmd/grotouch
+        run: go build -trimpath -ldflags "-s -w -X drctouch/internal/app.Version=$(cat VERSION)-${{ github.sha }}" -o DRCTouch.exe ./cmd/drctouch
       - uses: actions/upload-artifact@v4
         with:
-          name: GroTouch
-          path: GroTouch.exe
+          name: DRCTouch
+          path: DRCTouch.exe

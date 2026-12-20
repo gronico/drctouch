@@ -7,11 +7,11 @@ import (
 	"net/url"
 	"strings"
 
-	"grotouch/internal/certs"
+	"drctouch/internal/certs"
 )
 
 // CheckRequest refuse une requête qui ne vient pas du réseau local ou dont
-// les en-têtes Host / Origin ne désignent pas GroTouch. Cela bloque une page
+// les en-têtes Host / Origin ne désignent pas DRCTouch. Cela bloque une page
 // web malveillante ouverte sur le PC (rebinding DNS, requêtes croisées).
 func CheckRequest(r *http.Request) error {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)

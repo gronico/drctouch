@@ -62,6 +62,10 @@ Les boutons de l'onglet Debug s'appellent `sdk:<action>` (par exemple `sdk:v_lig
 | `UNKNOWN_ACTION`, `MAP_INACTIVE`, `RATE_LIMITED`, `FILTERED`, `HOLD_NOT_ALLOWED`, `FAILED` | Refus du jeu |
 | `ERROR` | Erreur, voir `message` |
 
+## Profils de l'onglet Deck
+
+`GET /api/deck` renvoie `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)), compressé en gzip quand le navigateur l'accepte. Même contrôle réseau que la page (adresse du PC). La page le demande au premier affichage de l'onglet Deck, puis s'abonne (`subscribe` avec `page: "deck"`) aux seuls préfixes que lisent les touches et les molettes de la page affichée, plus la place du joueur (`actor.state`, `vehicle.type`, altitude) et `game`. Les appuis sont des `press` / `release` ordinaires sur les boutons `sdk:<action>`.
+
 ## Appairage
 
 `POST /api/pair` avec `{"code": "123456", "name": "iPad"}` (le code à 6 chiffres, ou le secret du QR code) renvoie `{"token": "…", "device": {…}}`.

@@ -1,5 +1,5 @@
 // Package certs crée et tient à jour l'autorité de certification locale de
-// GroTouch et le certificat HTTPS du serveur. L'autorité ne peut signer que
+// DRCTouch et le certificat HTTPS du serveur. L'autorité ne peut signer que
 // des noms locaux (adresses privées, *.local) grâce à des contraintes de nom :
 // même volée, elle ne permettrait pas d'imiter un site Internet.
 package certs
@@ -23,7 +23,7 @@ import (
 	"sort"
 	"time"
 
-	"grotouch/internal/secret"
+	"drctouch/internal/secret"
 )
 
 // Durées de validité. Apple refuse les certificats serveur de plus de 825 jours.
@@ -61,7 +61,7 @@ func Open(dir string, box secret.Box) (*Manager, error) {
 	m := &Manager{dir: dir, box: box}
 	if err := m.loadCA(); err != nil {
 		if !errors.Is(err, os.ErrNotExist) {
-			return nil, fmt.Errorf("autorité GroTouch illisible : %w", err)
+			return nil, fmt.Errorf("autorité DRCTouch illisible : %w", err)
 		}
 		if err := m.createCA(); err != nil {
 			return nil, err
@@ -97,7 +97,7 @@ func (m *Manager) ServerCert(names []string, ips []net.IP) (*tls.Certificate, er
 	now := time.Now()
 	tmpl := &x509.Certificate{
 		SerialNumber: serial(),
-		Subject:      pkix.Name{CommonName: "GroTouch", Organization: []string{"GroTouch"}},
+		Subject:      pkix.Name{CommonName: "DRCTouch", Organization: []string{"DRCTouch"}},
 		NotBefore:    now.Add(-time.Hour),
 		NotAfter:     now.Add(serverValidity),
 		KeyUsage:     x509.KeyUsageDigitalSignature,
@@ -123,7 +123,7 @@ func (m *Manager) createCA() error {
 	host, _ := os.Hostname()
 	tmpl := &x509.Certificate{
 		SerialNumber:                serial(),
-		Subject:                     pkix.Name{CommonName: "GroTouch local CA " + host, Organization: []string{"GroTouch"}},
+		Subject:                     pkix.Name{CommonName: "DRCTouch local CA " + host, Organization: []string{"DRCTouch"}},
 		NotBefore:                   now.Add(-time.Hour),
 		NotAfter:                    now.Add(caValidity),
 		KeyUsage:                    x509.KeyUsageCertSign | x509.KeyUsageCRLSign,

@@ -5,7 +5,7 @@ package actions
 type unsupportedKeyboard struct{}
 
 // NewSystemKeyboard renvoie un clavier qui refuse tout : les touches simulées
-// n'existent que sous Windows. Le reste de GroTouch marche (développement).
+// n'existent que sous Windows. Le reste de DRCTouch marche (développement).
 func NewSystemKeyboard() Keyboard { return unsupportedKeyboard{} }
 
 func (unsupportedKeyboard) Down([]Key) error              { return ErrUnsupported }

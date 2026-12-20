@@ -43,7 +43,7 @@ func TestRunningAdminURL(t *testing.T) {
 	}
 	ln.Close()
 	if RunningAdminURL(dir) != "" {
-		t.Fatal("GroTouch arrêté mais adresse renvoyée")
+		t.Fatal("DRCTouch arrêté mais adresse renvoyée")
 	}
 	for _, bad := range []string{"https://exemple.com/admin", "http://localhost/admin", "file:///c:/x"} {
 		saveAdminURL(dir, bad)

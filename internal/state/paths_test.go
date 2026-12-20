@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"grotouch/internal/fakegame"
+	"drctouch/internal/fakegame"
 )
 
 // Chaque valeur envoyée par le jeu (ici le faux jeu, état complet) doit

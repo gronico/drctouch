@@ -1,9 +1,10 @@
 // Test de bout en bout de la page web dans un vrai navigateur (Playwright).
-// Usage : node tests/e2e/run.mjs <chemin de l'exécutable grotouch> [dossier des captures]
-// Lance GroTouch avec le faux jeu, appaire un appareil, puis vérifie
-// l'affichage des pages, les boutons et deux appareils en parallèle.
+// Usage : node tests/e2e/run.mjs <chemin de l'exécutable drctouch> [dossier des captures]
+// Lance DRCTouch avec le faux jeu, appaire un appareil, puis vérifie la barre
+// des onglets (Deck, Vaisseau, Diagnostic, Debug), ces pages, les boutons et deux
+// appareils en parallèle. L'onglet Deck lui-même est vérifié par deck.mjs.
 import { spawn } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
@@ -12,12 +13,12 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const exe = process.argv[2];
-const shots = process.argv[3] || join(tmpdir(), "grotouch-captures");
+const shots = process.argv[3] || join(tmpdir(), "drctouch-captures");
 mkdirSync(shots, { recursive: true });
-if (!exe) { console.error("usage : node run.mjs <grotouch>"); process.exit(2); }
+if (!exe) { console.error("usage : node run.mjs <drctouch>"); process.exit(2); }
 
 const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; throw new Error(msg); };
-const data = mkdtempSync(join(tmpdir(), "grotouch-e2e-"));
+const data = mkdtempSync(join(tmpdir(), "drctouch-e2e-"));
 // Vaisseau du faux jeu : l'Aurora, ou E2E_VAISSEAU=DRAK_Clipper (avec E2E_RSI=1)
 // pour vérifier qu'un autre vaisseau s'affiche bien en 3D.
 const ship = process.env.E2E_VAISSEAU || "RSI_Aurora_MR";
@@ -33,17 +34,33 @@ if (aurora) writeFileSync(join(data, "vaisseaux", "rsi-vaisseaux-2.json"), JSON.
   stats: { manufacturer: "Roberts Space Industries", focus: "Light Fighter", size: "Small", length: 18, beam: 10.5, height: 4, mass: 25000, cargo: 3, min_crew: 1, max_crew: 1,
     scm_speed: 190, max_speed: 1140, weapons: [{ size: 1, count: 4 }], missiles: [{ size: 2, count: 1 }], status: "flight-ready" } }]));
 if (aurora) writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGNgYPj/n4GBgQEADvsB/xVwDrUAAAAASUVORK5CYII=", "base64"));
-// Sans E2E_RSI=1, GroTouch ne va pas sur Internet : la page montre l'image du joueur.
+// Sans E2E_RSI=1, DRCTouch ne va pas sur Internet : la page montre l'image du joueur.
 // Avec E2E_RSI=1, le vrai modèle 3D est chargé depuis le site de RSI.
 const live = process.env.E2E_RSI === "1";
 const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
-  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GROTOUCH_HORS_LIGNE: live ? "" : "1", GROTOUCH_FAUX_VAISSEAU: ship } });
+  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, DRCTOUCH_HORS_LIGNE: live ? "" : "1", DRCTOUCH_FAUX_VAISSEAU: ship } });
 let out = "";
 proc.stdout.on("data", (d) => { out += d; });
 proc.stderr.on("data", (d) => { out += d; });
 
 // Mesure de temps : meilleur de n essais, pour ne pas échouer sur un ralentissement
 // passager de la machine de test (les runners GitHub sont partagés).
+// Temps d'affichage maximal d'une page. Sur le PC ou la tablette, c'est quelques
+// dizaines de ms ; la machine partagée de GitHub est parfois 10 à 40 fois plus
+// lente, d'où une limite large qui n'attrape que les vraies régressions.
+const LIMITE_PAGE = 1000;
+
+// Captures reprises dans la documentation (docs/captures), avec DOC_CAPTURES.
+// Les pages Vol, Énergie et Personnage ne sont plus affichées (le Deck les remplace).
+const DOC_SHOTS = ["vaisseau-tablette.png", "diag-tablette.png", "debug-tablette.png"];
+
+// Capture d'écran sans le message temporaire (toast) qui cacherait la page.
+async function shot(p, name, opts = {}) {
+  await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.style.visibility = "hidden"; });
+  await p.screenshot({ path: join(shots, name), ...opts });
+  await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.style.visibility = ""; });
+}
+
 async function bestOf(n, f) {
   let best = Infinity;
   for (let i = 0; i < n; i++) best = Math.min(best, await f());
@@ -96,13 +113,17 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); else if (m.type() === "warning") console.log("console :", m.text()); });
   await page.goto(await pairing("control"));
-  await page.waitForSelector("#tabs button", { timeout: 10000 });
-  const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.textContent));
-  if (tabs.length !== 9 || tabs[8] !== "Debug") fail("8 pages et l'onglet Debug attendus, obtenu " + tabs.join(", "));
-  await waitFor(() => page.evaluate(() => /^\d+/.test(document.querySelector('[data-type="value"] .val')?.textContent || "")), "vitesse affichée");
+  // Le Deck est l'affichage principal : ses pages d'abord, puis seulement
+  // Vaisseau, Diagnostic et Debug ; les autres pages de layout.json ne sont plus montrées.
+  await page.waitForSelector("#tabs button.tab-deck", { timeout: 10000 });
+  const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => (b.dataset.deck ? "deck:" : "") + b.textContent));
+  const appTabs = tabs.filter((t) => !t.startsWith("deck:"));
+  if (JSON.stringify(appTabs) !== JSON.stringify(["Vaisseau", "Diagnostic", "Debug"]) || tabs.length < 6 || tabs.slice(-3).some((t) => t.startsWith("deck:")))
+    fail("pages du Deck puis Vaisseau, Diagnostic et Debug attendus, obtenu " + tabs.join(", "));
+  if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
+  await page.waitForSelector(".dk-key[data-kind]");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
-  await page.screenshot({ path: join(shots, "vol-tablette.png") });
 
   // Version du serveur en haut à droite, après les autres pastilles.
   const ver = await page.evaluate(() => {
@@ -110,7 +131,7 @@ try {
     const others = [...document.querySelectorAll("#status > :not(#version)")].filter((e) => e.offsetParent);
     return { text: v.textContent, title: v.title, right: r.right, last: others.every((e) => e.getBoundingClientRect().right <= r.left + 1), width: innerWidth };
   });
-  if (!/^v\S+/.test(ver.text) || !ver.title.startsWith("GroTouch ") || !ver.last || ver.width - ver.right > 40) fail("version en haut à droite : " + JSON.stringify(ver));
+  if (!/^v\S+/.test(ver.text) || !ver.title.startsWith("DRCTouch ") || !ver.last || ver.width - ver.right > 40) fail("version en haut à droite : " + JSON.stringify(ver));
   if ((await page.getAttribute("#version", "href")) !== "/docs/guide.md") fail("la version doit mener à l'aide");
   if (await page.locator('#status a:has-text("?")').count()) fail("le bouton ? doit avoir disparu");
   await waitFor(() => page.evaluate(() => /^\d+ ms$/.test(document.querySelector("#link #latency").textContent)), "latence sous « Jeu connecté »");
@@ -128,7 +149,7 @@ try {
   });
   await page.click("#fullscreen");
   await waitFor(() => page.evaluate(() => /écran d'accueil/.test(document.querySelector("#toast").textContent)), "conseil écran d'accueil");
-  // iPad avec Chrome pour iOS : le conseil est d'ouvrir GroTouch dans Safari.
+  // iPad avec Chrome pour iOS : le conseil est d'ouvrir DRCTouch dans Safari.
   const ipadChrome = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1024, height: 768 }, hasTouch: true,
     userAgent: "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1" });
   const ip = await ipadChrome.newPage();
@@ -141,19 +162,14 @@ try {
   await ip.click("#fullscreen");
   await waitFor(() => ip.evaluate(() => /Safari/.test(document.querySelector("#toast").textContent)), "conseil Safari sur iPad");
   // En plein écran sur iPad, les onglets laissent la place à la croix de Safari.
+  // Les onglets arrivent avec les pages du Deck (/api/deck) : on les attend.
+  await ip.waitForSelector("#tabs button");
   const left = await ip.evaluate(() => {
     document.documentElement.classList.add("fs-ios");
     return document.querySelector("#tabs button").getBoundingClientRect().left;
   });
   if (left < 60) fail("onglets sous la croix de Safari : " + left);
   await ipadChrome.close();
-
-  // Le bouton Train bascule réellement le train du faux jeu.
-  const gear = page.locator(".btn", { hasText: "Train" });
-  const before = await gear.evaluate((b) => b.classList.contains("on"));
-  await gear.dispatchEvent("pointerdown", { pointerId: 1 });
-  await gear.dispatchEvent("pointerup", { pointerId: 1 });
-  await waitFor(() => gear.evaluate((b, was) => b.classList.contains("on") !== was, before), "état du train mis à jour");
 
   // Appui long annulé sur l'éjection : rien ne part, message d'annulation.
   await page.click("#tabs button:has-text('Vaisseau')");
@@ -166,7 +182,7 @@ try {
     }), "modèle 3D du vaisseau", 60000);
     console.log("modèle 3D :", await page.textContent('[data-type="ship"] .credit'));
     await page.waitForTimeout(1500);
-    await page.screenshot({ path: join(shots, "vaisseau-3d.png") });
+    await shot(page, "vaisseau-3d.png");
   } else {
     // Image du vaisseau : celle du joueur, avec sa mention.
     await waitFor(() => page.evaluate(() => {
@@ -205,137 +221,46 @@ try {
   await page.waitForTimeout(300);
   await eject.dispatchEvent("pointerup", { pointerId: 2 });
   await waitFor(() => page.evaluate(() => document.querySelector("#toast").textContent.includes("Annulé")), "annulation de l'éjection : " + (await page.textContent("#toast")));
-  await page.screenshot({ path: join(shots, "vaisseau-tablette.png") });
+  await shot(page, "vaisseau-tablette.png");
 
-  // Page Énergie : systèmes alimentés, note sur les limites du jeu, boutons plus et moins.
-  await page.click("#tabs button:has-text('Énergie')");
-  await waitFor(() => page.evaluate(() => document.querySelector(".pp")), "panneau d'énergie");
-  if (await page.locator(".page-note").count()) fail("la page Énergie ne doit plus avoir de texte d'explication");
-  for (const label of ["Armes +", "Armes −", "Moteurs +", "Boucliers −", "Boucliers max", "Répartition égale", "Vaisseau on/off", "Puissance +"]) {
-    if (!(await page.locator(`.pp .btn[aria-label="${label}"]`).count())) fail("bouton absent : " + label);
-  }
-  // Plus de jauges (le jeu ne donne pas les niveaux) : le bouton ON / OFF de chaque système alimenté s'allume.
-  if (await page.locator(".pp-gauge").count()) fail("la page Énergie ne doit plus avoir de jauges");
-  await waitFor(() => page.evaluate(() => document.querySelectorAll(".pp-col:not(.off) .btn.pp-toggle.on").length === 3), "trois systèmes alimentés");
-  await waitFor(() => page.evaluate(() => document.querySelectorAll(".pp-pill.ON, .pp-pill.NOMINAL").length >= 6), "bandeau des systèmes");
-  if (!(await page.locator(".pp .btn.pp-bolt.on").count())) fail("bouton éclair non allumé");
-  // Appui sur « Armes + » : la touche part (⌨).
-  await page.locator('.pp .btn[aria-label="Armes +"]').dispatchEvent("pointerdown", { pointerId: 5 });
-  await page.locator('.pp .btn[aria-label="Armes +"]').dispatchEvent("pointerup", { pointerId: 5 });
-  await waitFor(() => page.evaluate(() => document.querySelector('.pp .btn[aria-label="Armes +"] .via')?.textContent === "⌨"), "appui Armes +");
-  // Sous le panneau : les autres boutons liés à l'énergie, en trois zones : Allumage (Prêt au vol seul), Quantique, Radar.
-  const ezones = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].map((z) => [z.querySelector(".lbl").textContent, [...z.querySelectorAll(".btn")].map((b) => b.childNodes[0].textContent)]));
-  const ewant = [["Allumage", ["Prêt au vol"]], ["Quantique", ["Mode quantique", "Saut quantique"]], ["Radar", ["Mode scan", "Ping radar"]]];
-  if (JSON.stringify(ezones) !== JSON.stringify(ewant)) fail("zones de boutons de la page Énergie : " + JSON.stringify(ezones));
-  await page.screenshot({ path: join(shots, "energie-tablette.png"), fullPage: true });
-  // Performance : aller-retour vers la page Énergie, tout est dessiné en moins de 300 ms.
-  const dt = await bestOf(3, async () => {
-    await page.click("#tabs button:has-text('Vol')");
-    return pageTime(page, "energie", [[".pp .btn", 19, false], ['.w[data-type="panel"] .btn', 5, true]]);
+  // Page Diagnostic : liaison, état du jeu, mesures et journal.
+  await page.click("#tabs button[data-page='diag']");
+  await waitFor(() => page.evaluate(() => document.querySelector('[data-type="link"] .val')?.textContent === "Jeu connecté" && document.querySelectorAll("#page > .w").length >= 10), "page Diagnostic");
+  await shot(page, "diag-tablette.png");
+  // Performance : aller-retour Vaisseau → Diagnostic, page dessinée en moins de LIMITE_PAGE.
+  const dtd = await bestOf(3, async () => {
+    await page.click("#tabs button[data-page='vaisseau']");
+    return pageTime(page, "diag", [["#page > .w", 12, true]]);
   });
-  if (dt > 300) fail("page Énergie trop lente à s'afficher : " + dt + " ms");
-  console.log("page Énergie affichée en", dt, "ms");
-
-  // Ping radar : appui long = ping automatique (le bouton pulse), appui long à nouveau = arrêt.
-  await page.click("#tabs button:has-text('Vol')");
-  const ping = page.locator(".btn", { hasText: "Ping radar" });
-  await ping.dispatchEvent("pointerdown", { pointerId: 7 });
-  await page.waitForTimeout(900);
-  await ping.dispatchEvent("pointerup", { pointerId: 7 });
-  await waitFor(() => page.evaluate(() => [...document.querySelectorAll(".btn.has-long")].some((b) => b.classList.contains("auto"))), "ping automatique allumé");
-  await ping.dispatchEvent("pointerdown", { pointerId: 8 });
-  await page.waitForTimeout(900);
-  await ping.dispatchEvent("pointerup", { pointerId: 8 });
-  await waitFor(() => page.evaluate(() => ![...document.querySelectorAll(".btn.has-long")].some((b) => b.classList.contains("auto"))), "ping automatique arrêté");
-  // Appui court : un ping normal (résultat OK du faux jeu).
-  await ping.dispatchEvent("pointerdown", { pointerId: 9 });
-  await ping.dispatchEvent("pointerup", { pointerId: 9 });
-  await waitFor(() => page.evaluate(() => document.querySelector(".btn.has-long.flash-ok")), "ping court");
-
-  // Keep Alive (page Personnage) : allumé par la tablette, cycle lancé, puis éteint.
-  await page.click("#tabs button:has-text('Personnage')");
-  const kaText = await page.evaluate(() => document.querySelector(".ka-info").textContent);
-  if (kaText !== "Arrêté. Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes.") fail("explication du Keep Alive : " + kaText);
-  await page.click(".ka-btn");
-  await waitFor(() => page.evaluate(() => document.querySelector(".ka-btn").classList.contains("on") && /Actif · prochain geste dans [0-3]:\d\d/.test(document.querySelector(".ka-info").textContent)), "Keep Alive allumé");
-  const kaSize = await page.evaluate(() => { const r = document.querySelector(".ka-btn").getBoundingClientRect(), c = document.querySelector('.w[data-type="keepalive"]').getBoundingClientRect(); return [Math.round(r.height), Math.round(r.width), Math.round(c.width)]; });
-  if (kaSize[0] > 44 || kaSize[1] > kaSize[2]) fail("le bouton Keep Alive doit être petit (hauteur, largeur, carte) : " + JSON.stringify(kaSize));
-  // Personnage : santé, oxygène, faim et soif en jauges rondes ; mesures regroupées par carte.
-  const perso = await page.evaluate(() => ({
-    rings: [...document.querySelectorAll('.w[data-type="ring"]')].map((c) => [c.querySelector(".lbl").textContent, c.querySelector(".ring-val").textContent, c.querySelector(".ring-arc").getAttribute("stroke-dashoffset")]),
-    groups: [...document.querySelectorAll('.w[data-type="group"]')].map((c) => [c.querySelector(".lbl").textContent, [...c.querySelectorAll(".grp-name")].map((n) => n.textContent)]),
-  }));
-  if (perso.rings.map((r) => r[0]).join() !== "Santé,Oxygène,Faim,Soif" || !perso.rings.every((r) => /^\d+%$/.test(r[1])))
-    fail("jauges rondes du Personnage : " + JSON.stringify(perso.rings));
-  if (JSON.stringify(perso.groups) !== JSON.stringify([["Corps", ["Temp. corps", "Cœur"]], ["Environnement", ["Temp. extérieure", "Radiations", "Pression", "Gravité", "Air respirable"]]]))
-    fail("cartes groupées du Personnage : " + JSON.stringify(perso.groups));
-  const zones = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].map((z) => [z.querySelector(".lbl").textContent, z.querySelectorAll(".btn").length]));
-  if (JSON.stringify(zones) !== JSON.stringify([["Communication", 2], ["Interface", 3], ["Interactions", 12]])) fail("zones de boutons du Personnage : " + JSON.stringify(zones));
-  const iface = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].find((z) => z.querySelector(".lbl").textContent === "Interface")?.querySelector(".btn:last-child")?.textContent || "");
-  // Position et Communication empilées dans la même colonne, chacune à peu près à mi-hauteur ;
-  // Keep Alive sur une colonne, Interface sur trois.
-  const geo = await page.evaluate(() => {
-    const r = (sel) => document.querySelector(sel).getBoundingClientRect();
-    const zone = (name) => [...document.querySelectorAll('.w[data-type="panel"]')].find((z) => z.querySelector(".lbl").textContent === name).getBoundingClientRect();
-    const pos = r('.w[data-type="location"]'), com = zone("Communication"), env = [...document.querySelectorAll('.w[data-type="group"]')].find((g) => g.querySelector(".lbl").textContent === "Environnement").getBoundingClientRect();
-    const ka = r('.w[data-type="keepalive"]'), itf = zone("Interface");
-    return { sameCol: Math.abs(pos.left - com.left) < 2 && com.top > pos.bottom, posH: pos.height, envH: env.height, rowBottom: Math.abs(com.bottom - env.bottom) < 2, kaW: ka.width, itfW: itf.width };
-  });
-  if (!geo.sameCol || !geo.rowBottom || geo.posH > geo.envH * 0.6) fail("Position et Communication doivent être empilées à côté d'Environnement : " + JSON.stringify(geo));
-  if (geo.kaW * 2.5 > geo.itfW) fail("Keep Alive sur une colonne, Interface sur trois : " + JSON.stringify(geo));
-  if (!/Lampe/.test(iface)) fail("la lampe doit être dans la zone Interface : " + iface);
-  const comm = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="panel"]')].find((z) => z.querySelector(".lbl").textContent === "Communication")?.textContent || "");
-  if (!/Parler \(radio\)/.test(comm) || !/Parler \(proximité\)/.test(comm)) fail("radio et proximité doivent être dans la zone Communication : " + comm);
-  const loc = await page.evaluate(() => [...document.querySelectorAll('.w[data-type="location"] .grp-name')].map((n) => n.textContent).join());
-  const pil = await page.evaluate(() => { const c = document.querySelector('.w[data-type="contract"]'); return c && [c.querySelector(".lbl").textContent, [...c.querySelectorAll(".grp-name")].map((n) => n.textContent).join(), c.textContent.includes("Contrat suivi"), c.querySelector(".val").textContent, c.querySelector(".grp-val").textContent, c.querySelectorAll(".grp-val")[1].textContent.replace(/\D/g, "")]; });
-  if (!pil || pil[0] !== "Pilote" || pil[1] !== "Nom,Solde,CrimeStat" || !pil[2] || !pil[3] || !pil[4].startsWith("Testeur") || pil[5] === "0") fail("carte Pilote (nom, solde, CrimeStat, contrat) : " + JSON.stringify(pil));
-  if (loc !== "Zone d'armistice") fail("l'armistice doit être dans la carte Position : " + loc);
-  if (await page.$('.w[data-type="value"] .lbl >> text=/^Pilote$/i')) fail("le pilote doit être dans une carte groupée");
-  await page.screenshot({ path: join(shots, "perso-tablette.png") });
-  // Même page sur un iPad de 1024 px (6 colonnes au lieu de 7).
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await page.screenshot({ path: join(shots, "perso-ipad.png") });
-  await page.setViewportSize({ width: 1180, height: 820 });
-  // Performance : aller-retour vers la page Personnage, les deux zones de boutons dessinées en moins de 300 ms.
-  const dtp = await bestOf(3, async () => {
-    await page.click("#tabs button:has-text('Vol')");
-    return pageTime(page, "perso", [['.w[data-type="panel"] .btn', 17, true]]);
-  });
-  if (dtp > 300) fail("page Personnage trop lente à s'afficher : " + dtp + " ms");
-  console.log("page Personnage affichée en", dtp, "ms");
-  await page.click(".ka-btn");
-  await waitFor(() => page.evaluate(() => !document.querySelector(".ka-btn").classList.contains("on") && document.querySelector(".ka-info").textContent.startsWith("Arrêté")), "Keep Alive éteint");
+  if (dtd > LIMITE_PAGE) fail("page Diagnostic trop lente à s'afficher : " + dtd + " ms");
+  console.log("page Diagnostic affichée en", dtd, "ms");
 
   // Téléphone en lecture seule, sur une autre page en même temps.
   const ph = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const phone = await ph.newPage();
   await phone.goto(await pairing("read"));
-  await phone.waitForSelector("#tabs button");
-  await phone.click("#tabs button:has-text('Personnage')");
-  await waitFor(() => phone.evaluate(() => [...document.querySelectorAll(".w .val, .ring-val")].some((v) => v.textContent.includes("%"))), "constantes vitales");
-  const disabled = await phone.$$eval(".btn", (bs) => bs.length > 0 && bs.every((b) => b.disabled));
+  await phone.waitForSelector("#tabs button.tab-deck");
+  await phone.click("#tabs button[data-page='vaisseau']");
+  await phone.waitForSelector("#page .btn");
+  const disabled = await phone.$$eval("#page .btn", (bs) => bs.length > 0 && bs.every((b) => b.disabled));
   if (!disabled) fail("les boutons doivent être désactivés en lecture seule");
-  await phone.screenshot({ path: join(shots, "perso-telephone.png") });
 
   // Portrait / paysage : on tourne le téléphone, la mise en page suit toute seule.
   const layout = () => phone.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
-    const cols = getComputedStyle(document.querySelector(".pp-cols")).gridTemplateColumns.split(" ").length;
     return { o: document.body.dataset.orientation, tabsBelow: r("#tabs").top >= r("#status").bottom - 1, bar: r("#bar").height,
-      cols, overflow: document.documentElement.scrollWidth > innerWidth || document.querySelector(".pp-cols").scrollWidth > document.querySelector(".pp-cols").clientWidth + 1 };
+      overflow: document.documentElement.scrollWidth > innerWidth };
   });
-  await phone.click("#tabs button:has-text('Énergie')");
-  await phone.waitForSelector(".pp-cols");
+  await phone.click("#tabs button[data-page='diag']");
+  await phone.waitForSelector('[data-type="events"]');
   let L = await layout();
-  if (L.o !== "portrait" || !L.tabsBelow || L.cols !== 3 || L.overflow) fail("téléphone debout mal mis en page : " + JSON.stringify(L));
+  if (L.o !== "portrait" || !L.tabsBelow || L.overflow) fail("téléphone debout mal mis en page : " + JSON.stringify(L));
   const tabVisible = () => phone.evaluate(() => { const b = document.querySelector('#tabs button[aria-current="page"]').getBoundingClientRect(), t = document.querySelector("#tabs").getBoundingClientRect(); return b.left >= t.left - 1 && b.right <= t.right + 1; });
   if (!(await tabVisible())) fail("onglet actif hors de vue sur le téléphone debout");
-  await phone.screenshot({ path: join(shots, "energie-telephone-portrait.png") });
   await phone.setViewportSize({ width: 844, height: 390 });
   await waitFor(async () => (await layout()).o === "paysage", "passage en paysage");
   L = await layout();
-  if (L.tabsBelow || L.cols !== 4 || L.overflow || L.bar > 56) fail("téléphone couché mal mis en page : " + JSON.stringify(L));
-  await phone.screenshot({ path: join(shots, "energie-telephone-paysage.png") });
+  if (L.tabsBelow || L.overflow || L.bar > 56) fail("téléphone couché mal mis en page : " + JSON.stringify(L));
   await phone.setViewportSize({ width: 390, height: 844 });
   await waitFor(async () => (await layout()).o === "portrait", "retour en portrait");
   if (!(await tabVisible())) fail("onglet actif hors de vue après rotation");
@@ -345,7 +270,7 @@ try {
   const PD = await phone.evaluate(() => ({ overflow: document.documentElement.scrollWidth > innerWidth,
     active: [...document.querySelectorAll(".dbg .btn:not(.dbg-refresh)")].filter((b) => !b.disabled).length }));
   if (PD.overflow || PD.active) fail("onglet Debug sur le téléphone : " + JSON.stringify(PD));
-  await phone.screenshot({ path: join(shots, "debug-telephone.png") });
+  await shot(phone, "debug-telephone.png");
 
   // Onglet Debug : toutes les valeurs, tous les boutons, toutes les actions du jeu.
   const d0 = Date.now();
@@ -374,7 +299,7 @@ try {
   const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 20; });
   console.log("mise à jour de l'onglet Debug :", upd.toFixed(2), "ms");
   if (upd > 25) fail("mise à jour de l'onglet Debug trop lente : " + upd + " ms");
-  await page.screenshot({ path: join(shots, "debug-tablette.png") });
+  await shot(page, "debug-tablette.png");
   // Filtre.
   await page.fill(".dbg-search", "lights_enabled");
   const shownRows = await page.$$eval(".dbg-row", (rs) => rs.filter((r) => !r.hidden).map((r) => r.querySelector(".dbg-path").textContent));
@@ -388,17 +313,22 @@ try {
   await waitFor(async () => (await lightsVal()) !== lightsBefore, "feux basculés par sdk:v_lights");
   // Commande dangereuse : protégée même dans l'onglet Debug.
   if (!(await page.locator(".dbg-sdk .btn", { hasText: /^v_self_destruct$/ }).evaluate((b) => b.classList.contains("protected")))) fail("v_self_destruct non protégée dans l'onglet Debug");
-  await page.click("#tabs button:has-text('Vol')");
+  await page.click("#tabs button[data-page='vaisseau']");
   if (await page.locator(".dbg").count()) fail("l'onglet Debug ne doit rien laisser sur les autres pages");
 
-  // La tablette continue d'être mise à jour pendant ce temps.
-  await page.click("#tabs button:has-text('Vol')");
-  const v1 = await page.textContent('[data-type="value"] .val');
-  await page.waitForTimeout(1500);
-  const v2 = await page.textContent('[data-type="value"] .val');
-  if (v1 === v2) fail("la vitesse ne change plus sur la tablette");
+  // De retour sur le Deck, la tablette continue d'être mise à jour.
+  await page.click("#tabs button.tab-deck");
+  await page.waitForSelector(".dk-key[data-kind]");
+  const f1 = await page.textContent(".dk-face");
+  await waitFor(async () => (await page.textContent(".dk-face")) !== f1, "valeurs du Deck qui bougent");
 
   if (errors.length) fail("erreurs JavaScript : " + errors.join(" | "));
+  // DOC_CAPTURES=docs/captures : les captures servent d'illustrations à la documentation.
+  if (process.env.DOC_CAPTURES) {
+    mkdirSync(process.env.DOC_CAPTURES, { recursive: true });
+    for (const f of DOC_SHOTS) copyFileSync(join(shots, f), join(process.env.DOC_CAPTURES, f));
+    console.log("captures de la documentation mises à jour dans", process.env.DOC_CAPTURES);
+  }
   console.log("OK : pages, boutons, protections et deux appareils vérifiés. Captures dans", shots);
 } finally {
   if (browser) await browser.close();

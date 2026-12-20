@@ -1,4 +1,4 @@
-// GroTouch : page affichée sur la tablette, le téléphone ou un autre PC.
+// DRCTouch : page affichée sur la tablette, le téléphone ou un autre PC.
 // Elle reçoit l'état du jeu par WebSocket et envoie les appuis de boutons.
 // Les textes venant du jeu passent toujours par textContent, jamais innerHTML.
 "use strict";
@@ -11,9 +11,9 @@ const el = (tag, cls, text) => {
   return e;
 };
 
-const TOKEN_KEY = "grotouch.token";
-const PAGE_KEY = "grotouch.page";
-const FOLLOW_KEY = "grotouch.follow";
+const TOKEN_KEY = "drctouch.token";
+const PAGE_KEY = "drctouch.page";
+const FOLLOW_KEY = "drctouch.follow";
 const STALE_MS = 1000;
 
 const app = {
@@ -102,7 +102,7 @@ function showVersion(v) {
   const e = $("#version");
   if (!e || !v) return;
   e.textContent = "v" + String(v).split("-")[0];
-  e.title = "GroTouch " + v + " · aide";
+  e.title = "DRCTouch " + v + " · aide";
 }
 
 function onMessage(m) {
@@ -170,19 +170,43 @@ function setLink(state, message) {
 // ---------- Pages ----------
 
 function pages() { return (app.hello && app.hello.layout && app.hello.layout.pages) || []; }
-// Onglets affichés : ceux de layout.json, puis l'onglet Debug (debug.js),
-// toujours présent même avec un layout.json personnalisé.
-function tabs() { return typeof DEBUG_PAGE === "undefined" ? pages() : [...pages(), DEBUG_PAGE]; }
+// Avec l'onglet Deck (deck.js), le Deck est l'affichage principal : de layout.json
+// ne restent que les pages Vaisseau et Diagnostic, puis l'onglet Debug (debug.js).
+// Sans deck.js, toutes les pages de layout.json sont affichées comme avant.
+const DECK_APP_PAGES = ["vaisseau", "diag"];
+const hasDeck = () => typeof DECK_PAGE !== "undefined";
+function tabs() {
+  const kept = hasDeck() ? pages().filter((p) => DECK_APP_PAGES.includes(p.id)) : pages();
+  const out = hasDeck() ? [DECK_PAGE, ...kept] : [...kept];
+  if (typeof DEBUG_PAGE !== "undefined") out.push(DEBUG_PAGE);
+  return out;
+}
 
 function pickPage() {
   const saved = localStorage.getItem(PAGE_KEY);
-  return tabs().find((p) => p.id === saved) ? saved : (pages()[0] || {}).id;
+  if (tabs().find((p) => p.id === saved)) return saved;
+  return hasDeck() ? DECK_PAGE.id : (pages()[0] || {}).id;
 }
 
+// Barre des onglets : les pages du Deck (PILOT … SALV, SCAN selon le modèle),
+// puis Vaisseau, Diagnostic et Debug. Reconstruite quand les profils du Deck
+// arrivent ou que le modèle change (deck.js appelle buildTabs).
 function buildTabs() {
   const nav = $("#tabs");
   nav.replaceChildren();
+  // Avec le Deck, le suivi du mode opérateur est fait par son bouton Auto.
+  $("#follow").hidden = hasDeck();
+  const deckTabs = hasDeck() && typeof deckPageTabs === "function" ? deckPageTabs() : [];
+  for (const t of deckTabs) {
+    const b = el("button", "tab-deck", t.label);
+    if (t.icon && PP_ICONS[t.icon]) b.prepend(svgIcon(t.icon));
+    b.dataset.page = DECK_PAGE.id;
+    b.dataset.deck = t.name;
+    b.addEventListener("click", () => deckOpenPage(t.name, true));
+    nav.append(b);
+  }
   for (const p of tabs()) {
+    if (deckTabs.length && p === DECK_PAGE) continue; // remplacé par ses pages
     const b = el("button", "", p.title);
     b.dataset.page = p.id;
     if (PP_ICONS[p.icon || p.id]) b.prepend(svgIcon(p.icon || p.id));
@@ -192,6 +216,16 @@ function buildTabs() {
     });
     nav.append(b);
   }
+  markTabs();
+}
+
+// Onglet actif : pour le Deck, celui de la page affichée (ou de la page d'un dossier ouvert).
+function markTabs() {
+  const cur = app.page === "deck" && typeof deckCurrentTab === "function" ? deckCurrentTab() : "";
+  document.querySelectorAll("#tabs button").forEach((b) => {
+    const on = b.dataset.deck ? cur === b.dataset.deck : b.dataset.page === app.page;
+    b.setAttribute("aria-current", on ? "page" : "false");
+  });
 }
 
 function setFollow(on) {
@@ -205,7 +239,9 @@ setFollow(app.follow);
 
 function maybeFollow() {
   const f = app.hello && app.hello.layout && app.hello.layout.follow;
-  if (!app.follow || !f) return;
+  // Le Deck change de page lui-même (règles de StarDeck) et les pages suivies
+  // (Vol, Minage…) n'existent plus quand il est là.
+  if (hasDeck() || !app.follow || !f) return;
   const target = f.pages[app.values[f.path]];
   if (target && target !== app.page) showPage(target);
 }
@@ -231,13 +267,15 @@ function showPage(id) {
   if (!p) return;
   app.page = id;
   localStorage.setItem(PAGE_KEY, id);
-  document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-current", b.dataset.page === id ? "page" : "false"));
+  markTabs();
   revealTab();
   const root = $("#page");
   root.replaceChildren();
   root.dataset.page = id;
-  if (typeof DEBUG_PAGE !== "undefined" && p === DEBUG_PAGE) {
-    const d = makeDebugPage();
+  const special = (typeof DEBUG_PAGE !== "undefined" && p === DEBUG_PAGE) ? makeDebugPage
+    : (typeof DECK_PAGE !== "undefined" && p === DECK_PAGE) ? makeDeckPage : null;
+  if (special) {
+    const d = special();
     app.widgets = d.widgets;
     for (const w of app.widgets) root.append(w.node);
     send({ t: "subscribe", page: id, paths: d.paths });
@@ -665,7 +703,11 @@ function makeWidget(w) {
     }
     case "group": {
       // Plusieurs mesures dans la même carte : une ligne « nom … valeur » chacune.
-      const node = card(w, "group"), rows = groupRows(w.items, node);
+      // Style « inline » : les mesures côte à côte, en grand, comme des cases
+      // (ex. Instruments de vol : cap, altitude radar, vitesse verticale, G).
+      const node = card(w, "group");
+      if (w.style === "inline") node.classList.add("inline");
+      const rows = groupRows(w.items, node);
       return { node, update: rows };
     }
     case "indicator": {
@@ -968,6 +1010,15 @@ function makeButton(w) {
   const via = el("span", "via");
   const fill = el("span", "fill");
   node.append(via, fill);
+  // Bouton à état (« check bouton ») : le nom à gauche et un interrupteur à
+  // droite qui bascule avec l'état du jeu, comme l'écran Configuration du
+  // cockpit. Les boutons du panneau d'énergie (cls) gardent leur forme.
+  if (w.state_path && !w.cls) {
+    node.classList.add("check");
+    const sw = el("span", "sw");
+    sw.setAttribute("aria-hidden", "true");
+    node.append(sw);
+  }
   const protectedBtn = !!def.protect;
   if (protectedBtn) { node.classList.add("protected"); node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms"); }
   if (app.hello.device.role !== "control") node.disabled = true;
@@ -1041,7 +1092,9 @@ function makeButton(w) {
     }
     if (!w.state_path) return;
     const v = get(w.state_path);
-    node.classList.toggle("on", (w.on || [true]).includes(v === undefined ? null : v) || (v === undefined && (w.on || []).includes(false)));
+    const on = (w.on || [true]).includes(v === undefined ? null : v) || (v === undefined && (w.on || []).includes(false));
+    node.classList.toggle("on", on);
+    if (node.classList.contains("check")) node.setAttribute("aria-pressed", String(on));
     // Réglage { enabled, active } : enabled faux = système absent ou non pilotable.
     if (w.state_path.endsWith(".active")) {
       // Le jeu omet un réglage entièrement faux : on juge sur la présence
@@ -1102,12 +1155,28 @@ function toast(text) {
 
 // ---------- Écran toujours allumé ----------
 
-async function keepAwake() {
-  try {
-    if ("wakeLock" in navigator && document.visibilityState === "visible") app.wakeLock = await navigator.wakeLock.request("screen");
-  } catch (_) { /* refusé : sans gravité */ }
+// Verrou d'écran, redemandé au retour sur la page et à chaque toucher, avec
+// une vidéo muette en repli (wake-core.js).
+function veilleVideo() {
+  const v = document.createElement("video");
+  v.className = "veille-video";
+  v.muted = true; v.loop = true; v.playsInline = true;
+  v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
+  v.src = "/veille.mp4";
+  document.body.appendChild(v);
+  return v;
 }
+app.wakeLock = WakeCore.KeepAwake({
+  wakeLock: "wakeLock" in navigator ? navigator.wakeLock : null,
+  visible: () => document.visibilityState === "visible",
+  video: veilleVideo,
+  videoAlways: () => isIOS() && fs.standalone(), // fs et isIOS sont définis plus bas
+});
+function keepAwake() { app.wakeLock.acquire(); }
 document.addEventListener("visibilitychange", keepAwake);
+// touchend et click : seuls événements qui autorisent Safari à lancer la vidéo.
+document.addEventListener("touchend", keepAwake, { capture: true, passive: true });
+document.addEventListener("click", keepAwake, { capture: true, passive: true });
 
 // ---------- Démarrage ----------
 
@@ -1125,7 +1194,7 @@ document.addEventListener("visibilitychange", keepAwake);
 // ---------- Plein écran ----------
 // API Fullscreen (préfixée webkit sur iPad). Sur iPhone, elle n'existe pas
 // pour une page : on explique l'ajout à l'écran d'accueil, qui ouvre
-// GroTouch sans barre du navigateur (manifest display: fullscreen).
+// DRCTouch sans barre du navigateur (manifest display: fullscreen).
 const fs = {
   element: () => document.fullscreenElement || document.webkitFullscreenElement || null,
   supported: () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen),
@@ -1145,9 +1214,9 @@ const fs = {
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isIOSSafari = () => isIOS() && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(navigator.userAgent);
 function fullscreenTip() {
-  if (isIOS() && !isIOSSafari()) return "Plein écran impossible dans ce navigateur sur iPad ou iPhone : ouvre GroTouch dans Safari.";
-  if (isIOS()) return "Plein écran impossible ici : dans Safari, touche Partager puis « Sur l'écran d'accueil », et ouvre GroTouch depuis son icône.";
-  return "Plein écran indisponible dans ce navigateur : ajoute GroTouch à l'écran d'accueil (menu du navigateur).";
+  if (isIOS() && !isIOSSafari()) return "Plein écran impossible dans ce navigateur sur iPad ou iPhone : ouvre DRCTouch dans Safari.";
+  if (isIOS()) return "Plein écran impossible ici : dans Safari, touche Partager puis « Sur l'écran d'accueil », et ouvre DRCTouch depuis son icône.";
+  return "Plein écran indisponible dans ce navigateur : ajoute DRCTouch à l'écran d'accueil (menu du navigateur).";
 }
 function updateFullscreenButton() {
   const b = $("#fullscreen");

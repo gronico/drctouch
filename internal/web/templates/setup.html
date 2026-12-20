@@ -3,35 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GroTouch : installation</title>
+<title>DRCTouch : installation</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="doc">
 <main class="doc-main">
-<h1>Installer GroTouch sur cet appareil</h1>
+<h1>Installer DRCTouch sur cet appareil</h1>
 {{if .Admin}}<p class="admin-link"><a class="cta" href="{{.Admin}}">Ouvrir l'administration</a> <span class="small">(visible seulement sur le PC)</span></p>{{end}}
 <p>À faire une seule fois par appareil. Le certificat permet à la tablette de parler au PC en HTTPS chiffré. Il ne vaut que pour les adresses de ton réseau local.</p>
 
 <h2>1. Télécharger le certificat</h2>
-<p><a class="cta" href="/ca.crt">Télécharger le certificat GroTouch</a></p>
+<p><a class="cta" href="/ca.crt">Télécharger le certificat DRCTouch</a></p>
 
 <h2>2. L'installer</h2>
 <h3>iPad ou iPhone</h3>
 <ol>
 <li>Après le téléchargement, ouvre <b>Réglages</b> : « Profil téléchargé » apparaît en haut. Touche-le puis <b>Installer</b>.</li>
-<li>Va dans <b>Réglages › Général › Informations › Réglages des certificats</b> et active <b>GroTouch local CA</b>.</li>
+<li>Va dans <b>Réglages › Général › Informations › Réglages des certificats</b> et active <b>DRCTouch local CA</b>.</li>
 </ol>
 <h3>Android</h3>
 <ol>
 <li>Ouvre <b>Paramètres › Sécurité › Plus de paramètres de sécurité › Chiffrement et identifiants › Installer un certificat › Certificat CA</b> (le chemin varie selon la marque : cherche « certificat CA » dans les paramètres).</li>
-<li>Choisis le fichier <b>GroTouch.crt</b> téléchargé.</li>
+<li>Choisis le fichier <b>DRCTouch.crt</b> téléchargé.</li>
 </ol>
 <h3>Autre PC</h3>
 <ol>
 <li>Windows : double-clique sur le fichier, <b>Installer le certificat</b>, magasin <b>Autorités de certification racines de confiance</b>.</li>
 </ol>
 
-<h2>3. Ouvrir GroTouch</h2>
+<h2>3. Ouvrir DRCTouch</h2>
 <p>Scanne le QR code d'appairage affiché dans l'administration sur le PC, ou ouvre :</p>
 <p><a class="cta" href="{{.HTTPS}}">{{.HTTPS}}</a></p>
 <p class="small">Sur iPad, utilise ensuite « Partager › Sur l'écran d'accueil » pour l'ouvrir en plein écran.</p>

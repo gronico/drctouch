@@ -3,6 +3,7 @@ package hub
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
@@ -10,10 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"grotouch/internal/actions"
-	"grotouch/internal/game"
-	"grotouch/internal/security"
-	"grotouch/internal/state"
+	"drctouch/internal/actions"
+	"drctouch/internal/game"
+	"drctouch/internal/security"
+	"drctouch/internal/state"
+	"drctouch/internal/testnet"
 
 	"github.com/coder/websocket"
 )
@@ -41,10 +43,11 @@ func (g *okGame) Trigger(_ context.Context, a string, _ uint32) (game.TriggerRes
 }
 
 type env struct {
-	srv   *httptest.Server
-	store *state.Store
-	game  *okGame
-	hub   *Hub
+	srv    *httptest.Server
+	store  *state.Store
+	game   *okGame
+	hub    *Hub
+	client *http.Client
 }
 
 func newEnv(t *testing.T) *env {
@@ -63,9 +66,16 @@ func newEnv(t *testing.T) *env {
 	h := New(store, eng, auth, Options{Interval: 20 * time.Millisecond, SkipRequestCheck: true,
 		Hello: func(security.Device) map[string]any { return map[string]any{"version": "test"} },
 		Link:  func() (string, string) { return "connected", "" }})
-	srv := httptest.NewServer(h)
+	// Socket locale plutôt que TCP : l'analyse web d'un antivirus (AVG)
+	// gardait ouvertes des connexions que le serveur avait coupées.
+	srv := httptest.NewUnstartedServer(h)
+	ln, err := testnet.Server(srv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.Start()
 	t.Cleanup(srv.Close)
-	return &env{srv: srv, store: store, game: g, hub: h}
+	return &env{srv: srv, store: store, game: g, hub: h, client: &http.Client{Transport: testnet.Transport(nil, ln)}}
 }
 
 type wsClient struct {
@@ -77,7 +87,7 @@ func (e *env) dial(t *testing.T, token string) *wsClient {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(e.srv.URL, "http"), nil)
+	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(e.srv.URL, "http"), &websocket.DialOptions{HTTPClient: e.client})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,5 +1,5 @@
-// Package config lit et écrit la configuration de GroTouch dans son dossier
-// de données (%APPDATA%\GroTouch sous Windows) : réglages, boutons, pages.
+// Package config lit et écrit la configuration de DRCTouch dans son dossier
+// de données (%APPDATA%\DRCTouch sous Windows) : réglages, boutons, pages.
 package config
 
 import (
@@ -17,8 +17,8 @@ import (
 	"strconv"
 	"sync"
 
-	"grotouch/internal/actions"
-	"grotouch/internal/secret"
+	"drctouch/internal/actions"
+	"drctouch/internal/secret"
 )
 
 //go:embed defaults/*.json
@@ -27,7 +27,8 @@ var defaults embed.FS
 // Settings est le contenu de config.json.
 type Settings struct {
 	GameAddress string `json:"game_address"`
-	// Channel est le canal du jeu dont on lit la phrase secrète : PTU ou LIVE.
+	// Channel est le canal du jeu dont on lit la phrase secrète et USER.cfg.
+	// LIVE par défaut depuis le passage de Star Citizen 5.0 en LIVE.
 	Channel string `json:"channel"`
 	// StarCitizenDir est le dossier d'installation ; vide = détection.
 	StarCitizenDir string `json:"star_citizen_dir,omitempty"`
@@ -38,7 +39,15 @@ type Settings struct {
 	RequireForeground bool `json:"require_foreground"`
 	// PassphraseSealed est la phrase secrète saisie à la main, chiffrée (DPAPI).
 	PassphraseSealed string `json:"passphrase_sealed,omitempty"`
+	// Version est la version du format de config.json (voir migrate).
+	Version int `json:"version"`
 }
+
+// ConfigVersion est la version actuelle du format de config.json.
+//
+//	0 : avant la 5.0 en LIVE (le canal pouvait être PTU, EPTU, TECH-PREVIEW)
+//	1 : Star Citizen 5.0 est en LIVE, le canal repasse une fois sur LIVE
+const ConfigVersion = 1
 
 // Defaults renvoie les réglages par défaut.
 func Defaults() Settings {
@@ -49,7 +58,26 @@ func Defaults() Settings {
 		SetupPort:         8080,
 		IntervalMs:        100,
 		RequireForeground: true,
+		Version:           ConfigVersion,
 	}
+}
+
+// migrate met à jour des réglages écrits par une version précédente. Elle
+// renvoie vrai si quelque chose a changé (config.json est alors réécrit).
+//
+// Version 1 : la 5.0, d'abord testée sur le PTU, est passée en LIVE. Un
+// joueur qui avait choisi PTU (ou EPTU, TECH-PREVIEW) pour l'essayer est
+// remis sur LIVE, une seule fois : s'il rechoisit un autre canal ensuite,
+// ce choix est gardé.
+func migrate(st *Settings) bool {
+	if st.Version >= ConfigVersion {
+		return false
+	}
+	if st.Version < 1 {
+		st.Channel = "LIVE"
+	}
+	st.Version = ConfigVersion
+	return true
 }
 
 // Layout est le contenu de layout.json : les pages et leurs widgets. Le
@@ -65,13 +93,36 @@ type Store struct {
 	settings Settings
 }
 
-// DefaultDir renvoie %APPDATA%\GroTouch (ou ~/.config/GroTouch).
+// DefaultDir renvoie %APPDATA%\DRCTouch (ou ~/.config/DRCTouch). Le dossier
+// de l'ancien nom (GroTouch) est repris s'il existe encore.
 func DefaultDir() (string, error) {
 	base, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(base, "GroTouch"), nil
+	return migrateOldDir(base)
+}
+
+// migrateOldDir renomme base\GroTouch en base\DRCTouch quand seul l'ancien
+// existe, pour garder réglages, appareils appairés et autorité de
+// certification. Si le renommage échoue (fichier ouvert par l'ancien exe),
+// l'ancien dossier est utilisé tel quel plutôt que de repartir de zéro.
+func migrateOldDir(base string) (string, error) {
+	dir := filepath.Join(base, "DRCTouch")
+	old := filepath.Join(base, "GroTouch")
+	if _, err := os.Stat(dir); err == nil {
+		return dir, nil
+	}
+	if fi, err := os.Stat(old); err != nil || !fi.IsDir() {
+		return dir, nil
+	}
+	if err := os.Rename(old, dir); err != nil {
+		return old, nil
+	}
+	if _, err := os.Stat(filepath.Join(dir, "grotouch.log")); err == nil {
+		_ = os.Rename(filepath.Join(dir, "grotouch.log"), filepath.Join(dir, "drctouch.log"))
+	}
+	return dir, nil
 }
 
 // Open prépare le dossier et y copie les fichiers par défaut manquants.
@@ -80,7 +131,7 @@ func Open(dir string, box secret.Box) (*Store, error) {
 		return nil, err
 	}
 	s := &Store{Dir: dir, box: box, settings: Defaults()}
-	for _, name := range []string{"actions.json", "layout.json"} {
+	for _, name := range []string{"actions.json", "layout.json", "deck.json"} {
 		if err := installDefault(dir, name); err != nil {
 			return nil, err
 		}
@@ -95,8 +146,15 @@ func Open(dir string, box secret.Box) (*Store, error) {
 	case err != nil:
 		return nil, err
 	default:
+		// Un ancien fichier sans "version" est en version 0.
+		s.settings.Version = 0
 		if err := json.Unmarshal(b, &s.settings); err != nil {
 			return nil, fmt.Errorf("config.json illisible : %w", err)
+		}
+		if migrate(&s.settings) {
+			if err := s.save(); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return s, nil
@@ -133,11 +191,19 @@ var previousDefaults = map[string][]string{
 		"8b13f073c4768044d952937a29f3f71afa809b7db70d42fba1a7d61382849581", // feature/personnage (zone Communication)
 		"e6936f148240b99d12aac58b3b86def5fde1b0d8e72a2d207b56c70ce7fda518", // feature/personnage (Position et Communication empilées)
 		"2a671b89671f47720c8936241926396185e262db8c4f8bde8da51d06a9712d45", // develop 1f7bbf9 (page Énergie)
+		"c3c34cb7eb5282c89e354d5a12b38a0ff04412f1dedf260a2949864dfce867f6", // 0.13.0 et develop b8c550d
+		"da200dfd95441b25b1e19f87411fc9b7446f1cc6066215d16e391056b60bc3fb", // develop 524f4ac (Instruments de vol)
+	},
+	// deck.json : profils importés de StarDeck (feature/starDeck-import).
+	"deck.json": {
+		"908d041fa70a6e9eea334237ad7ebc32c6230585e88bb7de96036d95a58cdfdb", // feature/starDeck-import f3bcbe7 (libellés en anglais)
+		"4ce5218400f05b4a6c7f7a7d24ddf376ffd02d87dab2f3929a2f7cd9c6f690d5", // develop 1dc8416 (libellés en français, avant les libellés raccourcis)
+		"cd6b829acb2649d9da58e3c890dddd190299edd17ba8e07807e097d3bc86797d", // develop f8aa811 (dernier sous le nom GroTouch)
 	},
 }
 
 // installDefault écrit un fichier par défaut absent, ou met à jour un
-// fichier resté tel que GroTouch l'avait écrit. Un fichier modifié à la main
+// fichier resté tel que DRCTouch l'avait écrit. Un fichier modifié à la main
 // n'est jamais touché.
 func installDefault(dir, name string) error {
 	p := filepath.Join(dir, name)
@@ -245,22 +311,25 @@ func (s *Store) Passphrase() (string, string) {
 // Channels sont les canaux de Star Citizen, essayés après celui configuré.
 var Channels = []string{"LIVE", "PTU", "EPTU", "TECH-PREVIEW"}
 
-// Install trouve le dossier et le canal du jeu à utiliser : d'abord celui
-// dont le profil contient une phrase secrète (le canal configuré en
-// premier), sinon le premier canal installé. Un joueur sur le PTU n'a donc
-// rien à régler.
+// Install trouve le dossier et le canal du jeu à utiliser. Le canal
+// configuré (LIVE par défaut) est pris dès qu'il est installé, même si son
+// profil n'a pas encore de phrase secrète : DRCTouch pointe sur la LIVE et
+// ne bascule pas sur le PTU parce qu'une ancienne phrase y traîne. Les
+// autres canaux ne servent que si le canal configuré n'est installé nulle
+// part : d'abord celui dont le profil contient une phrase secrète, sinon le
+// premier installé.
 func (s *Store) Install() (root, channel string) {
 	st := s.Settings()
-	channels := []string{st.Channel}
-	for _, c := range Channels {
-		if c != st.Channel {
-			channels = append(channels, c)
+	dirs := StarCitizenDirs(st.StarCitizenDir)
+	for _, r := range dirs {
+		if isDir(filepath.Join(r, st.Channel)) {
+			return r, st.Channel
 		}
 	}
 	firstRoot, firstChannel := "", ""
-	for _, r := range StarCitizenDirs(st.StarCitizenDir) {
-		for _, c := range channels {
-			if fi, err := os.Stat(filepath.Join(r, c)); err != nil || !fi.IsDir() {
+	for _, r := range dirs {
+		for _, c := range Channels {
+			if c == st.Channel || !isDir(filepath.Join(r, c)) {
 				continue
 			}
 			if firstRoot == "" {
@@ -277,6 +346,11 @@ func (s *Store) Install() (root, channel string) {
 	return firstRoot, firstChannel
 }
 
+func isDir(p string) bool {
+	fi, err := os.Stat(p)
+	return err == nil && fi.IsDir()
+}
+
 // Buttons lit actions.json.
 func (s *Store) Buttons() (map[string]*actions.Button, error) {
 	b, err := os.ReadFile(filepath.Join(s.Dir, "actions.json"))
@@ -290,6 +364,20 @@ func (s *Store) Buttons() (map[string]*actions.Button, error) {
 		return nil, fmt.Errorf("actions.json illisible : %w", err)
 	}
 	return f.Buttons, nil
+}
+
+// Deck lit deck.json : les profils du mode Deck (touches et molettes façon
+// Stream Deck, importés de StarDeck par scripts/import-stardeck.py). Comme
+// layout.json, le serveur ne l'interprète pas : il le sert à la page web.
+func (s *Store) Deck() ([]byte, error) {
+	b, err := os.ReadFile(filepath.Join(s.Dir, "deck.json"))
+	if err != nil {
+		return nil, err
+	}
+	if !json.Valid(b) {
+		return nil, errors.New("deck.json n'est pas du JSON valide")
+	}
+	return b, nil
 }
 
 // Layout lit layout.json.

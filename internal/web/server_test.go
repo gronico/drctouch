@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"grotouch/internal/security"
-	"grotouch/internal/ships"
+	"drctouch/internal/security"
+	"drctouch/internal/ships"
 )
 
 func newServer(t *testing.T) (*Server, *[]string) {
@@ -332,5 +332,78 @@ func TestDebugTabServed(t *testing.T) {
 	b, _ := staticFS.ReadFile("static/app.js")
 	if !strings.Contains(string(b), "function tabs()") || !strings.Contains(string(b), "DEBUG_PAGE") {
 		t.Error("app.js doit ajouter l'onglet Debug après les pages de layout.json")
+	}
+}
+
+// Check boutons : un bouton à état (state_path) hors panneau d'énergie reçoit
+// un interrupteur, et la feuille de style le dessine (curseur à droite quand
+// il est allumé, bouton qui reste sombre).
+func TestCheckButtons(t *testing.T) {
+	js, err := staticFS.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`if (w.state_path && !w.cls) {`, `node.classList.add("check")`, `el("span", "sw")`, `setAttribute("aria-pressed", String(on))`} {
+		if !strings.Contains(string(js), want) {
+			t.Errorf("app.js : %s absent", want)
+		}
+	}
+	css, err := staticFS.ReadFile("static/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`body:not(.doc) .btn.check { justify-content: space-between;`,
+		`.btn.check .sw { position: relative; flex: none; width: 40px; height: 22px;`,
+		`.btn.check.on .sw::after { left: 20px;`,
+		`body:not(.doc) .btn.check.on { background: rgba(63, 224, 255, .1);`,
+	} {
+		if !strings.Contains(string(css), want) {
+			t.Errorf("règle absente de style.css : %s", want)
+		}
+	}
+}
+
+// Carte groupée « inline » (Instruments de vol) : app.js la reconnaît, et la
+// feuille de style met les mesures côte à côte, deux par ligne sur téléphone.
+func TestInlineGroupStyle(t *testing.T) {
+	js, err := staticFS.ReadFile("static/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(js), `w.style === "inline"`) {
+		t.Error("app.js doit reconnaître le style inline des cartes groupées")
+	}
+	css, err := staticFS.ReadFile("static/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`.w[data-type="group"].inline .grp { grid-auto-flow: column;`,
+		`.w[data-type="group"].inline .grp { grid-auto-flow: row; grid-template-columns: 1fr 1fr;`,
+		`.w[data-type="group"].inline .grp-val { font-size: 26px;`,
+	} {
+		if !strings.Contains(string(css), want) {
+			t.Errorf("règle absente de style.css : %s", want)
+		}
+	}
+}
+
+func TestDocCaptures(t *testing.T) {
+	s, _ := newServer(t)
+	h := s.HTTPSHandler()
+	const tab, host = "192.168.1.20:5000", "192.168.1.10:8443"
+	w := req(h, "GET", "/docs/captures/deck-xl-tablette.png", tab, host, "", "")
+	if w.Code != 200 || w.Header().Get("Content-Type") != "image/png" || !strings.HasPrefix(w.Body.String(), "\x89PNG") {
+		t.Fatalf("capture : %d %s", w.Code, w.Header().Get("Content-Type"))
+	}
+	for _, bad := range []string{"/docs/captures/..%2Fguide.md", "/docs/captures/absente.png", "/docs/captures/x.svg"} {
+		if w := req(h, "GET", bad, tab, host, "", ""); w.Code != 404 {
+			t.Errorf("%s : %d", bad, w.Code)
+		}
+	}
+	// La page du guide montre les captures.
+	if w := req(h, "GET", "/docs/guide.md", tab, host, "", ""); !strings.Contains(w.Body.String(), `<img src="captures/deck-xl-tablette.png"`) {
+		t.Error("le guide doit afficher la capture de l'onglet Deck")
 	}
 }

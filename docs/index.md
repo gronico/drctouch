@@ -1,6 +1,6 @@
-# GroTouch
+# DRCTouch
 
-GroTouch transforme une tablette, un téléphone ou un autre PC en tableau de bord tactile pour **Star Citizen**.
+DRCTouch transforme une tablette, un téléphone ou un autre PC en tableau de bord tactile pour **Star Citizen**. (Anciennement GroTouch.)
 
 Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie officielle du jeu, environ 20 fois par seconde, et l'affiche en direct sur tes appareils. Chaque bouton touché sur un appareil devient une action dans le jeu : action native quand le jeu la propose, sinon touche simulée sur le clavier du PC.
 
@@ -20,6 +20,6 @@ Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie officielle du 
 
 ## Cette documentation
 
-Ces pages sont écrites en Markdown et intégrées à `GroTouch.exe` : elles sont toujours celles de la version que tu utilises. Chaque page a un lien « Source Markdown » pour récupérer le fichier brut. On les trouve aussi dans le dossier `docs/` du dépôt.
+Ces pages sont écrites en Markdown et intégrées à `DRCTouch.exe` : elles sont toujours celles de la version que tu utilises. Chaque page a un lien « Source Markdown » pour récupérer le fichier brut. On les trouve aussi dans le dossier `docs/` du dépôt.
 
-GroTouch est un projet indépendant, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Il utilise l'interface de télémétrie que CIG publie pour les applications compagnons ([portail développeur](https://developers.robertsspaceindustries.com/)).
+DRCTouch est un projet indépendant, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Il utilise l'interface de télémétrie que CIG publie pour les applications compagnons ([portail développeur](https://developers.robertsspaceindustries.com/)).

@@ -1,0 +1,243 @@
+// Test de bout en bout de l'onglet Deck (profils de StarDeck) dans un vrai navigateur.
+// Usage : node tests/e2e/deck.mjs <chemin de l'exécutable drctouch> [dossier des captures]
+// Avec DOC_CAPTURES=docs/captures, les captures de la documentation sont mises à jour.
+import { spawn } from "node:child_process";
+import { copyFileSync, mkdtempSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const exe = process.argv[2];
+const shots = process.argv[3] || join(tmpdir(), "drctouch-captures");
+mkdirSync(shots, { recursive: true });
+if (!exe) { console.error("usage : node deck.mjs <drctouch>"); process.exit(2); }
+
+const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; throw new Error(msg); };
+const data = mkdtempSync(join(tmpdir(), "drctouch-deck-"));
+const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
+  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, DRCTOUCH_HORS_LIGNE: "1" } });
+let out = "";
+proc.stdout.on("data", (d) => { out += d; });
+proc.stderr.on("data", (d) => { out += d; });
+
+const DOC_SHOTS = ["deck-xl-tablette.png", "deck-plus-tablette.png", "deck-mine-tablette.png", "deck-dossier-tablette.png", "deck-telephone.png"];
+const LIMITE_PAGE = 1000;
+
+async function waitFor(f, what, ms = 10000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { const v = await f(); if (v) return v; await new Promise((r) => setTimeout(r, 100)); }
+  fail("délai dépassé : " + what + "\n" + out.slice(-2000));
+}
+const keyAt = (p, x, y) => p.locator(`.dk-key[data-x="${x}"][data-y="${y}"]`);
+const keyText = (p, x, y) => keyAt(p, x, y).evaluate((b) => [...b.querySelectorAll("text")].map((t) => t.textContent).join(" | "));
+const deckPageName = (p) => p.evaluate(() => deck.page);
+
+let browser;
+try {
+  const admin = await waitFor(() => (out.match(/Administration : (http:\/\/\S+)/) || [])[1], "démarrage");
+  const key = admin.split("#k=")[1];
+  const pairing = async (role) => {
+    const r = await fetch("http://localhost:18080/admin/api/pairing", {
+      method: "POST", headers: { "X-Admin-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ role }),
+    });
+    const j = await r.json();
+    return `https://localhost:18443/#pair=${new URL(j.pair_url).hash.split("=")[1]}`;
+  };
+  browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+
+  // ---------- Tablette (iPad paysage) avec boutons ----------
+  const tab = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1180, height: 820 }, hasTouch: true });
+  const page = await tab.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  // « Failed to load resource » ne donne pas l'adresse : les réponses en erreur
+  // sont relevées à part, avec leur adresse. Hors ligne, l'onglet Vaisseau
+  // n'a pas d'image ni de fiche pour le vaisseau : ses 404 sont normaux.
+  page.on("console", (m) => { if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) errors.push(m.text()); });
+  page.on("response", (r) => {
+    if (r.status() < 400) return;
+    if (r.status() === 404 && new URL(r.url()).pathname.startsWith("/api/vaisseau/")) return;
+    errors.push(`${r.status()} ${r.url()}`);
+  });
+  await page.goto(await pairing("control"));
+  // Le Deck est l'affichage principal : ses pages en premier dans la barre des
+  // onglets, puis seulement Vaisseau, Diagnostic et Debug.
+  await page.waitForSelector("#tabs button.tab-deck");
+  const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.dataset.deck || b.dataset.page));
+  const appTabs = tabs.filter((t) => ["vaisseau", "diag", "debug"].includes(t));
+  if (tabs.slice(-3).join() !== "vaisseau,diag,debug" || appTabs.length !== 3) fail("Vaisseau, Diagnostic puis Debug attendus après les pages du Deck : " + tabs.join(", "));
+  if (tabs.some((t) => ["vol", "combat", "minage", "salvage", "perso", "energie", "deck"].includes(t))) fail("anciennes pages encore là : " + tabs.join(", "));
+  if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
+  if ((await page.getAttribute("#page", "data-page")) !== "deck") fail("le Deck doit s'ouvrir par défaut");
+  await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
+
+  // Temps d'affichage : de l'appui sur l'onglet aux touches dessinées (profils déjà chargés au 2e essai).
+  const pageTime = () => page.evaluate(async () => {
+    const t = performance.now();
+    showPage("deck");
+    while (!document.querySelector(".dk-key[data-kind]")) {
+      if (performance.now() - t > 5000) return 99999;
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+    return Math.round(performance.now() - t);
+  });
+  const first = await pageTime();
+  await page.click('#tabs button[data-page="vaisseau"]');
+  let best = Infinity;
+  for (let i = 0; i < 3; i++) { await page.click('#tabs button[data-page="vaisseau"]'); best = Math.min(best, await pageTime()); }
+  console.log(`onglet Deck : ${first} ms au premier affichage (profils téléchargés), ${best} ms ensuite`);
+  if (best > LIMITE_PAGE) fail("onglet Deck trop lent : " + best + " ms");
+
+  // Modèle Stream Deck XL : 8×4 touches, page PILOT choisie toute seule (siège pilote, mode vol).
+  await page.selectOption(".dk-model", "xl");
+  await page.waitForSelector(".dk-key[data-kind]");
+  if ((await page.locator(".dk-key").count()) !== 32) fail("XL : 32 touches attendues");
+  const xlTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
+  if (xlTabs !== "PILOTE BORD ARMES IFCS À PIED SOCIAL MINAGE RÉCUP SCAN") fail("onglets des pages du XL : " + xlTabs);
+  await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
+  const info = await page.textContent(".dk-info");
+  if (!/pilote/.test(info)) fail("place du joueur non affichée : " + info);
+  const speed = await keyText(page, 2, 0);
+  if (!/VITESSE \| \d+/.test(speed)) fail("touche VITESSE : " + speed);
+  await waitFor(async () => (await keyText(page, 2, 0)) !== speed, "vitesse qui bouge sur la touche");
+  for (const [x, y, re] of [[3, 0, /BOUCLIER \| \d+%/], [4, 0, /COQUE \| 97%/], [5, 0, /H2 \| 82%/], [7, 0, /MODE \| SCM/], [1, 1, /IMPACT/], [7, 1, /MODE OP \| VOL/], [7, 2, /QUANTIQUE \| PRÊT/], [7, 3, /JEU \| EN JEU/]]) {
+    const t = await keyText(page, x, y);
+    if (!re.test(t)) fail(`touche ${x},${y} : ${t}`);
+  }
+  if ((await keyAt(page, 1, 1).locator("svg").getAttribute("data-lamp")) !== "nominal") fail("voyant HIT : nominal attendu");
+  // Mise à jour de toute la page : bien en dessous des 100 ms entre deux envois.
+  const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 50; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 50; });
+  console.log("mise à jour de la page PILOT (32 touches) :", upd.toFixed(2), "ms");
+  if (upd > 25) fail("mise à jour du Deck trop lente : " + upd + " ms");
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: join(shots, "deck-xl-tablette.png") });
+
+  // Interrupteur : GEAR bascule dans le jeu, la touche suit.
+  const gear = keyAt(page, 1, 2);
+  const gearState = () => gear.locator("svg").getAttribute("data-state");
+  const g0 = await gearState();
+  if (!["on", "off"].includes(g0)) fail("état du train : " + g0);
+  await gear.click();
+  await waitFor(async () => (await gearState()) !== g0, "train basculé depuis le Deck");
+  // Mode maître : SCM → NAV (appui NAV/SCM de StarDeck).
+  await keyAt(page, 7, 0).click();
+  await waitFor(async () => /MODE \| NAV/.test(await keyText(page, 7, 0)), "mode maître NAV");
+
+  // Page choisie à la main : elle reste, puis l'automatique reprend au changement de place.
+  await page.click('#tabs button[data-deck="Ship"]');
+  if ((await page.getAttribute('#tabs button[data-deck="Ship"]', "aria-current")) !== "page") fail("onglet SHIP non allumé");
+  await page.waitForTimeout(1500);
+  if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
+  if (!/à la main/.test(await page.textContent(".dk-info"))) fail("page manuelle non signalée");
+  // Mode minage dans le jeu : le Deck passe sur MINE (après le délai de 1 s).
+  const t0 = Date.now();
+  await page.evaluate(() => send({ t: "press", button: "sdk:v_set_mining_mode", id: ++app.reqId }));
+  await waitFor(async () => (await deckPageName(page)) === "Mining", "page MINE automatique", 5000);
+  const delay = Date.now() - t0;
+  console.log("passage automatique sur MINE :", delay, "ms");
+  if (delay < 900) fail("le changement de page doit attendre la seconde de StarDeck : " + delay + " ms");
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(shots, "deck-mine-tablette.png") });
+  // Auto coupé : retour au mode vol, la page reste.
+  await page.click(".dk-auto");
+  await page.evaluate(() => send({ t: "press", button: "sdk:v_set_flight_mode", id: ++app.reqId }));
+  await page.waitForTimeout(1800);
+  if ((await deckPageName(page)) !== "Mining") fail("Auto coupé : la page ne doit plus changer");
+  await page.click(".dk-auto");
+  await waitFor(async () => (await deckPageName(page)) === "Flight", "Auto rallumé : retour sur PILOT");
+
+  // Dossier (SOCIAL → SIGNAL) et touche retour.
+  // Depuis Vaisseau, un onglet du Deck ramène sur le Deck.
+  await page.click('#tabs button[data-page="vaisseau"]');
+  await page.click('#tabs button[data-deck="Social"]');
+  await page.waitForSelector(".dk-key[data-kind]");
+  await keyAt(page, 2, 0).click();
+  await waitFor(async () => (await deckPageName(page)) === "Signal", "dossier SIGNAL");
+  if (!/RETOUR/.test(await keyText(page, 0, 0))) fail("touche retour du dossier absente");
+  if ((await page.getAttribute('#tabs button[data-deck="Social"]', "aria-current")) !== "page") fail("dossier ouvert : l'onglet SOCIAL doit rester allumé");
+  if (!/COUCOU|ÉMOTE/.test(await keyText(page, 1, 0))) fail("émote du dossier : " + (await keyText(page, 1, 0)));
+  await page.screenshot({ path: join(shots, "deck-dossier-tablette.png") });
+  await keyAt(page, 0, 0).click();
+  if ((await deckPageName(page)) !== "Social") fail("retour du dossier vers SOCIAL");
+
+  // Commande dangereuse : appui long protégé (barre qui se remplit), relâcher annule.
+  const exit = keyAt(page, 6, 3);
+  if (!/SORTIE URG/.test(await keyText(page, 6, 3))) fail("touche sortie de siège : " + (await keyText(page, 6, 3)));
+  const box = await exit.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  if (!(await exit.evaluate((b) => b.classList.contains("holding")))) fail("sortie de siège : appui long attendu");
+  await page.mouse.up();
+  if (await exit.evaluate((b) => b.classList.contains("holding"))) fail("relâcher doit arrêter l'appui long");
+
+  // États : OFFLINE (gris), mort (teinte rouge).
+  await page.evaluate(() => { setLink("no_game", ""); render(); });
+  await waitFor(() => page.evaluate(() => document.querySelector(".dk-face").classList.contains("offline")), "OFFLINE");
+  await page.evaluate(() => { setLink("connected", ""); app.events.unshift({ type: "ACTOR_DEAD", time_ms: Date.now() }); render(); });
+  await waitFor(() => page.evaluate(() => document.querySelector(".dk-face").classList.contains("dead") && !document.querySelector(".dk-face").classList.contains("offline")), "teinte rouge à la mort");
+  await page.evaluate(() => { app.events.unshift({ type: "ACTOR_RESPAWN", time_ms: Date.now() }); render(); });
+  await waitFor(() => page.evaluate(() => !document.querySelector(".dk-face").classList.contains("dead")), "teinte retirée à la réapparition");
+
+  // Stream Deck + : 4×2 touches, 4 molettes avec onglets et bande tactile.
+  await page.selectOption(".dk-model", "plus");
+  await page.waitForSelector(".dk-dial[data-dial]");
+  if ((await page.locator(".dk-key").count()) !== 8 || (await page.locator(".dk-dial[data-dial]").count()) !== 4) fail("Stream Deck + : 8 touches et 4 molettes");
+  const nav = page.locator('.dk-dial[data-dial="encoder-navigation"]');
+  const navTab = () => nav.locator('.dk-tab[aria-current="true"]').textContent();
+  if ((await navTab()) !== "LIEU") fail("molette navigation : onglet LIEU d'abord");
+  if (!/Crusader/.test(await nav.locator(".dk-strip-body").textContent())) fail("bande tactile : lieu attendu");
+  await nav.locator(".dk-turn").nth(1).click();
+  await waitFor(async () => (await navTab()) === "QT", "tourner la molette change d'onglet", 2000);
+  if (!/Quantique/.test(await nav.locator(".dk-strip-body").textContent())) fail("onglet QT : état quantique attendu");
+  await nav.locator(".dk-tab", { hasText: "LIEU" }).click();
+  await waitFor(async () => (await navTab()) === "LIEU", "toucher un onglet le choisit", 2000);
+  const pilot = await page.locator('.dk-dial[data-dial="encoder-pilot"] .dk-strip-body').textContent();
+  if (!/Testeur/.test(pilot) || !/1,284,355 aUEC/.test(pilot)) fail("molette pilote : " + pilot);
+  const overflow = await page.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.left < -1; });
+  if (overflow) fail("la façade déborde de l'écran");
+  await page.screenshot({ path: join(shots, "deck-plus-tablette.png") });
+
+  // ---------- Téléphone (lecture seule) : modèle adapté à l'écran, aucun appui ----------
+  const phone = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const pp = await phone.newPage();
+  pp.on("pageerror", (e) => errors.push("téléphone : " + e.message));
+  await pp.goto(await pairing("read"));
+  await pp.waitForSelector("#tabs button.tab-deck");
+  await pp.waitForSelector(".dk-key[data-kind]"); // le Deck s'ouvre par défaut
+  const model = await pp.inputValue(".dk-model");
+  if (!["mk2", "mini", "neo"].includes(model)) fail("téléphone : modèle " + model);
+  await pp.waitForTimeout(500);
+  await pp.screenshot({ path: join(shots, "deck-telephone.png") });
+  const ro = await pp.$$eval(".dk-key[data-kind]", (ks) => ks.every((k) => k.classList.contains("ro") || k.classList.contains("passive") || ["page", "folder", "back"].includes(k.dataset.kind)));
+  if (!ro) fail("lecture seule : les touches ne doivent pas agir : " + await pp.$$eval(".dk-key[data-kind]", (ks) => ks.map((k) => k.dataset.kind + ":" + k.className).join(", ")));
+  // Les touches de page restent utilisables : changer de page n'agit pas dans le jeu.
+  await pp.evaluate(() => { window.__sent = []; const s = app.ws.send.bind(app.ws); app.ws.send = (m) => { window.__sent.push(JSON.parse(m).t); s(m); }; });
+  const pageKey = pp.locator('.dk-key[data-kind="page"]').first();
+  if (await pageKey.count()) {
+    await pageKey.click();
+    if ((await pp.evaluate(() => window.__sent)).includes("press")) fail("lecture seule : une touche de page ne doit rien envoyer au jeu");
+  }
+  const trig = pp.locator('.dk-key[data-kind="state-toggle"], .dk-key[data-kind="trigger"]').first();
+  if (await trig.count()) {
+    await trig.click();
+    if ((await pp.evaluate(() => window.__sent)).includes("press")) fail("lecture seule : aucun appui envoyé");
+  }
+
+  const phoneOverflow = await pp.evaluate(() => document.querySelector(".dk-face").getBoundingClientRect().right > window.innerWidth + 1);
+  if (phoneOverflow) fail("téléphone : la façade déborde");
+
+  if (errors.length) fail("erreurs JavaScript : " + errors.join(" | "));
+  if (process.env.DOC_CAPTURES) {
+    mkdirSync(process.env.DOC_CAPTURES, { recursive: true });
+    for (const f of DOC_SHOTS) copyFileSync(join(shots, f), join(process.env.DOC_CAPTURES, f));
+    console.log("captures de la documentation mises à jour dans", process.env.DOC_CAPTURES);
+  }
+  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, lecture seule). Captures dans", shots);
+} finally {
+  if (browser) await browser.close();
+  proc.kill("SIGINT");
+}

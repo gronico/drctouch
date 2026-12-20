@@ -1,4 +1,4 @@
-// Package docs embarque la documentation Markdown de GroTouch pour la servir
+// Package docs embarque la documentation Markdown de DRCTouch pour la servir
 // sur le serveur web (/docs/), rendue en HTML ou telle quelle.
 package docs
 
@@ -15,7 +15,7 @@ import (
 	"github.com/yuin/goldmark/parser"
 )
 
-//go:embed *.md
+//go:embed *.md captures/*.png
 var files embed.FS
 
 // Page est une page de documentation.
@@ -93,3 +93,15 @@ func HTML(name string) ([]byte, bool) {
 	}
 	return buf.Bytes(), true
 }
+
+// Capture renvoie une capture d'écran de la documentation (captures/<nom>.png),
+// prise par le test navigateur.
+func Capture(name string) ([]byte, bool) {
+	if !validCapture.MatchString(name) {
+		return nil, false
+	}
+	b, err := files.ReadFile("captures/" + name)
+	return b, err == nil
+}
+
+var validCapture = regexp.MustCompile(`^[a-z0-9-]+\.png$`)

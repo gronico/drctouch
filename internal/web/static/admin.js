@@ -1,12 +1,12 @@
-// Administration de GroTouch, ouverte sur le PC uniquement.
+// Administration de DRCTouch, ouverte sur le PC uniquement.
 "use strict";
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-// La clé arrive dans le fragment de l'adresse ouverte par GroTouch.
+// La clé arrive dans le fragment de l'adresse ouverte par DRCTouch.
 const frag = new URLSearchParams(location.hash.slice(1));
-if (frag.get("k")) { sessionStorage.setItem("grotouch.admin", frag.get("k")); history.replaceState(null, "", location.pathname); }
-const KEY = sessionStorage.getItem("grotouch.admin") || "";
+if (frag.get("k")) { sessionStorage.setItem("drctouch.admin", frag.get("k")); history.replaceState(null, "", location.pathname); }
+const KEY = sessionStorage.getItem("drctouch.admin") || sessionStorage.getItem("grotouch.admin") || "";
 
 async function api(path, body) {
   const r = await fetch("/admin/api/" + path, {
@@ -19,7 +19,7 @@ async function api(path, body) {
   return j;
 }
 
-const LINK = { connected: "Connecté", connecting: "Connexion…", no_game: "Jeu absent ou télémétrie désactivée", bad_secret: "Phrase secrète refusée : copie la nouvelle depuis le jeu (Options › Comms, FOIP, VR & Head Tracking) ou laisse GroTouch la relire dans le profil",
+const LINK = { connected: "Connecté", connecting: "Connexion…", no_game: "Jeu absent ou télémétrie désactivée", bad_secret: "Phrase secrète refusée : copie la nouvelle depuis le jeu (Options › Comms, FOIP, VR & Head Tracking) ou laisse DRCTouch la relire dans le profil",
   no_secret: "Le jeu n'a pas encore de phrase secrète : mets « Game Telemetry » sur Oui dans les options du jeu",
   too_many: "Trop d'essais refusés : le jeu bloque une seconde", stalled: "Le jeu n'envoie plus rien : reconnexion", error: "Erreur" };
 

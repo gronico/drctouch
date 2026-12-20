@@ -1,19 +1,19 @@
 # Sécurité et HTTPS
 
-GroTouch peut appuyer sur des touches de ton PC. Il faut donc que seuls tes appareils puissent s'en servir.
+DRCTouch peut appuyer sur des touches de ton PC. Il faut donc que seuls tes appareils puissent s'en servir.
 
 ## Les deux ports
 
 | Port | Protocole | Ce qu'il sert |
 | --- | --- | --- |
 | 8080 | HTTP | Uniquement la page d'installation et le certificat `ca.crt`. Aucune donnée du jeu, aucune action. L'administration n'y répond que depuis le PC lui-même. |
-| 8443 | HTTPS | La page GroTouch, le WebSocket, l'appairage. |
+| 8443 | HTTPS | La page DRCTouch, le WebSocket, l'appairage. |
 
 ## Le certificat
 
-Au premier lancement, GroTouch crée sa propre autorité de certification (valable 10 ans) et un certificat de serveur (397 jours, renouvelé tout seul, et recréé si l'adresse IP du PC change).
+Au premier lancement, DRCTouch crée sa propre autorité de certification (valable 10 ans) et un certificat de serveur (397 jours, renouvelé tout seul, et recréé si l'adresse IP du PC change).
 
-L'autorité porte des **contraintes de noms critiques** : elle ne peut signer que pour les adresses privées (`10.x`, `172.16-31.x`, `192.168.x`, `127.x`) et les noms en `.local` ou `localhost`. Même si sa clé était volée, elle ne pourrait pas servir à usurper un site Internet. La clé privée de l'autorité est chiffrée avec DPAPI dans `%APPDATA%\GroTouch\tls`, et celle du serveur ne quitte pas la mémoire.
+L'autorité porte des **contraintes de noms critiques** : elle ne peut signer que pour les adresses privées (`10.x`, `172.16-31.x`, `192.168.x`, `127.x`) et les noms en `.local` ou `localhost`. Même si sa clé était volée, elle ne pourrait pas servir à usurper un site Internet. La clé privée de l'autorité est chiffrée avec DPAPI dans `%APPDATA%\DRCTouch\tls`, et celle du serveur ne quitte pas la mémoire.
 
 L'empreinte SHA-256 du certificat est affichée sur la page d'installation et dans l'administration, pour vérifier que c'est bien le bon.
 
@@ -32,17 +32,17 @@ Chaque appareil a un rôle : **boutons** (peut déclencher des actions) ou **lec
 - En-tête `Host` : uniquement les noms et adresses du PC.
 - En-tête `Origin` : doit correspondre à `Host` (bloque les pages d'autres sites).
 - WebSocket : le premier message doit être `auth` avec un jeton valide, dans les 5 secondes.
-- Administration : depuis le PC lui-même (`localhost`), avec une clé aléatoire passée dans l'adresse ouverte au démarrage. La clé est gardée dans `%APPDATA%\GroTouch\admin.key` (accessible à ta seule session Windows) pour qu'un onglet déjà ouvert marche encore après un redémarrage ou une mise à jour. Pour la changer, efface ce fichier et relance GroTouch.
+- Administration : depuis le PC lui-même (`localhost`), avec une clé aléatoire passée dans l'adresse ouverte au démarrage. La clé est gardée dans `%APPDATA%\DRCTouch\admin.key` (accessible à ta seule session Windows) pour qu'un onglet déjà ouvert marche encore après un redémarrage ou une mise à jour. Pour la changer, efface ce fichier et relance DRCTouch.
 - En-têtes de sécurité : CSP stricte, pas d'iframe, pas de référent.
 - La page n'insère jamais de texte venant du jeu en HTML (`textContent` seulement).
 
 ## Côté jeu
 
-Le service du jeu n'est pas chiffré. Laisse **Local Services Access** sur **Local Only** : seul GroTouch, sur le même PC, parle au jeu ; les tablettes passent par GroTouch en HTTPS. Mettre **External** exposerait la phrase secrète et les actions à tout le réseau.
+Le service du jeu n'est pas chiffré. Laisse **Local Services Access** sur **Local Only** : seul DRCTouch, sur le même PC, parle au jeu ; les tablettes passent par DRCTouch en HTTPS. Mettre **External** exposerait la phrase secrète et les actions à tout le réseau.
 
 ## Connexions sortantes
 
-GroTouch ne contacte que deux sites sur Internet : le site de RSI (`robertsspaceindustries.com`), pour trouver l'adresse du modèle 3D d'un vaisseau et lire la liste publique des vaisseaux (fiche des caractéristiques, gardée une semaine), et le Star Citizen Wiki (`starcitizen.tools`), pour trouver l'image d'un vaisseau qu'il n'a pas encore, ses données de jeu (API publique « bucket », sans clé ni compte, gardées une semaine) et, en secours, l'adresse de sa page RSI. Il envoie la classe et le nom du vaisseau, rien d'autre (ni phrase secrète, ni nom de joueur). Dans les requêtes au wiki, le nom du vaisseau est échappé (apostrophes, barres obliques inverses) et la classe filtrée ; une adresse de page RSI lue dans le wiki n'est acceptée que si elle est sur `robertsspaceindustries.com` sous `/pledge/ships/`. L'adresse de l'image renvoyée doit être en HTTPS, la réponse doit être une image JPEG, PNG ou WebP de moins de 8 Mo, et le nom de fichier vient de la classe du vaisseau filtrée (`A-Z`, `a-z`, `0-9`, `_`, `-`). Les tablettes ne contactent Internet que pour charger le modèle 3D, et seulement sur le site de RSI : la CSP n'autorise que `'self'`, `robertsspaceindustries.com` et `media.robertsspaceindustries.com` en `connect-src`, la requête part sans cookie ni référent, l'adresse doit finir en `.ctm` et le fichier peser moins de 40 Mo. Le décodage se fait dans un worker, avec le décodeur OpenCTM livré dans l'exe (`static/vendor/openctm`, licences MIT et zlib). L'image du vaisseau, elle, est servie par GroTouch.
+DRCTouch ne contacte que deux sites sur Internet : le site de RSI (`robertsspaceindustries.com`), pour trouver l'adresse du modèle 3D d'un vaisseau et lire la liste publique des vaisseaux (fiche des caractéristiques, gardée une semaine), et le Star Citizen Wiki (`starcitizen.tools`), pour trouver l'image d'un vaisseau qu'il n'a pas encore, ses données de jeu (API publique « bucket », sans clé ni compte, gardées une semaine) et, en secours, l'adresse de sa page RSI. Il envoie la classe et le nom du vaisseau, rien d'autre (ni phrase secrète, ni nom de joueur). Dans les requêtes au wiki, le nom du vaisseau est échappé (apostrophes, barres obliques inverses) et la classe filtrée ; une adresse de page RSI lue dans le wiki n'est acceptée que si elle est sur `robertsspaceindustries.com` sous `/pledge/ships/`. L'adresse de l'image renvoyée doit être en HTTPS, la réponse doit être une image JPEG, PNG ou WebP de moins de 8 Mo, et le nom de fichier vient de la classe du vaisseau filtrée (`A-Z`, `a-z`, `0-9`, `_`, `-`). Les tablettes ne contactent Internet que pour charger le modèle 3D, et seulement sur le site de RSI : la CSP n'autorise que `'self'`, `robertsspaceindustries.com` et `media.robertsspaceindustries.com` en `connect-src`, la requête part sans cookie ni référent, l'adresse doit finir en `.ctm` et le fichier peser moins de 40 Mo. Le décodage se fait dans un worker, avec le décodeur OpenCTM livré dans l'exe (`static/vendor/openctm`, licences MIT et zlib). L'image du vaisseau, elle, est servie par DRCTouch.
 
 ## Les actions
 

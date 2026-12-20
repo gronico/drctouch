@@ -8,6 +8,10 @@ import (
 	"strings"
 )
 
+// installDrives : lecteurs où chercher une installation standard du jeu. Les
+// tests le vident, pour ne pas trouver le vrai jeu installé sur le PC.
+var installDrives = []string{"C:", "D:", "E:", "F:"}
+
 // StarCitizenDirs renvoie les dossiers d'installation probables, en
 // commençant par celui configuré.
 func StarCitizenDirs(configured string) []string {
@@ -15,7 +19,7 @@ func StarCitizenDirs(configured string) []string {
 	if configured != "" {
 		out = append(out, configured)
 	}
-	for _, drive := range []string{"C:", "D:", "E:", "F:"} {
+	for _, drive := range installDrives {
 		for _, p := range []string{
 			`\Program Files\Roberts Space Industries\StarCitizen`,
 			`\Roberts Space Industries\StarCitizen`,
@@ -61,7 +65,7 @@ func ParseAttributes(b []byte) (string, error) {
 	return "", errors.New("aucune phrase secrète dans le profil")
 }
 
-// TelemetrySettings sont les lignes USER.cfg nécessaires à GroTouch.
+// TelemetrySettings sont les lignes USER.cfg nécessaires à DRCTouch.
 var TelemetrySettings = []string{
 	CfgEnabled + " = 1",
 	CfgActions + " = 1",
@@ -112,7 +116,7 @@ func ReadUserCfg(root, channel string) (map[string]string, error) {
 	return ParseUserCfg(b), nil
 }
 
-// EnsureUserCfg met à 1 les variables nécessaires à GroTouch dans USER.cfg
+// EnsureUserCfg met à 1 les variables nécessaires à DRCTouch dans USER.cfg
 // (après une copie de sauvegarde) : les lignes absentes sont ajoutées, celles
 // qui valent 0 sont corrigées. Renvoie les lignes ajoutées ou modifiées.
 func EnsureUserCfg(root, channel string) ([]string, error) {
@@ -160,7 +164,7 @@ func EnsureUserCfg(root, channel string) ([]string, error) {
 		return nil, nil
 	}
 	if len(old) > 0 {
-		if err := os.WriteFile(p+".grotouch-sauvegarde", old, 0o644); err != nil {
+		if err := os.WriteFile(p+".drctouch-sauvegarde", old, 0o644); err != nil {
 			return nil, err
 		}
 	}

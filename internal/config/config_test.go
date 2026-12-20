@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"slices"
 
-	"grotouch/internal/schema"
+	"drctouch/internal/schema"
 
 	"encoding/json"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -15,8 +15,8 @@ import (
 	"strings"
 	"testing"
 
-	"grotouch/internal/actions"
-	"grotouch/internal/secret"
+	"drctouch/internal/actions"
+	"drctouch/internal/secret"
 )
 
 func TestOpenWritesDefaults(t *testing.T) {
@@ -25,7 +25,7 @@ func TestOpenWritesDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range []string{"config.json", "actions.json", "layout.json"} {
+	for _, f := range []string{"config.json", "actions.json", "layout.json", "deck.json"} {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
 			t.Errorf("%s non créé", f)
 		}
@@ -54,7 +54,7 @@ type layoutWidget struct {
 	Level     string
 	Style     string
 	// group
-	Items []struct{ Kind, Path string }
+	Items []struct{ Kind, Label, Path, Unit string }
 	// power_panel
 	Strip   []struct{ Path string }
 	Columns []struct {
@@ -139,7 +139,7 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 					paths = append(paths, x.Path)
 				}
 			}
-			if w.Style != "" && (w.Type != "gauge" || w.Style != "ring") {
+			if w.Style != "" && !(w.Type == "gauge" && w.Style == "ring") && !(w.Type == "group" && w.Style == "inline") {
 				t.Errorf("page %s : style %q inconnu pour %s", p.ID, w.Style, w.Type)
 			}
 			if w.Type == "power_panel" {
@@ -216,7 +216,7 @@ func TestEnsureUserCfg(t *testing.T) {
 	if !strings.Contains(string(b), "r_displayInfo = 0") || !strings.Contains(string(b), "trigger.actions.enabled = 1") {
 		t.Errorf("USER.cfg = %q", b)
 	}
-	if _, err := os.Stat(p + ".grotouch-sauvegarde"); err != nil {
+	if _, err := os.Stat(p + ".drctouch-sauvegarde"); err != nil {
 		t.Error("sauvegarde attendue")
 	}
 	if again, _ := EnsureUserCfg(root, "LIVE"); len(again) != 0 {
@@ -351,11 +351,48 @@ func TestDefaultsUpgrade(t *testing.T) {
 	}
 }
 
-func TestDetectsPTUChannel(t *testing.T) {
+// Star Citizen 5.0 est en LIVE : le canal LIVE configuré est pris dès qu'il
+// est installé, même si seule une ancienne phrase du PTU existe. USER.cfg
+// est alors écrit dans LIVE.
+func TestPrefersLiveOverPTU(t *testing.T) {
 	root := t.TempDir()
 	s, _ := Open(t.TempDir(), secret.Plain{})
 	s.Update(func(st *Settings) { st.StarCitizenDir = root }) // canal LIVE par défaut
 	os.MkdirAll(filepath.Join(root, "LIVE"), 0o755)
+	prof := ProfilePath(root, "PTU")
+	os.MkdirAll(filepath.Dir(prof), 0o755)
+	os.WriteFile(prof, []byte(`<Attributes><Attr name="GameTelemetryPassphrase" value="phrase-ptu"/></Attributes>`), 0o644)
+	if r, c := s.Install(); r != root || c != "LIVE" {
+		t.Fatalf("installation détectée : %s %s", r, c)
+	}
+	if p, src := s.Passphrase(); p != "" || src != "" {
+		t.Fatalf("la phrase du PTU ne doit pas servir pour la LIVE : %q (%s)", p, src)
+	}
+	// Le jeu LIVE crée sa phrase : elle est lue.
+	live := ProfilePath(root, "LIVE")
+	os.MkdirAll(filepath.Dir(live), 0o755)
+	os.WriteFile(live, []byte(`<Attributes><Attr name="GameTelemetryPassphrase" value="phrase-live"/></Attributes>`), 0o644)
+	if p, src := s.Passphrase(); p != "phrase-live" || src != "profil LIVE" {
+		t.Fatalf("phrase : %q (%s)", p, src)
+	}
+	changed, err := EnsureUserCfg(s.Install())
+	if err != nil || len(changed) != 2 {
+		t.Fatal(changed, err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "LIVE", "USER.cfg")); err != nil {
+		t.Fatal("USER.cfg doit être écrit dans LIVE")
+	}
+	if _, err := os.Stat(filepath.Join(root, "PTU", "USER.cfg")); err == nil {
+		t.Fatal("USER.cfg ne doit pas être écrit dans PTU")
+	}
+}
+
+// Sans LIVE installé, un autre canal sert encore : celui qui a une phrase.
+func TestFallsBackToPTUWithoutLive(t *testing.T) {
+	root := t.TempDir()
+	s, _ := Open(t.TempDir(), secret.Plain{})
+	s.Update(func(st *Settings) { st.StarCitizenDir = root })
+	os.MkdirAll(filepath.Join(root, "EPTU"), 0o755)
 	prof := ProfilePath(root, "PTU")
 	os.MkdirAll(filepath.Dir(prof), 0o755)
 	os.WriteFile(prof, []byte(`<Attributes><Attr name="GameTelemetryPassphrase" value="phrase-ptu"/></Attributes>`), 0o644)
@@ -365,19 +402,77 @@ func TestDetectsPTUChannel(t *testing.T) {
 	if p, src := s.Passphrase(); p != "phrase-ptu" || src != "profil PTU" {
 		t.Fatalf("phrase : %q (%s)", p, src)
 	}
-	changed, err := EnsureUserCfg(s.Install())
-	if err != nil || len(changed) != 2 {
-		t.Fatal(changed, err)
+}
+
+// Un config.json écrit avant la 5.0 en LIVE (sans "version") avec le canal
+// PTU repasse sur LIVE, une seule fois ; les autres réglages sont gardés.
+func TestMigratesOldChannelToLive(t *testing.T) {
+	for _, old := range []string{"PTU", "EPTU", "TECH-PREVIEW", "LIVE"} {
+		dir := t.TempDir()
+		os.WriteFile(filepath.Join(dir, "config.json"),
+			[]byte(`{"game_address":"127.0.0.1:2942","channel":"`+old+`","https_port":9443,"setup_port":8080,"interval_ms":100,"require_foreground":false}`), 0o600)
+		s, err := Open(dir, secret.Plain{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		st := s.Settings()
+		if st.Channel != "LIVE" || st.Version != ConfigVersion {
+			t.Fatalf("%s : canal %s, version %d", old, st.Channel, st.Version)
+		}
+		if st.HTTPSPort != 9443 || st.RequireForeground {
+			t.Fatalf("%s : réglages perdus : %+v", old, st)
+		}
+		b, _ := os.ReadFile(filepath.Join(dir, "config.json"))
+		var disk Settings
+		if err := json.Unmarshal(b, &disk); err != nil || disk.Channel != "LIVE" || disk.Version != ConfigVersion {
+			t.Fatalf("%s : config.json non réécrit : %s", old, b)
+		}
+		// Choix fait après la migration : gardé.
+		s.Update(func(st *Settings) { st.Channel = "PTU" })
+		s2, _ := Open(dir, secret.Plain{})
+		if s2.Settings().Channel != "PTU" {
+			t.Fatalf("%s : un canal choisi après la migration doit être gardé", old)
+		}
 	}
-	if _, err := os.Stat(filepath.Join(root, "PTU", "USER.cfg")); err != nil {
-		t.Fatal("USER.cfg doit être écrit dans le canal détecté (PTU)")
+}
+
+// Un nouveau config.json est directement à la version actuelle, sur LIVE.
+func TestNewConfigIsLive(t *testing.T) {
+	dir := t.TempDir()
+	s, _ := Open(dir, secret.Plain{})
+	if st := s.Settings(); st.Channel != "LIVE" || st.Version != ConfigVersion {
+		t.Fatalf("réglages : %+v", st)
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, "config.json"))
+	if !strings.Contains(string(b), `"version": 1`) || !strings.Contains(string(b), `"channel": "LIVE"`) {
+		t.Fatalf("config.json : %s", b)
+	}
+}
+
+// Install est appelé souvent (statut, phrase relue toutes les 2 s, adresse
+// du jeu) : avec LIVE installé, il ne doit plus lire les profils des autres
+// canaux.
+func BenchmarkInstallLive(b *testing.B) {
+	root := b.TempDir()
+	for _, c := range Channels {
+		prof := ProfilePath(root, c)
+		os.MkdirAll(filepath.Dir(prof), 0o755)
+		os.WriteFile(prof, []byte(`<Attributes><Attr name="GameTelemetryPassphrase" value="x"/></Attributes>`), 0o644)
+	}
+	s, _ := Open(b.TempDir(), secret.Plain{})
+	s.Update(func(st *Settings) { st.StarCitizenDir = root })
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, c := s.Install(); c != "LIVE" {
+			b.Fatal(c)
+		}
 	}
 }
 
 // Chaque ancienne version des fichiers par défaut (historique git) doit être
 // connue, sinon un joueur qui ne les a pas modifiés ne reçoit pas les nouveautés.
 func TestAllPreviousDefaultsKnown(t *testing.T) {
-	for _, name := range []string{"actions.json", "layout.json"} {
+	for _, name := range []string{"actions.json", "layout.json", "deck.json"} {
 		out, err := exec.Command("git", "log", "--format=%H", "--", "defaults/"+name).Output()
 		if err != nil || len(out) == 0 {
 			t.Skip("historique git indisponible")
@@ -535,5 +630,88 @@ func TestCharacterPageZones(t *testing.T) {
 	}
 	if !strings.HasPrefix(zones["Interactions"], "crouch,") {
 		t.Errorf("zone Interactions : %s", zones["Interactions"])
+	}
+}
+
+// Page Vol : les mesures sont réunies par blocs, dans cet ordre : Propulsion
+// (Vitesse, Boost), Altitudes (Altitude, Alt. radar), Instruments de vol
+// (Cap, Vit. verticale, G), Carburant (Hydrogène, Quantique) et Défense
+// (Boucliers, Coque). Aucune de ces mesures n'a plus de case à elle.
+func TestFlightPageBlocks(t *testing.T) {
+	s, err := Open(t.TempDir(), secret.Plain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := s.Layout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var layout struct {
+		Pages []struct {
+			ID      string
+			Widgets []layoutWidget
+		}
+	}
+	if err := json.Unmarshal(raw, &layout); err != nil {
+		t.Fatal(err)
+	}
+	type block struct {
+		label, typ, style string
+		w                 int
+		kids              []string // « nom=chemin »
+	}
+	const fi = "vehicle.flight.instruments."
+	want := []block{
+		{"Propulsion", "panel", "", 2, []string{"Vitesse=" + fi + "speed", "Boost=" + fi + "boost.reserves"}},
+		{"Altitudes", "group", "inline", 2, []string{"Altitude=" + fi + "altitude", "Alt. radar=" + fi + "radar_altitude"}},
+		{"Instruments de vol", "group", "inline", 3, []string{"Cap=" + fi + "heading", "Vit. verticale=" + fi + "vertical_speed_indicator", "G=" + fi + "g_meter.current"}},
+		{"Carburant", "panel", "", 2, []string{"Hydrogène=" + fi + "hydrogen_fuel", "Quantique=" + fi + "quantum_fuel"}},
+		{"Défense", "panel", "", 2, []string{"Boucliers=vehicle.shields.faces", "Coque=vehicle.health"}},
+	}
+	var vol []layoutWidget
+	for _, p := range layout.Pages {
+		if p.ID == "vol" {
+			vol = p.Widgets
+		}
+	}
+	if len(vol) < len(want) {
+		t.Fatalf("page Vol : %d widgets", len(vol))
+	}
+	grouped := map[string]bool{}
+	for i, b := range want {
+		w := vol[i]
+		if w.Label != b.label || w.Type != b.typ || w.Style != b.style || w.W != b.w {
+			t.Errorf("bloc %d : %s %q style %q largeur %d, attendu %+v", i, w.Type, w.Label, w.Style, w.W, b)
+			continue
+		}
+		kids := []string{}
+		for _, x := range w.Items {
+			kids = append(kids, x.Label+"="+x.Path)
+			grouped[x.Path] = true
+		}
+		for _, x := range w.Widgets {
+			kids = append(kids, x.Label+"="+x.Path)
+			grouped[x.Path] = true
+			if x.W > 1 {
+				t.Errorf("%s : %s ne doit pas déborder de sa zone (largeur %d)", b.label, x.Label, x.W)
+			}
+		}
+		if strings.Join(kids, ",") != strings.Join(b.kids, ",") {
+			t.Errorf("bloc %s : %v, attendu %v", b.label, kids, b.kids)
+		}
+	}
+	for _, w := range vol[len(want):] {
+		if w.Path != "" && grouped[w.Path] {
+			t.Errorf("%s (%s) a encore sa propre case sur la page Vol", w.Label, w.Path)
+		}
+	}
+	// Unités gardées dans les cartes groupées.
+	units := map[string]string{fi + "heading": "°", fi + "altitude": "m", fi + "radar_altitude": "m", fi + "vertical_speed_indicator": "m/s", fi + "g_meter.current": ""}
+	for _, w := range vol[:len(want)] {
+		for _, x := range w.Items {
+			if u, ok := units[x.Path]; ok && x.Unit != u {
+				t.Errorf("%s : unité %q, attendu %q", x.Label, x.Unit, u)
+			}
+		}
 	}
 }

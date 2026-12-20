@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"grotouch/internal/game"
+	"drctouch/internal/game"
 )
 
 type fakeGame struct {

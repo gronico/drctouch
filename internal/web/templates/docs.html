@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}} · Documentation GroTouch</title>
+<title>{{.Title}} · Documentation DRCTouch</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="doc">
@@ -13,7 +13,7 @@
   <ul>
   {{range .Pages}}<li><a href="/docs/{{.Name}}"{{if eq .Name $.Name}} aria-current="page"{{end}}>{{.Title}}</a></li>
   {{end}}</ul>
-  <p class="small">{{if .Back}}<a href="{{.Back}}">‹ Retour à GroTouch</a> · {{end}}<a href="/docs/{{.Name}}?format=md">Source Markdown</a></p>
+  <p class="small">{{if .Back}}<a href="{{.Back}}">‹ Retour à DRCTouch</a> · {{end}}<a href="/docs/{{.Name}}?format=md">Source Markdown</a></p>
 </nav>
 <article class="doc-main md">
 {{.Body}}

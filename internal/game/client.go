@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"grotouch/internal/schema"
-	"grotouch/internal/state"
+	"drctouch/internal/schema"
+	"drctouch/internal/state"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

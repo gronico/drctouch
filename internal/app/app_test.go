@@ -15,8 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"grotouch/internal/actions"
-	"grotouch/internal/secret"
+	"drctouch/internal/actions"
+	"drctouch/internal/secret"
+	"drctouch/internal/testnet"
 
 	"github.com/coder/websocket"
 )
@@ -63,16 +64,26 @@ func start(t *testing.T) *harness {
 	return startIn(t, t.TempDir())
 }
 
-// startIn démarre GroTouch sur un dossier de données préparé à l'avance.
+// startIn démarre DRCTouch sur un dossier de données préparé à l'avance.
 func startIn(t *testing.T, dir string) *harness {
 	t.Helper()
+	// Sockets locales plutôt que TCP : l'analyse web d'un antivirus (AVG)
+	// s'interposait et présentait son propre certificat.
+	httpsLn, err := testnet.Listen()
+	if err != nil {
+		t.Fatal(err)
+	}
+	setupLn, err := testnet.Listen()
+	if err != nil {
+		t.Fatal(err)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	ready := make(chan *App, 1)
 	kb := &recKB{}
 	done := make(chan error, 1)
 	go func() {
 		done <- Run(ctx, Options{
-			DataDir: dir, Fake: true, HTTPSAddr: "127.0.0.1:0", SetupAddr: "127.0.0.1:0",
+			DataDir: dir, Fake: true, HTTPSListener: httpsLn, SetupListener: setupLn,
 			Box: secret.Plain{}, Keyboard: kb, Ready: func(a *App) { ready <- a },
 		})
 	}()
@@ -101,7 +112,7 @@ func startIn(t *testing.T, dir string) *harness {
 	_, sp, _ := net.SplitHostPort(a.SetupAddr.String())
 	return &harness{
 		t: t, app: a, kb: kb,
-		client: &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots}}},
+		client: &http.Client{Timeout: 5 * time.Second, Transport: testnet.Transport(&tls.Config{RootCAs: roots}, httpsLn, setupLn)},
 		https:  "https://127.0.0.1:" + hp,
 		setup:  "http://localhost:" + sp,
 	}
@@ -196,7 +207,7 @@ func TestEndToEnd(t *testing.T) {
 	h := start(t)
 
 	// Page d'installation en HTTP : certificat et instructions, rien de sensible.
-	resp, err := http.Get(h.setup + "/")
+	resp, err := h.client.Get(h.setup + "/")
 	if err != nil || resp.StatusCode != 200 {
 		t.Fatalf("page d'installation : %v", err)
 	}
@@ -205,7 +216,7 @@ func TestEndToEnd(t *testing.T) {
 	if !bytes.Contains(body, []byte("Télécharger le certificat")) {
 		t.Error("page d'installation incomplète")
 	}
-	resp, _ = http.Get(h.setup + "/ca.crt")
+	resp, _ = h.client.Get(h.setup + "/ca.crt")
 	der, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
 	if _, err := x509.ParseCertificate(der); err != nil {

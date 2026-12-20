@@ -18,7 +18,7 @@ type Values map[string]any
 
 // Mapping renomme des préfixes de chemin, pour que la page garde des chemins
 // stables si CIG réorganise le schéma. Clé = préfixe du jeu, valeur = préfixe
-// GroTouch. Le préfixe le plus long l'emporte.
+// DRCTouch. Le préfixe le plus long l'emporte.
 type Mapping map[string]string
 
 // DefaultMapping raccourcit les chemins les plus utilisés.

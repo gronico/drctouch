@@ -1,6 +1,6 @@
 // Package schema charge le schéma protobuf de la télémétrie Star Citizen au
 // démarrage, sans code généré : un patch du jeu qui change le schéma se règle
-// en déposant de nouveaux fichiers .proto, sans recompiler GroTouch.
+// en déposant de nouveaux fichiers .proto, sans recompiler DRCTouch.
 package schema
 
 import (
@@ -18,7 +18,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// Noms complets du service et des messages utilisés par GroTouch.
+// Noms complets du service et des messages utilisés par DRCTouch.
 const (
 	Package          = "sc.game.telemetry.v1"
 	ServiceName      = Package + ".GameTelemetryService"

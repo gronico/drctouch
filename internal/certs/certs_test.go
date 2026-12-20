@@ -8,7 +8,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"grotouch/internal/secret"
+	"drctouch/internal/secret"
+	"drctouch/internal/testnet"
 )
 
 func TestCAPersistsAndSignsLocalNames(t *testing.T) {
@@ -26,7 +27,7 @@ func TestCAPersistsAndSignsLocalNames(t *testing.T) {
 	}
 
 	ip := net.ParseIP("192.168.1.42")
-	cert, err := m2.ServerCert([]string{"grotouch.local", "localhost"}, []net.IP{ip, net.ParseIP("127.0.0.1")})
+	cert, err := m2.ServerCert([]string{"drctouch.local", "localhost"}, []net.IP{ip, net.ParseIP("127.0.0.1")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +38,7 @@ func TestCAPersistsAndSignsLocalNames(t *testing.T) {
 	roots := x509.NewCertPool()
 	ca, _ := x509.ParseCertificate(m.CADER())
 	roots.AddCert(ca)
-	for _, name := range []string{"grotouch.local", "192.168.1.42"} {
+	for _, name := range []string{"drctouch.local", "192.168.1.42"} {
 		if _, err := leaf.Verify(x509.VerifyOptions{Roots: roots, DNSName: name}); err != nil {
 			t.Errorf("%s : %v", name, err)
 		}
@@ -45,11 +46,11 @@ func TestCAPersistsAndSignsLocalNames(t *testing.T) {
 	if leaf.NotAfter.Sub(leaf.NotBefore).Hours() > 825*24 {
 		t.Error("Apple refuse plus de 825 jours")
 	}
-	same, _ := m2.ServerCert([]string{"localhost", "grotouch.local"}, []net.IP{net.ParseIP("127.0.0.1"), ip})
+	same, _ := m2.ServerCert([]string{"localhost", "drctouch.local"}, []net.IP{net.ParseIP("127.0.0.1"), ip})
 	if same != cert {
 		t.Error("même liste : le certificat doit être réutilisé")
 	}
-	other, _ := m2.ServerCert([]string{"grotouch.local"}, []net.IP{net.ParseIP("192.168.1.50")})
+	other, _ := m2.ServerCert([]string{"drctouch.local"}, []net.IP{net.ParseIP("192.168.1.50")})
 	if other == cert {
 		t.Error("nouvelle adresse : nouveau certificat attendu")
 	}
@@ -92,12 +93,18 @@ func TestTLSHandshake(t *testing.T) {
 		t.Fatal(err)
 	}
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) }))
+	// Socket locale plutôt que TCP : l'analyse HTTPS d'un antivirus (AVG)
+	// remplaçait le certificat du serveur par le sien.
+	ln, err := testnet.Server(srv)
+	if err != nil {
+		t.Fatal(err)
+	}
 	srv.TLS = &tls.Config{Certificates: []tls.Certificate{*cert}}
 	srv.StartTLS()
 	defer srv.Close()
 	roots := x509.NewCertPool()
 	roots.AppendCertsFromPEM(m.CAPEM())
-	cl := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots}}}
+	cl := &http.Client{Transport: testnet.Transport(&tls.Config{RootCAs: roots}, ln)}
 	resp, err := cl.Get(srv.URL)
 	if err != nil {
 		t.Fatal(err)

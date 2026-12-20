@@ -14,7 +14,7 @@ type DPAPI struct{}
 // System renvoie la protection du système : DPAPI sous Windows.
 func System() Box { return DPAPI{} }
 
-var entropy = []byte("GroTouch v1")
+var entropy = []byte("DRCTouch v1")
 
 func blob(b []byte) *windows.DataBlob {
 	if len(b) == 0 {

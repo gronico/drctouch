@@ -99,7 +99,7 @@ func TestCheckRequest(t *testing.T) {
 	}{
 		{"192.168.1.20:5000", "192.168.1.10:8443", "", true},
 		{"192.168.1.20:5000", "192.168.1.10:8443", "https://192.168.1.10:8443", true},
-		{"192.168.1.20:5000", "grotouch.local:8443", "https://grotouch.local:8443", true},
+		{"192.168.1.20:5000", "drctouch.local:8443", "https://drctouch.local:8443", true},
 		{"192.168.1.20:5000", "192.168.1.10:8443", "https://evil.example", false},
 		{"192.168.1.20:5000", "evil.example:8443", "", false},
 		{"8.8.8.8:5000", "192.168.1.10:8443", "", false},
