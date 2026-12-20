@@ -351,6 +351,16 @@ func TestDefaultsUpgrade(t *testing.T) {
 	}
 }
 
+// deck.json écrit par une construction intermédiaire jamais commitée
+// (libellés raccourcis, vitesse en km/h) : absent de l'historique git, il
+// doit quand même être reconnu pour recevoir les icônes.
+func TestDeckIntermediateBuildKnown(t *testing.T) {
+	const sum = "aab90a169bf71fb2bf5aacabf81c5c97ef1006780490b0edc7625751a0ae473a"
+	if !slices.Contains(previousDefaults["deck.json"], sum) {
+		t.Fatalf("deck.json %s absent de previousDefaults", sum)
+	}
+}
+
 // Star Citizen 5.0 est en LIVE : le canal LIVE configuré est pris dès qu'il
 // est installé, même si seule une ancienne phrase du PTU existe. USER.cfg
 // est alors écrit dans LIVE.
