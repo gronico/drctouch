@@ -472,7 +472,9 @@
     const first = words[0] || "", makerFirst = mf[0] || "";
     const initials = mf.map((w) => w[0]).join("");
     const named = first && (first === makerFirst || (initials.length >= 2 && first === initials) || MAKER_CODES[makerFirst] === first);
-    return MAKER_CODES[named ? first : makerFirst] || "";
+    const maker = named ? first : makerFirst;
+    // Le mot peut être le code du jeu lui-même (« ANVL Arrow ») : gardé tel quel.
+    return MAKER_CODES[maker] || (MAKER_LOGOS[maker] || maker === "VNCL" ? maker : "");
   }
   // Logo du constructeur (adresse servie), "" sans logo.
   function makerLogo(name, manufacturer) {
