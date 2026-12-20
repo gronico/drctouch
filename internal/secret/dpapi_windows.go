@@ -14,11 +14,8 @@ type DPAPI struct{}
 // System renvoie la protection du système : DPAPI sous Windows.
 func System() Box { return DPAPI{} }
 
+// entropy est la seule clé d'application, pour sceller comme pour ouvrir.
 var entropy = []byte("DRCTouch v1")
-
-// legacyEntropy sont les entropies des versions précédentes : les secrets
-// scellés avant le renommage en DRCTouch (« GroTouch v1 ») restent lisibles.
-var legacyEntropy = [][]byte{[]byte("GroTouch v1")}
 
 func blob(b []byte) *windows.DataBlob {
 	if len(b) == 0 {
@@ -34,19 +31,7 @@ func take(out *windows.DataBlob) []byte {
 
 func (DPAPI) Seal(p []byte) ([]byte, error) { return protect(p, entropy) }
 
-// Open déchiffre avec l'entropie actuelle, puis avec celles des versions précédentes.
-func (DPAPI) Open(s []byte) ([]byte, error) {
-	p, err := unprotect(s, entropy)
-	if err == nil {
-		return p, nil
-	}
-	for _, e := range legacyEntropy {
-		if p, lerr := unprotect(s, e); lerr == nil {
-			return p, nil
-		}
-	}
-	return nil, err
-}
+func (DPAPI) Open(s []byte) ([]byte, error) { return unprotect(s, entropy) }
 
 func protect(p, ent []byte) ([]byte, error) {
 	var out windows.DataBlob
