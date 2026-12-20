@@ -39,7 +39,7 @@ Verifie 'go vet'
 
 Etape 'go test'
 # -race demande cgo et gcc, absents sur ce PC : la CI Linux le fait.
-go test -count=1 ./...
+go test -count=1 -timeout 5m ./...
 Verifie 'go test'
 
 Etape 'Tests Node (Deck, écran allumé)'

@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestServerSeenFromLoopback(t *testing.T) {
@@ -66,9 +67,14 @@ func TestDialerByPort(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, _ := io.ReadAll(c)
+	// Lire l'octet attendu, sans attendre la fin de connexion : sous Windows,
+	// la fermeture d'une socket locale par le serveur n'arrive pas toujours
+	// au client (le test restait bloqué 10 min dans io.ReadAll).
+	c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	got := make([]byte, 1)
+	_, err = io.ReadFull(c, got)
 	c.Close()
-	if string(got) != "b" {
+	if err != nil || string(got) != "b" {
 		t.Fatalf("« localhost » doit mener au serveur du port : %q", got)
 	}
 	if _, err := dial(context.Background(), "tcp", "127.0.0.1:1"); err == nil {

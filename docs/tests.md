@@ -18,7 +18,7 @@ go test -bench . -run '^$' ./internal/state/ ./internal/actions/ ./internal/app/
 | Unitaires | `internal/web` | En-têtes de sécurité, contrôles Host et adresse, administration réservée au PC, révocation qui coupe la connexion |
 | Conformité | `internal/config` | Chaque action native est dans la liste officielle de CIG ; chaque chemin des pages existe dans le schéma officiel ; un bouton maintenu natif est maintenable |
 | Unitaires | `internal/config` | Lecture du profil, `USER.cfg`, cohérence entre `layout.json` et `actions.json` |
-| Unitaires | `internal/testnet` | Sockets locales des tests : le serveur voit un client de 127.0.0.1 et sa propre adresse 127.0.0.1:<port>, « localhost » et « 127.0.0.1 » mènent au serveur du port, port inconnu refusé, socket effacée à la fermeture |
+| Unitaires | `internal/testnet` | Sockets locales des tests : le serveur voit un client de 127.0.0.1 et sa propre adresse 127.0.0.1:<port>, « localhost » et « 127.0.0.1 » mènent au serveur du port, réponse lue avec un délai de 5 s (sous Windows, la fermeture d'une socket locale n'arrive pas toujours au client), port inconnu refusé, socket effacée à la fermeture |
 | Unitaires | `internal/config` `TestStarCitizenDirs` | Les tests ne cherchent pas le jeu dans les dossiers d'installation standard (`installDrives` vidé par `TestMain`) : le vrai Star Citizen installé sur le PC ne fausse plus les tests du canal |
 | Unitaires | `internal/config` `TestPrefersLiveOverPTU`, `TestFallsBackToPTUWithoutLive`, `TestMigratesOldChannelToLive`, `TestNewConfigIsLive` | Canal du jeu : LIVE pris dès qu'il est installé (ancienne phrase du PTU ignorée, `USER.cfg` écrit dans LIVE), autre canal seulement sans LIVE, ancien `config.json` sur PTU, EPTU ou TECH-PREVIEW remis une fois sur LIVE sans perdre les autres réglages, canal choisi ensuite gardé |
 | Intégration | `internal/app` `TestPointsToLiveAfterPTU` | Programme complet avec un ancien `config.json` réglé sur le PTU : canal LIVE enregistré et affiché, phrase lue dans le profil LIVE, `USER.cfg` écrit dans LIVE et pas dans PTU |
@@ -112,7 +112,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 ```powershell
 gofmt -l .
 go vet ./...
-go test -count=1 ./...
+go test -count=1 -timeout 5m ./...
 go test -run '^$' -bench . -benchtime 200x ./internal/state/ ./internal/hub/
 ```
 
