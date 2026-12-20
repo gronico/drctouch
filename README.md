@@ -90,3 +90,19 @@ celui qui change `VERSION` (`git log -- VERSION`). Pour revenir en arrière :
 `git checkout <commit> && scripts/build.sh`, ou `git revert <commit>`.
 L'exe affiche sa version dans le journal (« DRCTouch démarre ») et avec
 `DRCTouch.exe -version`.
+
+### Faire une release
+
+1. Incrémenter le numéro dans `VERSION` sur develop (commit seul
+   « Version X.Y.Z »).
+2. Pousser develop : la CI lance tous les tests puis construit l'exe.
+3. Fusionner develop dans main (`--no-ff`, « Release X.Y.Z : develop dans
+   main ») et pousser main. main ne contient que les releases.
+4. Attendre que le run CI du dernier commit de develop soit vert. La CI ne
+   tourne pas sur main : vérifier que main a le même contenu
+   (`git diff <commit develop> main` vide). Si un run échoue : ni tag ni
+   release.
+5. Créer le tag annoté `vX.Y.Z` sur main et le pousser, puis créer la release
+   GitHub « DRCTouch X.Y.Z » avec le `DRCTouch.exe` de l'artefact de ce run et
+   des notes générées (`gh release create vX.Y.Z DRCTouch.exe --title
+   "DRCTouch X.Y.Z" --generate-notes --verify-tag`).
