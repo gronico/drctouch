@@ -90,7 +90,7 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 | --- | --- | --- |
 | Action | L'icône de l'action (en rouge pour l'éjection et l'autodestruction), son nom et sa catégorie ; un rond bleu pour les quelques actions sans icône dans StarDeck | Déclenche l'action du jeu |
 | Interrupteur | Un système, l'icône de son action (verte s'il est allumé, grise s'il est éteint, orange pendant qu'il bouge) et son état : ON, OFF, DÉPLOIE / RENTRE (train), N/I (pas installé sur ce vaisseau) ; l'interrupteur à glissière si l'action n'a pas d'icône | Bascule le système |
-| Jauge | Une valeur (VITESSE, BOUCLIER, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau, arc de voyants ou courbe ; orange puis rouge aux seuils de CIG (carburant bas, santé basse…) | Rien, sauf la jauge G du XL (remise à zéro du G max) |
+| Jauge | Une valeur (VITESSE, BOUCLIER, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau (titre et valeur lisibles au-dessus et au centre de l'arc), arc de voyants ou courbe ; orange puis rouge aux seuils de CIG (carburant bas, santé basse…) | Rien, sauf la jauge G du XL (remise à zéro du G max) |
 | Voyant | Un voyant d'alerte du vaisseau (IMPACT, PROX, MISSILE…) : éteint, vert (normal), orange (mineur), rouge (majeur), clignotant | Rien |
 | BOOST | La réserve de boost (segments), la sortie quand il est engagé, rouge clignotant s'il est critique | Rien |
 | Instrument de vol | Vitesse (en m/s comme le HUD du jeu et la page Vaisseau ; « 25k » au-delà de 10 000 m/s), cap, altitude, altitude radar, vitesse verticale, densité de l'atmosphère, G | Rien |

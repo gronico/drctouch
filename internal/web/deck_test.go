@@ -230,3 +230,53 @@ func BenchmarkDeckServe(b *testing.B) {
 		h.ServeHTTP(httptest.NewRecorder(), r)
 	}
 }
+
+// La classe du cadre d'une jauge vient de son visuel (« dk-vis-ring »…) et ne
+// doit pas reprendre la classe d'un de ses dessins : avec « dk-ring » sur le
+// cadre, le trait épais de l'anneau passait à tout le texte de la touche et
+// le titre OXYGÈNE devenait une grosse barre bleue illisible.
+func TestDeckGaugeFrameClass(t *testing.T) {
+	js, _ := staticFS.ReadFile("static/deck.js")
+	if !strings.Contains(string(js), `keyFrame("dk-gauge dk-vis-" + visual)`) {
+		t.Fatal(`deck.js : le cadre d'une jauge doit avoir la classe « dk-vis-<visuel> »`)
+	}
+	css, _ := staticFS.ReadFile("static/style.css")
+	b, err := os.ReadFile("../config/defaults/deck.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d struct {
+		Decks []struct {
+			Pages []struct {
+				Keys []struct {
+					Kind     string `json:"kind"`
+					Settings struct {
+						Visual string `json:"visual"`
+					} `json:"settings"`
+				} `json:"keys"`
+			} `json:"pages"`
+		} `json:"decks"`
+	}
+	if err := json.Unmarshal(b, &d); err != nil {
+		t.Fatal(err)
+	}
+	visuals := map[string]bool{"number": true, "ring": true}
+	for _, dk := range d.Decks {
+		for _, p := range dk.Pages {
+			for _, k := range p.Keys {
+				if k.Kind == "gauge" && k.Settings.Visual != "" {
+					visuals[k.Settings.Visual] = true
+				}
+			}
+		}
+	}
+	for v := range visuals {
+		if strings.Contains(string(css), ".dk-vis-"+v) {
+			t.Errorf("style.css : .dk-vis-%s stylerait toute la touche, titre compris", v)
+		}
+	}
+	// Le style de l'arc existe toujours, mais seulement pour l'arc.
+	if !strings.Contains(string(css), ".dk-ring {") {
+		t.Error("style.css : .dk-ring (arc de l'anneau) absent")
+	}
+}
