@@ -138,6 +138,7 @@ Start-Process powershell -ArgumentList '-NoExit','-ExecutionPolicy','Bypass','-F
 ```
 
 - Au premier échec, le script s'arrête en rouge avec l'étape fautive, sans toucher au DRCTouch en service.
+- Juste avant le lancement, il **contrôle `%APPDATA%\DRCTouch\deck.json`** avec `dist\DRCTouch.exe -check-deck` (lecture seule, classement dans `config.CheckDefault`, le même que la mise à jour au démarrage) en comparant son empreinte SHA-256 à la version intégrée et à `previousDefaults["deck.json"]` : absent (sera créé), à jour, ancienne version connue (remplacée au démarrage), ou, en jaune avec le chemin et l'empreinte, inconnu ou modifié à la main (il ne sera **pas** mis à jour, des icônes peuvent manquer : le supprimer, ou ajouter l'empreinte à `previousDefaults` si c'est une version par défaut). Il signale aussi un fichier sans aucun `"glyph"`. Ce contrôle avertit seulement : il ne bloque pas le lancement et ne modifie jamais le fichier.
 - Si tout passe, il **arrête le DRCTouch en service** (ou l'ancien `GroTouch.exe` ; un seul peut tenir les ports 8443 et 8080), puis lance `dist\DRCTouch.exe` dans sa fenêtre, avec les mêmes réglages et appareils (`%APPDATA%\DRCTouch`).
 - L'exe de `Documents\GroTouch` n'est pas remplacé : relancé à la main ou au prochain démarrage du PC, c'est lui qui revient. Le déploiement reste une étape à part.
 - La première fois, il installe Playwright et son Chromium dans `tests\e2e` (téléchargement). `-SansNavigateur` saute les tests navigateur.

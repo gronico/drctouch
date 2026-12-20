@@ -3,7 +3,9 @@
 #   2. lance tous les tests : gofmt, go vet, go test, tests Node (Deck, écran allumé, ancien nom),
 #      tests navigateur (run.mjs et deck.mjs, captures de la documentation
 #      régénérées dans docs\captures) ;
-#   3. si tout passe, arrête le DRCTouch en service, ou l'ancien GroTouch (mêmes
+#   3. contrôle %APPDATA%\DRCTouch\deck.json (DRCTouch.exe -check-deck) : avertit
+#      seulement, en jaune, s'il ne sera pas mis à jour ou n'a pas d'icônes ;
+#   4. si tout passe, arrête le DRCTouch en service, ou l'ancien GroTouch (mêmes
 #      ports 8443 et 8080, un seul à la fois) et lance dist\DRCTouch.exe dans sa fenêtre.
 # Au premier échec, le script s'arrête et n'arrête pas le DRCTouch en service.
 # L'exe de Documents\GroTouch n'est pas remplacé : au prochain démarrage du PC,
@@ -71,6 +73,16 @@ if ($SansNavigateur) {
         Remove-Item Env:DOC_CAPTURES -ErrorAction SilentlyContinue
     }
 }
+
+Etape 'Contrôle de deck.json'
+# Lecture seule, sans bloquer : dit si le deck.json de %APPDATA%\DRCTouch sera
+# créé, est à jour, sera remplacé au démarrage, ou gardé tel quel (modifié à la
+# main ou inconnu : pas de nouvelles icônes). Classement dans config.CheckDefault.
+$controle = & dist\DRCTouch.exe -check-deck
+$codeDeck = $LASTEXITCODE
+$couleur = switch ($codeDeck) { 0 { 'Green' } 3 { 'Yellow' } default { 'Red' } }
+$controle | ForEach-Object { Write-Host $_ -ForegroundColor $couleur }
+if ($codeDeck -ne 0) { Write-Host 'Avertissement seulement : le lancement continue.' -ForegroundColor $couleur }
 
 Etape 'Lancement de DRCTouch'
 # GroTouch : ancien nom de l'application, encore en service tant que Documents\GroTouch n'est pas mis à jour.

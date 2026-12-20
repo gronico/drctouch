@@ -31,6 +31,7 @@ Pour essayer sans le jeu : `DRCTouch.exe -fake` démarre un faux jeu intégré q
 | `-no-browser` | Ne pas ouvrir l'administration au démarrage |
 | `-v` | Journal détaillé |
 | `-version` | Afficher la version |
+| `-check-deck` | Contrôler `deck.json` sans le modifier (à jour, remplacé au démarrage, ou gardé car modifié à la main), puis quitter |
 
 ## Fichiers dans `%APPDATA%\DRCTouch`
 
