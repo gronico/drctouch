@@ -1,6 +1,7 @@
 // DRCTouch : rotation de l'application par pas de 90°, sans DOM (testé sous
-// Node : tests/rotation). Le bouton ⟳ de la barre fait tourner toute la page
-// (0 → 90 → 180 → 270 → 0) ; l'angle est mémorisé par appareil. À 90° et 270°
+// Node : tests/rotation). Le bouton ⟲ de la barre fait tourner toute la page
+// de -90° à chaque appui, dans le sens inverse des aiguilles d'une montre
+// (0 → 270 → 180 → 90 → 0) ; l'angle est mémorisé par appareil. À 90° et 270°
 // la largeur et la hauteur de la page sont échangées.
 "use strict";
 
@@ -13,9 +14,9 @@
     return a !== null && a !== "" && ANGLES.includes(n) ? n : 0;
   }
 
-  // Angle suivant, dans le sens des aiguilles d'une montre.
+  // Angle suivant : -90°, dans le sens inverse des aiguilles d'une montre.
   function next(a) {
-    return (normalize(a) + 90) % 360;
+    return (normalize(a) + 270) % 360;
   }
 
   // Taille de la page une fois tournée, pour un écran de w × h.
@@ -32,7 +33,7 @@
   // Info-bulle du bouton.
   function title(a) {
     const n = normalize(a);
-    return "Tourner l'application de 90° (actuellement " + n + "°)";
+    return "Tourner l'application de -90° (actuellement " + n + "°)";
   }
 
   const api = { ANGLES, normalize, next, size, className, title };

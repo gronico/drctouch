@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Bouton ⟳ de rotation, à la place de l'ancien numéro de version :
+// Bouton ⟲ de rotation (-90° à chaque appui), à la place de l'ancien numéro de version :
 // rotation-core.js chargé avant app.js, sans DOM ; app.js garde l'angle par
 // appareil et pose la classe sur <html> ; la CSS tourne <body> et échange
 // largeur et hauteur à 90° et 270° ; le Deck se recalcule après une rotation.
@@ -52,7 +52,30 @@ func TestRotationButton(t *testing.T) {
 		t.Error("deck.js : la taille des touches doit suivre la rotation (viewSize, événement drctouch-rotation)")
 	}
 	dbg, _ := staticFS.ReadFile("static/debug.js")
-	if !strings.Contains(string(dbg), `"Version du serveur"`) {
-		t.Error("debug.js : la version doit rester visible dans l'onglet Debug")
+	if !strings.Contains(string(dbg), `el("p", "dbg-version", "DRCTouch "`) || !strings.Contains(string(dbg), "bar.node.prepend(version)") {
+		t.Error("debug.js : la version doit être affichée en haut de l'onglet Debug")
+	}
+	core, _ := staticFS.ReadFile("static/rotation-core.js")
+	if !strings.Contains(string(core), "(normalize(a) + 270) % 360") {
+		t.Error("rotation-core.js : chaque appui doit tourner de -90°")
+	}
+}
+
+// Onglet Son en dernier, poussé tout à droite des onglets, contre l'état du jeu.
+func TestSonTabLast(t *testing.T) {
+	app, _ := staticFS.ReadFile("static/app.js")
+	a := string(app)
+	dbg, son := strings.Index(a, "out.push(DEBUG_PAGE)"), strings.Index(a, "out.push(SON_PAGE)")
+	if dbg < 0 || son < dbg {
+		t.Errorf("Son doit être le dernier onglet, après Debug : %d, %d", dbg, son)
+	}
+	if !strings.Contains(a, `p.id === "son" ? "tab-son"`) {
+		t.Error("app.js : classe tab-son absente")
+	}
+	css, _ := staticFS.ReadFile("static/style.css")
+	for _, want := range []string{"#tabs button.tab-son { margin-left: auto; }", "#tabs { display: flex; flex: 1 1 auto;"} {
+		if !strings.Contains(string(css), want) {
+			t.Errorf("style.css : %s absent", want)
+		}
 	}
 }

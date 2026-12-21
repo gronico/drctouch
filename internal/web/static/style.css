@@ -12,7 +12,9 @@ button { font: inherit; color: inherit; }
 
 #bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; align-items: center; justify-content: space-between;
   padding: 8px var(--gap); background: rgba(11, 15, 20, .95); border-bottom: 1px solid var(--line); }
-#tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+#tabs { display: flex; flex: 1 1 auto; min-width: 0; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+/* Onglet Son tout à droite des onglets, contre l'état du jeu. */
+#tabs button.tab-son { margin-left: auto; }
 #tabs button { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; white-space: nowrap; min-height: 40px; }
 #tabs button[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #001326; font-weight: 600; }
 #status { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
@@ -231,7 +233,7 @@ body:not(.doc) #tabs button .pp-ico svg { width: 20px; height: 20px; }
 #link { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; padding-top: 3px; padding-bottom: 3px; }
 #link small { font-size: 10px; opacity: .8; }
 #link small:empty { display: none; }
-/* Bouton ⟳ : rotation de toute l'application par pas de 90° (rotation-core.js). <body> devient une
+/* Bouton ⟲ : rotation de toute l'application par pas de -90° (rotation-core.js). <body> devient une
    zone fixe à la taille de l'écran (--rot-w × --rot-h, mesurés par app.js), échangée à 90° et 270°,
    qui défile elle-même ; les éléments fixes (#confirm, #toast) tournent avec elle. */
 #rotate { font-size: 15px; line-height: 1; padding: 4px 8px; }
@@ -334,6 +336,7 @@ html.rot-270 body { transform: rotate(-90deg) translateX(-100%); }
 .w[data-type="ship_stats"] .grp-title { margin-top: 10px; padding-bottom: 2px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--cy, #40e0ff); border-bottom: 1px solid var(--cy-dim, var(--line)); }
 .w .credit { font-size: 11px; color: var(--muted); margin-top: 6px; }
 /* Onglet Debug : tout en vrac, en listes compactes. */
+.dbg .dbg-version { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
 .dbg .dbg-note { margin: 6px 0 8px; font-size: 12px; color: var(--muted); line-height: 1.4; }
 .dbg-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .dbg-search { flex: 1 1 260px; min-height: 40px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line);

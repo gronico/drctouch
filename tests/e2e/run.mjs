@@ -1,7 +1,7 @@
 // Test de bout en bout de la page web dans un vrai navigateur (Playwright).
 // Usage : node tests/e2e/run.mjs <chemin de l'exécutable drctouch> [dossier des captures]
 // Lance DRCTouch avec le faux jeu, appaire un appareil, puis vérifie la barre
-// des onglets (Deck, Vaisseau, Diagnostic, Son, Debug), ces pages, les boutons et deux
+// des onglets (Deck, Vaisseau, Diagnostic, Debug, Son), ces pages, les boutons et deux
 // appareils en parallèle. L'onglet Deck lui-même est vérifié par deck.mjs.
 import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
@@ -114,18 +114,24 @@ try {
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); else if (m.type() === "warning") console.log("console :", m.text()); });
   await page.goto(await pairing("control"));
   // Le Deck est l'affichage principal : ses pages d'abord, puis seulement
-  // Vaisseau, Diagnostic, Son et Debug ; les autres pages de layout.json ne sont plus montrées.
+  // Vaisseau, Diagnostic, Debug et Son ; les autres pages de layout.json ne sont plus montrées.
   await page.waitForSelector("#tabs button.tab-deck", { timeout: 10000 });
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => (b.dataset.deck ? "deck:" : "") + b.textContent));
   const appTabs = tabs.filter((t) => !t.startsWith("deck:"));
-  if (JSON.stringify(appTabs) !== JSON.stringify(["Vaisseau", "Diagnostic", "Son", "Debug"]) || tabs.length < 7 || tabs.slice(-4).some((t) => t.startsWith("deck:")))
-    fail("pages du Deck puis Vaisseau, Diagnostic, Son et Debug attendus, obtenu " + tabs.join(", "));
+  if (JSON.stringify(appTabs) !== JSON.stringify(["Vaisseau", "Diagnostic", "Debug", "Son"]) || tabs.length < 7 || tabs.slice(-4).some((t) => t.startsWith("deck:")))
+    fail("pages du Deck puis Vaisseau, Diagnostic, Debug et Son attendus, obtenu " + tabs.join(", "));
+  // Son tout à droite des onglets, contre l'état du jeu.
+  const sonGap = await page.evaluate(() => {
+    const s = document.querySelector("#tabs button.tab-son").getBoundingClientRect(), st = document.querySelector("#status").getBoundingClientRect();
+    return st.left - s.right;
+  });
+  if (sonGap < 0 || sonGap > 20) fail("onglet Son collé contre l'état du jeu attendu, écart " + sonGap);
   if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
   await page.waitForSelector(".dk-key[data-kind]");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
 
-  // Bouton ⟳ de rotation en haut à droite, à la place de l'ancien numéro de version.
+  // Bouton ⟲ de rotation en haut à droite, à la place de l'ancien numéro de version.
   if (await page.locator("#version").count()) fail("le numéro de version doit avoir laissé la place au bouton de rotation");
   const rot = await page.evaluate(() => {
     const v = document.querySelector("#rotate"), r = v.getBoundingClientRect();
@@ -133,7 +139,7 @@ try {
     return { right: r.right, last: others.every((e) => e.getBoundingClientRect().right <= r.left + 1), width: innerWidth };
   });
   if (!rot.last || rot.width - rot.right > 40) fail("bouton de rotation en haut à droite : " + JSON.stringify(rot));
-  // Chaque appui tourne de 90° : à 90°, <body> prend la hauteur de l'écran en largeur ; quatre appuis reviennent à 0°.
+  // Chaque appui tourne de -90° : à 270°, <body> prend la hauteur de l'écran en largeur ; quatre appuis reviennent à 0°.
   const turned = [];
   for (let i = 0; i < 4; i++) {
     await page.click("#rotate");
@@ -142,8 +148,9 @@ try {
     if (i === 0) await shot(page, "rotation-tablette.png");
   }
   const t90 = turned[0];
-  if (!/rot-90/.test(t90.cls) || t90.saved !== "90" || Math.abs(t90.w - t90.ih) > 2 || Math.abs(t90.h - t90.iw) > 2)
-    fail("rotation à 90° : " + JSON.stringify(t90));
+  if (!/rot-270/.test(t90.cls) || t90.saved !== "270" || Math.abs(t90.w - t90.ih) > 2 || Math.abs(t90.h - t90.iw) > 2)
+    fail("rotation de -90° (270°) : " + JSON.stringify(t90));
+  if (turned[1].saved !== "180" || turned[2].saved !== "90") fail("rotation de -90° à chaque appui : " + turned.map((t) => t.saved).join(", "));
   if (/rot-/.test(turned[3].cls) || turned[3].saved !== "0") fail("quatre appuis doivent revenir à 0° : " + JSON.stringify(turned[3]));
   if (await page.locator('#status a:has-text("?")').count()) fail("le bouton ? doit avoir disparu");
   await waitFor(() => page.evaluate(() => /^\d+ ms$/.test(document.querySelector("#link #latency").textContent)), "latence sous « Jeu connecté »");

@@ -177,8 +177,9 @@ const hasDeck = () => typeof DECK_PAGE !== "undefined";
 function tabs() {
   const kept = hasDeck() ? pages().filter((p) => DECK_APP_PAGES.includes(p.id)) : pages();
   const out = hasDeck() ? [DECK_PAGE, ...kept] : [...kept];
-  if (typeof SON_PAGE !== "undefined") out.push(SON_PAGE);
   if (typeof DEBUG_PAGE !== "undefined") out.push(DEBUG_PAGE);
+  // Son en dernier : la CSS le pousse tout à droite, contre l'état du jeu.
+  if (typeof SON_PAGE !== "undefined") out.push(SON_PAGE);
   return out;
 }
 
@@ -189,7 +190,7 @@ function pickPage() {
 }
 
 // Barre des onglets : les pages du Deck (PILOT … SALV, SCAN selon le modèle),
-// puis Vaisseau, Diagnostic et Debug. Reconstruite quand les profils du Deck
+// puis Vaisseau, Diagnostic, Debug, et Son tout à droite. Reconstruite quand les profils du Deck
 // arrivent ou que le modèle change (deck.js appelle buildTabs).
 function buildTabs() {
   const nav = $("#tabs");
@@ -207,7 +208,7 @@ function buildTabs() {
   }
   for (const p of tabs()) {
     if (deckTabs.length && p === DECK_PAGE) continue; // remplacé par ses pages
-    const b = el("button", "", p.title);
+    const b = el("button", p.id === "son" ? "tab-son" : "", p.title);
     b.dataset.page = p.id;
     if (PP_ICONS[p.icon || p.id]) b.prepend(svgIcon(p.icon || p.id));
     b.addEventListener("click", () => {
@@ -251,7 +252,7 @@ function revealTab() {
   const b = document.querySelector('#tabs button[aria-current="page"]');
   if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
-// Taille de la page, une fois tournée par le bouton ⟳ (largeur et hauteur échangées à 90° et 270°).
+// Taille de la page, une fois tournée par le bouton ⟲ (largeur et hauteur échangées à 90° et 270°).
 function viewSize() {
   return RotationCore.size(app.rotation, window.innerWidth, window.innerHeight);
 }
@@ -263,7 +264,7 @@ function orientationChanged() {
   revealTab();
 }
 
-// Bouton ⟳ (à la place de l'ancien numéro de version) : toute la page tourne de 90° à chaque appui.
+// Bouton ⟲ (à la place de l'ancien numéro de version) : toute la page tourne de -90° à chaque appui.
 // L'angle est gardé par appareil ; la CSS (classes rot-90, rot-180, rot-270 sur <html>) tourne <body>
 // et lui donne la taille de l'écran, mesurée ici en pixels (--rot-w, --rot-h).
 app.rotation = RotationCore.normalize(localStorage.getItem(ROTATION_KEY));

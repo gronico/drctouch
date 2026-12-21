@@ -123,6 +123,8 @@ function makeDebugPage() {
   const count = el("span", "dbg-count");
   const tools = el("div", "dbg-tools");
   tools.append(search, only, count);
+  const version = el("p", "dbg-version", "DRCTouch " + ((app.hello && app.hello.version) || "—"));
+  bar.node.prepend(version);
   bar.node.append(intro, tools);
   search.addEventListener("input", () => { query = search.value; applyFilter(); });
   box.addEventListener("change", () => { onlyPresent = box.checked; applyFilter(); });

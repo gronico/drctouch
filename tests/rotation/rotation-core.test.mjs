@@ -11,11 +11,11 @@ test("quatre angles, par pas de 90°", () => {
   assert.deepEqual(ANGLES, [0, 90, 180, 270]);
 });
 
-test("chaque appui ajoute 90°, et 270° revient à 0°", () => {
-  assert.equal(next(0), 90);
-  assert.equal(next(90), 180);
-  assert.equal(next(180), 270);
-  assert.equal(next(270), 0);
+test("chaque appui tourne de -90° (sens inverse des aiguilles d'une montre), et 90° revient à 0°", () => {
+  assert.equal(next(0), 270);
+  assert.equal(next(270), 180);
+  assert.equal(next(180), 90);
+  assert.equal(next(90), 0);
   let a = 0;
   for (let i = 0; i < 4; i++) a = next(a);
   assert.equal(a, 0);
@@ -26,8 +26,8 @@ test("angle relu du localStorage (texte), inconnu ou absent : 0°", () => {
   assert.equal(normalize("270"), 270);
   assert.equal(normalize(180), 180);
   for (const bad of [null, undefined, "", "45", "abc", 360, -90, "NaN"]) assert.equal(normalize(bad), 0, String(bad));
-  assert.equal(next(null), 90);
-  assert.equal(next("45"), 90);
+  assert.equal(next(null), 270);
+  assert.equal(next("45"), 270);
 });
 
 test("largeur et hauteur échangées à 90° et 270° seulement", () => {
@@ -47,6 +47,6 @@ test("classe CSS sur <html>, aucune à 0°", () => {
 });
 
 test("info-bulle avec l'angle actuel", () => {
-  assert.match(title(0), /90°.*0°/);
+  assert.match(title(0), /-90°.*0°/);
   assert.match(title(270), /270°/);
 });

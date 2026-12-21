@@ -8,7 +8,7 @@ Les touches indiquées sont les raccourcis par défaut du jeu. Si tu as changé 
 
 Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.
 
-Le **Deck** est l'affichage principal : la barre des onglets montre ses pages, puis **Vaisseau**, **Diagnostic**, **Son** et **Debug**.
+Le **Deck** est l'affichage principal : la barre des onglets montre ses pages, puis **Vaisseau**, **Diagnostic** et **Debug**, et **Son** tout à droite, contre l'état du jeu.
 
 ## Vaisseau
 
@@ -147,7 +147,7 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 
 ## Deck
 
-Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets de la barre, avant Vaisseau, Diagnostic, Son et Debug. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 9 modèles, pages PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL, MINAGE, RÉCUP, SCAN et dossiers d'émotes, libellés traduits en français (`scripts/stardeck-fr.json`), 1 129 touches en tout. Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
+Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets de la barre, avant Vaisseau, Diagnostic, Debug et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 9 modèles, pages PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL, MINAGE, RÉCUP, SCAN et dossiers d'émotes, libellés traduits en français (`scripts/stardeck-fr.json`), 1 129 touches en tout. Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
 
 ## Son
 
