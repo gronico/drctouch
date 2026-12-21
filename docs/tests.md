@@ -153,6 +153,7 @@ Start-Process powershell -ArgumentList '-NoExit','-ExecutionPolicy','Bypass','-F
 - Si tout passe, il **arrête le DRCTouch en service** (ou l'ancien `GroTouch.exe` ; un seul peut tenir les ports 8443 et 8080), puis lance `dist\DRCTouch.exe` dans sa fenêtre, avec les mêmes réglages et appareils (`%APPDATA%\DRCTouch`).
 - L'exe de `Documents\GroTouch` n'est pas remplacé : relancé à la main ou au prochain démarrage du PC, c'est lui qui revient. Le déploiement reste une étape à part.
 - La première fois, il installe Playwright et son Chromium dans `tests\e2e` (téléchargement). `-SansNavigateur` saute les tests navigateur.
+- Chromium est installé dans `%LOCALAPPDATA%\ms-playwright`, pas dans `tests\e2e`. Le script ne le télécharge que si `tests\e2e\node_modules\playwright` manque. Si le test navigateur échoue avec « Executable doesn’t exist … ms-playwright », lancer `npx --prefix tests/e2e playwright install chromium`, puis relancer le script. Ça arrive après une mise à jour de Playwright, ou quand le script a d’abord tourné depuis l’app Claude, qui a sa propre copie de `%LOCALAPPDATA%` : c’est pourquoi il faut ouvrir la fenêtre par l’Explorateur.
 - Les captures régénérées sont à committer si elles ont changé.
 
 ## Sur GitHub
