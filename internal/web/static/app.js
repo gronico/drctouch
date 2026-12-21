@@ -200,6 +200,7 @@ function buildTabs() {
   const deckTabs = hasDeck() && typeof deckPageTabs === "function" ? deckPageTabs() : [];
   for (const t of deckTabs) {
     const b = el("button", "tab-deck", t.label);
+    b.title = t.label; // nom caché quand la barre est compacte
     if (t.icon && PP_ICONS[t.icon]) b.prepend(svgIcon(t.icon));
     b.dataset.page = DECK_PAGE.id;
     b.dataset.deck = t.name;
@@ -209,6 +210,7 @@ function buildTabs() {
   for (const p of tabs()) {
     if (deckTabs.length && p === DECK_PAGE) continue; // remplacé par ses pages
     const b = el("button", p.id === "son" ? "tab-son" : "", p.title);
+    b.title = p.title; // nom caché quand la barre est compacte
     b.dataset.page = p.id;
     if (PP_ICONS[p.icon || p.id]) b.prepend(svgIcon(p.icon || p.id));
     b.addEventListener("click", () => {
@@ -233,10 +235,9 @@ function fitTabs() {
   nav.style.setProperty("--tab-w", f.w + "px");
   nav.style.setProperty("--tab-ico", f.icon + "px");
   nav.style.setProperty("--tab-font", f.font + "px");
+  nav.classList.toggle("tabs-compact", f.compact);
   nav.classList.toggle("tabs-scroll", f.scroll);
 }
-window.addEventListener("resize", fitTabs);
-window.addEventListener("drctouch-rotation", fitTabs);
 
 // Onglet actif : pour le Deck, celui de la page affichée (ou de la page d'un dossier ouvert).
 function markTabs() {
@@ -302,6 +303,9 @@ const portrait = window.matchMedia ? window.matchMedia("(orientation: portrait)"
 function orientationChanged() {
   const v = viewSize();
   document.body.dataset.orientation = v.h > v.w ? "portrait" : "paysage";
+  // Page étroite et debout : barre sur deux lignes (état en haut, onglets dessous), d'après la page
+  // tournée et non l'écran réel (les règles @media ne voient pas la rotation par ⟲).
+  document.documentElement.classList.toggle("bar-wrap", v.h > v.w && v.w <= 700);
   fitTabs();
   revealTab();
 }
@@ -330,10 +334,14 @@ $("#rotate").addEventListener("click", () => {
   localStorage.setItem(ROTATION_KEY, String(app.rotation));
   applyRotation();
 });
-window.addEventListener("resize", measureScreen);
+// Écran redimensionné ou tourné : d'abord la taille de la page tournée (--rot-w, --rot-h),
+// ensuite seulement l'orientation et la taille des onglets, qui la mesurent.
+window.addEventListener("resize", screenChanged);
+function screenChanged() { measureScreen(); orientationChanged(); }
 if (portrait) {
-  if (portrait.addEventListener) portrait.addEventListener("change", orientationChanged);
-  else if (portrait.addListener) portrait.addListener(orientationChanged); // vieux Safari
+  // Comme au redimensionnement : la taille de la page tournée d’abord (measureScreen).
+  if (portrait.addEventListener) portrait.addEventListener("change", screenChanged);
+  else if (portrait.addListener) portrait.addListener(screenChanged); // vieux Safari
 }
 
 function showPage(id) {

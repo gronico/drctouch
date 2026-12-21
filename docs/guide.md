@@ -210,7 +210,12 @@ Quand un bouton bascule existe (portes, verrous des portes, feux, vision nocturn
 
 La mise en page suit toute seule la rotation du téléphone ou de la tablette, sans réglage :
 
-- **Téléphone debout** : l'état du jeu est en haut, les onglets passent sur leur propre ligne en dessous. Comme les touches du Deck, les onglets (icône et nom) rétrécissent pour tenir sur la ligne ; s'il y en a vraiment trop, ils défilent du doigt et l'onglet ouvert reste toujours visible. Le Deck prend un modèle plus petit (MK.2, Neo ou Mini) pour garder des touches lisibles.
+- **Téléphone debout** : l'état du jeu est en haut, les onglets passent sur leur propre ligne en dessous. C'est aussi le cas quand le bouton ⟲ rend la page étroite et debout (téléphone couché tourné de 90°).
+- **Onglets à la taille de l'écran** : comme les touches du Deck, les onglets (icône et nom) rétrécissent pour tenir sur une ligne, en portrait comme en paysage et à chaque angle du bouton ⟲. Trop étroits pour leur nom, ils ne gardent que leur icône (le nom s'affiche au survol). S'il y en a vraiment trop, ils défilent du doigt et l'onglet ouvert reste toujours visible.
+
+![Tablette en paysage : tous les onglets sur une ligne](captures/onglets-paysage-0.png)
+
+![La même tablette tournée par ⟲ : onglets rétrécis, toujours sur une ligne](captures/onglets-paysage-90.png) Le Deck prend un modèle plus petit (MK.2, Neo ou Mini) pour garder des touches lisibles.
 - **Téléphone couché** : la barre du haut et les cartes sont plus compactes pour laisser la place au contenu .
 - **Tablette debout** : le modèle 3D du vaisseau est plus haut pour profiter de l'écran.
 - **Tablette couchée** : disposition habituelle.
