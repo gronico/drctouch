@@ -20,7 +20,7 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 
 | Paquet | Rôle |
 | --- | --- |
-| `cmd/drctouch` | Programme principal, options, journal, ouverture du navigateur |
+| `cmd/drctouch` | Programme principal, options, journal, ouverture du navigateur ; `rsrc_windows_amd64.syso` : icône de l'exe (ressource Windows liée par `go build` pour windows/amd64) |
 | `internal/app` | Assemble tout : configuration, certificats, jeu, hub, serveurs HTTP |
 | `internal/schema` | Schéma `.proto` du jeu, embarqué, compilé au démarrage (pas de génération de code) |
 | `internal/game` | Client gRPC : flux de télémétrie, déclenchement d'actions, liste des actions |
@@ -35,6 +35,7 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 | `internal/config` | `config.json`, `actions.json`, `layout.json`, lecture du profil Star Citizen, `USER.cfg` |
 | `internal/web` | Page web, page d'installation, administration (fichiers embarqués dans l'exe) ; `static/deck-core.js` et `static/deck.js` pour l'onglet Deck, `static/sc-icons/` pour ses icônes (copie du dossier `tools` de StarDeck, avec la licence des visuels de CIG) ; `static/wake-core.js` et `static/veille.mp4` pour l'écran toujours allumé ; `static/ancien-nom.js` reprend les clés `grotouch.*` du navigateur (ancien nom) ; `static/son-core.js` et `static/son.js` pour l'onglet Son ; `static/rotation-core.js` pour le bouton ⟲ de rotation ; `static/tabs-core.js` pour la taille des onglets |
 | `scripts/import-stardeck.py` | Import des profils de StarDeck (plugin Stream Deck de CIG) dans `internal/config/defaults/deck.json`, et de ses icônes dans `internal/web/static/sc-icons/` |
+| `scripts/icone` | Icône de l'exe, sans outil extérieur : recadre le blason de `assets/icone/logo-dark-red-crew.png` (entier pour 256, 128, 64 et 48 px ; tête de mort et pieuvre pour 32, 24 et 16 px), redimensionne en Lanczos, écrit `assets/icone/drctouch.ico` (images PNG), deux aperçus et l'objet COFF `cmd/drctouch/rsrc_windows_amd64.syso` (arbre RT_ICON / RT_GROUP_ICON). À relancer (`go run ./scripts/icone`) seulement si le logo change |
 | `scripts/stardeck-fr.json` | Libellés français des pages, actions et valeurs de StarDeck, appliqués par l'import |
 
 ## Choix importants
