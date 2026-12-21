@@ -150,6 +150,19 @@ try {
   if ((await deckPageName(page)) !== "Mining") fail("Auto coupé : la page ne doit plus changer");
   await page.click(".dk-auto");
   await waitFor(async () => (await deckPageName(page)) === "Flight", "Auto rallumé : retour sur PILOT");
+  // La pastille « Jeu connecté » coupe et rallume le même changement automatique.
+  await page.click("#link");
+  const off = await page.evaluate(() => ({ chip: document.querySelector("#link").dataset.auto, btn: document.querySelector(".dk-auto").getAttribute("aria-pressed"),
+    shown: getComputedStyle(document.querySelector("#link-auto")).display !== "none", saved: localStorage.getItem("drctouch.deck.auto") }));
+  if (off.chip !== "off" || off.btn !== "false" || !off.shown || off.saved !== "0") fail("pastille d'état : auto coupé attendu, " + JSON.stringify(off));
+  await page.evaluate(() => send({ t: "press", button: "sdk:v_set_mining_mode", id: ++app.reqId }));
+  await page.waitForTimeout(1800);
+  if ((await deckPageName(page)) !== "Flight") fail("auto coupé par la pastille : la page ne doit plus changer");
+  await page.click("#link");
+  if ((await page.getAttribute(".dk-auto", "aria-pressed")) !== "true") fail("pastille d'état : Auto rallumé attendu");
+  await waitFor(async () => (await deckPageName(page)) === "Mining", "auto rallumé par la pastille : passage sur MINE");
+  await page.evaluate(() => send({ t: "press", button: "sdk:v_set_flight_mode", id: ++app.reqId }));
+  await waitFor(async () => (await deckPageName(page)) === "Flight", "retour sur PILOT");
 
   // Dossier (SOCIAL → SIGNAL) et touche retour.
   // Depuis Vaisseau, un onglet du Deck ramène sur le Deck.

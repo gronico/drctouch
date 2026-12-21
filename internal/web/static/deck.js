@@ -728,6 +728,17 @@ function deckOpenPage(name, byHand) {
   if (app.page === "deck" || byHand) showPage("deck");
 }
 
+// Coupe ou rallume le changement de page automatique : bouton Auto du Deck, ou pastille
+// d'état du jeu (app.js, toggleAuto). Gardé par appareil.
+function deckSetAuto(on) {
+  deck.auto = on;
+  localStorage.setItem(DECK_AUTO_KEY, on ? "1" : "0");
+  document.querySelectorAll(".dk-auto").forEach((b) => b.setAttribute("aria-pressed", String(on)));
+  deck.manual = null;
+  if (typeof updateAutoChip === "function") updateAutoChip();
+  if (on) deckAutoSwitch(Date.now());
+}
+
 function deckResolved() {
   return deck.tracker ? DeckCore.pickPage(deckModel(), DeckCore.resolve(deck.data.switch, deck.tracker.published)) : null;
 }
@@ -813,13 +824,7 @@ function makeDeckPage() {
   const auto = el("button", "chip dk-auto", "Auto");
   auto.title = "Changer de page selon la place du joueur (pilote, équipage, à pied, minage, salvage, scan)";
   auto.setAttribute("aria-pressed", String(deck.auto));
-  auto.addEventListener("click", () => {
-    deck.auto = !deck.auto;
-    localStorage.setItem(DECK_AUTO_KEY, deck.auto ? "1" : "0");
-    auto.setAttribute("aria-pressed", String(deck.auto));
-    deck.manual = null;
-    if (deck.auto) deckAutoSwitch(Date.now());
-  });
+  auto.addEventListener("click", () => deckSetAuto(!deck.auto));
   const info = el("span", "dk-info");
   bar.append(sel, auto, info);
   node.append(bar);
@@ -952,3 +957,6 @@ if (typeof PP_ICONS !== "undefined") {
   });
   PP_ICONS.deck = '<svg viewBox="0 0 24 24"><path d="M3 5h5v5H3zM9.5 5h5v5h-5zM16 5h5v5h-5zM3 11.5h5v5H3zM9.5 11.5h5v5h-5zM16 11.5h5v5h-5zM5 19a2 2 0 104 0 2 2 0 00-4 0zM15 19a2 2 0 104 0 2 2 0 00-4 0z"/></svg>';
 }
+
+// Pastille d'état du jeu : montre l'état du bouton Auto dès que le Deck est chargé.
+if (typeof updateAutoChip === "function") updateAutoChip();

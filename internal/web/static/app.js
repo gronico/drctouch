@@ -160,8 +160,8 @@ function setLink(state, message) {
   const chip = $("#link");
   $("#link-text").textContent = text;
   chip.className = "chip " + cls;
-  chip.title = message || "";
   app.link = { state, message };
+  updateAutoChip();
   document.querySelectorAll('[data-type="link"] .val').forEach((v) => { v.textContent = text; });
 }
 
@@ -233,10 +233,33 @@ function setFollow(on) {
   app.follow = on;
   localStorage.setItem(FOLLOW_KEY, on ? "1" : "0");
   $("#follow").setAttribute("aria-pressed", String(on));
+  if (typeof updateAutoChip === "function" && $("#link")) updateAutoChip();
   if (on) maybeFollow();
 }
 $("#follow").addEventListener("click", () => setFollow(!app.follow));
 setFollow(app.follow);
+
+// Changement automatique d'interface : avec le Deck, son bouton Auto (pages selon la place
+// du joueur) ; sans le Deck, le suivi du mode opérateur (#follow).
+function autoOn() {
+  return hasDeck() && typeof deckSetAuto === "function" ? deck.auto : app.follow;
+}
+// Un appui sur la pastille d'état du jeu (« Jeu connecté ») coupe ou rallume ce changement
+// automatique. Coupé : bord en pointillé et « auto coupé » sous l'état.
+function toggleAuto() {
+  if (hasDeck() && typeof deckSetAuto === "function") deckSetAuto(!deck.auto);
+  else setFollow(!app.follow);
+  updateAutoChip();
+  toast(autoOn() ? "Changement automatique d'interface rallumé" : "Changement automatique d'interface coupé");
+}
+function updateAutoChip() {
+  const chip = $("#link"), on = autoOn();
+  chip.dataset.auto = on ? "on" : "off";
+  chip.setAttribute("aria-pressed", String(on));
+  const msg = (app.link && app.link.message) || "";
+  chip.title = (msg ? msg + "\n" : "") + (on ? "Touche pour couper le changement automatique d'interface" : "Changement automatique coupé : touche pour le rallumer");
+}
+$("#link").addEventListener("click", toggleAuto);
 
 function maybeFollow() {
   const f = app.hello && app.hello.layout && app.hello.layout.follow;

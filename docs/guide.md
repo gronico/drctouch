@@ -48,7 +48,7 @@ Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son c
 
 Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. En haut, les onglets sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Vaisseau**, **Diagnostic** et **Debug** ; **Son** est tout à droite des onglets, collé contre l'état du jeu. À droite des onglets, quelques pastilles :
 
-- **État du jeu** : vert « Jeu connecté » quand tout va bien. Voir plus bas pour les autres messages.
+- **État du jeu** : vert « Jeu connecté » quand tout va bien. Voir plus bas pour les autres messages. **Touche-le pour couper le changement automatique d'interface** (le même que le bouton **Auto** du Deck : la page ne change plus toute seule) ; il affiche alors « auto coupé » en dessous, avec un bord en pointillé. Touche-le à nouveau pour le rallumer. Le réglage est gardé par l'appareil.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
 - **⛶ Plein écran** : cache les barres du navigateur ; touche-le à nouveau pour en sortir. Il marche sur Android, sur PC et sur iPad **dans Safari**. Sur iPad et iPhone, ouvre DRCTouch dans **Safari** : Chrome, Firefox et Edge pour iOS ne permettent pas le plein écran. Sur iPhone, même Safari ne le permet pas pour une page : DRCTouch te propose alors d'installer son icône (**Partager › Sur l'écran d'accueil** dans Safari), qui l'ouvre sans barre. Ouvert ainsi, le bouton disparaît, puisqu'il ne sert plus.
 - **⟲ Rotation**, tout à droite : fait tourner toute l'application de -90° à chaque appui, dans le sens inverse des aiguilles d'une montre (0°, 270°, 180°, 90°, puis retour à 0°), par exemple pour une tablette posée sur un support qui ne suit pas la rotation de l'écran. À 90° et 270°, la page prend la largeur et la hauteur de l'écran échangées. L'angle est gardé par l'appareil, même après un rechargement. Le numéro de version, qui était à cette place, est affiché en haut de l'onglet **Debug** ; cette aide s'ouvre aussi par `https://<adresse du PC>:8443/docs/`.
@@ -82,7 +82,7 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 - à pied ou en EVA : À PIED ;
 - en mode minage, salvage ou scan (pilote ou équipage) : MINAGE, RÉCUP ou SCAN.
 
-Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la ligne d'état sous les boutons l'indique (« page choisie à la main »). Bouton **Auto** éteint : la page ne change plus toute seule.
+Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la ligne d'état sous les boutons l'indique (« page choisie à la main »). Bouton **Auto** éteint (ou pastille « Jeu connecté » touchée, qui fait la même chose) : la page ne change plus toute seule.
 
 ![Passage automatique sur MINAGE en mode minage](captures/deck-mine-tablette.png)
 
