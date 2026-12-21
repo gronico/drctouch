@@ -80,7 +80,7 @@ jobs:
         if: github.ref_name == 'develop' && github.event_name == 'push' || inputs.quoi == 'tests'
         run: go test -count=1 ./...
       - name: Exe
-        run: go build -trimpath -ldflags "-s -w -X drctouch/internal/app.Version=$(cat VERSION)-${{ github.sha }}" -o DRCTouch.exe ./cmd/drctouch
+        run: go build -trimpath -ldflags "-s -w -H windowsgui -X drctouch/internal/app.Version=$(cat VERSION)-${{ github.sha }}" -o DRCTouch.exe ./cmd/drctouch
       - uses: actions/upload-artifact@v4
         with:
           name: DRCTouch

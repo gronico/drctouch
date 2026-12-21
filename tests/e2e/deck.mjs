@@ -17,7 +17,7 @@ if (!exe) { console.error("usage : node deck.mjs <drctouch>"); process.exit(2); 
 
 const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; throw new Error(msg); };
 const data = mkdtempSync(join(tmpdir(), "drctouch-deck-"));
-const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
+const proc = spawn(exe, ["-fake", "-no-browser", "-no-tray", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
   { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, DRCTOUCH_HORS_LIGNE: "1" } });
 let out = "";
 proc.stdout.on("data", (d) => { out += d; });

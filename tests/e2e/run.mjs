@@ -37,7 +37,7 @@ if (aurora) writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.f
 // Sans E2E_RSI=1, DRCTouch ne va pas sur Internet : la page montre l'image du joueur.
 // Avec E2E_RSI=1, le vrai modèle 3D est chargé depuis le site de RSI.
 const live = process.env.E2E_RSI === "1";
-const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
+const proc = spawn(exe, ["-fake", "-no-browser", "-no-tray", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
   { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, DRCTOUCH_HORS_LIGNE: live ? "" : "1", DRCTOUCH_FAUX_VAISSEAU: ship } });
 let out = "";
 proc.stdout.on("data", (d) => { out += d; });

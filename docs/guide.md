@@ -23,13 +23,36 @@ La **phrase secrète** de la télémétrie est trouvée toute seule : DRCTouch l
 
 ## 2. Lancer DRCTouch
 
-Double-clique sur `DRCTouch.exe`. Une fenêtre noire s'ouvre (le journal) et l'administration s'ouvre dans le navigateur du PC. Laisse la fenêtre ouverte pendant que tu joues ; pour arrêter DRCTouch, ferme-la ou appuie sur Ctrl+C.
+Double-clique sur `DRCTouch.exe`. Aucune fenêtre ne s'ouvre : DRCTouch se met dans la **zone de notification**, près de l'horloge, avec l'icône du blason Dark Red Crew (si tu ne la vois pas, clique sur la petite flèche ^ à gauche des icônes). Une notification « DRCTouch est lancé » le confirme. La toute première fois seulement, l'administration s'ouvre aussi dans le navigateur du PC.
 
-**Rouvrir l'administration** : sur le PC, la page d'accueil `http://localhost:8080` a un bouton **Ouvrir l'administration** (il n'apparaît que sur le PC). Tu peux aussi double-cliquer à nouveau sur `DRCTouch.exe`. S'il tourne déjà, il ne se lance pas une deuxième fois, il rouvre juste l'administration dans le navigateur. Le message « clé d'administration absente » veut dire que l'onglet n'a pas la bonne clé : rouvre l'administration de cette façon.
+### Menu clic droit
+
+Clic droit sur l'icône :
+
+| Entrée | Rôle |
+| --- | --- |
+| *DRCTouch 0.6.0 · Jeu connecté* | Ligne d'état grisée : version et liaison avec le jeu (« Jeu connecté » ou « Jeu non détecté »), à jour en direct. Le survol de l'icône affiche la même chose |
+| **Admin** | Ouvre l'administration dans le navigateur (`http://localhost:8080/admin`). C'est l'entrée en gras : un double-clic sur l'icône fait pareil |
+| **Logs** | Ouvre la fenêtre du journal en direct (voir plus bas) |
+| **Ouvrir › Deck sur ce PC** | Ouvre la page tactile sur le PC (`https://localhost:8443`). Le navigateur du PC n'a pas le certificat : il affiche un avertissement, et le PC doit être appairé comme une tablette |
+| **Ouvrir › Connecter une tablette** | Page d'installation (`http://localhost:8080`) avec l'adresse à taper sur la tablette et le certificat |
+| **Ouvrir › Dossier des données** | Ouvre `%APPDATA%\DRCTouch` dans l'Explorateur (réglages, journaux) |
+| **Ouvrir › Aide** | Cette documentation (`http://localhost:8080/docs/`) |
+| **Système › Démarrer avec Windows** | Case à cocher : DRCTouch se lance tout seul à l'ouverture de ta session Windows (dans l'icône, sans ouvrir le navigateur). Décoche pour arrêter. On le voit aussi dans le Gestionnaire des tâches, onglet Applications de démarrage |
+| **Système › Redémarrer DRCTouch** | Arrête puis relance DRCTouch proprement (après une modification de `config.json`, par exemple). Les tablettes se reconnectent toutes seules |
+| **Quitter** | Arrête DRCTouch |
+
+**Logs** ouvre une fenêtre qui affiche le journal de DRCTouch et se met à jour à chaque nouvelle ligne (les 2 000 dernières lignes). On peut y sélectionner et copier du texte. Le même journal est écrit dans `%APPDATA%\DRCTouch\drctouch.log`.
+
+![Fenêtre Logs : journal de DRCTouch en direct](captures/logs-fenetre.png)
+
+Si DRCTouch ne peut pas démarrer (port déjà pris, autorité de certification illisible…), une boîte de message Windows affiche l'erreur et le chemin du journal.
+
+**Rouvrir l'administration** : double-clic sur l'icône, ou **Admin** dans son menu. Sur le PC, la page d'accueil `http://localhost:8080` a aussi un bouton **Ouvrir l'administration** (il n'apparaît que sur le PC). Tu peux aussi double-cliquer à nouveau sur `DRCTouch.exe`. S'il tourne déjà, il ne se lance pas une deuxième fois, il rouvre juste l'administration dans le navigateur. Le message « clé d'administration absente » veut dire que l'onglet n'a pas la bonne clé : rouvre l'administration de cette façon.
 
 La première fois, Windows demande peut-être l'autorisation du **pare-feu** : accepte pour les **réseaux privés**, sinon la tablette ne verra pas le PC.
 
-Pour essayer sans le jeu, lance `DRCTouch.exe -fake` depuis un terminal : un faux vol est simulé.
+Pour essayer sans le jeu, lance `DRCTouch.exe -fake` depuis un terminal : un faux vol est simulé. Le terminal rend la main tout de suite : DRCTouch est dans la zone de notification, son journal dans **Logs**.
 
 ## 3. Ajouter une tablette
 

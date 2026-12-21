@@ -55,6 +55,9 @@ type Options struct {
 	Logger        *slog.Logger
 	// Ready est appelé quand les serveurs écoutent.
 	Ready func(*App)
+	// OnLink est appelé à chaque changement de liaison avec le jeu (game.Link :
+	// "connected", "no_game"…), pour l'icône de notification.
+	OnLink func(link string)
 }
 
 // App est DRCTouch en fonctionnement.
@@ -170,6 +173,9 @@ func Run(ctx context.Context, opt Options) error {
 	}
 	a.Game.OnLink(func(l game.Link, msg string) {
 		log.Info("liaison avec le jeu", "état", l, "détail", msg)
+		if opt.OnLink != nil {
+			opt.OnLink(string(l))
+		}
 		if l == game.LinkConnected {
 			go a.refreshActions(ctx)
 		} else {
@@ -330,6 +336,23 @@ func Run(ctx context.Context, opt Options) error {
 func (a *App) AdminURL() string {
 	_, port, _ := net.SplitHostPort(a.SetupAddr.String())
 	return fmt.Sprintf("http://localhost:%s/admin#k=%s", port, a.AdminKey)
+}
+
+// LocalURL renvoie l'adresse de path sur ce PC : serveur HTTPS (Deck,
+// https=true) ou serveur d'installation (http, port 8080 par défaut).
+func (a *App) LocalURL(https bool, path string) string {
+	scheme, addr := "http", a.SetupAddr
+	if https {
+		scheme, addr = "https", a.HTTPSAddr
+	}
+	_, port, _ := net.SplitHostPort(addr.String())
+	return fmt.Sprintf("%s://localhost:%s%s", scheme, port, path)
+}
+
+// Link renvoie l'état de la liaison avec le jeu (game.Link).
+func (a *App) Link() string {
+	l, _ := a.Game.Link()
+	return string(l)
 }
 
 func (a *App) refreshActions(ctx context.Context) {
