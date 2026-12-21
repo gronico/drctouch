@@ -57,9 +57,12 @@ if ($SansNavigateur) {
         Write-Host 'Installation de Playwright (première fois seulement)...'
         npm install --no-save --prefix tests/e2e playwright
         Verifie 'installation de Playwright'
-        npx --prefix tests/e2e playwright install chromium
-        Verifie 'installation de Chromium pour Playwright'
     }
+    # Chromium est dans %LOCALAPPDATA%\ms-playwright, pas dans tests\e2e : il peut manquer
+    # même quand le paquet est là (mise à jour de Playwright, autre profil). Sans rien
+    # télécharger quand il est déjà installé.
+    npx --prefix tests/e2e playwright install chromium
+    Verifie 'installation de Chromium pour Playwright'
     go build -o dist\drctouch-test.exe ./cmd/drctouch
     Verifie 'construction de l''exe de test'
     $captures = Join-Path $env:TEMP 'drctouch-captures'
