@@ -25,10 +25,14 @@ func main() {
 	httpsAddr := flag.String("https", "", "adresse d'écoute HTTPS, par exemple :8443 (par défaut : config.json)")
 	setupAddr := flag.String("setup", "", "adresse d'écoute de la page d'installation, par exemple :8080 (par défaut : config.json)")
 	version := flag.Bool("version", false, "afficher la version")
+	checkDeck := flag.Bool("check-deck", false, "contrôler deck.json du dossier de données, sans le modifier, puis quitter (code 3 : ne sera pas mis à jour)")
 	flag.Parse()
 	if *version {
 		fmt.Println("DRCTouch", app.Version)
 		return
+	}
+	if *checkDeck {
+		os.Exit(runCheckDeck(*dataDir))
 	}
 	if *dataDir == "" {
 		d, err := config.DefaultDir()

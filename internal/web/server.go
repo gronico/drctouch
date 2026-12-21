@@ -70,6 +70,9 @@ type Deps struct {
 	Disconnect func(deviceID string)
 	// Deck est le contenu de deck.json (profils du mode Deck) ; nil = pas de mode Deck.
 	Deck []byte
+	// AudioIcon renvoie l'icône PNG d'une application de l'onglet Son ; nil
+	// si l'onglet Son est absent.
+	AudioIcon func(id string) ([]byte, error)
 	// Ships trouve l'image du vaisseau piloté ; nil si absent.
 	Ships *ships.Finder
 	// AdminKey protège l'administration ; transmis dans l'adresse ouverte au démarrage.
@@ -144,6 +147,7 @@ func (s *Server) HTTPSHandler() http.Handler {
 	mux.Handle("GET /ws", s.d.WS)
 	mux.HandleFunc("POST /api/pair", s.pair)
 	mux.HandleFunc("GET /api/deck", s.deck)
+	mux.HandleFunc("GET /api/son/icone/{id}", s.audioIcon)
 	mux.HandleFunc("GET /api/vaisseau/image", s.shipImage)
 	mux.HandleFunc("GET /api/vaisseau/info", s.shipInfo)
 	mux.HandleFunc("GET /api/vaisseau/modele", s.shipModel)
@@ -535,6 +539,27 @@ func (s *Server) deck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Write(s.d.Deck)
+}
+
+// audioIcon sert l'icône d'une application de l'onglet Son (PNG tiré de son
+// exe). Rien de secret ; gardée une heure par le navigateur.
+func (s *Server) audioIcon(w http.ResponseWriter, r *http.Request) {
+	if !s.check(w, r) {
+		return
+	}
+	if s.d.AudioIcon == nil {
+		http.NotFound(w, r)
+		return
+	}
+	png, err := s.d.AudioIcon(r.PathValue("id"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", "image/png")
+	h.Set("Cache-Control", "private, max-age=3600")
+	w.Write(png)
 }
 
 // shipImage sert l'image du vaisseau : ?c=classe&n=nom affiché.

@@ -1,15 +1,18 @@
 ﻿# Vérifie puis lance DRCTouch sur le PC Windows, en une commande :
 #   1. construit dist\DRCTouch.exe (scripts\build.ps1) ;
-#   2. lance tous les tests : gofmt, go vet, go test, tests Node (Deck, écran allumé, ancien nom),
+#   2. lance tous les tests : gofmt, go vet, go test, tests Node (Deck, écran allumé, ancien nom, Son),
 #      tests navigateur (run.mjs et deck.mjs, captures de la documentation
 #      régénérées dans docs\captures) ;
-#   3. si tout passe, arrête le DRCTouch en service, ou l'ancien GroTouch (mêmes
+#   3. contrôle %APPDATA%\DRCTouch\deck.json (DRCTouch.exe -check-deck) : avertit
+#      seulement, en jaune, s'il ne sera pas mis à jour ou n'a pas d'icônes ;
+#   4. si tout passe, arrête le DRCTouch en service, ou l'ancien GroTouch (mêmes
 #      ports 8443 et 8080, un seul à la fois) et lance dist\DRCTouch.exe dans sa fenêtre.
 # Au premier échec, le script s'arrête et n'arrête pas le DRCTouch en service.
 # L'exe de Documents\GroTouch n'est pas remplacé : au prochain démarrage du PC,
 # c'est lui qui reviendra.
 # Usage : powershell -NoExit -ExecutionPolicy Bypass -File scripts\verifier-et-lancer.ps1
-param([switch]$SansNavigateur)
+# -SansLancer : s'arrête après les tests, sans toucher au DRCTouch en service.
+param([switch]$SansNavigateur, [switch]$SansLancer)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $debut = Get-Date
@@ -39,12 +42,12 @@ Verifie 'go vet'
 
 Etape 'go test'
 # -race demande cgo et gcc, absents sur ce PC : la CI Linux le fait.
-go test -count=1 ./...
+go test -count=1 -timeout 5m ./...
 Verifie 'go test'
 
-Etape 'Tests Node (Deck, écran allumé)'
-node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs
-Verifie 'tests Node (Deck, écran allumé, ancien nom)'
+Etape 'Tests Node (Deck, écran allumé, Son)'
+node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs tests/son/son-core.test.mjs
+Verifie 'tests Node (Deck, écran allumé, ancien nom, Son)'
 
 if ($SansNavigateur) {
     Write-Host 'Tests navigateur sautés (-SansNavigateur).' -ForegroundColor Yellow
@@ -71,6 +74,23 @@ if ($SansNavigateur) {
         Remove-Item Env:DOC_CAPTURES -ErrorAction SilentlyContinue
     }
 }
+
+if ($SansLancer) {
+    $duree = [int]((Get-Date) - $debut).TotalSeconds
+    Write-Host ''
+    Write-Host "OK : tout est passé en $duree s (-SansLancer : DRCTouch en service inchangé)." -ForegroundColor Green
+    exit 0
+}
+
+Etape 'Contrôle de deck.json'
+# Lecture seule, sans bloquer : dit si le deck.json de %APPDATA%\DRCTouch sera
+# créé, est à jour, sera remplacé au démarrage, ou gardé tel quel (modifié à la
+# main ou inconnu : pas de nouvelles icônes). Classement dans config.CheckDefault.
+$controle = & dist\DRCTouch.exe -check-deck
+$codeDeck = $LASTEXITCODE
+$couleur = switch ($codeDeck) { 0 { 'Green' } 3 { 'Yellow' } default { 'Red' } }
+$controle | ForEach-Object { Write-Host $_ -ForegroundColor $couleur }
+if ($codeDeck -ne 0) { Write-Host 'Avertissement seulement : le lancement continue.' -ForegroundColor $couleur }
 
 Etape 'Lancement de DRCTouch'
 # GroTouch : ancien nom de l'application, encore en service tant que Documents\GroTouch n'est pas mis à jour.

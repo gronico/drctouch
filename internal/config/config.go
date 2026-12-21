@@ -18,6 +18,7 @@ import (
 	"sync"
 
 	"drctouch/internal/actions"
+	"drctouch/internal/audio"
 	"drctouch/internal/secret"
 )
 
@@ -37,6 +38,11 @@ type Settings struct {
 	IntervalMs     int    `json:"interval_ms"`
 	// RequireForeground : les touches ne partent que si le jeu est au premier plan.
 	RequireForeground bool `json:"require_foreground"`
+	// AudioPriority liste les applications mises en premier dans l'onglet
+	// Son, dans cet ordre : noms des exe, sans « .exe », casse indifférente.
+	// Par défaut : Star Citizen, Discord puis les navigateurs
+	// (audio.DefaultPriority).
+	AudioPriority []string `json:"audio_priority"`
 	// PassphraseSealed est la phrase secrète saisie à la main, chiffrée (DPAPI).
 	PassphraseSealed string `json:"passphrase_sealed,omitempty"`
 	// Version est la version du format de config.json (voir migrate).
@@ -58,6 +64,7 @@ func Defaults() Settings {
 		SetupPort:         8080,
 		IntervalMs:        100,
 		RequireForeground: true,
+		AudioPriority:     append([]string(nil), audio.DefaultPriority...),
 		Version:           ConfigVersion,
 	}
 }
@@ -198,6 +205,7 @@ var previousDefaults = map[string][]string{
 	"deck.json": {
 		"908d041fa70a6e9eea334237ad7ebc32c6230585e88bb7de96036d95a58cdfdb", // feature/starDeck-import f3bcbe7 (libellés en anglais)
 		"4ce5218400f05b4a6c7f7a7d24ddf376ffd02d87dab2f3929a2f7cd9c6f690d5", // develop 1dc8416 (libellés en français, avant les libellés raccourcis)
+		"aab90a169bf71fb2bf5aacabf81c5c97ef1006780490b0edc7625751a0ae473a", // version installée par une construction intermédiaire (libellés raccourcis, vitesse en km/h), jamais commitée
 		"cd6b829acb2649d9da58e3c890dddd190299edd17ba8e07807e097d3bc86797d", // develop f8aa811 (dernier sous le nom GroTouch)
 		"4eeaee519d6e5852a9388b31352b296a29060b2c6f1f93a5ae87e7c7b9a09e7b", // develop e031b00 (DRCTouch, avant les icônes de CIG)
 	},

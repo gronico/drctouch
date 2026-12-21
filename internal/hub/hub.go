@@ -5,6 +5,7 @@
 package hub
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -33,6 +34,24 @@ type inMsg struct {
 	TS     int64    `json:"ts,omitempty"`
 	On     bool     `json:"on,omitempty"`
 	Name   string   `json:"name,omitempty"`
+	// Audio est une commande de la page Son (voir audio.Command).
+	Audio json.RawMessage `json:"audio,omitempty"`
+}
+
+// AudioPage est l'identifiant de la page Son : seuls les appareils qui
+// l'affichent reçoivent l'état du son et ses niveaux.
+const AudioPage = "son"
+
+// AudioSource est le mélangeur de volume du PC (audio.Mixer).
+type AudioSource interface {
+	// Snapshot renvoie l'état (JSON) et sa version, qui change avec lui.
+	Snapshot() (uint64, json.RawMessage)
+	// Levels renvoie les niveaux des vumètres (JSON), nil si aucun.
+	Levels() json.RawMessage
+	// Watch signale une page Son ouverte, jusqu'à l'appel de stop.
+	Watch() (stop func())
+	// Apply met une commande en file, sans bloquer.
+	Apply(raw []byte) error
 }
 
 // Authenticator retrouve un appareil à partir de son jeton.
@@ -55,7 +74,9 @@ type Options struct {
 	// Modes : automatismes allumés ou éteints depuis les appareils (Keep
 	// Alive, ping radar automatique). Leur état est envoyé à tous les
 	// appareils quand il change.
-	Modes  map[string]Mode
+	Modes map[string]Mode
+	// Audio est le mélangeur de volume (onglet Son) ; nil = pas d'onglet Son.
+	Audio  AudioSource
 	Logger *slog.Logger
 	// SkipRequestCheck désactive CheckRequest (tests uniquement).
 	SkipRequestCheck bool
@@ -277,6 +298,20 @@ func (c *client) readLoop(ctx context.Context) {
 				continue
 			}
 			go md.Set(m.On)
+		case "audio":
+			a := c.h.opt.Audio
+			if a == nil {
+				continue
+			}
+			if !c.dev.CanAct() {
+				c.send(map[string]any{"t": "result", "id": m.ID, "button": "son", "status": actions.StatusNotAllowed})
+				continue
+			}
+			// Apply ne bloque pas et garde l'ordre d'arrivée : en faisant
+			// glisser un curseur, la dernière valeur l'emporte.
+			if err := a.Apply(m.Audio); err != nil {
+				c.send(map[string]any{"t": "result", "id": m.ID, "button": "son", "status": actions.StatusError, "message": err.Error()})
+			}
 		case "ping":
 			c.send(map[string]any{"t": "pong", "ts": m.TS})
 		case "latency":
@@ -388,6 +423,43 @@ func (c *client) writeLoop(ctx context.Context) error {
 		}
 		return nil
 	}
+	// Page Son : état du mélangeur quand il change, niveaux à chaque envoi.
+	var audioVer uint64
+	var audioStop func()
+	var lastLevels json.RawMessage
+	defer func() {
+		if audioStop != nil {
+			audioStop()
+		}
+	}()
+	audioMsg := func() error {
+		a := c.h.opt.Audio
+		if a == nil {
+			return nil
+		}
+		sp := c.sub.Load()
+		if sp == nil || sp.page != AudioPage {
+			if audioStop != nil {
+				audioStop()
+				audioStop, audioVer, lastLevels = nil, 0, nil
+			}
+			return nil
+		}
+		if audioStop == nil {
+			audioStop = a.Watch()
+		}
+		if v, st := a.Snapshot(); v != audioVer {
+			audioVer = v
+			if err := c.write(ctx, map[string]any{"t": "audio", "state": st}); err != nil {
+				return err
+			}
+		}
+		if lv := a.Levels(); lv != nil && !bytes.Equal(lv, lastLevels) {
+			lastLevels = lv
+			return c.write(ctx, map[string]any{"t": "levels", "levels": lv})
+		}
+		return nil
+	}
 	if err := linkMsg(); err != nil {
 		return err
 	}
@@ -395,6 +467,9 @@ func (c *client) writeLoop(ctx context.Context) error {
 		return err
 	}
 	if err := flush(); err != nil {
+		return err
+	}
+	if err := audioMsg(); err != nil {
 		return err
 	}
 	for {
@@ -420,6 +495,9 @@ func (c *client) writeLoop(ctx context.Context) error {
 				return err
 			}
 			if err := flush(); err != nil {
+				return err
+			}
+			if err := audioMsg(); err != nil {
 				return err
 			}
 		}

@@ -7,6 +7,7 @@ Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie locale officie
 - Un seul programme `DRCTouch.exe`, sans installation, sans dépendance.
 - HTTPS dès le départ, avec une autorité de certification locale propre à ton PC.
 - Plusieurs appareils en même temps, chacun sur sa page (pages du Deck, vaisseau, diagnostic). Un appareil lent ne ralentit jamais les autres.
+- Onglet Son : le mélangeur de volume du PC sur la tablette (sortie, micro, volume et muet de chaque application, Star Citizen et Discord en premier, choix de la sortie, vumètres).
 - Liste blanche des boutons : la page n'envoie qu'un identifiant de bouton, jamais une touche ou une action libre.
 - Protections : appui long ou double confirmation pour les actions dangereuses (autodestruction, éjection, extinction...).
 
@@ -31,6 +32,7 @@ Pour essayer sans le jeu : `DRCTouch.exe -fake` démarre un faux jeu intégré q
 | `-no-browser` | Ne pas ouvrir l'administration au démarrage |
 | `-v` | Journal détaillé |
 | `-version` | Afficher la version |
+| `-check-deck` | Contrôler `deck.json` sans le modifier (à jour, remplacé au démarrage, ou gardé car modifié à la main), puis quitter |
 
 ## Fichiers dans `%APPDATA%\DRCTouch`
 
@@ -90,3 +92,19 @@ celui qui change `VERSION` (`git log -- VERSION`). Pour revenir en arrière :
 `git checkout <commit> && scripts/build.sh`, ou `git revert <commit>`.
 L'exe affiche sa version dans le journal (« DRCTouch démarre ») et avec
 `DRCTouch.exe -version`.
+
+### Faire une release
+
+1. Incrémenter le numéro dans `VERSION` sur develop (commit seul
+   « Version X.Y.Z »).
+2. Pousser develop : la CI lance tous les tests puis construit l'exe.
+3. Fusionner develop dans main (`--no-ff`, « Release X.Y.Z : develop dans
+   main ») et pousser main. main ne contient que les releases.
+4. Attendre que le run CI du dernier commit de develop soit vert. La CI ne
+   tourne pas sur main : vérifier que main a le même contenu
+   (`git diff <commit develop> main` vide). Si un run échoue : ni tag ni
+   release.
+5. Créer le tag annoté `vX.Y.Z` sur main et le pousser, puis créer la release
+   GitHub « DRCTouch X.Y.Z » avec le `DRCTouch.exe` de l'artefact de ce run et
+   des notes générées (`gh release create vX.Y.Z DRCTouch.exe --title
+   "DRCTouch X.Y.Z" --generate-notes --verify-tag`).

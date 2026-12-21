@@ -207,7 +207,7 @@ const KEY_KINDS = {
     const f = fieldOf(k.field) || {};
     const st = k.settings || {};
     const visual = st.visual || "number";
-    const svg = keyFrame("dk-gauge dk-" + visual);
+    const svg = keyFrame("dk-gauge dk-vis-" + visual);
     const lbl = svText(svg, 36, 13, 10, "dk-label");
     fitText(lbl, st.label_text || f.label || k.field, 10, 64);
     let draw = () => {};
