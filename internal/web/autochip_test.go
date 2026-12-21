@@ -6,9 +6,9 @@ import (
 )
 
 // Pastille d'état du jeu (« Jeu connecté ») : un bouton qui coupe ou rallume le
-// changement automatique d'interface (bouton Auto du Deck, ou suivi du mode
-// opérateur sans le Deck), avec « auto coupé » et un bord en pointillé quand
-// il est coupé ; le bouton Auto du Deck et la pastille restent d'accord.
+// changement automatique d'interface (pages du Deck selon la place du joueur,
+// ou suivi du mode opérateur sans le Deck), avec « auto coupé » et un bord en pointillé quand
+// il est coupé. Le bouton Auto du Deck n'existe plus : la pastille le remplace.
 func TestLinkChipTogglesAuto(t *testing.T) {
 	s, _ := newServer(t)
 	page := req(s.HTTPSHandler(), "GET", "/", "192.168.1.20:5000", "192.168.1.10:8443", "", "").Body.String()
@@ -23,8 +23,10 @@ func TestLinkChipTogglesAuto(t *testing.T) {
 		}
 	}
 	deck, _ := staticFS.ReadFile("static/deck.js")
-	for _, want := range []string{"function deckSetAuto(on)", `auto.addEventListener("click", () => deckSetAuto(!deck.auto))`,
-		`localStorage.setItem(DECK_AUTO_KEY, on ? "1" : "0")`, `document.querySelectorAll(".dk-auto")`} {
+	if strings.Contains(string(deck), "dk-auto") {
+		t.Error("deck.js : le bouton Auto du Deck doit avoir disparu")
+	}
+	for _, want := range []string{"function deckSetAuto(on)", `localStorage.setItem(DECK_AUTO_KEY, on ? "1" : "0")`} {
 		if !strings.Contains(string(deck), want) {
 			t.Errorf("deck.js : %s absent", want)
 		}

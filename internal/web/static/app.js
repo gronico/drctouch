@@ -218,7 +218,25 @@ function buildTabs() {
     nav.append(b);
   }
   markTabs();
+  fitTabs();
 }
+
+// Onglets à la taille de la barre, comme les touches du Deck : ils se partagent la largeur
+// (TabsCore.fit) et rétrécissent avec leur icône et leur nom ; recalculé à chaque
+// changement de taille, d'orientation ou de rotation.
+function fitTabs() {
+  const nav = $("#tabs");
+  const n = nav.querySelectorAll("button").length;
+  if (!n) return;
+  const gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
+  const f = TabsCore.fit(nav.clientWidth, n, gap);
+  nav.style.setProperty("--tab-w", f.w + "px");
+  nav.style.setProperty("--tab-ico", f.icon + "px");
+  nav.style.setProperty("--tab-font", f.font + "px");
+  nav.classList.toggle("tabs-scroll", f.scroll);
+}
+window.addEventListener("resize", fitTabs);
+window.addEventListener("drctouch-rotation", fitTabs);
 
 // Onglet actif : pour le Deck, celui de la page affichée (ou de la page d'un dossier ouvert).
 function markTabs() {
@@ -284,6 +302,7 @@ const portrait = window.matchMedia ? window.matchMedia("(orientation: portrait)"
 function orientationChanged() {
   const v = viewSize();
   document.body.dataset.orientation = v.h > v.w ? "portrait" : "paysage";
+  fitTabs();
   revealTab();
 }
 

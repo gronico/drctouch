@@ -143,26 +143,19 @@ try {
   if (delay < 900) fail("le changement de page doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, "deck-mine-tablette.png") });
-  // Auto coupé : retour au mode vol, la page reste.
-  await page.click(".dk-auto");
-  await page.evaluate(() => send({ t: "press", button: "sdk:v_set_flight_mode", id: ++app.reqId }));
-  await page.waitForTimeout(1800);
-  if ((await deckPageName(page)) !== "Mining") fail("Auto coupé : la page ne doit plus changer");
-  await page.click(".dk-auto");
-  await waitFor(async () => (await deckPageName(page)) === "Flight", "Auto rallumé : retour sur PILOT");
-  // La pastille « Jeu connecté » coupe et rallume le même changement automatique.
+  // Plus de bouton Auto : la pastille « Jeu connecté » coupe le changement automatique.
+  if (await page.locator(".dk-auto").count()) fail("le bouton Auto du Deck doit avoir disparu");
   await page.click("#link");
-  const off = await page.evaluate(() => ({ chip: document.querySelector("#link").dataset.auto, btn: document.querySelector(".dk-auto").getAttribute("aria-pressed"),
+  const off = await page.evaluate(() => ({ chip: document.querySelector("#link").dataset.auto,
     shown: getComputedStyle(document.querySelector("#link-auto")).display !== "none", saved: localStorage.getItem("drctouch.deck.auto") }));
-  if (off.chip !== "off" || off.btn !== "false" || !off.shown || off.saved !== "0") fail("pastille d'état : auto coupé attendu, " + JSON.stringify(off));
-  await page.evaluate(() => send({ t: "press", button: "sdk:v_set_mining_mode", id: ++app.reqId }));
-  await page.waitForTimeout(1800);
-  if ((await deckPageName(page)) !== "Flight") fail("auto coupé par la pastille : la page ne doit plus changer");
-  await page.click("#link");
-  if ((await page.getAttribute(".dk-auto", "aria-pressed")) !== "true") fail("pastille d'état : Auto rallumé attendu");
-  await waitFor(async () => (await deckPageName(page)) === "Mining", "auto rallumé par la pastille : passage sur MINE");
+  if (off.chip !== "off" || !off.shown || off.saved !== "0") fail("pastille d'état : auto coupé attendu, " + JSON.stringify(off));
+  // Auto coupé : retour au mode vol, la page reste.
   await page.evaluate(() => send({ t: "press", button: "sdk:v_set_flight_mode", id: ++app.reqId }));
-  await waitFor(async () => (await deckPageName(page)) === "Flight", "retour sur PILOT");
+  await page.waitForTimeout(1800);
+  if ((await deckPageName(page)) !== "Mining") fail("auto coupé : la page ne doit plus changer");
+  await page.click("#link");
+  if ((await page.getAttribute("#link", "data-auto")) !== "on") fail("pastille d'état : auto rallumé attendu");
+  await waitFor(async () => (await deckPageName(page)) === "Flight", "auto rallumé : retour sur PILOT");
 
   // Dossier (SOCIAL → SIGNAL) et touche retour.
   // Depuis Vaisseau, un onglet du Deck ramène sur le Deck.

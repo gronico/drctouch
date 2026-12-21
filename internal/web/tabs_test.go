@@ -1,0 +1,37 @@
+package web
+
+import (
+	"strings"
+	"testing"
+)
+
+// Onglets de la barre à la taille de l'écran, comme les touches du Deck :
+// tabs-core.js chargé avant app.js et sans DOM, fitTabs recalculé à la
+// construction de la barre, au redimensionnement et à la rotation, tailles
+// reprises par la CSS.
+func TestTabsFitBar(t *testing.T) {
+	s, _ := newServer(t)
+	h := s.HTTPSHandler()
+	page := req(h, "GET", "/", "192.168.1.20:5000", "192.168.1.10:8443", "", "").Body.String()
+	tc, a := strings.Index(page, `<script src="/tabs-core.js">`), strings.Index(page, `<script src="/app.js">`)
+	if tc < 0 || tc > a {
+		t.Fatalf("tabs-core.js doit être chargé avant app.js : %d, %d", tc, a)
+	}
+	w := req(h, "GET", "/tabs-core.js", "192.168.1.20:5000", "192.168.1.10:8443", "", "")
+	if w.Code != 200 || strings.Contains(w.Body.String(), "document.") {
+		t.Fatalf("tabs-core.js : %d, doit rester sans DOM", w.Code)
+	}
+	app, _ := staticFS.ReadFile("static/app.js")
+	for _, want := range []string{"TabsCore.fit(nav.clientWidth, n, gap)", `"--tab-w"`, `"--tab-ico"`, `"--tab-font"`,
+		"  markTabs();\n  fitTabs();", `addEventListener("resize", fitTabs)`, `addEventListener("drctouch-rotation", fitTabs)`} {
+		if !strings.Contains(string(app), want) {
+			t.Errorf("app.js : %q absent", want)
+		}
+	}
+	css, _ := staticFS.ReadFile("static/style.css")
+	for _, want := range []string{"#bar #tabs button { flex: 0 1 var(--tab-w, 62px)", "font-size: var(--tab-font, 9.5px)", "width: var(--tab-ico, 20px)"} {
+		if !strings.Contains(string(css), want) {
+			t.Errorf("style.css : %q absent", want)
+		}
+	}
+}

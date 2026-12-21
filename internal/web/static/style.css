@@ -229,6 +229,13 @@ body:not(.doc) #tabs button { flex-direction: column; justify-content: center; g
 body:not(.doc) #tabs button .pp-ico svg { width: 20px; height: 20px; }
 @media (max-width: 1100px) { body:not(.doc) #tabs button .pp-ico { display: block; } }
 @media (max-width: 700px) { body:not(.doc) #tabs button { min-width: 48px; font-size: 8.5px; } }
+/* Taille calculée par app.js (fitTabs, tabs-core.js) : les onglets se partagent la largeur de la barre
+   et rétrécissent avec leur icône et leur nom, comme les touches du Deck.
+   Sélecteur renforcé (#bar) : ces tailles passent avant celles des règles @media plus bas. */
+body:not(.doc) #bar #tabs button { flex: 0 1 var(--tab-w, 62px); width: var(--tab-w, 62px); min-width: 0; max-width: var(--tab-w, 62px);
+  font-size: var(--tab-font, 9.5px); overflow: hidden; }
+body:not(.doc) #bar #tabs button .pp-ico svg { width: var(--tab-ico, 20px); height: var(--tab-ico, 20px); }
+body:not(.doc) #bar #tabs.tabs-scroll button { flex-shrink: 0; }
 /* « Jeu connecté » avec la latence en petit dessous. */
 #link { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; padding-top: 3px; padding-bottom: 3px; }
 #link small { font-size: 10px; opacity: .8; }
@@ -381,7 +388,6 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-loading { color: var(--muted); }
 .dk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; width: 100%; }
 .dk-model { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; font: inherit; font-size: 13px; max-width: 100%; }
-.dk-auto[aria-pressed="true"] { color: var(--dk-accent); border-color: var(--dk-accent); }
 .dk-info { color: var(--muted); font-size: 12px; }
 
 .dk-face { --k: 96px; position: relative; padding: calc(var(--k) * .22); background: none; border-radius: calc(var(--k) * .28); display: flex; flex-direction: column; gap: calc(var(--k) * .18); max-width: 100%; }

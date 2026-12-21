@@ -728,12 +728,11 @@ function deckOpenPage(name, byHand) {
   if (app.page === "deck" || byHand) showPage("deck");
 }
 
-// Coupe ou rallume le changement de page automatique : bouton Auto du Deck, ou pastille
-// d'état du jeu (app.js, toggleAuto). Gardé par appareil.
+// Coupe ou rallume le changement de page automatique, depuis la pastille d'état du jeu
+// (app.js, toggleAuto). Gardé par appareil.
 function deckSetAuto(on) {
   deck.auto = on;
   localStorage.setItem(DECK_AUTO_KEY, on ? "1" : "0");
-  document.querySelectorAll(".dk-auto").forEach((b) => b.setAttribute("aria-pressed", String(on)));
   deck.manual = null;
   if (typeof updateAutoChip === "function") updateAutoChip();
   if (on) deckAutoSwitch(Date.now());
@@ -804,7 +803,7 @@ function makeDeckPage() {
   const page = deckPage(m);
   deck.page = page.name;
 
-  // Barre : modèle, pages, automatique.
+  // Barre : modèle et état.
   const bar = el("div", "dk-bar");
   const sel = el("select", "dk-model");
   sel.setAttribute("aria-label", "Modèle de Stream Deck");
@@ -820,13 +819,10 @@ function makeDeckPage() {
     buildTabs(); // les pages changent avec le modèle
     showPage("deck");
   });
-  // Les pages du Deck sont dans la barre principale (buildTabs dans app.js).
-  const auto = el("button", "chip dk-auto", "Auto");
-  auto.title = "Changer de page selon la place du joueur (pilote, équipage, à pied, minage, salvage, scan)";
-  auto.setAttribute("aria-pressed", String(deck.auto));
-  auto.addEventListener("click", () => deckSetAuto(!deck.auto));
+  // Les pages du Deck sont dans la barre principale (buildTabs dans app.js). Le changement
+  // de page automatique se coupe et se rallume par la pastille d'état du jeu (toggleAuto).
   const info = el("span", "dk-info");
-  bar.append(sel, auto, info);
+  bar.append(sel, info);
   node.append(bar);
 
   // Façade du Stream Deck.
@@ -958,5 +954,5 @@ if (typeof PP_ICONS !== "undefined") {
   PP_ICONS.deck = '<svg viewBox="0 0 24 24"><path d="M3 5h5v5H3zM9.5 5h5v5h-5zM16 5h5v5h-5zM3 11.5h5v5H3zM9.5 11.5h5v5h-5zM16 11.5h5v5h-5zM5 19a2 2 0 104 0 2 2 0 00-4 0zM15 19a2 2 0 104 0 2 2 0 00-4 0z"/></svg>';
 }
 
-// Pastille d'état du jeu : montre l'état du bouton Auto dès que le Deck est chargé.
+// Pastille d'état du jeu : montre si le changement automatique est coupé dès que le Deck est chargé.
 if (typeof updateAutoChip === "function") updateAutoChip();
