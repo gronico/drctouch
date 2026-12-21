@@ -1,6 +1,6 @@
 ﻿# Vérifie puis lance DRCTouch sur le PC Windows, en une commande :
 #   1. construit dist\DRCTouch.exe (scripts\build.ps1) ;
-#   2. lance tous les tests : gofmt, go vet, go test, tests Node (Deck, écran allumé, ancien nom, Son),
+#   2. lance tous les tests : gofmt, go vet, go test, tests Node (Deck, écran allumé, ancien nom, Son, rotation),
 #      tests navigateur (run.mjs et deck.mjs, captures de la documentation
 #      régénérées dans docs\captures) ;
 #   3. contrôle %APPDATA%\DRCTouch\deck.json (DRCTouch.exe -check-deck) : avertit
@@ -45,9 +45,9 @@ Etape 'go test'
 go test -count=1 -timeout 5m ./...
 Verifie 'go test'
 
-Etape 'Tests Node (Deck, écran allumé, Son)'
-node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs tests/son/son-core.test.mjs
-Verifie 'tests Node (Deck, écran allumé, ancien nom, Son)'
+Etape 'Tests Node (Deck, écran allumé, Son, rotation)'
+node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs tests/son/son-core.test.mjs tests/rotation/rotation-core.test.mjs
+Verifie 'tests Node (Deck, écran allumé, ancien nom, Son, rotation)'
 
 if ($SansNavigateur) {
     Write-Host 'Tests navigateur sautés (-SansNavigateur).' -ForegroundColor Yellow

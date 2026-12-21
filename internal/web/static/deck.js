@@ -42,7 +42,7 @@ function loadDeckData() {
 
 const deckModel = () => {
   const ds = (deck.data && deck.data.decks) || [];
-  return ds.find((d) => d.id === deck.model) || ds.find((d) => d.id === DeckCore.defaultDeck(ds, window.innerWidth, window.innerHeight - 120)) || ds[0];
+  return ds.find((d) => d.id === deck.model) || ds.find((d) => d.id === DeckCore.defaultDeck(ds, viewSize().w, viewSize().h - 120)) || ds[0];
 };
 const deckPage = (m) => m.pages.find((p) => p.name === deck.page) || m.pages[0];
 const fieldOf = (id) => (deck.data.fields || {})[id];
@@ -915,8 +915,8 @@ function makeDeckPage() {
 function fitDeck(face, m) {
   const apply = () => {
     const page = $("#page");
-    const w = (page ? page.clientWidth : window.innerWidth) - 24;
-    const h = window.innerHeight - (($("#bar") || {}).offsetHeight || 60) - 90;
+    const w = (page ? page.clientWidth : viewSize().w) - 24;
+    const h = viewSize().h - (($("#bar") || {}).offsetHeight || 60) - 90;
     // En unités de touche (DeckCore.faceUnits) : touches, espaces, bord, molettes.
     const { across, down } = DeckCore.faceUnits(m);
     const k = Math.max(40, Math.min(150, Math.floor(Math.min(w / across, h / down))));
@@ -928,6 +928,7 @@ function fitDeck(face, m) {
   if (!fitDeck.bound) {
     fitDeck.bound = true;
     window.addEventListener("resize", () => { if (app.page === "deck" && fitDeck.apply) fitDeck.apply(); });
+    window.addEventListener("drctouch-rotation", () => { if (app.page === "deck" && fitDeck.apply) fitDeck.apply(); });
   }
 }
 

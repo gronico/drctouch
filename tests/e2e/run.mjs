@@ -52,7 +52,7 @@ const LIMITE_PAGE = 1000;
 
 // Captures reprises dans la documentation (docs/captures), avec DOC_CAPTURES.
 // Les pages Vol, Énergie et Personnage ne sont plus affichées (le Deck les remplace).
-const DOC_SHOTS = ["vaisseau-tablette.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "debug-tablette.png"];
+const DOC_SHOTS = ["vaisseau-tablette.png", "rotation-tablette.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "debug-tablette.png"];
 
 // Capture d'écran sans le message temporaire (toast) qui cacherait la page.
 async function shot(p, name, opts = {}) {
@@ -125,14 +125,26 @@ try {
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
 
-  // Version du serveur en haut à droite, après les autres pastilles.
-  const ver = await page.evaluate(() => {
-    const v = document.querySelector("#version"), r = v.getBoundingClientRect();
-    const others = [...document.querySelectorAll("#status > :not(#version)")].filter((e) => e.offsetParent);
-    return { text: v.textContent, title: v.title, right: r.right, last: others.every((e) => e.getBoundingClientRect().right <= r.left + 1), width: innerWidth };
+  // Bouton ⟳ de rotation en haut à droite, à la place de l'ancien numéro de version.
+  if (await page.locator("#version").count()) fail("le numéro de version doit avoir laissé la place au bouton de rotation");
+  const rot = await page.evaluate(() => {
+    const v = document.querySelector("#rotate"), r = v.getBoundingClientRect();
+    const others = [...document.querySelectorAll("#status > :not(#rotate)")].filter((e) => e.offsetParent);
+    return { right: r.right, last: others.every((e) => e.getBoundingClientRect().right <= r.left + 1), width: innerWidth };
   });
-  if (!/^v\S+/.test(ver.text) || !ver.title.startsWith("DRCTouch ") || !ver.last || ver.width - ver.right > 40) fail("version en haut à droite : " + JSON.stringify(ver));
-  if ((await page.getAttribute("#version", "href")) !== "/docs/guide.md") fail("la version doit mener à l'aide");
+  if (!rot.last || rot.width - rot.right > 40) fail("bouton de rotation en haut à droite : " + JSON.stringify(rot));
+  // Chaque appui tourne de 90° : à 90°, <body> prend la hauteur de l'écran en largeur ; quatre appuis reviennent à 0°.
+  const turned = [];
+  for (let i = 0; i < 4; i++) {
+    await page.click("#rotate");
+    turned.push(await page.evaluate(() => ({ cls: document.documentElement.className, saved: localStorage.getItem("drctouch.rotation"),
+      w: document.body.offsetWidth, h: document.body.offsetHeight, iw: innerWidth, ih: innerHeight })));
+    if (i === 0) await shot(page, "rotation-tablette.png");
+  }
+  const t90 = turned[0];
+  if (!/rot-90/.test(t90.cls) || t90.saved !== "90" || Math.abs(t90.w - t90.ih) > 2 || Math.abs(t90.h - t90.iw) > 2)
+    fail("rotation à 90° : " + JSON.stringify(t90));
+  if (/rot-/.test(turned[3].cls) || turned[3].saved !== "0") fail("quatre appuis doivent revenir à 0° : " + JSON.stringify(turned[3]));
   if (await page.locator('#status a:has-text("?")').count()) fail("le bouton ? doit avoir disparu");
   await waitFor(() => page.evaluate(() => /^\d+ ms$/.test(document.querySelector("#link #latency").textContent)), "latence sous « Jeu connecté »");
 

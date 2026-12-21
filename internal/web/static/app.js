@@ -14,6 +14,7 @@ const el = (tag, cls, text) => {
 const TOKEN_KEY = "drctouch.token";
 const PAGE_KEY = "drctouch.page";
 const FOLLOW_KEY = "drctouch.follow";
+const ROTATION_KEY = "drctouch.rotation";
 const STALE_MS = 1000;
 
 const app = {
@@ -97,19 +98,10 @@ function send(msg) {
   if (app.ws && app.ws.readyState === WebSocket.OPEN) app.ws.send(JSON.stringify(msg));
 }
 
-// Numéro de version du serveur, en haut à droite : « v0.5.6 », complet au survol.
-function showVersion(v) {
-  const e = $("#version");
-  if (!e || !v) return;
-  e.textContent = "v" + String(v).split("-")[0];
-  e.title = "DRCTouch " + v + " · aide";
-}
-
 function onMessage(m) {
   switch (m.t) {
     case "hello":
       app.hello = m;
-      showVersion(m.version);
       app.pingTimer = setInterval(() => send({ t: "ping", ts: Date.now() }), 2000);
       buildTabs();
       showPage(pickPage());
@@ -259,12 +251,43 @@ function revealTab() {
   const b = document.querySelector('#tabs button[aria-current="page"]');
   if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
+// Taille de la page, une fois tournée par le bouton ⟳ (largeur et hauteur échangées à 90° et 270°).
+function viewSize() {
+  return RotationCore.size(app.rotation, window.innerWidth, window.innerHeight);
+}
 // Portrait / paysage : la mise en page est en CSS ; après une rotation on remet l'onglet actif en vue.
 const portrait = window.matchMedia ? window.matchMedia("(orientation: portrait)") : null;
 function orientationChanged() {
-  document.body.dataset.orientation = portrait && portrait.matches ? "portrait" : "paysage";
+  const v = viewSize();
+  document.body.dataset.orientation = v.h > v.w ? "portrait" : "paysage";
   revealTab();
 }
+
+// Bouton ⟳ (à la place de l'ancien numéro de version) : toute la page tourne de 90° à chaque appui.
+// L'angle est gardé par appareil ; la CSS (classes rot-90, rot-180, rot-270 sur <html>) tourne <body>
+// et lui donne la taille de l'écran, mesurée ici en pixels (--rot-w, --rot-h).
+app.rotation = RotationCore.normalize(localStorage.getItem(ROTATION_KEY));
+function measureScreen() {
+  const html = document.documentElement;
+  html.style.setProperty("--rot-w", window.innerWidth + "px");
+  html.style.setProperty("--rot-h", window.innerHeight + "px");
+}
+function applyRotation() {
+  const html = document.documentElement;
+  measureScreen();
+  for (const a of RotationCore.ANGLES) if (a) html.classList.remove(RotationCore.className(a));
+  const c = RotationCore.className(app.rotation);
+  if (c) html.classList.add(c);
+  $("#rotate").title = RotationCore.title(app.rotation);
+  orientationChanged();
+  window.dispatchEvent(new Event("drctouch-rotation"));
+}
+$("#rotate").addEventListener("click", () => {
+  app.rotation = RotationCore.next(app.rotation);
+  localStorage.setItem(ROTATION_KEY, String(app.rotation));
+  applyRotation();
+});
+window.addEventListener("resize", measureScreen);
 if (portrait) {
   if (portrait.addEventListener) portrait.addEventListener("change", orientationChanged);
   else if (portrait.addListener) portrait.addListener(orientationChanged); // vieux Safari
@@ -1247,4 +1270,4 @@ $("#fullscreen").addEventListener("click", () => {
 document.addEventListener("fullscreenchange", updateFullscreenButton);
 document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
 updateFullscreenButton();
-orientationChanged();
+applyRotation();
