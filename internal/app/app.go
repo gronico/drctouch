@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"drctouch/internal/actions"
+	"drctouch/internal/audio"
 	"drctouch/internal/certs"
 	"drctouch/internal/config"
 	"drctouch/internal/fakegame"
@@ -65,6 +66,7 @@ type App struct {
 	Game     *game.Client
 	Engine   *actions.Engine
 	Hub      *hub.Hub
+	Audio    *audio.Mixer
 	AdminKey string
 	Schema   *schema.Schema
 
@@ -205,8 +207,29 @@ func Run(ctx context.Context, opt Options) error {
 			r.Set(on)
 		}}
 	}
+	// Onglet Son : mélangeur de volume du PC (Windows). Avec le faux jeu, un
+	// son imaginaire, toujours le même (tests, captures de la documentation).
+	var sound audio.Backend
+	if opt.Fake {
+		sound = audio.NewFake()
+	} else if b, err := audio.System(); err == nil {
+		sound = b
+	} else {
+		log.Warn("réglage du son indisponible", "erreur", err)
+	}
+	a.Audio = audio.NewMixer(sound, audio.Options{Logger: log, Priority: func() []string {
+		if p := a.Config.Settings().AudioPriority; p != nil {
+			return p
+		}
+		return audio.DefaultPriority
+	}})
+	audioCtx, stopAudio := context.WithCancel(ctx)
+	defer stopAudio()
+	go a.Audio.Run(audioCtx)
+
 	a.Hub = hub.New(a.Store, a.Engine, a.Registry, hub.Options{
 		Interval: time.Duration(st.IntervalMs) * time.Millisecond,
+		Audio:    a.Audio,
 		Logger:   log,
 		Modes:    map[string]hub.Mode{"keepalive": mode("keepalive", ka), "autoping": mode("autoping", ap)},
 		Link:     func() (string, string) { l, m := a.Game.Link(); return string(l), m },
@@ -241,6 +264,7 @@ func Run(ctx context.Context, opt Options) error {
 
 	srv := web.New(web.Deps{
 		Deck:          deck,
+		AudioIcon:     a.Audio.Icon,
 		Ships:         &ships.Finder{Dir: filepath.Join(a.Config.Dir, "vaisseaux"), Offline: os.Getenv("DRCTOUCH_HORS_LIGNE") == "1"},
 		Registry:      a.Registry,
 		WS:            a.Hub,

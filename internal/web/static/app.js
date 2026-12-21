@@ -142,6 +142,12 @@ function onMessage(m) {
       app.modes[m.name] = m.state;
       render();
       break;
+    case "audio": // onglet Son (son.js) : état du mélangeur du PC
+      if (typeof sonOnState === "function") sonOnState(m.state);
+      break;
+    case "levels": // onglet Son : niveaux des vumètres
+      if (typeof sonOnLevels === "function") sonOnLevels(m.levels);
+      break;
     case "pong": {
       const ms = Date.now() - m.ts;
       $("#latency").textContent = `${ms} ms`;
@@ -171,13 +177,15 @@ function setLink(state, message) {
 
 function pages() { return (app.hello && app.hello.layout && app.hello.layout.pages) || []; }
 // Avec l'onglet Deck (deck.js), le Deck est l'affichage principal : de layout.json
-// ne restent que les pages Vaisseau et Diagnostic, puis l'onglet Debug (debug.js).
+// ne restent que les pages Vaisseau et Diagnostic, puis les onglets Son (son.js)
+// et Debug (debug.js).
 // Sans deck.js, toutes les pages de layout.json sont affichées comme avant.
 const DECK_APP_PAGES = ["vaisseau", "diag"];
 const hasDeck = () => typeof DECK_PAGE !== "undefined";
 function tabs() {
   const kept = hasDeck() ? pages().filter((p) => DECK_APP_PAGES.includes(p.id)) : pages();
   const out = hasDeck() ? [DECK_PAGE, ...kept] : [...kept];
+  if (typeof SON_PAGE !== "undefined") out.push(SON_PAGE);
   if (typeof DEBUG_PAGE !== "undefined") out.push(DEBUG_PAGE);
   return out;
 }
@@ -273,7 +281,8 @@ function showPage(id) {
   root.replaceChildren();
   root.dataset.page = id;
   const special = (typeof DEBUG_PAGE !== "undefined" && p === DEBUG_PAGE) ? makeDebugPage
-    : (typeof DECK_PAGE !== "undefined" && p === DECK_PAGE) ? makeDeckPage : null;
+    : (typeof DECK_PAGE !== "undefined" && p === DECK_PAGE) ? makeDeckPage
+    : (typeof SON_PAGE !== "undefined" && p === SON_PAGE) ? makeSonPage : null;
   if (special) {
     const d = special();
     app.widgets = d.widgets;
@@ -930,6 +939,7 @@ const PP_ICONS = {
   energie: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>',
   vaisseau: '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 4v3l-7-2-1 5 2 2v1h-8v-1l2-2-1-5-7 2v-3l7-4z"/></svg>',
   debug: '<svg viewBox="0 0 24 24"><path d="M9 3h2l.6 2h.8l.6-2h2l-1 3a5 5 0 012 2.2l2.6-1 .7 1.9-2.8 1V12h3v2h-3v.9l2.8 1-.7 1.9-2.6-1A5 5 0 0112 20a5 5 0 01-4.4-2.2l-2.6 1-.7-1.9 2.8-1V14H4v-2h3v-.9l-2.8-1 .7-1.9 2.6 1A5 5 0 0110 6z"/></svg>',
+  son: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 8.5a5 5 0 010 7l-1.4-1.4a3 3 0 000-4.2zM18.8 5.7a9 9 0 010 12.6l-1.4-1.4a7 7 0 000-9.8z"/></svg>',
   diag: '<svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6v2h-4.7L13 23 9 9l-1.7 5H2z"/></svg>',
   weapons: '<svg viewBox="0 0 24 24"><path d="M6 20V9l1.5-4L9 9v11zM10.5 20V9L12 5l1.5 4v11zM15 20V9l1.5-4L18 9v11z"/></svg>',
   engines: '<svg viewBox="0 0 24 24"><path d="M3 6l5 6-5 6h3l5-6-5-6zM9 6l5 6-5 6h3l5-6-5-6zM15 6l5 6-5 6h3l5-6-5-6z" opacity=".95"/></svg>',

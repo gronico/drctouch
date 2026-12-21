@@ -1,6 +1,6 @@
 ﻿# Vérifie puis lance DRCTouch sur le PC Windows, en une commande :
 #   1. construit dist\DRCTouch.exe (scripts\build.ps1) ;
-#   2. lance tous les tests : gofmt, go vet, go test, tests Node (Deck, écran allumé, ancien nom),
+#   2. lance tous les tests : gofmt, go vet, go test, tests Node (Deck, écran allumé, ancien nom, Son),
 #      tests navigateur (run.mjs et deck.mjs, captures de la documentation
 #      régénérées dans docs\captures) ;
 #   3. contrôle %APPDATA%\DRCTouch\deck.json (DRCTouch.exe -check-deck) : avertit
@@ -11,7 +11,8 @@
 # L'exe de Documents\GroTouch n'est pas remplacé : au prochain démarrage du PC,
 # c'est lui qui reviendra.
 # Usage : powershell -NoExit -ExecutionPolicy Bypass -File scripts\verifier-et-lancer.ps1
-param([switch]$SansNavigateur)
+# -SansLancer : s'arrête après les tests, sans toucher au DRCTouch en service.
+param([switch]$SansNavigateur, [switch]$SansLancer)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $debut = Get-Date
@@ -44,9 +45,9 @@ Etape 'go test'
 go test -count=1 -timeout 5m ./...
 Verifie 'go test'
 
-Etape 'Tests Node (Deck, écran allumé)'
-node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs
-Verifie 'tests Node (Deck, écran allumé, ancien nom)'
+Etape 'Tests Node (Deck, écran allumé, Son)'
+node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs tests/son/son-core.test.mjs
+Verifie 'tests Node (Deck, écran allumé, ancien nom, Son)'
 
 if ($SansNavigateur) {
     Write-Host 'Tests navigateur sautés (-SansNavigateur).' -ForegroundColor Yellow
@@ -72,6 +73,13 @@ if ($SansNavigateur) {
     } finally {
         Remove-Item Env:DOC_CAPTURES -ErrorAction SilentlyContinue
     }
+}
+
+if ($SansLancer) {
+    $duree = [int]((Get-Date) - $debut).TotalSeconds
+    Write-Host ''
+    Write-Host "OK : tout est passé en $duree s (-SansLancer : DRCTouch en service inchangé)." -ForegroundColor Green
+    exit 0
 }
 
 Etape 'Contrôle de deck.json'

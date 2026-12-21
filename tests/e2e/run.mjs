@@ -1,7 +1,7 @@
 // Test de bout en bout de la page web dans un vrai navigateur (Playwright).
 // Usage : node tests/e2e/run.mjs <chemin de l'exécutable drctouch> [dossier des captures]
 // Lance DRCTouch avec le faux jeu, appaire un appareil, puis vérifie la barre
-// des onglets (Deck, Vaisseau, Diagnostic, Debug), ces pages, les boutons et deux
+// des onglets (Deck, Vaisseau, Diagnostic, Son, Debug), ces pages, les boutons et deux
 // appareils en parallèle. L'onglet Deck lui-même est vérifié par deck.mjs.
 import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
@@ -52,7 +52,7 @@ const LIMITE_PAGE = 1000;
 
 // Captures reprises dans la documentation (docs/captures), avec DOC_CAPTURES.
 // Les pages Vol, Énergie et Personnage ne sont plus affichées (le Deck les remplace).
-const DOC_SHOTS = ["vaisseau-tablette.png", "diag-tablette.png", "debug-tablette.png"];
+const DOC_SHOTS = ["vaisseau-tablette.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "debug-tablette.png"];
 
 // Capture d'écran sans le message temporaire (toast) qui cacherait la page.
 async function shot(p, name, opts = {}) {
@@ -114,12 +114,12 @@ try {
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); else if (m.type() === "warning") console.log("console :", m.text()); });
   await page.goto(await pairing("control"));
   // Le Deck est l'affichage principal : ses pages d'abord, puis seulement
-  // Vaisseau, Diagnostic et Debug ; les autres pages de layout.json ne sont plus montrées.
+  // Vaisseau, Diagnostic, Son et Debug ; les autres pages de layout.json ne sont plus montrées.
   await page.waitForSelector("#tabs button.tab-deck", { timeout: 10000 });
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => (b.dataset.deck ? "deck:" : "") + b.textContent));
   const appTabs = tabs.filter((t) => !t.startsWith("deck:"));
-  if (JSON.stringify(appTabs) !== JSON.stringify(["Vaisseau", "Diagnostic", "Debug"]) || tabs.length < 6 || tabs.slice(-3).some((t) => t.startsWith("deck:")))
-    fail("pages du Deck puis Vaisseau, Diagnostic et Debug attendus, obtenu " + tabs.join(", "));
+  if (JSON.stringify(appTabs) !== JSON.stringify(["Vaisseau", "Diagnostic", "Son", "Debug"]) || tabs.length < 7 || tabs.slice(-4).some((t) => t.startsWith("deck:")))
+    fail("pages du Deck puis Vaisseau, Diagnostic, Son et Debug attendus, obtenu " + tabs.join(", "));
   if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
   await page.waitForSelector(".dk-key[data-kind]");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
@@ -235,6 +235,27 @@ try {
   if (dtd > LIMITE_PAGE) fail("page Diagnostic trop lente à s'afficher : " + dtd + " ms");
   console.log("page Diagnostic affichée en", dtd, "ms");
 
+  // Onglet Son : son imaginaire du faux jeu (Star Citizen, Discord, Chrome en
+  // premier), curseurs, muet et choix de la sortie.
+  await page.click("#tabs button[data-page='son']");
+  await page.waitForSelector('.son-row[data-app="spotify"] img');
+  const sonApps = await page.$$eval(".son-apps .son-row", (rs) => rs.map((r) => r.dataset.app));
+  if (JSON.stringify(sonApps) !== JSON.stringify(["starcitizen", "discord", "chrome", "spotify", "systeme"])) fail("ordre des applications de l'onglet Son : " + sonApps.join(", "));
+  const pctOf = (id) => page.textContent(`.son-row[data-app="${id}"] .son-pct`);
+  const track = await page.locator('.son-row[data-app="discord"] .son-track').boundingBox();
+  await page.mouse.click(track.x + track.width * 0.3, track.y + track.height / 2);
+  await waitFor(async () => (await pctOf("discord")) === "30 %", "volume de Discord réglé à 30 % : " + (await pctOf("discord")));
+  await page.waitForTimeout(1000); // la valeur du PC reprend la main : elle doit être la même
+  if ((await pctOf("discord")) !== "30 %") fail("volume de Discord revenu à " + (await pctOf("discord")));
+  await page.click('.son-row[data-app="chrome"] .son-mute');
+  await waitFor(() => page.evaluate(() => son.state.apps.find((a) => a.id === "chrome").muted), "Chrome coupé");
+  await page.click(".son-out:not(.on)");
+  await waitFor(() => page.evaluate(() => son.state.output.name.startsWith("Haut-parleurs")), "sortie par défaut changée");
+  await page.click(".son-out:not(.on)"); // retour au casque, pour la capture
+  await waitFor(() => page.evaluate(() => son.state.output.name.startsWith("Casque")), "retour au casque");
+  await waitFor(() => page.evaluate(() => [...document.querySelectorAll(".son-meter")].some((m) => parseFloat(m.style.width) > 0)), "vumètres qui bougent");
+  await shot(page, "son-tablette.png");
+
   // Téléphone en lecture seule, sur une autre page en même temps.
   const ph = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const phone = await ph.newPage();
@@ -271,6 +292,13 @@ try {
     active: [...document.querySelectorAll(".dbg .btn:not(.dbg-refresh)")].filter((b) => !b.disabled).length }));
   if (PD.overflow || PD.active) fail("onglet Debug sur le téléphone : " + JSON.stringify(PD));
   await shot(phone, "debug-telephone.png");
+  // Onglet Son sur le téléphone en lecture seule : visible, rien de réglable.
+  await phone.click("#tabs button[data-page='son']");
+  await phone.waitForSelector(".son-apps .son-row");
+  const PS = await phone.evaluate(() => ({ overflow: document.documentElement.scrollWidth > innerWidth,
+    active: [...document.querySelectorAll(".son button")].filter((b) => !b.disabled).length }));
+  if (PS.overflow || PS.active) fail("onglet Son sur le téléphone : " + JSON.stringify(PS));
+  await shot(phone, "son-telephone.png");
 
   // Onglet Debug : toutes les valeurs, tous les boutons, toutes les actions du jeu.
   const d0 = Date.now();

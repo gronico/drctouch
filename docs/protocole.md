@@ -12,6 +12,7 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `release` | `button` | Doigt levé (boutons `mode: hold` et protections par appui long) |
 | `confirm` | `token`, `id` | Second appui d'un bouton `protect: confirm` |
 | `mode` | `name`, `on` | Allume ou éteint un automatisme du PC : `keepalive` (Keep Alive), `autoping` (ping radar toutes les 3 s). Appareils avec boutons seulement |
+| `audio` | `audio`, `id` | Réglage du son du PC (onglet Son), voir [Onglet Son](#onglet-son). Appareils avec boutons seulement |
 | `ping` | `ts` | Mesure de latence, le serveur répond `pong` |
 | `latency` | `ts` | Latence mesurée (ms), affichée dans l'administration |
 
@@ -26,6 +27,8 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `event` | `event` | Événement dérivé (TAKEOFF, LANDING, GEAR_DEPLOYED, QUANTUM_ARRIVED, SHIELDS_DOWN...) |
 | `result` | `id`, `button`, `status`, `via`, `message`, `token` | Résultat d'un appui |
 | `mode` | `name`, `state` (`on`, `next`, `last`, `result`) | État d'un automatisme, à la connexion puis à chaque changement |
+| `audio` | `state` | État du son du PC, aux appareils qui affichent l'onglet Son (`subscribe` avec `page: "son"`) : à l'ouverture de l'onglet puis à chaque changement |
+| `levels` | `levels` | Niveaux des vumètres de l'onglet Son, au plus à chaque envoi (`interval_ms`), quand ils changent |
 | `pong` | `ts` | Réponse au `ping` |
 
 `values` est un objet plat dont les clés sont des chemins pointés, par exemple `"vehicle.flight.instruments.speed": 53.2`.
@@ -42,6 +45,34 @@ Ce que l'onglet Debug affiche en plus de l'état :
 | `modes` | Noms des automatismes du PC (`keepalive`, `autoping`) |
 
 Les boutons de l'onglet Debug s'appellent `sdk:<action>` (par exemple `sdk:v_lights`) et figurent dans `buttons` comme les autres.
+
+### Onglet Son
+
+L'onglet Son s'abonne avec `page: "son"` et `paths: ["audio"]` : il ne reçoit aucune valeur du jeu, seulement les messages `audio` et `levels`. Le PC ne lit les niveaux que tant qu'au moins un appareil affiche l'onglet.
+
+`state` :
+
+| Champ | Contenu |
+| --- | --- |
+| `available` | `false` si le son ne peut pas être réglé (autre système que Windows, service audio arrêté) ; `error` dit pourquoi |
+| `outputs` | Sorties actives : `id`, `name` |
+| `output` | Sortie par défaut : `id`, `name`, `volume` (0 à 1), `muted` ; `null` sans sortie |
+| `input` | Micro par défaut, mêmes champs ; `null` sans micro |
+| `apps` | Applications, dans l'ordre d'affichage : `id` (nom de l'exe en minuscules, `systeme` pour les sons système), `name`, `volume` (le plus fort de ses flux), `muted` (tous ses flux coupés), `active` (en lecture), `sessions` (nombre de flux), `pinned` (dans `audio_priority`), `icon` (icône disponible sur `GET /api/son/icone/<id>`, PNG 64 × 64) |
+
+`levels` : `output`, `input` et `apps` (par `id`), en pourcentage entier.
+
+Commandes (`audio` envoyé par l'appareil) :
+
+| Commande | Effet |
+| --- | --- |
+| `{"op":"volume","target":"output","value":0.5}` | Volume de la sortie par défaut (0 à 1, au centième) |
+| `{"op":"volume","target":"input","value":0.8}` | Volume du micro |
+| `{"op":"volume","target":"app","app":"discord","value":0.3}` | Volume de tous les flux d'une application |
+| `{"op":"mute","target":"output","on":true}` | Muet (`output`, `input` ou `app` avec `app`) |
+| `{"op":"device","device":"<id>"}` | Sortie par défaut de Windows (console, multimédia et communications) |
+
+Le PC met les commandes en file et ne garde que la dernière de chaque sorte (volume de Discord, muet de la sortie…) : en faisant glisser un curseur, seule la dernière valeur compte, dans l'ordre d'arrivée. Une commande illisible répond `result` avec `status: "ERROR"`, et un appareil en lecture seule `NOT_ALLOWED`. Un réglage refusé par Windows est noté dans le journal du PC ; l'état suivant montre la vraie valeur.
 
 ## Statuts de `result`
 

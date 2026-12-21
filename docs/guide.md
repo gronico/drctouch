@@ -46,7 +46,7 @@ Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son c
 
 ## 4. Utiliser les pages
 
-Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. En haut, les onglets sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Vaisseau**, **Diagnostic** et **Debug**. À droite des onglets, quelques pastilles :
+Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. En haut, les onglets sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Vaisseau**, **Diagnostic**, **Son** et **Debug**. À droite des onglets, quelques pastilles :
 
 - **État du jeu** : vert « Jeu connecté » quand tout va bien. Voir plus bas pour les autres messages.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
@@ -116,6 +116,26 @@ Les commandes dangereuses (éjection, sortie de siège, autodestruction, larguer
 ![Onglet Deck sur un téléphone en lecture seule](captures/deck-telephone.png)
 
 Les icônes sont celles de CIG, sous leur propre licence (`internal/web/static/sc-icons/LICENSE.md`, gardée avec les fichiers) : usage gratuit, seulement dans un logiciel lié à Star Citizen, sans laisser croire que CIG soutient le projet. Différences avec le plugin d'Elgato : pas de police de CIG, pas de réglages touche par touche (couleurs, polices) dans la page, et la touche Santé de la page À PIED ne tape plus la touche `V` (DRCTouch n'envoie que des boutons de sa liste). Les profils se changent dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
+
+## Onglet Son
+
+![Onglet Son sur une tablette](captures/son-tablette.png)
+
+L'onglet **Son** règle le son du PC depuis la tablette, comme le mélangeur de volume de Windows (clic droit sur le haut-parleur de la barre des tâches, **Mélangeur de volume**). Il n'a pas besoin du jeu : il marche même quand Star Citizen est fermé.
+
+- **Sortie** : volume général et bouton muet de la sortie par défaut (casque, haut-parleurs). Si plusieurs sorties sont branchées, elles sont listées en dessous : touche-en une pour en faire la sortie par défaut de Windows (pour toutes les applications, communications comprises), comme **Définir par défaut** dans les paramètres de son.
+- **Micro** : volume et bouton muet du micro par défaut. Pratique pour couper le micro en vol sans quitter le jeu.
+- **Applications** : une ligne par application qui joue du son ou en a joué depuis son lancement, avec son icône (tirée de son programme), son volume et son bouton muet. **Star Citizen**, **Discord**, puis les navigateurs (**Brave**, **Chrome**, **Edge**, **Firefox**, **Opera**, **Vivaldi**) viennent en premier, avec un liseré ; les autres suivent par ordre alphabétique, les **Sons système** de Windows en dernier. L'ordre se change dans `config.json` (`audio_priority`, voir [Configuration](configuration.md#configjson)).
+
+Fais glisser le doigt sur un curseur, ou touche-le directement à l'endroit voulu : le volume suit en direct, au centième. Sous chaque curseur, un **vumètre** montre le son qui sort en ce moment (orange puis rouge quand il est fort). Le bouton muet devient rouge quand le son est coupé. Sous le nom, « En lecture » (vert) ou « En pause » ; « 2 flux » quand l'application a plusieurs sons séparés pour Windows (Discord, les navigateurs) : un seul curseur les règle tous ensemble.
+
+Un réglage fait sur le PC (mélangeur de Windows, touches de volume du clavier, réglage dans Discord) apparaît sur la tablette en moins d'une seconde. Une application qui se ferme disparaît de la liste.
+
+Sur un appareil **en lecture seule**, l'onglet Son montre les volumes et les vumètres mais ne règle rien.
+
+![Onglet Son sur un téléphone en lecture seule](captures/son-telephone.png)
+
+Le réglage du son ne marche que sous Windows. Si Windows ne répond pas (service audio arrêté, aucune sortie branchée), l'onglet le dit à la place des curseurs. Avec le faux jeu (`-fake`), l'onglet montre un son imaginaire, toujours le même, qui sert aux tests et aux captures de cette aide.
 
 ## Onglet Debug
 

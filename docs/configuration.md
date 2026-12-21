@@ -17,6 +17,7 @@ Quand une nouvelle version de DRCTouch apporte de nouveaux boutons ou pages, `ac
 | `setup_port` | `8080` | Port de la page d'installation (HTTP, ne sert que le certificat et les explications) |
 | `interval_ms` | `100` | Intervalle d'envoi des mises à jour aux appareils |
 | `require_foreground` | `true` | N'envoyer des touches que si Star Citizen est au premier plan |
+| `audio_priority` | `["StarCitizen", "Discord", "brave", "chrome", "msedge", "firefox", "opera", "opera_gx", "vivaldi"]` | Applications mises en premier dans l'onglet Son, dans cet ordre : noms des programmes sans `.exe`, la casse ne compte pas. Les autres suivent par ordre alphabétique, les sons système en dernier. `[]` : aucune application en premier. Pris en compte au démarrage de DRCTouch |
 | `passphrase_sealed` | | Phrase secrète saisie à la main, chiffrée avec DPAPI (ne pas modifier) |
 | `version` | `1` | Version du format du fichier, gérée par DRCTouch (ne pas modifier) |
 

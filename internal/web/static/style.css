@@ -477,3 +477,39 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 
 /* Vidéo muette de l'écran toujours allumé (wake-core.js) : invisible, sans toucher. */
 .veille-video { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+/* Onglet Son : mélangeur de volume du PC (son.js). Curseurs larges pour le doigt. */
+.son { background: none; border: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap); }
+.son-devs { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.son-apps { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.son-row { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.son-row.pinned { border-color: var(--cy-dim, var(--line)); }
+.son-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.son-pic { flex: 0 0 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: #0d1319; overflow: hidden; }
+.son-pic img { width: 32px; height: 32px; object-fit: contain; }
+.son-letter { font-weight: 700; font-size: 18px; color: var(--accent); }
+.son-ico { display: inline-flex; width: 22px; height: 22px; }
+.son-ico svg { width: 100%; height: 100%; fill: currentColor; }
+.son-pic .son-ico { color: var(--accent); }
+.son-names { flex: 1 1 auto; min-width: 0; }
+.son-name { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.son-sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.son-row.active .son-sub { color: var(--ok); }
+.btn.son-mute { flex: 0 0 auto; min-width: 48px; min-height: 44px; padding: 0 10px; display: grid; place-items: center; }
+.son-row.muted .btn.son-mute { border-color: var(--bad); color: var(--bad); background: rgba(239, 75, 75, .12); }
+.son-line { display: flex; align-items: center; gap: 10px; }
+.son-track { position: relative; flex: 1 1 auto; height: 44px; touch-action: none; cursor: pointer; }
+.son-track::before { content: ""; position: absolute; left: 0; right: 0; top: 15px; height: 10px; border-radius: 6px; background: #0d1319; border: 1px solid var(--line); }
+.son-fill { position: absolute; left: 0; top: 15px; height: 10px; border-radius: 6px; background: var(--accent); width: 0; }
+.son-knob { position: absolute; top: 8px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .5); left: 0; }
+.son-meter { position: absolute; left: 0; bottom: 4px; height: 4px; border-radius: 2px; background: var(--ok); width: 0; transition: width .1s linear; }
+.son-meter.warn { background: var(--warn); } .son-meter.bad { background: var(--bad); }
+.son-row.muted .son-fill { background: var(--muted); }
+.son-row.readonly .son-track { cursor: default; } .son-row.readonly .son-knob { display: none; }
+.son-pct { flex: 0 0 52px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.son-outputs { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip.son-out { min-height: 36px; font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip.son-out.on { border-color: var(--accent); color: var(--accent); }
+.son-note { color: var(--muted); font-size: 13px; padding: 6px 2px; }
+.son-empty { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; display: flex; gap: 14px; align-items: center; color: var(--muted); }
+.son-empty .son-ico { width: 36px; height: 36px; }
+@media (max-width: 520px) { .son-devs, .son-apps { grid-template-columns: 1fr; } }

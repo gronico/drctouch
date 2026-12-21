@@ -18,6 +18,7 @@ import (
 	"sync"
 
 	"drctouch/internal/actions"
+	"drctouch/internal/audio"
 	"drctouch/internal/secret"
 )
 
@@ -37,6 +38,11 @@ type Settings struct {
 	IntervalMs     int    `json:"interval_ms"`
 	// RequireForeground : les touches ne partent que si le jeu est au premier plan.
 	RequireForeground bool `json:"require_foreground"`
+	// AudioPriority liste les applications mises en premier dans l'onglet
+	// Son, dans cet ordre : noms des exe, sans « .exe », casse indifférente.
+	// Par défaut : Star Citizen, Discord puis les navigateurs
+	// (audio.DefaultPriority).
+	AudioPriority []string `json:"audio_priority"`
 	// PassphraseSealed est la phrase secrète saisie à la main, chiffrée (DPAPI).
 	PassphraseSealed string `json:"passphrase_sealed,omitempty"`
 	// Version est la version du format de config.json (voir migrate).
@@ -58,6 +64,7 @@ func Defaults() Settings {
 		SetupPort:         8080,
 		IntervalMs:        100,
 		RequireForeground: true,
+		AudioPriority:     append([]string(nil), audio.DefaultPriority...),
 		Version:           ConfigVersion,
 	}
 }
