@@ -38,7 +38,7 @@ Dans l'administration, clique sur **Appareil avec boutons** (ou **Appareil en le
 1. **Premier QR code, une seule fois par appareil** : il ouvre la page d'installation du certificat. Suis les étapes pour ton appareil (iPad, Android ou PC). Le certificat permet le chiffrement HTTPS ; il ne vaut que pour ton réseau local.
 2. **Second QR code** : il appaire l'appareil. Tu peux aussi taper le code à 6 chiffres sur la page DRCTouch. Le code est valable 2 minutes et ne sert qu'une fois.
 
-Sur iPad : **Partager › Sur l'écran d'accueil** pour ouvrir DRCTouch en plein écran, comme une application.
+Sur iPad : **Partager › Sur l'écran d'accueil** pour ouvrir DRCTouch en plein écran, comme une application. Son icône est le blason **Dark Red Crew**, comme l'onglet du navigateur et l'exe sur le PC.
 
 **Écran toujours allumé** : tant que la page DRCTouch est affichée, la tablette ne se met pas en veille. Si elle s'éteint quand même, touche une fois la page après l'avoir ouverte : Safari n'autorise souvent ce maintien qu'après un premier toucher, et DRCTouch le redemande à chaque toucher. Le maintien s'arrête quand tu changes d'application ou que tu verrouilles l'iPad, et reprend au retour sur la page.
 

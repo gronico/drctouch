@@ -174,6 +174,16 @@ func (s *Server) SetupHandler() http.Handler {
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
 		w.Write(b)
 	})
+	// Icône du site (blason Dark Red Crew, scripts/icone) : onglet du navigateur
+	// pour l'installation, l'administration et la documentation.
+	for _, name := range []string{"icon-32.png", "favicon.ico"} {
+		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, r *http.Request) {
+			b, _ := staticFS.ReadFile("static/" + name)
+			w.Header().Set("Content-Type", iconType(name))
+			w.Header().Set("Cache-Control", "max-age=86400")
+			w.Write(b)
+		})
+	}
 	mux.HandleFunc("GET /docs/{$}", s.docs(""))
 	mux.HandleFunc("GET /docs/{name}", s.docs(""))
 	mux.HandleFunc("GET /docs/captures/{name}", s.docCapture)
@@ -656,4 +666,12 @@ func (s *Server) shipCombat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, c)
+}
+
+// iconType : type MIME des icônes du site.
+func iconType(name string) string {
+	if strings.HasSuffix(name, ".ico") {
+		return "image/x-icon"
+	}
+	return "image/png"
 }

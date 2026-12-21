@@ -8,11 +8,13 @@
 //     blason entier ; 32, 24, 16 : tête de mort et pieuvre, plus lisibles en
 //     petit), images PNG redimensionnées en Lanczos ;
 //   - assets/icone/apercu-256.png et apercu-32.png : aperçus ;
+//   - internal/web/static : favicon.ico (16, 32, 48), icon-32.png,
+//     apple-touch-icon.png (180) et icon-192.png, icon-512.png (manifeste) ;
 //   - cmd/drctouch/rsrc_windows_amd64.syso : la même icône en ressource
 //     Windows (objet COFF), que go build lie tout seul à l'exe pour
 //     windows/amd64 (scripts/build.ps1, scripts/build.sh, CI).
 //
-// Le .syso est committé : la construction n'a pas besoin de ce programme.
+// Ces fichiers sont committés : la construction n'a pas besoin de ce programme.
 // Le relancer seulement si le logo ou les recadrages changent.
 package main
 
@@ -44,27 +46,24 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	imgs := make([]image.Image, len(sizes))
 	pngs := make([][]byte, len(sizes))
 	for i, s := range sizes {
-		crop := cropFull
-		if s <= 32 {
-			crop = cropSmall
-		}
-		imgs[i] = resize(src, crop, s)
-		var b bytes.Buffer
-		if err := png.Encode(&b, imgs[i]); err != nil {
-			fail(err)
-		}
-		pngs[i] = b.Bytes()
+		pngs[i] = iconPNG(src, s)
 	}
 	ico := buildICO(sizes, pngs)
 	syso := buildSyso(sizes, pngs)
+	static := filepath.Join("internal", "web", "static")
 	writes := map[string][]byte{
 		filepath.Join("assets", "icone", "drctouch.ico"):            ico,
 		filepath.Join("cmd", "drctouch", "rsrc_windows_amd64.syso"): syso,
 		filepath.Join("assets", "icone", "apercu-256.png"):          pngs[0],
 		filepath.Join("assets", "icone", "apercu-32.png"):           pngs[4],
+	}
+	// Site web : favicon (16, 32, 48 dans favicon.ico, et icon-32.png), icône de l'écran
+	// d'accueil iPad / iPhone (180) et icônes du manifeste (192, 512).
+	writes[filepath.Join(static, "favicon.ico")] = buildICO([]int{48, 32, 16}, [][]byte{pngs[3], pngs[4], pngs[6]})
+	for name, s := range webIcons {
+		writes[filepath.Join(static, name)] = iconPNG(src, s)
 	}
 	for p, b := range writes {
 		if err := os.WriteFile(p, b, 0o644); err != nil {
@@ -72,6 +71,28 @@ func main() {
 		}
 		fmt.Printf("%s : %d octets\n", p, len(b))
 	}
+}
+
+// Icônes du site web (internal/web/static), servies telles quelles.
+var webIcons = map[string]int{
+	"icon-32.png":          32,
+	"apple-touch-icon.png": 180,
+	"icon-192.png":         192,
+	"icon-512.png":         512,
+}
+
+// iconPNG : l'icône carrée de s pixels, en PNG (blason entier, ou tête de mort et
+// pieuvre jusqu'à 32 px).
+func iconPNG(src image.Image, s int) []byte {
+	crop := cropFull
+	if s <= 32 {
+		crop = cropSmall
+	}
+	var b bytes.Buffer
+	if err := png.Encode(&b, resize(src, crop, s)); err != nil {
+		fail(err)
+	}
+	return b.Bytes()
 }
 
 func fail(err error) {
