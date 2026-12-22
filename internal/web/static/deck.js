@@ -153,14 +153,20 @@ const deckStale = () => deckFaceState() === "stale";
 
 // ---------- Page ----------
 
+// Profils illisibles (deck.json abîmé) ou PC injoignable : délai avant de les redemander.
+const DECK_RETRY_MS = 10000;
+
 function makeDeckPage() {
   const widgets = [];
   const node = el("div", "w span4 dk-wrap");
   node.dataset.type = "deck";
   if (!deck.data) {
-    node.append(el("p", "dk-loading", deck.error ? "Mode Deck indisponible : " + deck.error : "Chargement des profils…"));
+    const failed = () => "Mode Deck indisponible : " + deck.error;
+    const note = el("p", "dk-loading", deck.error ? failed() : "Chargement des profils…");
+    node.append(note);
     const again = () => { if (app.page === "deck") showPage("deck"); };
-    loadDeckData().then(again, again);
+    // Après un refus : le dire, et ne redemander que plus tard, tant que cette page est affichée.
+    loadDeckData().then(again, () => { setText(note, failed()); setTimeout(() => { if (node.isConnected) again(); }, DECK_RETRY_MS); });
     return { widgets: [{ node, update() {} }], paths: ["actor.state", "game"] };
   }
   const m = deckModel();
