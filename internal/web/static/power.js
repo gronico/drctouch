@@ -53,12 +53,12 @@ function makePowerPanel(w) {
       if (p.kind === "ann") cls = v || "OFF";
       else if (p.kind === "quantum") cls = v && v !== "OFF" ? "ON" : "OFF";
       else cls = v ? "ON" : "OFF";
-      pill.className = "pp-pill " + cls;
+      setClass(pill, "pp-pill " + cls);
     }
     for (const [c, col, state] of colParts) {
       const on = get(c.state_path) === true;
       col.classList.toggle("off", !on);
-      state.textContent = on ? "Alimenté" : "Coupé";
+      setText(state, on ? "Alimenté" : "Coupé");
     }
   } };
 }

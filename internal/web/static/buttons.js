@@ -86,6 +86,7 @@ function makeButton(w) {
   }
   node.addEventListener("contextmenu", (ev) => ev.preventDefault());
 
+  const setting = WidgetsCore.setting(w.state_path);
   return { node, update() {
     if (w.long) {
       const on = !!(app.modes[w.long] && app.modes[w.long].on);
@@ -93,17 +94,14 @@ function makeButton(w) {
       node.title = on ? "Automatique : appui long pour arrêter" : "Appui long : automatique";
     }
     if (!w.state_path) return;
-    const v = get(w.state_path);
-    const on = (w.on || [true]).includes(v === undefined ? null : v) || (v === undefined && (w.on || []).includes(false));
+    const on = WidgetsCore.buttonOn(get(w.state_path), w);
     node.classList.toggle("on", on);
     if (node.classList.contains("check")) node.setAttribute("aria-pressed", String(on));
     // Réglage { enabled, active } : enabled faux = système absent ou non pilotable.
-    if (w.state_path.endsWith(".active")) {
+    if (setting) {
       // Le jeu omet un réglage entièrement faux : on juge sur la présence
       // du groupe parent (ex. vehicle.flight.settings), donc d'un vaisseau.
-      const parent = w.state_path.split(".").slice(0, -2).join(".");
-      const known = Object.keys(app.values).some((k) => k.startsWith(parent + "."));
-      const na = known && get(availPath(w.state_path)) !== true;
+      const na = app.state.hasUnder(setting.group) && get(setting.enabled) !== true;
       node.classList.toggle("na", na);
       node.title = na ? "Non disponible sur ce vaisseau" : "";
     }

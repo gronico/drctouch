@@ -10,11 +10,16 @@ const ROTATION_KEY = "drctouch.rotation";
 const STALE_MS = 1000;
 
 const app = {
-  ws: null, hello: null, values: {}, page: null, widgets: [], events: [],
+  ws: null, hello: null, page: null, widgets: [], events: [],
+  state: new ValuesCore.State(), // valeurs du jeu, groupes présents et changements à dessiner
+  get values() { return this.state.values; },
   lastUpdate: 0, lastMessage: 0, reqId: 0, retry: 500, pingTimer: null, wakeLock: null,
   follow: localStorage.getItem(FOLLOW_KEY) === "1",
   modes: {}, // automatismes du PC : keepalive, autoping
 };
+
+// Le jeu omet les valeurs nulles : un chemin absent vaut 0 / faux, sauf « optional ».
+const get = (path) => app.values[path];
 
 // ---------- Appairage ----------
 
@@ -99,17 +104,15 @@ function onMessage(m) {
       showPage(pickPage());
       break;
     case "state":
-      app.values = m.values || {};
+      app.state.replace(m.values);
       app.lastUpdate = Date.now();
-      render();
+      renderChanges();
       break;
     case "delta":
-      for (const [k, v] of Object.entries(m.values || {})) {
-        if (v === null) delete app.values[k]; else app.values[k] = v;
-      }
+      app.state.merge(m.values);
       app.lastUpdate = Date.now();
       maybeFollow();
-      render();
+      renderChanges();
       break;
     case "event":
       app.events.unshift(m.event);
@@ -154,7 +157,6 @@ function setLink(state, message) {
   chip.className = "chip " + cls;
   app.link = { state, message };
   updateAutoChip();
-  document.querySelectorAll('[data-type="link"] .val').forEach((v) => { v.textContent = text; });
   render(); // le Deck passe à HORS LIGNE tout de suite : aucune valeur n'arrivera pour le redessiner
 }
 
@@ -170,20 +172,30 @@ function renderEvents() {
   }
 }
 
-let renderQueued = false;
-function render() {
+// Dessin : une fois par image au plus, quel que soit le nombre de messages reçus entre deux.
+//   renderChanges() : les cartes dont une valeur a changé, et celles qui dépendent de l'heure ;
+//   render() : toute la page (liaison, automatismes, changement de page, réglage local).
+let renderQueued = false, renderAll = false;
+function render() { renderAll = true; renderChanges(); }
+function renderChanges() {
   if (renderQueued) return;
   renderQueued = true;
   requestAnimationFrame(() => {
-    renderQueued = false;
-    for (const w of app.widgets) w.update();
+    const changes = app.state.take(), all = renderAll;
+    renderQueued = renderAll = false; // avant les cartes : l'une d'elles peut changer de page
+    let done = false;
+    try { updateWidgets(app.widgets, all ? undefined : changes); done = true; }
+    finally { if (!done) renderAll = true; } // une carte en erreur : tout redessiner la fois d'après
   });
+}
+// changes absent : tout redessiner. Une carte sans « needs » (Deck, Debug) trie elle-même.
+function updateWidgets(widgets, changes) {
+  for (const w of widgets) if (!changes || !w.needs || ValuesCore.touches(changes, w.needs)) w.update(changes);
 }
 
 // Grise les valeurs quand le flux s'arrête plus d'une seconde. Redessine aussi la page : ce qui
 // dépend de l'heure (FIGÉ sur le Deck) doit changer quand plus aucun message n'arrive du PC.
 setInterval(() => {
-  render();
-  const stale = Date.now() - app.lastUpdate > STALE_MS && app.link && app.link.state !== "connected";
-  document.querySelectorAll(".w").forEach((n) => n.classList.toggle("stale", stale));
+  renderChanges();
+  $("#page").classList.toggle("stale", Date.now() - app.lastUpdate > STALE_MS && !!app.link && app.link.state !== "connected");
 }, 500);

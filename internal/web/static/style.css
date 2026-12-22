@@ -33,8 +33,9 @@ a.chip { text-decoration: none; }
 .stack > .w { flex: 1 1 0; }
 .w .lbl { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 .w .val { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.w .val.text { font-size: 18px; } .w[data-type="ship_stats"] .val.text { font-size: 20px; } /* lieu, contrat, vaisseau : des mots */
 .w .val small { font-size: 14px; color: var(--muted); font-weight: 400; margin-left: 4px; }
-.w.stale .val, .w.stale .bar, .w.stale .faces { opacity: .35; }
+#page.stale .val, #page.stale .bar, #page.stale .faces { opacity: .35; }
 .page-note { grid-column: 1 / -1; color: var(--muted); font-size: 13px; margin: 0 2px; line-height: 1.4; }
 .heading { grid-column: 1 / -1; color: var(--muted); font-size: 13px; margin: 8px 2px 0; text-transform: uppercase; letter-spacing: .05em; }
 

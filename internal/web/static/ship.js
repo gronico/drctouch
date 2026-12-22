@@ -49,7 +49,7 @@ function makeShip(w) {
         if (my !== gen) return;
         console.warn("modèle 3D indisponible :", err && err.message);
         if (attempt === 0) { canvas.hidden = true; none.hidden = false; showImage(c, name); }
-        if (attempt < RETRY.length) retryTimer = setTimeout(() => { if (my === gen) tryModel(c, name, my, attempt + 1); }, RETRY[attempt]);
+        if (attempt < RETRY.length) retryTimer = setTimeout(() => { if (my === gen && node.isConnected) tryModel(c, name, my, attempt + 1); }, RETRY[attempt]);
       });
   };
   return { node, update() {
@@ -70,8 +70,7 @@ function makeShip(w) {
 const SIZE_FR = { Vehicle: "Véhicule", Snub: "Très petit", Small: "Petit", Medium: "Moyen", Large: "Grand", Capital: "Capital" };
 const STATUS_FR = { "flight-ready": "En service", "in-concept": "Concept", "in-production": "En production" };
 function makeShipStats(w) {
-  const node = card(w, "ship_stats"), val = el("div", "val"), rows = el("div"), credit = el("div", "credit");
-  val.style.fontSize = "20px";
+  const node = card(w, "ship_stats"), val = el("div", "val text"), rows = el("div"), credit = el("div", "credit");
   node.append(val, rows, credit);
   let shown = null;
   const nf = (v, d = 0) => v.toLocaleString("fr-FR", { maximumFractionDigits: d });
@@ -151,7 +150,7 @@ function makeShipStats(w) {
   }
   return { node, update() {
     const c = get(w.path) || "", n = (w.name_path ? get(w.name_path) : "") || "";
-    val.textContent = n || c || "—";
+    setText(val, n || c || "—");
     const key = c + "|" + n;
     if (!c || key === shown) return;
     shown = key;

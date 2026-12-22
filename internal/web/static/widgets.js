@@ -1,68 +1,207 @@
-// DRCTouch : cartes des pages de layout.json, une par type de widget. Chaque fabrique renvoie
-// { node, update } ; update relit l'état du jeu et ne reçoit rien.
+// DRCTouch : cartes des pages de layout.json, une par type de widget. makeWidget renvoie
+// { node, update, needs } : update relit l'état du jeu, et n'est appelé que si l'un des chemins de
+// needs a changé (updateWidgets, app.js). Les calculs sont dans widgets-core.js.
 "use strict";
 
-// ---------- Widgets ----------
-
-// Seuils au format du catalogue officiel de CIG : { warning, danger, critical }.
-// « low » se déclenche à la valeur ou en dessous, « high » à la valeur ou au-dessus.
-function level(v, w) {
-  if (typeof v !== "number") return "";
-  const hit = (t, cmp) => t !== undefined && cmp(v, t);
-  for (const [name, cls] of [["critical", "bad"], ["danger", "bad"], ["warning", "warn"]]) {
-    if (w.low && hit(w.low[name], (a, b) => a <= b)) return cls;
-    if (w.high && hit(w.high[name], (a, b) => a >= b)) return cls;
-  }
-  return "";
-}
-// Valeur affichée : multipliée par « scale » ; « sentinel » = valeur qui veut
-// dire « pas de mesure » (ex. altitude dans l'espace).
-const shown = (v, w) => (typeof v === "number" && w.scale ? v * w.scale : v);
-const isSentinel = (v, w) => typeof v === "number" && w.sentinel !== undefined && (Math.abs(v) >= w.sentinel || !Number.isFinite(v));
-const availPath = (p) => p.slice(0, -".active".length) + ".enabled";
-
-const fmt = (v, w) => {
-  if (isSentinel(v, w)) return "—";
-  v = shown(v, w);
-  if (v === undefined || v === null) return w.optional ? "—" : fmtNum(0, w);
-  if (typeof v === "number") return fmtNum(v, w);
-  if (typeof v === "boolean") return v ? "oui" : "non";
-  return String(v);
-};
-function fmtNum(v, w) {
-  const d = w.digits ?? 1;
-  return w.thousands ? Math.round(v).toLocaleString("fr-FR") : v.toFixed(d);
-}
-// Le jeu omet les valeurs nulles : un chemin absent vaut 0 / faux, sauf « optional ».
-const get = (path) => app.values[path];
-const sub = (prefix) => {
-  const out = {};
-  for (const [k, v] of Object.entries(app.values)) if (k.startsWith(prefix + ".")) out[k.slice(prefix.length + 1)] = v;
-  return out;
-};
-const ENUM_FR = {
-  SEATED: "Assis", ON_FOOT: "À pied", EVA: "EVA", NAVIGATION: "NAV", SCM: "SCM", STEALTH: "Furtif",
-  FLIGHT: "Vol", COMBAT: "Combat", TURRET: "Tourelle", MISSILE: "Missiles", SCANNING: "Scan", MINING: "Minage",
-  QUANTUM_NAVIGATION: "Navigation quantique", REFUEL: "Ravitaillement", SALVAGE: "Salvage", INACTIVE: "Inactif",
-  OFF: "Éteint", IDLE: "Prêt", ALIGNING: "Alignement", TRAVELING: "En route", COOLDOWN: "Refroidissement",
-  OPENED: "Ouvertes", CLOSED: "Fermées", LOCKED: "Verrouillées", UNLOCKED: "Déverrouillées",
-  DEPLOYED: "Sorti", RETRACTED: "Rentré", DEPLOYING: "Sortie…", RETRACTING: "Rentrée…",
-  FRONT_END: "Menu", LOADING: "Chargement", IN_GAME: "En jeu",
-};
-const EVENT_FR = {
-  ACTOR_SPAWN: "Apparition", ACTOR_DEAD: "Mort", ACTOR_ENTER_SEAT: "Assis", ACTOR_LEAVE_SEAT: "Debout",
-  ACTOR_RESPAWN: "Réapparition", ACTOR_DOWNED: "À terre", TAKEOFF: "Décollage", LANDING: "Atterrissage",
-  GEAR_DEPLOYED: "Train sorti", GEAR_RETRACTED: "Train rentré", QUANTUM_STARTED: "Saut quantique",
-  QUANTUM_ARRIVED: "Arrivée quantique", SHIELDS_DOWN: "Boucliers tombés", MASTER_MODE: "Mode",
-  OPERATOR_MODE: "Mode opérateur", VEHICLE_ENTERED: "Vaisseau", VEHICLE_LEFT: "Sortie du vaisseau",
-  ARMISTICE_ENTERED: "Zone d'armistice", ARMISTICE_LEFT: "Fin d'armistice",
-};
+const { ENUM_FR, EVENT_FR } = WidgetsCore; // aussi pour le Deck, l'onglet Debug et le journal
 
 function card(w, type) {
   const node = el("div", "w" + (w.w > 1 ? " span" + w.w : ""));
   node.dataset.type = type;
   node.append(el("div", "lbl", w.label || ""));
   return node;
+}
+
+// Carte à une valeur, en grand, avec son unité.
+function valueCard(w, type) {
+  const node = card(w, type), val = el("div", "val"), set = valueText(val);
+  node.append(val);
+  return { node, val, set };
+}
+
+const readGauge = (w) => WidgetsCore.gauge(get(w.path), w.max_path ? get(w.max_path) : w.max || 1, w);
+
+const WIDGETS = {
+  heading: (w) => ({ node: el("div", "heading", w.label), update() {} }),
+
+  value(w) {
+    const c = valueCard(w, "value");
+    return { node: c.node, update() {
+      const m = WidgetsCore.measure(get(w.path), w);
+      c.set(m.text, m.unit);
+      setClass(c.val, "val " + m.level);
+    } };
+  },
+
+  enum(w) {
+    const c = valueCard(w, "enum");
+    return { node: c.node, update() { c.set(WidgetsCore.enumText(get(w.path))); } };
+  },
+
+  gauge(w) {
+    if (w.style === "ring") return makeRing(w);
+    const c = valueCard(w, "gauge"), bar = el("div", "bar"), fill = el("i");
+    const width = onChange((v) => { fill.style.width = v; });
+    bar.append(fill); c.node.append(bar);
+    return { node: c.node, update() {
+      const g = readGauge(w);
+      c.set(g.pct === null ? "—" : `${Math.round(g.pct)} %`);
+      width((g.pct || 0) + "%");
+      setClass(bar, "bar" + (g.level === "bad" ? " low" : g.level === "warn" ? " mid" : ""));
+    } };
+  },
+
+  // Plusieurs mesures dans la même carte : une ligne « nom … valeur » chacune.
+  // Style « inline » : les mesures côte à côte, en grand, comme des cases
+  // (ex. Instruments de vol : cap, altitude radar, vitesse verticale, G).
+  group(w) {
+    const node = card(w, "group");
+    if (w.style === "inline") node.classList.add("inline");
+    return { node, update: groupRows(w.items, node) };
+  },
+
+  indicator(w) {
+    const node = card(w, "indicator"), val = el("div", "val"), lamp = makeLamp(val);
+    node.append(val);
+    return { node, update() { lamp(WidgetsCore.lampOn(get(w.path), w)); } };
+  },
+
+  shields(w) {
+    const c = valueCard(w, "shields"), faces = el("div", "faces");
+    c.node.append(faces);
+    const face = () => { const node = el("i"); return { node, set: onChange((v) => { node.style.opacity = v; }) }; };
+    const draw = keepRows(faces, face, (f, x) => f.set(0.15 + 0.85 * Math.max(0, Math.min(1, x || 0))));
+    return { node: c.node, update() {
+      c.set(`${Math.round((get(w.level) || 0) * 100)} %`);
+      draw(get(w.path) || []);
+    } };
+  },
+
+  annunciators(w) {
+    const node = card(w, "annunciators"), grid = el("div", "ann");
+    const keys = w.only || ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"];
+    const spans = keys.map((k) => { const s = el("span", "", k.toUpperCase()); grid.append(s); return [k, s]; });
+    node.append(grid);
+    return { node, update() { for (const [k, s] of spans) setClass(s, get(`${w.path}.${k}`) || "OFF"); } };
+  },
+
+  power(w) {
+    const node = card(w, "power"), list = el("ul", "list");
+    const names = { powerplants: "Centrale", engines: "Moteurs", weapons: "Armes", coolers: "Refroidisseurs",
+      life_support: "Support vie", gravity_generators: "Gravité", sensors: "Capteurs", shield_generators: "Gén. boucliers", shield_emitters: "Émetteurs" };
+    const rows = Object.entries(names).map(([k, n]) => {
+      const li = el("li"), dot = el("span", "dot"); li.append(el("span", "", n), dot); list.append(li); return [k, dot];
+    });
+    node.append(list);
+    return { node, update() { for (const [k, d] of rows) d.classList.toggle("on", !!get(`${w.path}.${k}`)); } };
+  },
+
+  weapons(w) {
+    const node = card(w, "weapons"), list = el("ul", "list");
+    node.append(list);
+    const line = () => {
+      const li = el("li"), name = el("span"), dot = el("span", "dot");
+      li.append(name, dot);
+      return { node: li, name, dot, opacity: onChange((v) => { li.style.opacity = v; }) };
+    };
+    const draw = keepRows(list, line, (r, x) => {
+      setText(r.name, WidgetsCore.weaponName(x.name));
+      r.dot.classList.toggle("on", !!x.ready_to_fire);
+      r.opacity(x.contained_in_preset ? "" : "0.5");
+    });
+    return { node, update() { draw(get(w.path) || []); } };
+  },
+
+  countermeasures(w) {
+    const node = card(w, "countermeasures"), list = el("ul", "list");
+    node.append(list);
+    const line = () => { const li = el("li"), name = el("span"), n = el("strong"); li.append(name, n); return { node: li, name, n }; };
+    const draw = keepRows(list, line, (r, c) => { setText(r.name, c.type === "DECOY" ? "Leurres" : "Bruit"); setText(r.n, c.amount || 0); });
+    return { node, update() { draw(get(w.path) || []); } };
+  },
+
+  quantum(w) {
+    const c = valueCard(w, "quantum"), info = el("div", "lbl");
+    c.node.append(info);
+    return { node: c.node, update() {
+      const q = WidgetsCore.quantum((k) => get(`${w.path}.${k}`));
+      c.set(q.text);
+      setText(info, q.info);
+    } };
+  },
+
+  location(w) {
+    const c = valueCard(w, "location"), info = el("div", "lbl");
+    c.val.classList.add("text"); c.node.append(info);
+    const rows = w.items ? groupRows(w.items, c.node) : () => {};
+    return { node: c.node, update() {
+      rows();
+      c.set(WidgetsCore.place(get(`${w.path}.hierarchy`)));
+      setText(info, get(`${w.path}.jurisdiction.display_name`));
+    } };
+  },
+
+  contract(w) {
+    const node = card(w, "contract"), title = el("div", "val text"), obj = el("div"), info = el("div", "lbl");
+    // Lignes en plus (pilote, solde, CrimeStat) au-dessus du contrat.
+    const rows = w.items ? groupRows(w.items, node) : () => {};
+    if (w.items) node.append(el("div", "lbl sub-lbl", w.contract_label || "Contrat suivi"));
+    node.append(title, obj, info);
+    return { node, update() {
+      rows();
+      const c = WidgetsCore.contract((k) => get(`${w.path}.details.${k}`));
+      setText(title, c.title); setText(obj, c.objective); setText(info, c.info);
+    } };
+  },
+
+  events(w) {
+    const node = card(w, "events"), list = el("ul", "list events");
+    node.append(list);
+    return { node, events: list, update() {} };
+  },
+
+  link(w) {
+    const c = valueCard(w, "link");
+    return { node: c.node, update() {
+      c.set((LINK_TEXT[app.link && app.link.state] || ["—"])[0]);
+      c.val.title = (app.link && app.link.message) || "";
+    } };
+  },
+
+  // Zone encadrée qui regroupe des boutons (ou d'autres widgets) sous un titre.
+  panel(w) {
+    const node = card(w, "panel"), grid = el("div", "panel-grid");
+    node.append(grid);
+    return withKids(node, grid, w);
+  },
+
+  // Pile : plusieurs cartes l'une sous l'autre dans une seule case de la
+  // grille ; elles se partagent sa hauteur (ex. Position et Communication).
+  stack(w) {
+    const node = el("div", "stack" + (w.w > 1 ? " span" + w.w : ""));
+    node.dataset.type = "stack";
+    return withKids(node, node, w);
+  },
+
+  ship: makeShip,
+  ship_stats: makeShipStats,
+  button: makeButton,
+  power_panel: makePowerPanel,
+  keepalive: makeKeepAlive,
+};
+
+// Carte d'un widget de layout.json, null pour un type ou un bouton inconnu.
+function makeWidget(w) {
+  const make = Object.prototype.hasOwnProperty.call(WIDGETS, w.type) ? WIDGETS[w.type] : null;
+  const x = make && make(w);
+  if (x) x.needs = WidgetsCore.paths(w);
+  return x;
+}
+
+function withKids(node, box, w) {
+  const kids = (w.widgets || []).map((x) => makeWidget(x)).filter(Boolean);
+  for (const k of kids) box.append(k.node);
+  return { node, update(changes) { updateWidgets(kids, changes); } };
 }
 
 // Jauge ronde de 0 à 100 % (santé, oxygène, faim, soif).
@@ -75,19 +214,21 @@ function makeRing(w) {
   const arc = circle("ring-arc");
   arc.setAttribute("stroke-dasharray", C.toFixed(2));
   arc.setAttribute("stroke-dashoffset", C.toFixed(2));
-  const val = el("div", "ring-val");
+  const val = el("div", "ring-val"), set = valueText(val);
   wrap.append(svg, val); node.append(wrap);
   return { node, update() {
-    const v = get(w.path);
-    const max = w.max_path ? get(w.max_path) : w.max || 1;
-    if (v === undefined && w.optional) { val.textContent = "—"; arc.setAttribute("stroke-dashoffset", C.toFixed(2)); return; }
-    const pct = max ? Math.max(0, Math.min(100, ((v || 0) / max) * 100)) : 0;
-    val.textContent = String(Math.round(pct));
-    val.append(el("small", "", "%"));
-    arc.setAttribute("stroke-dashoffset", (C * (1 - pct / 100)).toFixed(2));
-    const lv = w.low || w.high ? level(pct, w) : pct < 20 ? "bad" : pct < 40 ? "warn" : "";
-    wrap.className = "ring " + lv;
+    const g = readGauge(w);
+    if (g.pct === null) set("—"); else set(Math.round(g.pct), "%");
+    setAttr(arc, "stroke-dashoffset", (C * (1 - (g.pct || 0) / 100)).toFixed(2));
+    setClass(wrap, "ring " + g.level);
   } };
+}
+
+// Voyant « ● oui » ou « ○ non ».
+function makeLamp(parent) {
+  const dot = el("span", "dot"), txt = el("span");
+  parent.append(dot, txt);
+  return (on) => { dot.classList.toggle("on", on); setText(txt, on ? "oui" : "non"); };
 }
 
 // Lignes « nom … valeur » (cartes groupées, et lignes en plus sous la position).
@@ -96,205 +237,20 @@ function groupRows(items, node) {
   const rows = el("div", "grp");
   node.append(rows);
   const lines = (items || []).map((x) => {
-    const row = el("div", "grp-row"), name = el("span", "grp-name", x.label || ""), val = el("span", "grp-val");
-    row.append(name, val); rows.append(row);
-    return { x, row, val };
+    const row = el("div", "grp-row"), val = el("span", "grp-val");
+    row.append(el("span", "grp-name", x.label || ""), val); rows.append(row);
+    if (x.kind === "indicator") {
+      const lamp = makeLamp(val);
+      return () => lamp(WidgetsCore.lampOn(get(x.path), x));
+    }
+    const set = valueText(val);
+    return () => {
+      const m = WidgetsCore.measure(get(x.path), x);
+      set(m.text, m.unit);
+      setClass(row, "grp-row " + m.level);
+    };
   });
-  return () => {
-    for (const { x, row, val } of lines) {
-      const v = get(x.path);
-      if (x.kind === "indicator") {
-        const on = (x.on || [true]).includes(v ?? false), dot = el("span", "dot" + (on ? " on" : ""));
-        val.replaceChildren(dot, document.createTextNode(on ? "oui" : "non"));
-        row.className = "grp-row";
-        continue;
-      }
-      val.textContent = fmt(v, x);
-      if (x.unit && (v !== undefined || !x.optional) && !isSentinel(v, x)) val.append(el("small", "", x.unit));
-      row.className = "grp-row " + (isSentinel(v, x) ? "" : level(shown(v, x), x));
-    }
-  };
-}
-
-function makeWidget(w) {
-  switch (w.type) {
-    case "heading": return { node: el("div", "heading", w.label), update() {} };
-    case "ship": return makeShip(w);
-    case "value": case "enum": {
-      const node = card(w, w.type), val = el("div", "val");
-      node.append(val);
-      return { node, update() {
-        const v = get(w.path);
-        val.textContent = w.type === "enum" ? (ENUM_FR[v] || v || "—") : fmt(v, w);
-        if (w.unit && (v !== undefined || !w.optional) && !isSentinel(v, w)) val.append(el("small", "", w.unit));
-        val.className = "val " + (isSentinel(v, w) ? "" : level(shown(v, w), w));
-      } };
-    }
-    case "gauge": {
-      if (w.style === "ring") return makeRing(w);
-      const node = card(w, "gauge"), val = el("div", "val"), bar = el("div", "bar"), fill = el("i");
-      bar.append(fill); node.append(val, bar);
-      return { node, update() {
-        const v = get(w.path);
-        const max = w.max_path ? get(w.max_path) : w.max || 1;
-        if (v === undefined && w.optional) { val.textContent = "—"; fill.style.width = "0"; return; }
-        const pct = max ? Math.max(0, Math.min(100, ((v || 0) / max) * 100)) : 0;
-        val.textContent = `${Math.round(pct)} %`;
-        fill.style.width = pct + "%";
-        // Seuils officiels si la page en donne (en %), sinon 20 % et 40 %.
-        const lv = w.low || w.high ? level(pct, w) : pct < 20 ? "bad" : pct < 40 ? "warn" : "";
-        bar.className = "bar" + (lv === "bad" ? " low" : lv === "warn" ? " mid" : "");
-      } };
-    }
-    case "group": {
-      // Plusieurs mesures dans la même carte : une ligne « nom … valeur » chacune.
-      // Style « inline » : les mesures côte à côte, en grand, comme des cases
-      // (ex. Instruments de vol : cap, altitude radar, vitesse verticale, G).
-      const node = card(w, "group");
-      if (w.style === "inline") node.classList.add("inline");
-      const rows = groupRows(w.items, node);
-      return { node, update: rows };
-    }
-    case "indicator": {
-      const node = card(w, "indicator"), val = el("div", "val"), dot = el("span", "dot"), txt = el("span");
-      val.append(dot, txt); node.append(val);
-      return { node, update() {
-        const on = (w.on || [true]).includes(get(w.path) ?? false);
-        dot.className = "dot" + (on ? " on" : "");
-        txt.textContent = on ? "oui" : "non";
-      } };
-    }
-    case "shields": {
-      const node = card(w, "shields"), val = el("div", "val"), faces = el("div", "faces");
-      node.append(val, faces);
-      return { node, update() {
-        const level = get(w.level) || 0;
-        val.textContent = `${Math.round(level * 100)} %`;
-        const f = get(w.path) || [];
-        faces.replaceChildren(...f.map((x) => { const i = el("i"); i.style.opacity = 0.15 + 0.85 * Math.max(0, Math.min(1, x || 0)); return i; }));
-      } };
-    }
-    case "annunciators": {
-      const node = card(w, "annunciators"), grid = el("div", "ann");
-      const keys = w.only || ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"];
-      const spans = keys.map((k) => { const s = el("span", "", k.toUpperCase()); grid.append(s); return [k, s]; });
-      node.append(grid);
-      return { node, update() { for (const [k, s] of spans) s.className = get(`${w.path}.${k}`) || "OFF"; } };
-    }
-    case "power": {
-      const node = card(w, "power"), list = el("ul", "list");
-      const names = { powerplants: "Centrale", engines: "Moteurs", weapons: "Armes", coolers: "Refroidisseurs",
-        life_support: "Support vie", gravity_generators: "Gravité", sensors: "Capteurs", shield_generators: "Gén. boucliers", shield_emitters: "Émetteurs" };
-      const rows = Object.entries(names).map(([k, n]) => {
-        const li = el("li"), dot = el("span", "dot"); li.append(el("span", "", n), dot); list.append(li); return [k, dot];
-      });
-      node.append(list);
-      return { node, update() { for (const [k, d] of rows) d.className = "dot" + (get(`${w.path}.${k}`) ? " on" : ""); } };
-    }
-    case "weapons": {
-      const node = card(w, "weapons"), list = el("ul", "list");
-      node.append(list);
-      return { node, update() {
-        const ws = get(w.path) || [];
-        list.replaceChildren(...ws.map((x) => {
-          const li = el("li"), dot = el("span", "dot" + (x.ready_to_fire ? " on" : ""));
-          li.append(el("span", "", (x.name || "").replace(/_\d+$/, "").replace(/_/g, " ")), dot);
-          if (!x.contained_in_preset) li.style.opacity = 0.5;
-          return li;
-        }));
-      } };
-    }
-    case "countermeasures": {
-      const node = card(w, "countermeasures"), list = el("ul", "list");
-      node.append(list);
-      return { node, update() {
-        const cm = get(w.path) || [];
-        list.replaceChildren(...cm.map((c) => {
-          const li = el("li");
-          li.append(el("span", "", c.type === "DECOY" ? "Leurres" : "Bruit"), el("strong", "", String(c.amount || 0)));
-          return li;
-        }));
-      } };
-    }
-    case "quantum": {
-      const node = card(w, "quantum"), val = el("div", "val"), info = el("div", "lbl");
-      node.append(val, info);
-      return { node, update() {
-        const q = sub(w.path);
-        val.textContent = ENUM_FR[q.state] || q.state || "—";
-        const parts = [];
-        if (q["destination.display_name"]) parts.push(q["destination.display_name"]);
-        if (q.eta_seconds !== undefined) parts.push(`${Math.round(q.eta_seconds)} s`);
-        if (q.remaining_distance_m !== undefined) parts.push(`${(q.remaining_distance_m / 1e6).toFixed(1)} Mm`);
-        if (q.state === "ALIGNING") parts.push(`calibrage ${Math.round((q.calibration_ratio || 0) * 100)} %`);
-        info.textContent = parts.join(" · ");
-      } };
-    }
-    case "location": {
-      const node = card(w, "location"), val = el("div", "val"), info = el("div", "lbl");
-      val.style.fontSize = "18px"; node.append(val, info);
-      const rows = w.items ? groupRows(w.items, node) : () => {};
-      return { node, update() {
-        rows();
-        const h = get(`${w.path}.hierarchy`) || [];
-        val.textContent = h.map((x) => x.display_name || x.id).join(" › ") || "—";
-        info.textContent = get(`${w.path}.jurisdiction.display_name`) || "";
-      } };
-    }
-    case "contract": {
-      const node = card(w, "contract"), title = el("div", "val"), obj = el("div"), prog = el("div", "lbl");
-      // Lignes en plus (pilote, solde, CrimeStat) au-dessus du contrat.
-      const rows = w.items ? groupRows(w.items, node) : () => {};
-      if (w.items) node.append(el("div", "lbl sub-lbl", w.contract_label || "Contrat suivi"));
-      title.style.fontSize = "18px"; node.append(title, obj, prog);
-      return { node, update() {
-        rows();
-        const c = sub(`${w.path}.details`);
-        title.textContent = c.title || "Aucun contrat suivi";
-        obj.textContent = c["current_objective.text"] || "";
-        const parts = [];
-        if (c.objectives_total) parts.push(`${c.objectives_completed || 0}/${c.objectives_total} objectifs`);
-        if (c.ends_at_unix_ms) parts.push("fin " + new Date(c.ends_at_unix_ms).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
-        if (c.giver_name) parts.push(c.giver_name);
-        prog.textContent = parts.join(" · ");
-      } };
-    }
-    case "events": {
-      const node = card(w, "events"), list = el("ul", "list events");
-      node.append(list);
-      return { node, events: list, update() {} };
-    }
-    case "link": {
-      const node = card(w, "link"), val = el("div", "val");
-      node.append(val);
-      return { node, update() {
-        val.textContent = (LINK_TEXT[app.link && app.link.state] || ["—"])[0];
-        val.title = (app.link && app.link.message) || "";
-      } };
-    }
-    case "button": return makeButton(w);
-    case "power_panel": return makePowerPanel(w);
-    case "keepalive": return makeKeepAlive(w);
-    case "ship_stats": return makeShipStats(w);
-    case "panel": {
-      // Zone encadrée qui regroupe des boutons (ou d'autres widgets) sous un titre.
-      const node = card(w, "panel"), grid = el("div", "panel-grid");
-      const kids = (w.widgets || []).map((x) => makeWidget(x)).filter(Boolean);
-      for (const k of kids) grid.append(k.node);
-      node.append(grid);
-      return { node, update() { for (const k of kids) k.update(); } };
-    }
-    case "stack": {
-      // Pile : plusieurs cartes l'une sous l'autre dans une seule case de la
-      // grille ; elles se partagent sa hauteur (ex. Position et Communication).
-      const node = el("div", "stack" + (w.w > 1 ? " span" + w.w : ""));
-      node.dataset.type = "stack";
-      const kids = (w.widgets || []).map((x) => makeWidget(x)).filter(Boolean);
-      for (const k of kids) node.append(k.node);
-      return { node, update() { for (const k of kids) k.update(); } };
-    }
-  }
-  return null;
+  return () => { for (const update of lines) update(); };
 }
 
 // ---------- Keep Alive ----------
@@ -317,13 +273,13 @@ function makeKeepAlive(w) {
   const show = () => {
     const st = app.modes.keepalive || {};
     btn.classList.toggle("on", !!st.on);
-    if (!st.on) { info.textContent = KA_TEXT; info.className = "ka-info"; return; }
+    if (!st.on) { setText(info, KA_TEXT); setClass(info, "ka-info"); return; }
     const left = Math.max(0, Math.round((Date.parse(st.next) - Date.now()) / 1000));
     let txt = `Actif · prochain geste dans ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
     const bad = st.result && st.result !== "OK";
     if (bad) txt += " · dernier geste : " + ((RESULT_TEXT[st.result] || [st.result])[0]);
-    info.textContent = txt;
-    info.className = "ka-info" + (bad ? " warn" : "");
+    setText(info, txt);
+    setClass(info, "ka-info" + (bad ? " warn" : ""));
   };
   // Compte à rebours chaque seconde, tant que la carte est affichée.
   const timer = setInterval(() => (node.isConnected ? show() : clearInterval(timer)), 1000);

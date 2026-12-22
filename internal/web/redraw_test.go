@@ -23,7 +23,7 @@ func TestLinkChangeRedraws(t *testing.T) {
 	if !strings.Contains(between("function setLink(state, message) {", "\n}"), "\n  render();") {
 		t.Error("app.js : un changement de liaison doit redessiner la page")
 	}
-	if !strings.Contains(between("setInterval(() => {\n", "\n}, 500);"), "render();") {
+	if !strings.Contains(between("setInterval(() => {\n", "\n}, 500);"), "  renderChanges();") {
 		t.Error("app.js : l'horloge de la page doit redessiner (FIGÉ sans aucun message du PC)")
 	}
 	// Tout message compte, « pong » compris : un menu où rien ne change

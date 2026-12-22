@@ -160,20 +160,7 @@ function showPage(id) {
   for (const w of app.widgets) root.append(w.node);
 
   // Abonnement : uniquement les chemins utilisés par cette page.
-  const paths = new Set();
-  // Une zone (« panel ») ou une pile (« stack ») contient d'autres widgets : on les compte aussi.
-  const flat = (ws) => ws.flatMap((w) => (w.type === "panel" || w.type === "stack" ? [w, ...flat(w.widgets || [])] : [w]));
-  const all = flat(p.widgets);
-  for (const w of all) for (const k of ["path", "state_path", "max_path", "level", "name_path"]) if (w[k]) paths.add(w[k]);
-  // Pour un réglage { enabled, active }, il faut aussi « enabled » (système installé ?).
-  for (const w of all) if (w.state_path && w.state_path.endsWith(".active")) paths.add(availPath(w.state_path));
-  // Lignes des cartes groupées (et lignes en plus sous la position ou le contrat).
-  for (const w of all) for (const x of w.items || []) paths.add(x.path);
-  for (const w of all) if (w.type === "power_panel") {
-    for (const x of w.strip || []) paths.add(x.path);
-    for (const c of w.columns || []) paths.add(c.state_path);
-    if (w.global && w.global.state_path) paths.add(w.global.state_path);
-  }
+  const paths = new Set(p.widgets.flatMap((w) => WidgetsCore.paths(w)));
   const follow = app.hello.layout.follow;
   if (follow) paths.add(follow.path);
   send({ t: "subscribe", page: id, paths: [...paths] });

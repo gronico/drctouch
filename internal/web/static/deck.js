@@ -69,8 +69,6 @@ function sv(tag, attrs, parent) {
 function svText(parent, x, y, size, cls) {
   return sv("text", { x, y, "font-size": size, "text-anchor": "middle", class: cls || "" }, parent);
 }
-function setText(node, t) { t = String(t ?? ""); if (node.textContent !== t) node.textContent = t; }
-function setAttr(node, k, v) { v = String(v); if (node.getAttribute(k) !== v) node.setAttribute(k, v); }
 // Texte qui tient dans la touche : taille réduite pour les mots longs.
 function fitText(node, t, base, width) {
   setText(node, t);
