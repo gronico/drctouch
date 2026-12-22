@@ -226,11 +226,11 @@ func TestNativeHoldQuickTap(t *testing.T) {
 // avant CANCELLED.
 func TestProtectedQuickTapIsCancelled(t *testing.T) {
 	g := &fakeGame{}
-	e := newEngineWith(t, g, &fakeKB{}, Options{}, map[string]*Button{"eject": {Native: "v_eject", Protect: ProtectHold, HoldMs: 40}})
+	e := newEngineWith(t, g, &fakeKB{}, Options{}, map[string]*Button{"eject": {Native: "v_eject", Protect: ProtectHold, HoldMs: 300}})
 	out, results := statusChan()
 	run := e.begin("tab", "eject", true, out)
 	e.ReleaseAsync("tab", "eject", out) // avant même que l'appui ait répondu
-	time.Sleep(80 * time.Millisecond)
+	time.Sleep(350 * time.Millisecond)  // la durée de l'appui long est passée
 	if len(results) != 0 {
 		t.Fatal("rien ne doit partir avant la réponse à l'appui")
 	}
