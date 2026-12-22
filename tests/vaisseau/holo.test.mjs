@@ -1,0 +1,105 @@
+// Vue 3D du vaisseau (holoView, app.js), sous Node avec un faux canvas et un faux WebGL :
+//   node --test tests/vaisseau/
+// Le canvas ressert d'un vaisseau à l'autre : chaque vue doit rendre tout ce qu'elle a pris.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const app = readFileSync(new URL("../../internal/web/static/app.js", import.meta.url), "utf8");
+const from = app.indexOf("const HOLO_VS"), to = app.indexOf("function card(");
+assert.ok(from > 0 && to > from, "holoView introuvable dans app.js");
+
+// Faux navigateur : images demandées, écouteurs du canvas, ressources WebGL en vie.
+function setup({ link = true } = {}) {
+  const frames = new Map();
+  let frameId = 0;
+  const live = { program: new Set(), shader: new Set(), buffer: new Set() };
+  const attribs = new Set(), draws = [];
+  let current = null;
+  const make = (kind) => () => { const o = { kind }; live[kind].add(o); return o; };
+  const gl = new Proxy({
+    createProgram: make("program"), createShader: make("shader"), createBuffer: make("buffer"),
+    deleteProgram: (o) => { assert.notEqual(current, o, "programme effacé alors qu'il sert encore"); live.program.delete(o); },
+    deleteShader: (o) => live.shader.delete(o), deleteBuffer: (o) => live.buffer.delete(o),
+    getProgramParameter: () => link, getExtension: () => ({}),
+    getAttribLocation: (_, name) => ["p", "n"].indexOf(name), getUniformLocation: (_, name) => name,
+    enableVertexAttribArray: (l) => attribs.add(l), disableVertexAttribArray: (l) => attribs.delete(l),
+    useProgram: (o) => { current = o; }, drawElements: () => { assert.ok(current && live.program.has(current)); draws.push(current); },
+  }, { get: (o, k) => (k in o ? o[k] : /^[A-Z_0-9]+$/.test(String(k)) ? k : () => {}) });
+  const listeners = new Map();
+  let contexts = 0;
+  const canvas = {
+    isConnected: true, clientWidth: 300, clientHeight: 200, width: 0, height: 0,
+    getContext: () => { contexts++; return gl; }, setPointerCapture() {},
+    addEventListener: (t, f) => { if (!listeners.has(t)) listeners.set(t, new Set()); listeners.get(t).add(f); },
+    removeEventListener: (t, f) => listeners.get(t).delete(f),
+  };
+  const ctx = vm.createContext({
+    window: { devicePixelRatio: 1 }, performance: { now: () => 0 }, Math, Float32Array, Uint16Array,
+    requestAnimationFrame: (f) => { frames.set(++frameId, f); return frameId; }, cancelAnimationFrame: (id) => frames.delete(id),
+  });
+  const holoView = vm.runInContext(app.slice(from, to) + "\nholoView;", ctx);
+  return {
+    canvas, live, attribs, draws, holoView, frames,
+    contexts: () => contexts,
+    listening: () => [...listeners.values()].reduce((n, s) => n + s.size, 0),
+    // Une image à l'écran : toutes les animations demandées jusque-là.
+    tick(now) { const fs = [...frames.values()]; frames.clear(); draws.length = 0; for (const f of fs) f(now); return draws.length; },
+  };
+}
+const mesh = () => ({ positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), normals: new Float32Array(9), indices: new Uint32Array([0, 1, 2]) });
+const count = (e) => ({ program: e.live.program.size, shader: e.live.shader.size, buffer: e.live.buffer.size });
+
+test("une vue dessine à chaque image et ne garde pas ses shaders à part", () => {
+  const e = setup();
+  e.holoView(e.canvas, mesh());
+  for (let i = 1; i <= 5; i++) assert.equal(e.tick(i * 16), 1, `image ${i}`);
+  assert.deepEqual(count(e), { program: 1, shader: 0, buffer: 3 });
+  assert.equal(e.listening(), 4);
+});
+
+test("arrêt : plus d'image, plus d'écouteur, tout est rendu", () => {
+  const e = setup();
+  const stop = e.holoView(e.canvas, mesh());
+  e.tick(16);
+  stop();
+  assert.equal(e.frames.size, 0, "aucune image demandée");
+  assert.equal(e.tick(32), 0);
+  assert.equal(e.listening(), 0);
+  assert.deepEqual(count(e), { program: 0, shader: 0, buffer: 0 });
+  assert.equal(e.attribs.size, 0);
+  stop(); // deux fois sans erreur
+});
+
+test("dix changements de vaisseau : une seule animation, sur le même canvas", () => {
+  const e = setup();
+  let stop = () => {};
+  for (let i = 1; i <= 10; i++) {
+    stop();
+    stop = e.holoView(e.canvas, mesh());
+    assert.equal(e.tick(i * 16), 1, `${i} vaisseaux ouverts, un seul dessiné`);
+    assert.deepEqual(count(e), { program: 1, shader: 0, buffer: 3 });
+    assert.equal(e.listening(), 4);
+    assert.deepEqual([...e.attribs].sort(), [0, 1]);
+  }
+  assert.equal(e.contexts(), 10, "le contexte du canvas est redemandé, jamais perdu");
+});
+
+test("page quittée : la vue s'arrête d'elle-même", () => {
+  const e = setup();
+  e.holoView(e.canvas, mesh());
+  e.canvas.isConnected = false;
+  assert.equal(e.tick(16), 0);
+  assert.equal(e.frames.size, 0);
+  assert.equal(e.listening(), 0);
+  assert.deepEqual(count(e), { program: 0, shader: 0, buffer: 0 });
+});
+
+test("programme refusé : erreur, et rien ne reste", () => {
+  const e = setup({ link: false });
+  assert.throws(() => e.holoView(e.canvas, mesh()), /shader refusé/);
+  assert.deepEqual(count(e), { program: 0, shader: 0, buffer: 0 });
+  assert.equal(e.frames.size, 0);
+  assert.equal(e.listening(), 0);
+});

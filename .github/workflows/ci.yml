@@ -51,7 +51,7 @@ jobs:
       # Tests du Deck : seulement quand ils sont dans le code poussé.
       - name: Tests Node du Deck
         if: hashFiles('tests/deck/deck-core.test.mjs') != ''
-        run: node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs tests/son/son-core.test.mjs tests/rotation/rotation-core.test.mjs tests/onglets/tabs-core.test.mjs
+        run: node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs tests/son/son-core.test.mjs tests/rotation/rotation-core.test.mjs tests/onglets/tabs-core.test.mjs tests/vaisseau/holo.test.mjs
       - name: Playwright
         run: |
           npm install --no-save --prefix tests/e2e playwright

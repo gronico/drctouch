@@ -478,17 +478,29 @@ const HOLO_FS = `precision mediump float; varying float f; varying float h; unif
 void main() { float line = 0.9 + 0.1 * sin(gl_FragCoord.y * 0.8 - t * 4.0);
   float a = (0.05 + 0.35 * f * f + 0.3 * h) * line; gl_FragColor = vec4(vec3(0.25, 0.88, 1.0) * a, a); }`;
 
-// Dessine le modèle en hologramme cyan qui tourne ; un doigt le fait pivoter.
+// Dessine le modèle en hologramme cyan qui tourne ; un doigt le fait pivoter. Renvoie la fonction
+// qui l'arrête : animation, écouteurs et ressources WebGL (programme, tampons). Le canvas garde
+// son contexte et resservira pour le vaisseau suivant ; il faut arrêter le précédent d'abord.
 function holoView(canvas, mesh) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: false });
   if (!gl) throw new Error("WebGL indisponible");
   const big = mesh.indices.length > 65535 * 3 || mesh.positions.length / 3 > 65535;
   if (big && !gl.getExtension("OES_element_index_uint")) throw new Error("modèle trop détaillé pour cet appareil");
-  const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+  const undo = []; // ce que stop() défait
+  let stopped = false, raf = 0;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    cancelAnimationFrame(raf);
+    for (const f of undo.reverse()) f();
+  };
   const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, HOLO_VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, HOLO_FS));
+  undo.push(() => { gl.useProgram(null); gl.deleteProgram(prog); });
+  // Attaché puis marqué à effacer : le shader part avec son programme.
+  const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); gl.attachShader(prog, o); gl.deleteShader(o); };
+  sh(gl.VERTEX_SHADER, HOLO_VS); sh(gl.FRAGMENT_SHADER, HOLO_FS);
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("shader refusé");
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { stop(); throw new Error("shader refusé"); }
   gl.useProgram(prog);
   // Centre et taille du modèle.
   const P = mesh.positions; const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
@@ -496,8 +508,13 @@ function holoView(canvas, mesh) {
   const c = mn.map((v, k) => (v + mx[k]) / 2);
   let r = 0; for (let i = 0; i < P.length; i += 3) r = Math.max(r, Math.hypot(P[i] - c[0], P[i + 1] - c[1], P[i + 2] - c[2]));
   const pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] - c[i % 3];
-  const buf = (target, data) => { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; };
-  const attr = (name, data) => { buf(gl.ARRAY_BUFFER, data); const l = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); };
+  const buf = (target, data) => { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); undo.push(() => gl.deleteBuffer(b)); };
+  const attr = (name, data) => {
+    buf(gl.ARRAY_BUFFER, data);
+    const l = gl.getAttribLocation(prog, name);
+    gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0);
+    undo.push(() => gl.disableVertexAttribArray(l));
+  };
   attr("p", pos); attr("n", mesh.normals);
   const idx = big ? mesh.indices : new Uint16Array(mesh.indices);
   buf(gl.ELEMENT_ARRAY_BUFFER, idx);
@@ -506,17 +523,19 @@ function holoView(canvas, mesh) {
   gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.clearColor(0, 0, 0, 0);
 
   let yaw = 0.7, pitch = 0.55, last = performance.now(), idleUntil = 0, drag = null;
-  canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
-  canvas.addEventListener("pointermove", (e) => {
+  const on = (type, f) => { canvas.addEventListener(type, f); undo.push(() => canvas.removeEventListener(type, f)); };
+  on("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+  on("pointermove", (e) => {
     if (!drag) return;
     yaw += (e.clientX - drag.x) * 0.01; pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - drag.y) * 0.01));
     drag = { x: e.clientX, y: e.clientY }; idleUntil = performance.now() + 3000;
   });
   const end = () => { drag = null; };
-  canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+  on("pointerup", end); on("pointercancel", end);
 
   const frame = (now) => {
-    if (!canvas.isConnected) return; // page quittée : on arrête
+    if (stopped) return;
+    if (!canvas.isConnected) return stop(); // page quittée
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (!drag && now > idleUntil) yaw += dt * 0.35;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -529,9 +548,10 @@ function holoView(canvas, mesh) {
     gl.uniform1f(U("asp"), canvas.width / (canvas.height || 1)); gl.uniform1f(U("t"), now / 1000);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawElements(gl.TRIANGLES, idx.length, big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
-    requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame);
   };
-  requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame);
+  return stop;
 }
 
 function card(w, type) {
@@ -728,7 +748,7 @@ function makeWidget(w) {
       // répond pas, l'image s'affiche en attendant et la 3D est redemandée
       // (35 s, 2 min, 10 min) tant que le vaisseau ne change pas.
       const RETRY = [35e3, 120e3, 600e3];
-      let retryTimer = 0;
+      let retryTimer = 0, stopHolo = () => {}; // vue 3D en cours
       const tryModel = (c, name, my, attempt) => {
         fetch(`/api/vaisseau/modele?c=${encodeURIComponent(c)}&n=${encodeURIComponent(name || "")}`)
           .then((r) => (r.ok ? r.json() : {}))
@@ -737,7 +757,8 @@ function makeWidget(w) {
             if (my !== gen) return;
             img.hidden = true; img.removeAttribute("src");
             canvas.hidden = false; none.hidden = true;
-            holoView(canvas, mesh);
+            stopHolo();
+            stopHolo = holoView(canvas, mesh);
             link("Modèle 3D : ", "RSI" + (m.name ? ` (${m.name})` : ""), m.page);
           })
           .catch((err) => {
@@ -753,6 +774,7 @@ function makeWidget(w) {
         if (c === cls) return;
         cls = c; const my = ++gen;
         clearTimeout(retryTimer);
+        stopHolo(); // l'ancien vaisseau ne tourne plus sous le nouveau
         credit.replaceChildren(); canvas.hidden = true; img.hidden = true; none.hidden = false;
         if (!c) { img.removeAttribute("src"); none.textContent = "—"; return; }
         none.textContent = "Chargement du modèle 3D…";
