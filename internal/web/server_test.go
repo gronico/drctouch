@@ -346,7 +346,8 @@ func TestCheckButtons(t *testing.T) {
 		`.btn.check .sw { position: relative; flex: none; width: 46px; height: 26px;`,
 		`.btn.check.on .sw { border-color: var(--ok); background: var(--ok);`,
 		`.btn.check.on .sw::after { left: 23px;`,
-		`body:not(.doc) .btn.check.on { background: rgba(63, 224, 255, .1);`,
+		// Allumé, seul l'interrupteur change : ni fond de couleur, ni filet vert des autres boutons.
+		`.btn.check.on { box-shadow: var(--relief); }`,
 	} {
 		if !strings.Contains(string(css), want) {
 			t.Errorf("règle absente de style.css : %s", want)
