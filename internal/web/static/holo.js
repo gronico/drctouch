@@ -32,6 +32,7 @@ void main() { float line = 0.9 + 0.1 * sin(gl_FragCoord.y * 0.8 - t * 4.0);
 // demande moins de mouvement) ; un doigt le fait pivoter. Renvoie la fonction
 // qui l'arrête : animation, écouteurs et ressources WebGL (programme, tampons). Le canvas garde
 // son contexte et resservira pour le vaisseau suivant ; il faut arrêter le précédent d'abord.
+// Page quittée, la vue s'arrête d'elle-même et rend aussi le contexte.
 function holoView(canvas, mesh) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: false });
   if (!gl) throw new Error("WebGL indisponible");
@@ -88,7 +89,13 @@ function holoView(canvas, mesh) {
 
   const frame = (now) => {
     if (stopped) return;
-    if (!canvas.isConnected) return stop(); // page quittée
+    if (!canvas.isConnected) { // page quittée : ce canvas ne resservira pas
+      stop();
+      // Le navigateur n'accepte qu'une quinzaine de contextes : rendu sans attendre son ménage.
+      const ext = gl.getExtension("WEBGL_lose_context");
+      if (ext) ext.loseContext();
+      return;
+    }
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (!still && !drag && now > idleUntil) yaw += dt * 0.35;
     const dpr = Math.min(2, window.devicePixelRatio || 1);

@@ -14,13 +14,15 @@ function setup({ link = true, reduced = false } = {}) {
   let frameId = 0;
   const live = { program: new Set(), shader: new Set(), buffer: new Set() };
   const attribs = new Set(), draws = [], turns = [];
-  let current = null, lookups = 0;
+  let current = null, lookups = 0, lost = 0;
   const make = (kind) => () => { const o = { kind }; live[kind].add(o); return o; };
   const gl = new Proxy({
     createProgram: make("program"), createShader: make("shader"), createBuffer: make("buffer"),
     deleteProgram: (o) => { assert.notEqual(current, o, "programme effacé alors qu'il sert encore"); live.program.delete(o); },
     deleteShader: (o) => live.shader.delete(o), deleteBuffer: (o) => live.buffer.delete(o),
-    getProgramParameter: () => link, getExtension: () => ({}),
+    getProgramParameter: () => link,
+    // Contexte rendu : le programme et les tampons doivent déjà l'être.
+    getExtension: (name) => (name === "WEBGL_lose_context" ? { loseContext() { assert.equal(live.program.size + live.buffer.size, 0); lost++; } } : {}),
     getAttribLocation: (_, name) => ["p", "n"].indexOf(name), getUniformLocation: (_, name) => { lookups++; return name; },
     enableVertexAttribArray: (l) => attribs.add(l), disableVertexAttribArray: (l) => attribs.delete(l),
     uniformMatrix3fv: (l, tr, m) => turns.push(Array.from(m).join()),
@@ -41,7 +43,7 @@ function setup({ link = true, reduced = false } = {}) {
   const holoView = vm.runInContext(source + "\nholoView;", ctx);
   return {
     canvas, live, attribs, draws, turns, holoView, frames,
-    contexts: () => contexts, lookups: () => lookups,
+    contexts: () => contexts, lookups: () => lookups, lost: () => lost,
     fire: (type, e) => { for (const f of listeners.get(type) || []) f({ pointerId: 1, ...e }); },
     listening: () => [...listeners.values()].reduce((n, s) => n + s.size, 0),
     // Une image à l'écran : toutes les animations demandées jusque-là.
@@ -93,13 +95,15 @@ test("dix changements de vaisseau : une seule animation, sur le même canvas", (
     assert.deepEqual([...e.attribs].sort(), [0, 1]);
   }
   assert.equal(e.contexts(), 10, "le contexte du canvas est redemandé, jamais perdu");
+  assert.equal(e.lost(), 0);
 });
 
-test("page quittée : la vue s'arrête d'elle-même", () => {
+test("page quittée : la vue s'arrête d'elle-même et rend son contexte", () => {
   const e = setup();
   e.holoView(e.canvas, mesh());
   e.canvas.isConnected = false;
   assert.equal(e.tick(16), 0);
+  assert.equal(e.lost(), 1);
   assert.equal(e.frames.size, 0);
   assert.equal(e.listening(), 0);
   assert.deepEqual(count(e), { program: 0, shader: 0, buffer: 0 });
