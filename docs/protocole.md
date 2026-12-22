@@ -11,7 +11,7 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `press` | `button`, `id` | Appui sur un bouton |
 | `release` | `button` | Doigt levé, ou appui terminé par la page : page changée ou masquée, liaison perdue (boutons `mode: hold` et protections). Renvoyé à la reconnexion pour les boutons protégés touchés avant la coupure. Sans lui, un appui long va à son terme. Sans effet si aucun appui n'est en cours |
 | `confirm` | `token`, `id` | Second appui d'un bouton `protect: confirm` |
-| `mode` | `name`, `on` | Allume ou éteint un automatisme du PC : `keepalive` (Keep Alive), `autoping` (ping radar toutes les 3 s). Appareils avec boutons seulement |
+| `mode` | `name`, `on` | Allume ou éteint un automatisme du PC : `keepalive` (Keep Alive), `autoping` (ping radar toutes les 3 s). Appareils avec boutons seulement. Demandes rapprochées : la dernière l'emporte |
 | `audio` | `audio`, `id` | Réglage du son du PC (onglet Son), voir [Onglet Son](#onglet-son). Appareils avec boutons seulement |
 | `ping` | `ts` | Mesure de latence, le serveur répond `pong` |
 | `latency` | `ts` | Latence mesurée (ms), affichée dans l'administration |

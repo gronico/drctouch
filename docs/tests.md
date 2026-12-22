@@ -48,6 +48,7 @@ go test -bench . -run '^$' ./internal/state/ ./internal/actions/ ./internal/app/
 | Intégration | `internal/ships` `wiki_test.go`, `internal/web` `TestShipModel` | Données de jeu contre un faux wiki : valeurs du Clipper, résistances converties en %, recherche par classe puis par nom, gardées sur le PC, hors ligne, réponse vide traitée comme une panne passagère, échappement des requêtes ; adresse `/api/vaisseau/combat` |
 | Unitaire | `internal/keepalive` | Délai tiré entre 2 et 3 minutes, gestes au hasard (lampe, accroupi, les deux dans un ordre au hasard), arrêt immédiat même pendant une pause, résultat remonté |
 | Intégration | `internal/hub` `TestKeepAlive` | Allumé par une tablette, état envoyé à tous, refusé en lecture seule |
+| Unitaires | `internal/hub` `TestModeOrder` | Automatisme allumé puis éteint aussitôt, allumage lent, deux appareils : le dernier réglage demandé l'emporte, sans retenir la lecture des messages |
 | Réseau réel | `internal/ships` `TestLiveRSI` | Neuf modèles (dont le Clipper) cherchés sur le vrai site de RSI ; seulement avec `DRCTOUCH_LIVE_RSI=1` |
 | Réseau réel | `internal/ships` `TestLiveCombat` | Données de jeu du Clipper, du Gladius, du Hornet Mk II et de l'Aurora sur le vrai wiki ; seulement avec `DRCTOUCH_LIVE_WIKI=1` (le wiki peut répondre vide s'il reçoit trop de requêtes d'affilée) |
 | Réseau réel | `internal/ships` `TestLiveWiki` | Huit vaisseaux cherchés sur le vrai Star Citizen Wiki ; seulement avec `DRCTOUCH_LIVE_WIKI=1` |

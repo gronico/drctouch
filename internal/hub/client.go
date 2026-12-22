@@ -115,7 +115,7 @@ func (c *client) receive(ctx context.Context, m inMsg) {
 			c.send(map[string]any{"t": "result", "id": m.ID, "button": m.Name, "status": actions.StatusNotAllowed})
 			return
 		}
-		go md.Set(m.On)
+		c.h.setMode(m.Name, md, m.On)
 	case "audio":
 		a := c.h.opt.Audio
 		if a == nil {

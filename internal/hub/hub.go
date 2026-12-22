@@ -89,8 +89,9 @@ type Hub struct {
 	engine *actions.Engine
 	auth   Authenticator
 
-	mu      sync.Mutex
-	clients map[*client]struct{}
+	mu       sync.Mutex
+	clients  map[*client]struct{}
+	switches map[string]*modeSwitch // réglages des automatismes, par nom (modes.go)
 }
 
 // New crée un hub.
@@ -110,7 +111,7 @@ func New(store *state.Store, engine *actions.Engine, auth Authenticator, opt Opt
 	if opt.Link == nil {
 		opt.Link = func() (string, string) { return "unknown", "" }
 	}
-	return &Hub{opt: opt, store: store, engine: engine, auth: auth, clients: map[*client]struct{}{}}
+	return &Hub{opt: opt, store: store, engine: engine, auth: auth, clients: map[*client]struct{}{}, switches: map[string]*modeSwitch{}}
 }
 
 // Clients renvoie les appareils connectés.

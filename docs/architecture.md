@@ -30,7 +30,7 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 | `internal/game` | Client gRPC : flux de télémétrie, déclenchement d'actions, liste des actions |
 | `internal/fakegame` | Faux serveur de jeu, pour les tests et l'option `-fake` |
 | `internal/state` | Aplatissement (`Flattener` : les chemins d'un flux, calculés une fois), différences, filtrage par préfixe, événements (TAKEOFF, LANDING...), liste de tous les chemins du schéma (page Diagnostic) |
-| `internal/hub` | Serveur WebSocket multi-appareils : `hub.go` accepte les connexions et vérifie le jeton, `client.go` traite les messages d'un appareil (abonnement, appuis, automatismes, son), `writer.go` lui envoie ce qui a changé (liaison, automatismes, valeurs, son) |
+| `internal/hub` | Serveur WebSocket multi-appareils : `hub.go` accepte les connexions et vérifie le jeton, `client.go` traite les messages d'un appareil (abonnement, appuis, automatismes, son), `modes.go` règle les automatismes l'un après l'autre (le dernier réglage demandé l'emporte, tous appareils confondus), `writer.go` lui envoie ce qui a changé (liaison, automatismes, valeurs, son) |
 | `internal/audio` | Onglet Son : mélangeur de volume du PC (sortie, micro, applications, sortie par défaut, vumètres) ; API audio de Windows (Core Audio, COM) sans cgo dans `backend_windows.go` et `icon_windows.go`, faux son pour les tests et `-fake` |
 | `internal/actions` | Liste blanche des boutons, routage natif ou touches, protections, simulation clavier Windows |
 | `internal/security` | Appairage, jetons d'appareils, contrôle des requêtes |
