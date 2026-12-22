@@ -265,10 +265,18 @@ func (e *Engine) longPressDone(p *pendingPress, b *Button, notify func(Result)) 
 // newConfirm crée le jeton du deuxième appui, demandé par cette connexion.
 func (c *Conn) newConfirm(button string) string {
 	e := c.e
-	tok := newToken()
+	tok, now := newToken(), time.Now()
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.confirms[tok] = confirmToken{device: c.device, conn: c, button: button, expires: time.Now().Add(e.opt.ConfirmWindow)}
+	// Demandes laissées sans réponse, de toutes les connexions : sans ce ménage, elles resteraient
+	// jusqu'à la fermeture de la leur. Une demande tout juste expirée est gardée : confirmée trop
+	// tard, elle répond avec son bouton et va au journal.
+	for t, old := range e.confirms {
+		if now.Sub(old.expires) > confirmKept {
+			delete(e.confirms, t)
+		}
+	}
+	e.confirms[tok] = confirmToken{device: c.device, conn: c, button: button, expires: now.Add(e.opt.ConfirmWindow)}
 	return tok
 }
 

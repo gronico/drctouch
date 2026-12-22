@@ -262,6 +262,40 @@ func TestConfirmBelongsToConnection(t *testing.T) {
 	}
 }
 
+// Demandes de confirmation laissées sans réponse : les anciennes sont oubliées à la demande suivante,
+// même venue d'une autre connexion. Tout juste expirée, une demande répond encore avec son bouton.
+func TestOldConfirmsForgotten(t *testing.T) {
+	e, g := newConnEngine(t, &fakeKB{})
+	a, b := e.Connect("tab"), e.Connect("phone")
+	expired := func(tok string, ago time.Duration) {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		c := e.confirms[tok]
+		c.expires = time.Now().Add(-ago)
+		e.confirms[tok] = c
+	}
+	old, late := a.newConfirm("sd"), a.newConfirm("sd")
+	expired(old, confirmKept+time.Second)
+	expired(late, time.Second)
+	live := b.newConfirm("sd")
+	e.mu.Lock()
+	_, hasOld := e.confirms[old]
+	n := len(e.confirms)
+	e.mu.Unlock()
+	if hasOld || n != 2 {
+		t.Fatalf("ancienne demande gardée : %v, %d demandes", hasOld, n)
+	}
+	if r := e.Confirm(context.Background(), "tab", late); r.Status != StatusConfirmExpired || r.Button != "sd" {
+		t.Fatalf("demande tout juste expirée : %+v", r)
+	}
+	if r := e.Confirm(context.Background(), "tab", old); r.Status != StatusConfirmExpired || r.Button != "" {
+		t.Fatalf("demande oubliée : %+v", r)
+	}
+	if r := e.Confirm(context.Background(), "phone", live); r.Status != "OK" || len(g.calls) != 1 {
+		t.Fatalf("demande en cours : %+v, appels au jeu : %v", r, g.calls)
+	}
+}
+
 // Révocation ou changement de rôle : tout est rendu, sur toutes les connexions.
 func TestReleaseAllEveryConnection(t *testing.T) {
 	kb := &fakeKB{foreground: true}

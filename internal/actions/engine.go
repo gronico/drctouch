@@ -110,6 +110,9 @@ type Engine struct {
 	lastConn  uint64                   // numéro de la dernière connexion ouverte (Connect)
 }
 
+// confirmKept : temps pendant lequel une demande de confirmation expirée est encore reconnue.
+const confirmKept = time.Minute
+
 type confirmToken struct {
 	device, button string
 	conn           *Conn // connexion qui l'a demandé
