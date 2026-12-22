@@ -11,8 +11,7 @@ const prefsFile = "icone.json"
 
 // prefs : réglages du menu de l'icône qui survivent à un redémarrage.
 type prefs struct {
-	// NotifyGame : notification à la connexion et à la déconnexion du jeu
-	// (coupée par défaut).
+	// NotifyGame : notification quand le jeu se déconnecte (coupée par défaut).
 	NotifyGame bool `json:"notify_game"`
 }
 

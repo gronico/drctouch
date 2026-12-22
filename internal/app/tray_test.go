@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Adresses et Keep Alive utilisés par le menu de l'icône de notification.
+// Adresses utilisées par le menu de l'icône de notification.
 func TestTrayHelpers(t *testing.T) {
 	a := &App{
 		SetupAddr: &net.TCPAddr{IP: net.IPv4zero, Port: 8080},
@@ -18,9 +18,4 @@ func TestTrayHelpers(t *testing.T) {
 	if u := a.LocalURL(false, "/docs/"); u != "http://localhost:8080/docs/" {
 		t.Fatalf("aide %q", u)
 	}
-	// Avant le démarrage du Keep Alive : coupé, et l'allumer ne plante pas.
-	if a.KeepAlive() {
-		t.Fatal("Keep Alive allumé sans automatisme")
-	}
-	a.SetKeepAlive(true)
 }

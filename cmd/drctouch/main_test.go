@@ -127,13 +127,13 @@ func TestDemoArgs(t *testing.T) {
 	}
 }
 
-// Notification du jeu : seulement quand il passe de connecté à non connecté et inversement.
+// Notification du jeu : seulement quand il passe de connecté à non connecté.
 func TestLinkNotice(t *testing.T) {
 	for _, c := range []struct{ prev, now, want string }{
-		{"", "connected", "Jeu connecté"},
+		{"", "connected", ""},
 		{"", "no_game", ""},
 		{"no_game", "connecting", ""},
-		{"connecting", "connected", "Jeu connecté"},
+		{"connecting", "connected", ""},
 		{"connected", "connected", ""},
 		{"connected", "stalled", "Jeu déconnecté"},
 		{"connected", "no_game", "Jeu déconnecté"},

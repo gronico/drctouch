@@ -38,13 +38,12 @@ Clic droit sur l'icône :
 | **Tablettes › Appairer un appareil…** | Ouvre l'administration avec les QR codes d'appairage déjà affichés (appareil avec boutons) |
 | **Tablettes › Connecter une tablette** | Page d'installation (`http://localhost:8080`) avec l'adresse à taper sur la tablette et le certificat |
 | **Tablettes › Copier l'adresse de la tablette** | Met l'adresse de la page tactile (`https://<adresse du PC>:8443/`) dans le presse-papiers, pour l'envoyer à un téléphone ou la taper ailleurs |
-| **Jeu › Keep Alive (anti-AFK)** | Case à cocher : allume ou coupe le [Keep Alive](#keep-alive) depuis le PC, comme le bouton de la page. Les tablettes affichent le nouvel état |
-| **Jeu › Prévenir quand le jeu se connecte ou se déconnecte** | Case à cocher (coupée au départ) : une notification Windows quand le jeu passe de connecté à non connecté ou l'inverse. Gardée d'un lancement à l'autre (`icone.json`) |
 | **Ouvrir › Deck sur ce PC** | Ouvre la page tactile sur le PC (`https://localhost:8443`). Le navigateur du PC n'a pas le certificat : il affiche un avertissement, et le PC doit être appairé comme une tablette |
 | **Ouvrir › Dossier des données** | Ouvre `%APPDATA%\DRCTouch` dans l'Explorateur (réglages, journaux) |
 | **Ouvrir › Journal des actions** | Ouvre `journal-actions.jsonl` dans le Bloc-notes : chaque action déclenchée, par quel appareil, avec quel résultat |
 | **Ouvrir › Aide** | Cette documentation (`http://localhost:8080/docs/`) |
 | **Système › Démarrer avec Windows** | Case à cocher : DRCTouch se lance tout seul à l'ouverture de ta session Windows (dans l'icône, sans ouvrir le navigateur). Décoche pour arrêter. On le voit aussi dans le Gestionnaire des tâches, onglet Applications de démarrage |
+| **Système › Prévenir quand le jeu se déconnecte** | Case à cocher (coupée au départ) : une notification Windows quand le jeu, connecté, ne l'est plus (jeu quitté, plantage, télémétrie coupée). Gardée d'un lancement à l'autre (`icone.json`) |
 | **Système › Journal détaillé** | Case à cocher : ajoute au journal les messages de diagnostic (comme l'option `-v`), tout de suite, jusqu'au prochain redémarrage |
 | **Système › Redémarrer DRCTouch** | Arrête puis relance DRCTouch proprement (après une modification de `config.json`, par exemple). Les tablettes se reconnectent toutes seules |
 | **Système › Redémarrer en mode démo (faux jeu)** | Relance DRCTouch avec le faux jeu intégré (option `-fake`) pour montrer DRCTouch sans Star Citizen. En mode démo, l'entrée devient **Redémarrer en mode normal (vrai jeu)** |

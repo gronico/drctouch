@@ -185,7 +185,7 @@ func run(args []string) int {
 				st := tray.State{Version: app.Version, Link: link.Load().(string), Autostart: on, AutostartOK: err == nil,
 					NotifyGame: notifyGame(), Verbose: level.Level() <= slog.LevelDebug, Fake: o.fake}
 				if a := running.Load(); a != nil {
-					st.Devices, st.KeepAlive, st.KeepAliveOK = a.ConnectedDevices(), a.KeepAlive(), true
+					st.Devices = a.ConnectedDevices()
 				}
 				return st
 			},
@@ -234,9 +234,6 @@ func run(args []string) int {
 					a := running.Load()
 					switch {
 					case a == nil:
-					case id == tray.CmdKeepAlive:
-						a.SetKeepAlive(!a.KeepAlive())
-						return
 					case id == tray.CmdCopyURL:
 						u := a.TabletURL()
 						if err := ic.CopyText(u); err != nil {
@@ -381,14 +378,10 @@ func demoArgs(args []string, fake bool) []string {
 }
 
 // linkNotice renvoie la notification d'un changement de liaison avec le jeu
-// (case « Prévenir quand le jeu se connecte ou se déconnecte ») : seulement
-// en passant de connecté à non connecté et inversement, pas à chaque essai.
+// (case « Prévenir quand le jeu se déconnecte ») : seulement quand il passe
+// de connecté à non connecté, pas à chaque essai de reconnexion.
 func linkNotice(prev, now string) string {
-	was, is := prev == "connected", now == "connected"
-	switch {
-	case is && !was:
-		return "Jeu connecté"
-	case was && !is:
+	if prev == "connected" && now != "connected" {
 		return "Jeu déconnecté"
 	}
 	return ""

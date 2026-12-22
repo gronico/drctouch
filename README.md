@@ -13,7 +13,7 @@ Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie locale officie
 
 ## Démarrage rapide
 
-1. Lance `DRCTouch.exe` sur le PC de jeu. Il se met dans la zone de notification (icône du blason, près de l'horloge), sans fenêtre ; la première fois, la page d'administration s'ouvre dans le navigateur du PC. Ensuite, clic droit sur l'icône : **Admin**, **Logs** (journal en direct), sous-menus **Tablettes** (appairer, connecter, copier l'adresse), **Jeu** (Keep Alive, notifications), **Ouvrir**, **Système** (démarrer avec Windows, journal détaillé, redémarrer, mode démo, mise à jour) et **Quitter**, en mode sombre ou clair comme Windows (voir le [guide](docs/guide.md#menu-clic-droit)).
+1. Lance `DRCTouch.exe` sur le PC de jeu. Il se met dans la zone de notification (icône du blason, près de l'horloge), sans fenêtre ; la première fois, la page d'administration s'ouvre dans le navigateur du PC. Ensuite, clic droit sur l'icône : **Admin**, **Logs** (journal en direct), sous-menus **Tablettes** (appairer, connecter, copier l'adresse), **Ouvrir**, **Système** (démarrer avec Windows, prévenir quand le jeu se déconnecte, journal détaillé, redémarrer, mode démo, mise à jour) et **Quitter**, en mode sombre ou clair comme Windows (voir le [guide](docs/guide.md#menu-clic-droit)).
 2. Si Windows demande l'autorisation du pare-feu, accepte pour les **réseaux privés** (ports 8080 et 8443).
 3. Active la télémétrie dans le jeu : **Options › Comms, FOIP, VR & Head Tracking**, tout en bas, mets **Game Telemetry** et **Game Telemetry Actions** sur **Oui**. Laisse **Local Services Access** sur **Local Only** : DRCTouch tourne sur le même PC et n'a pas besoin d'autre chose. Tu peux aussi cliquer dans l'administration sur **Activer la télémétrie dans USER.cfg**, qui fait la même chose (avec une copie de sauvegarde). La phrase secrète est lue toute seule (USER.cfg puis profil du jeu), et relue si tu la régénères ; tu peux aussi la coller à la main.
 4. Clique sur **Appareil avec boutons** (ou **lecture seule**). Deux QR codes apparaissent. Sur la tablette, scanne le premier pour installer le certificat (une seule fois par appareil), puis le second pour appairer l'appareil (ou tape le code à 6 chiffres, valable 2 minutes).
@@ -48,7 +48,7 @@ Pour essayer sans le jeu : `DRCTouch.exe -fake` démarre un faux jeu intégré q
 | `actions-du-jeu.json` | Actions natives que le jeu accepte, relues à chaque connexion |
 | `journal-actions.jsonl` | Journal de toutes les actions déclenchées |
 | `drctouch.log` | Journal du programme (aussi en direct dans **Logs**, menu de l'icône) |
-| `icone.json` | Réglages du menu de l'icône (notification de connexion du jeu) |
+| `icone.json` | Réglages du menu de l'icône (prévenir quand le jeu se déconnecte) |
 | `proto\` | (facultatif) schéma `.proto` plus récent, voir [après un patch](docs/apres-un-patch.md) |
 
 ## Documentation

@@ -25,7 +25,6 @@ const (
 	CmdPair
 	CmdSetup
 	CmdCopyURL
-	CmdKeepAlive
 	CmdNotifyGame
 	CmdDeck
 	CmdDataDir
@@ -66,10 +65,7 @@ type State struct {
 	// Autostart : lancement avec Windows actif ; AutostartOK : réglage possible.
 	Autostart   bool
 	AutostartOK bool
-	// KeepAlive : Keep Alive (anti-AFK) en marche ; KeepAliveOK : DRCTouch prêt.
-	KeepAlive   bool
-	KeepAliveOK bool
-	// NotifyGame : notification à la connexion et à la déconnexion du jeu.
+	// NotifyGame : notification quand le jeu se déconnecte.
 	NotifyGame bool
 	// Verbose : journal détaillé (niveau Debug).
 	Verbose bool
@@ -115,7 +111,7 @@ func DemoLabel(fake bool) string {
 }
 
 // Menu renvoie le menu du clic droit, dans l'ordre d'affichage : deux lignes
-// d'état, les deux actions de tous les jours, quatre sous-menus par sujet.
+// d'état, les deux actions de tous les jours, trois sous-menus par sujet.
 func Menu(st State) []Item {
 	return []Item{
 		{Label: StatusLine(st.Version, st.Link), Disabled: true},
@@ -129,10 +125,6 @@ func Menu(st State) []Item {
 			{ID: CmdSetup, Label: "Connecter une tablette"},
 			{ID: CmdCopyURL, Label: "Copier l'adresse de la tablette"},
 		}},
-		{Label: "Jeu", Sub: []Item{
-			{ID: CmdKeepAlive, Label: "Keep Alive (anti-AFK)", Checkable: true, Checked: st.KeepAlive, Disabled: !st.KeepAliveOK},
-			{ID: CmdNotifyGame, Label: "Prévenir quand le jeu se connecte ou se déconnecte", Checkable: true, Checked: st.NotifyGame},
-		}},
 		{Label: "Ouvrir", Sub: []Item{
 			{ID: CmdDeck, Label: "Deck sur ce PC"},
 			{ID: CmdDataDir, Label: "Dossier des données"},
@@ -141,6 +133,7 @@ func Menu(st State) []Item {
 		}},
 		{Label: "Système", Sub: []Item{
 			{ID: CmdAutostart, Label: "Démarrer avec Windows", Checkable: true, Checked: st.Autostart, Disabled: !st.AutostartOK},
+			{ID: CmdNotifyGame, Label: "Prévenir quand le jeu se déconnecte", Checkable: true, Checked: st.NotifyGame},
 			{ID: CmdVerbose, Label: "Journal détaillé", Checkable: true, Checked: st.Verbose},
 			{ID: CmdRestart, Label: "Redémarrer DRCTouch"},
 			{ID: CmdDemo, Label: DemoLabel(st.Fake)},
