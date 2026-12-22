@@ -20,6 +20,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"drctouch/internal/app"
@@ -27,6 +28,7 @@ import (
 	"drctouch/internal/config"
 	"drctouch/internal/logbuf"
 	"drctouch/internal/tray"
+	"drctouch/internal/update"
 )
 
 func main() { os.Exit(run(os.Args[1:])) }
@@ -135,9 +137,10 @@ func run(args []string) int {
 		return 0
 	}
 
-	level := slog.LevelInfo
+	// Niveau modifiable en marche : case « Journal détaillé » du menu.
+	var level slog.LevelVar
 	if o.verbose {
-		level = slog.LevelDebug
+		level.Set(slog.LevelDebug)
 	}
 	logs := logbuf.New(logbuf.DefaultLines)
 	out := fanOut{logs}
@@ -149,7 +152,7 @@ func run(args []string) int {
 		defer f.Close()
 		out = append(out, f)
 	}
-	logger := slog.New(slog.NewTextHandler(out, &slog.HandlerOptions{Level: level}))
+	logger := slog.New(slog.NewTextHandler(out, &slog.HandlerOptions{Level: &level}))
 	slog.SetDefault(logger)
 
 	// Premier lancement : pas encore de clé d'administration (créée par app.Run).
@@ -165,16 +168,26 @@ func run(args []string) int {
 		running atomic.Pointer[app.App]
 		link    atomic.Value // string : état de la liaison avec le jeu
 		restart atomic.Bool
+		args2   atomic.Value // []string : options du DRCTouch relancé
+		pr      = loadPrefs(o.dataDir)
+		prMu    sync.Mutex
 		icon    atomic.Pointer[tray.Tray]
 	)
 	link.Store("")
+	args2.Store(args)
+	notifyGame := func() bool { prMu.Lock(); defer prMu.Unlock(); return pr.NotifyGame }
 	if !o.noTray {
 		ic, err := tray.Start(tray.Options{
 			Tooltip: tray.StatusLine(app.Version, ""),
 			Logs:    logs,
 			State: func() tray.State {
 				on, err := autostart.Enabled()
-				return tray.State{Version: app.Version, Link: link.Load().(string), Autostart: on, AutostartOK: err == nil}
+				st := tray.State{Version: app.Version, Link: link.Load().(string), Autostart: on, AutostartOK: err == nil,
+					NotifyGame: notifyGame(), Verbose: level.Level() <= slog.LevelDebug, Fake: o.fake}
+				if a := running.Load(); a != nil {
+					st.Devices, st.KeepAlive, st.KeepAliveOK = a.ConnectedDevices(), a.KeepAlive(), true
+				}
+				return st
 			},
 			OnCommand: func(id int) {
 				ic := icon.Load()
@@ -182,16 +195,57 @@ func run(args []string) int {
 				case tray.CmdQuit:
 					logger.Info("arrêt demandé depuis l'icône de notification")
 					cancel()
-				case tray.CmdRestart:
-					logger.Info("redémarrage demandé depuis l'icône de notification")
+				case tray.CmdRestart, tray.CmdDemo:
+					if id == tray.CmdDemo {
+						args2.Store(demoArgs(args, !o.fake))
+					}
+					logger.Info("redémarrage demandé depuis l'icône de notification", "options", args2.Load())
 					restart.Store(true)
 					cancel()
+				case tray.CmdNotifyGame:
+					prMu.Lock()
+					pr.NotifyGame = !pr.NotifyGame
+					err := savePrefs(o.dataDir, pr)
+					prMu.Unlock()
+					if err != nil {
+						logger.Error("réglage de l'icône non enregistré", "erreur", err)
+					}
+				case tray.CmdVerbose:
+					if level.Level() <= slog.LevelDebug {
+						level.Set(slog.LevelInfo)
+					} else {
+						level.Set(slog.LevelDebug)
+					}
+					logger.Info("journal détaillé", "actif", level.Level() <= slog.LevelDebug)
+				case tray.CmdActionsLog:
+					p := filepath.Join(o.dataDir, "journal-actions.jsonl")
+					if _, err := os.Stat(p); err != nil {
+						ic.Notify("DRCTouch", "Aucune action déclenchée pour l'instant.")
+					} else {
+						openFile(p)
+					}
+				case tray.CmdUpdate:
+					checkUpdate(logger, ic)
 				case tray.CmdDataDir:
 					openFolder(o.dataDir)
 				case tray.CmdAutostart:
 					toggleAutostart(logger, ic)
 				default:
 					a := running.Load()
+					switch {
+					case a == nil:
+					case id == tray.CmdKeepAlive:
+						a.SetKeepAlive(!a.KeepAlive())
+						return
+					case id == tray.CmdCopyURL:
+						u := a.TabletURL()
+						if err := ic.CopyText(u); err != nil {
+							ic.Notify("DRCTouch", "Copie impossible : "+err.Error())
+						} else {
+							ic.Notify("Adresse copiée", u)
+						}
+						return
+					}
 					if a == nil {
 						if ic != nil {
 							ic.Notify("DRCTouch", "DRCTouch démarre encore : réessaie dans un instant.")
@@ -219,7 +273,10 @@ func run(args []string) int {
 		HTTPSAddr: o.httpsAddr,
 		SetupAddr: o.setupAddr,
 		OnLink: func(l string) {
-			link.Store(l)
+			prev := link.Swap(l).(string)
+			if msg := linkNotice(prev, l); msg != "" && ic != nil && notifyGame() {
+				ic.Notify("Star Citizen", msg)
+			}
 			if ic != nil {
 				ic.SetTooltip(tray.StatusLine(app.Version, l))
 			}
@@ -249,7 +306,7 @@ func run(args []string) int {
 		if ic != nil {
 			ic.Close() // l'icône du nouveau DRCTouch la remplace
 		}
-		if err := relaunch(args); err != nil {
+		if err := relaunch(args2.Load().([]string)); err != nil {
 			logger.Error("redémarrage impossible", "erreur", err)
 			fatalBox("DRCTouch n'a pas pu redémarrer", err.Error())
 			return 1
@@ -263,6 +320,8 @@ func commandURL(id int, a *app.App) string {
 	switch id {
 	case tray.CmdAdmin:
 		return a.AdminURL()
+	case tray.CmdPair:
+		return a.AdminURL() + "&pair=control"
 	case tray.CmdDeck:
 		return a.LocalURL(true, "/")
 	case tray.CmdSetup:
@@ -303,4 +362,50 @@ func relaunch(args []string) error {
 	cmd := exec.Command(exe, args...)
 	cmd.Dir = filepath.Dir(exe)
 	return cmd.Start()
+}
+
+// demoArgs renvoie les options du DRCTouch relancé, avec ou sans le faux jeu
+// (« Redémarrer en mode démo » et retour).
+func demoArgs(args []string, fake bool) []string {
+	var out []string
+	for _, a := range args {
+		if name := strings.TrimLeft(strings.SplitN(a, "=", 2)[0], "-"); name == "fake" {
+			continue
+		}
+		out = append(out, a)
+	}
+	if fake {
+		out = append(out, "-fake")
+	}
+	return out
+}
+
+// linkNotice renvoie la notification d'un changement de liaison avec le jeu
+// (case « Prévenir quand le jeu se connecte ou se déconnecte ») : seulement
+// en passant de connecté à non connecté et inversement, pas à chaque essai.
+func linkNotice(prev, now string) string {
+	was, is := prev == "connected", now == "connected"
+	switch {
+	case is && !was:
+		return "Jeu connecté"
+	case was && !is:
+		return "Jeu déconnecté"
+	}
+	return ""
+}
+
+// checkUpdate cherche une version plus récente sur GitHub et ouvre sa page.
+func checkUpdate(logger *slog.Logger, ic *tray.Tray) {
+	r, err := update.Latest(context.Background(), update.LatestURL)
+	switch {
+	case err != nil:
+		logger.Warn("recherche de mise à jour impossible", "erreur", err)
+		ic.Notify("Mise à jour", "Vérification impossible : "+err.Error())
+	case update.Newer(app.Version, r.Tag):
+		logger.Info("mise à jour disponible", "version", r.Tag, "page", r.Page)
+		ic.Notify("Mise à jour disponible", "DRCTouch "+r.Tag+" : la page de la release s'ouvre dans le navigateur.")
+		openBrowser(r.Page)
+	default:
+		ic.Notify("Mise à jour", "DRCTouch est à jour ("+app.Version+").")
+	}
 }

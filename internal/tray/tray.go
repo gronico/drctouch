@@ -9,6 +9,7 @@ package tray
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 
 	"drctouch/internal/logbuf"
@@ -21,12 +22,20 @@ var ErrUnsupported = errors.New("icône de notification indisponible sur ce syst
 const (
 	CmdAdmin = 1 + iota
 	CmdLogs
-	CmdDeck
+	CmdPair
 	CmdSetup
+	CmdCopyURL
+	CmdKeepAlive
+	CmdNotifyGame
+	CmdDeck
 	CmdDataDir
+	CmdActionsLog
 	CmdHelp
 	CmdAutostart
+	CmdVerbose
 	CmdRestart
+	CmdDemo
+	CmdUpdate
 	CmdQuit
 )
 
@@ -52,9 +61,20 @@ type State struct {
 	Version string
 	// Link : état de la liaison avec le jeu (game.Link) ; "" pendant le démarrage.
 	Link string
+	// Devices : nombre d'appareils connectés (tablettes, téléphones).
+	Devices int
 	// Autostart : lancement avec Windows actif ; AutostartOK : réglage possible.
 	Autostart   bool
 	AutostartOK bool
+	// KeepAlive : Keep Alive (anti-AFK) en marche ; KeepAliveOK : DRCTouch prêt.
+	KeepAlive   bool
+	KeepAliveOK bool
+	// NotifyGame : notification à la connexion et à la déconnexion du jeu.
+	NotifyGame bool
+	// Verbose : journal détaillé (niveau Debug).
+	Verbose bool
+	// Fake : DRCTouch tourne avec le faux jeu (mode démo).
+	Fake bool
 }
 
 // StatusLine est la ligne d'état du menu, reprise par l'infobulle de l'icône :
@@ -75,23 +95,56 @@ func StatusLine(version, link string) string {
 	return s
 }
 
-// Menu renvoie le menu du clic droit, dans l'ordre d'affichage.
+// DevicesLine est la deuxième ligne d'état : « 2 tablettes connectées ».
+func DevicesLine(n int) string {
+	switch {
+	case n <= 0:
+		return "Aucune tablette connectée"
+	case n == 1:
+		return "1 tablette connectée"
+	}
+	return fmt.Sprintf("%d tablettes connectées", n)
+}
+
+// DemoLabel est l'entrée qui passe du vrai jeu au faux (mode démo) et retour.
+func DemoLabel(fake bool) string {
+	if fake {
+		return "Redémarrer en mode normal (vrai jeu)"
+	}
+	return "Redémarrer en mode démo (faux jeu)"
+}
+
+// Menu renvoie le menu du clic droit, dans l'ordre d'affichage : deux lignes
+// d'état, les deux actions de tous les jours, quatre sous-menus par sujet.
 func Menu(st State) []Item {
 	return []Item{
 		{Label: StatusLine(st.Version, st.Link), Disabled: true},
+		{Label: DevicesLine(st.Devices), Disabled: true},
 		{},
 		{ID: CmdAdmin, Label: "Admin", Default: true},
 		{ID: CmdLogs, Label: "Logs"},
 		{},
+		{Label: "Tablettes", Sub: []Item{
+			{ID: CmdPair, Label: "Appairer un appareil…"},
+			{ID: CmdSetup, Label: "Connecter une tablette"},
+			{ID: CmdCopyURL, Label: "Copier l'adresse de la tablette"},
+		}},
+		{Label: "Jeu", Sub: []Item{
+			{ID: CmdKeepAlive, Label: "Keep Alive (anti-AFK)", Checkable: true, Checked: st.KeepAlive, Disabled: !st.KeepAliveOK},
+			{ID: CmdNotifyGame, Label: "Prévenir quand le jeu se connecte ou se déconnecte", Checkable: true, Checked: st.NotifyGame},
+		}},
 		{Label: "Ouvrir", Sub: []Item{
 			{ID: CmdDeck, Label: "Deck sur ce PC"},
-			{ID: CmdSetup, Label: "Connecter une tablette"},
 			{ID: CmdDataDir, Label: "Dossier des données"},
+			{ID: CmdActionsLog, Label: "Journal des actions"},
 			{ID: CmdHelp, Label: "Aide"},
 		}},
 		{Label: "Système", Sub: []Item{
 			{ID: CmdAutostart, Label: "Démarrer avec Windows", Checkable: true, Checked: st.Autostart, Disabled: !st.AutostartOK},
+			{ID: CmdVerbose, Label: "Journal détaillé", Checkable: true, Checked: st.Verbose},
 			{ID: CmdRestart, Label: "Redémarrer DRCTouch"},
+			{ID: CmdDemo, Label: DemoLabel(st.Fake)},
+			{ID: CmdUpdate, Label: "Rechercher une mise à jour"},
 		}},
 		{},
 		{ID: CmdQuit, Label: "Quitter"},

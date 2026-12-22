@@ -13,3 +13,6 @@ func (*Tray) Close()                {}
 func (*Tray) SetTooltip(string)     {}
 func (*Tray) Notify(string, string) {}
 func (*Tray) ShowLogs()             {}
+
+// CopyText renvoie ErrUnsupported hors de Windows.
+func (*Tray) CopyText(string) error { return ErrUnsupported }

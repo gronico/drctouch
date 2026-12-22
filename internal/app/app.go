@@ -83,6 +83,8 @@ type App struct {
 	// configButtons compte les boutons d'actions.json (sans ceux de l'onglet Debug).
 	configButtons int
 	auditFile     *os.File
+	// keepAlive : Keep Alive (anti-AFK), allumé depuis une tablette ou l'icône.
+	keepAlive *keepalive.Runner
 }
 
 // Run démarre DRCTouch et bloque jusqu'à l'annulation de ctx.
@@ -205,6 +207,7 @@ func Run(ctx context.Context, opt Options) error {
 	}
 	ka := &keepalive.Runner{Press: press("keepalive")}
 	ap := &keepalive.Runner{Min: 3 * time.Second, Max: 3 * time.Second, Fixed: []string{"ping"}, Press: press("autoping")}
+	a.keepAlive = ka
 	defer ka.Stop()
 	defer ap.Stop()
 	mode := func(name string, r *keepalive.Runner) hub.Mode {
@@ -347,6 +350,33 @@ func (a *App) LocalURL(https bool, path string) string {
 	}
 	_, port, _ := net.SplitHostPort(addr.String())
 	return fmt.Sprintf("%s://localhost:%s%s", scheme, port, path)
+}
+
+// TabletURL renvoie l'adresse à taper sur une tablette (HTTPS, première
+// adresse IP du PC).
+func (a *App) TabletURL() string { return a.urls("https", a.HTTPSAddr)[0] }
+
+// ConnectedDevices compte les appareils connectés (un appareil ouvert dans
+// deux onglets compte une fois).
+func (a *App) ConnectedDevices() int {
+	seen := map[string]bool{}
+	for _, c := range a.Hub.Clients() {
+		seen[c.Device] = true
+	}
+	return len(seen)
+}
+
+// KeepAlive dit si le Keep Alive (anti-AFK) est en marche.
+func (a *App) KeepAlive() bool { return a.keepAlive != nil && a.keepAlive.Status().On }
+
+// SetKeepAlive allume ou coupe le Keep Alive depuis le PC ; les tablettes
+// voient le nouvel état comme s'il venait de l'une d'elles.
+func (a *App) SetKeepAlive(on bool) {
+	if a.keepAlive == nil {
+		return
+	}
+	a.log.Info("automatisme", "nom", "keepalive", "actif", on, "depuis", "icône de notification")
+	a.keepAlive.Set(on)
 }
 
 // Link renvoie l'état de la liaison avec le jeu (game.Link).

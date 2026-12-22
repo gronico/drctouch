@@ -16,6 +16,8 @@ import (
 	"unsafe"
 
 	"drctouch/internal/logbuf"
+
+	"golang.org/x/sys/windows"
 )
 
 func waitFor(t *testing.T, what string, ok func() bool) {
@@ -59,6 +61,12 @@ func TestTrayAndLogsWindow(t *testing.T) {
 	} else {
 		call(pDestroyMenu, h)
 	}
+	// Thème appliqué deux fois de suite sans erreur (bascule sombre / clair en direct).
+	call(pSendMessage, tr.hwnd, wmSettingChange, 0, uintptr(unsafe.Pointer(windows.StringToUTF16Ptr("ImmersiveColorSet"))))
+	if strings.Count(tr.logsText(), "\r\n") != 2 {
+		t.Fatal("journal perdu après le changement de thème")
+	}
+	checkClipboard(t, tr)
 	if dir := os.Getenv("DOC_CAPTURES"); dir != "" {
 		captureLogs(t, tr, logs, filepath.Join(dir, "logs-fenetre.png"))
 	}
@@ -66,6 +74,50 @@ func TestTrayAndLogsWindow(t *testing.T) {
 	if current.Load() != nil || tr.logWnd.Load() != 0 {
 		t.Fatal("icône ou fenêtre encore là après Close")
 	}
+}
+
+// checkClipboard copie une adresse et la relit, puis remet le texte qui
+// était dans le presse-papiers avant le test.
+func checkClipboard(t *testing.T, tr *Tray) {
+	before, hadText := readClipboard(tr)
+	defer func() {
+		if hadText {
+			tr.CopyText(before)
+		}
+	}()
+	const url = "https://192.168.1.20:8443/"
+	if err := tr.CopyText(url); err != nil {
+		t.Log("presse-papiers occupé, vérification sautée :", err)
+		return
+	}
+	if got, ok := readClipboard(tr); !ok || got != url {
+		t.Fatalf("presse-papiers : %q", got)
+	}
+}
+
+var (
+	pGetClipboardData = user32.NewProc("GetClipboardData")
+	pGlobalSize       = kernel32.NewProc("GlobalSize")
+)
+
+func readClipboard(tr *Tray) (string, bool) {
+	if call(pOpenClipboard, tr.hwnd) == 0 {
+		return "", false
+	}
+	defer call(pCloseClipboard)
+	h := call(pGetClipboardData, cfUnicodeText)
+	if h == 0 {
+		return "", false
+	}
+	p := call(pGlobalLock, h)
+	defer call(pGlobalUnlock, h)
+	n := call(pGlobalSize, h)
+	if p == 0 || n < 2 {
+		return "", false
+	}
+	buf := make([]uint16, n/2)
+	call(pMoveMemory, uintptr(unsafe.Pointer(&buf[0])), p, n/2*2)
+	return windows.UTF16ToString(buf), true
 }
 
 func fixedTime(_ []string, a slog.Attr) slog.Attr {

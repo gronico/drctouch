@@ -20,18 +20,30 @@ func labels(items []Item) []string {
 
 // Ordre et libellés du menu, sous-menus compris.
 func TestMenuOrder(t *testing.T) {
-	m := Menu(State{Version: "0.6.0", Link: "connected", AutostartOK: true})
-	want := []string{"DRCTouch 0.6.0 · Jeu connecté", "---", "Admin", "Logs", "---", "Ouvrir", "Système", "---", "Quitter"}
+	m := Menu(State{Version: "0.6.0", Link: "connected", Devices: 2, AutostartOK: true, KeepAliveOK: true})
+	want := []string{"DRCTouch 0.6.0 · Jeu connecté", "2 tablettes connectées", "---", "Admin", "Logs", "---",
+		"Tablettes", "Jeu", "Ouvrir", "Système", "---", "Quitter"}
 	if got := labels(m); !reflect.DeepEqual(got, want) {
 		t.Fatalf("menu %q", got)
 	}
-	if got := labels(m[5].Sub); !reflect.DeepEqual(got, []string{"Deck sur ce PC", "Connecter une tablette", "Dossier des données", "Aide"}) {
-		t.Fatalf("Ouvrir %q", got)
+	subs := map[string][]string{
+		"Tablettes": {"Appairer un appareil…", "Connecter une tablette", "Copier l'adresse de la tablette"},
+		"Jeu":       {"Keep Alive (anti-AFK)", "Prévenir quand le jeu se connecte ou se déconnecte"},
+		"Ouvrir":    {"Deck sur ce PC", "Dossier des données", "Journal des actions", "Aide"},
+		"Système":   {"Démarrer avec Windows", "Journal détaillé", "Redémarrer DRCTouch", "Redémarrer en mode démo (faux jeu)", "Rechercher une mise à jour"},
 	}
-	if got := labels(m[6].Sub); !reflect.DeepEqual(got, []string{"Démarrer avec Windows", "Redémarrer DRCTouch"}) {
-		t.Fatalf("Système %q", got)
+	for _, it := range m {
+		if want, ok := subs[it.Label]; ok {
+			if got := labels(it.Sub); !reflect.DeepEqual(got, want) {
+				t.Errorf("%s : %q", it.Label, got)
+			}
+			delete(subs, it.Label)
+		}
 	}
-	// Chaque commande apparaît une fois ; la ligne d'état n'en a pas.
+	if len(subs) != 0 {
+		t.Fatalf("sous-menus absents : %v", subs)
+	}
+	// Chaque commande apparaît une fois ; les lignes d'état n'en ont pas.
 	seen := map[int]bool{}
 	var walk func([]Item)
 	walk = func(items []Item) {
@@ -51,15 +63,30 @@ func TestMenuOrder(t *testing.T) {
 			t.Errorf("commande %d absente du menu", id)
 		}
 	}
-	if m[0].ID != 0 || !m[0].Disabled {
-		t.Fatalf("ligne d'état cliquable : %+v", m[0])
+	for _, i := range []int{0, 1} {
+		if m[i].ID != 0 || !m[i].Disabled {
+			t.Fatalf("ligne d'état cliquable : %+v", m[i])
+		}
 	}
+}
+
+// find renvoie l'entrée de la commande id, dans les sous-menus compris.
+func find(items []Item, id int) Item {
+	for _, it := range items {
+		if it.ID == id {
+			return it
+		}
+		if f := find(it.Sub, id); f.ID != 0 {
+			return f
+		}
+	}
+	return Item{}
 }
 
 // Admin est l'entrée en gras, celle du double-clic.
 func TestDefaultCmd(t *testing.T) {
 	m := Menu(State{})
-	if !m[2].Default || DefaultCmd(m) != CmdAdmin {
+	if !find(m, CmdAdmin).Default || DefaultCmd(m) != CmdAdmin {
 		t.Fatalf("entrée par défaut : %d", DefaultCmd(m))
 	}
 	if DefaultCmd([]Item{{Label: "x", Sub: []Item{{ID: 7, Label: "y", Default: true}}}}) != 7 {
@@ -70,17 +97,43 @@ func TestDefaultCmd(t *testing.T) {
 	}
 }
 
-// Case « Démarrer avec Windows » : cochée selon l'état, grisée si impossible.
-func TestAutostartCheckbox(t *testing.T) {
-	box := func(st State) Item { return Menu(st)[6].Sub[0] }
-	if b := box(State{Autostart: true, AutostartOK: true}); !b.Checkable || !b.Checked || b.Disabled {
-		t.Fatalf("active : %+v", b)
+// Cases à cocher : cochées selon l'état, grisées quand le réglage est impossible.
+func TestCheckboxes(t *testing.T) {
+	all := State{Autostart: true, AutostartOK: true, KeepAlive: true, KeepAliveOK: true, NotifyGame: true, Verbose: true}
+	for _, id := range []int{CmdAutostart, CmdKeepAlive, CmdNotifyGame, CmdVerbose} {
+		if b := find(Menu(all), id); !b.Checkable || !b.Checked || b.Disabled {
+			t.Errorf("commande %d active : %+v", id, b)
+		}
+		if b := find(Menu(State{AutostartOK: true, KeepAliveOK: true}), id); !b.Checkable || b.Checked || b.Disabled {
+			t.Errorf("commande %d coupée : %+v", id, b)
+		}
 	}
-	if b := box(State{AutostartOK: true}); b.Checked || b.Disabled {
-		t.Fatalf("coupée : %+v", b)
+	// Démarrage avec Windows indisponible, ou DRCTouch pas encore prêt pour le Keep Alive.
+	for _, id := range []int{CmdAutostart, CmdKeepAlive} {
+		if b := find(Menu(State{}), id); !b.Disabled {
+			t.Errorf("commande %d cliquable alors qu'impossible : %+v", id, b)
+		}
 	}
-	if b := box(State{}); !b.Disabled {
-		t.Fatalf("indisponible mais cliquable : %+v", b)
+	// Les autres entrées ne sont pas des cases.
+	for _, id := range []int{CmdAdmin, CmdPair, CmdCopyURL, CmdRestart, CmdDemo, CmdUpdate, CmdQuit} {
+		if find(Menu(all), id).Checkable {
+			t.Errorf("commande %d en case à cocher", id)
+		}
+	}
+}
+
+// Ligne des appareils et entrée du mode démo.
+func TestDevicesLineAndDemo(t *testing.T) {
+	for n, want := range map[int]string{0: "Aucune tablette connectée", 1: "1 tablette connectée", 3: "3 tablettes connectées", -1: "Aucune tablette connectée"} {
+		if got := DevicesLine(n); got != want {
+			t.Errorf("DevicesLine(%d) = %q", n, got)
+		}
+	}
+	if got := find(Menu(State{Fake: true}), CmdDemo).Label; got != "Redémarrer en mode normal (vrai jeu)" {
+		t.Errorf("en mode démo : %q", got)
+	}
+	if got := find(Menu(State{}), CmdDemo).Label; got != "Redémarrer en mode démo (faux jeu)" {
+		t.Errorf("en mode normal : %q", got)
 	}
 }
 

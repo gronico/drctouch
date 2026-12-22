@@ -52,3 +52,7 @@ func fatalBox(title, text string) {
 
 // openFolder ouvre un dossier dans l'Explorateur.
 func openFolder(dir string) { _ = exec.Command("explorer.exe", dir).Start() }
+
+// openFile ouvre un fichier texte (journal des actions) dans le Bloc-notes :
+// .jsonl n'a souvent pas d'application associée.
+func openFile(path string) { _ = exec.Command("notepad.exe", path).Start() }

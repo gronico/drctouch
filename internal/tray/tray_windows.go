@@ -49,6 +49,16 @@ var (
 	pGetStockObject     = gdi32.NewProc("GetStockObject")
 	pSetBkColor         = gdi32.NewProc("SetBkColor")
 	pGetModuleHandle    = kernel32.NewProc("GetModuleHandleW")
+	pLstrlen            = kernel32.NewProc("lstrlenW")
+	pMoveMemory         = kernel32.NewProc("RtlMoveMemory")
+	pGlobalAlloc        = kernel32.NewProc("GlobalAlloc")
+	pGlobalFree         = kernel32.NewProc("GlobalFree")
+	pGlobalLock         = kernel32.NewProc("GlobalLock")
+	pGlobalUnlock       = kernel32.NewProc("GlobalUnlock")
+	pOpenClipboard      = user32.NewProc("OpenClipboard")
+	pEmptyClipboard     = user32.NewProc("EmptyClipboard")
+	pSetClipboardData   = user32.NewProc("SetClipboardData")
+	pCloseClipboard     = user32.NewProc("CloseClipboard")
 )
 
 const (
@@ -68,6 +78,9 @@ const (
 	wmLogsChanged     = wmApp + 2 // nouvelles lignes dans le journal
 	wmTooltip         = wmApp + 3 // infobulle à mettre à jour
 	wmShowLogs        = wmApp + 4 // ouvrir la fenêtre du journal
+	wmCopyText        = wmApp + 5 // copier clipText dans le presse-papiers
+	cfUnicodeText     = 13
+	gmemMoveable      = 0x0002
 	emSetSel          = 0x00B1
 	emScrollCaret     = 0x00B7
 	emReplaceSel      = 0x00C2
@@ -186,6 +199,10 @@ type Tray struct {
 	tipMu sync.Mutex
 	tip   string
 	done  chan struct{}
+
+	dark      bool    // mode sombre de Windows (fil de l'icône)
+	darkBrush uintptr // fond sombre de la fenêtre Logs
+	clipText  string  // texte à copier (wmCopyText)
 }
 
 var (
@@ -212,8 +229,13 @@ func Start(opt Options) (*Tray, error) {
 	return t, nil
 }
 
+// Les méthodes de Tray acceptent une icône nil (absente) et ne font alors rien.
+
 // Close retire l'icône et ferme la fenêtre du journal.
 func (t *Tray) Close() {
+	if t == nil {
+		return
+	}
 	call(pPostMessage, t.hwnd, wmClose, 0, 0)
 	select {
 	case <-t.done:
@@ -223,6 +245,9 @@ func (t *Tray) Close() {
 
 // SetTooltip change l'infobulle de l'icône.
 func (t *Tray) SetTooltip(s string) {
+	if t == nil {
+		return
+	}
 	t.tipMu.Lock()
 	t.tip = s
 	t.tipMu.Unlock()
@@ -231,6 +256,9 @@ func (t *Tray) SetTooltip(s string) {
 
 // Notify affiche une notification (bulle) près de l'icône.
 func (t *Tray) Notify(title, text string) {
+	if t == nil {
+		return
+	}
 	nid := t.nid(nifInfo)
 	copyUTF16(nid.InfoTitle[:], title)
 	copyUTF16(nid.Info[:], text)
@@ -239,7 +267,11 @@ func (t *Tray) Notify(title, text string) {
 }
 
 // ShowLogs ouvre (ou ramène devant) la fenêtre du journal.
-func (t *Tray) ShowLogs() { call(pPostMessage, t.hwnd, wmShowLogs, 0, 0) }
+func (t *Tray) ShowLogs() {
+	if t != nil {
+		call(pPostMessage, t.hwnd, wmShowLogs, 0, 0)
+	}
+}
 
 func (t *Tray) loop(errc chan<- error) {
 	runtime.LockOSThread()
@@ -248,6 +280,8 @@ func (t *Tray) loop(errc chan<- error) {
 		close(t.done)
 	}()
 	t.inst = call(pGetModuleHandle, 0)
+	loadThemeAPI()
+	t.applyTheme()
 	t.icon = loadAppIcon(t.inst, smCxSmIcon, smCySmIcon)
 	t.iconBig = loadAppIcon(t.inst, smCxIcon, smCyIcon)
 	if err := registerClasses(t); err != nil {
@@ -357,6 +391,16 @@ func mainProc(hwnd, m, wp, lp uintptr) uintptr {
 	case m == wmShowLogs:
 		t.showLogs()
 		return 0
+	case m == wmCopyText:
+		if t.copyClipboard(t.clipText) {
+			return 1
+		}
+		return 0
+	case m == wmSettingChange:
+		if isColorSetChange(lp) {
+			t.applyTheme()
+		}
+		return call(pDefWindowProc, hwnd, m, wp, lp)
 	case m == wmTooltip:
 		nid := t.nid(nifTip)
 		t.tipMu.Lock()
@@ -470,6 +514,7 @@ func (t *Tray) showLogs() {
 	t.logWnd.Store(w)
 	t.logEdit.Store(e)
 	t.layoutLogs()
+	t.themeLogs()
 	t.logNext, t.logCount = 0, 0
 	if t.opt.Logs != nil {
 		t.logCancel = t.opt.Logs.Subscribe(func() {
@@ -493,9 +538,8 @@ func logsProc(hwnd, m, wp, lp uintptr) uintptr {
 		t.layoutLogs()
 		return 0
 	case wmCtlColorStatic:
-		// Fond blanc, plutôt que le gris des champs en lecture seule.
-		call(pSetBkColor, wp, 0xFFFFFF)
-		return call(pGetStockObject, whiteBrush)
+		// Fond blanc (ou sombre), plutôt que le gris des champs en lecture seule.
+		return t.logColors(wp)
 	case wmDestroy:
 		if t.logCancel != nil {
 			t.logCancel()
@@ -557,6 +601,64 @@ func (t *Tray) logsText() string {
 	n := call(pSendMessage, e, wmGetTextLength, 0, 0)
 	buf := make([]uint16, n+1)
 	call(pSendMessage, e, wmGetText, n+1, uintptr(unsafe.Pointer(&buf[0])))
+	return windows.UTF16ToString(buf)
+}
+
+// CopyText met s dans le presse-papiers de Windows (« Copier l'adresse de la
+// tablette »). Le presse-papiers est ouvert par la fenêtre de l'icône, sur
+// son fil.
+func (t *Tray) CopyText(s string) error {
+	if t == nil {
+		return ErrUnsupported
+	}
+	t.clipText = s
+	if call(pSendMessage, t.hwnd, wmCopyText, 0, 0) != 1 {
+		return errors.New("presse-papiers indisponible")
+	}
+	return nil
+}
+
+func (t *Tray) copyClipboard(s string) bool {
+	u, err := windows.UTF16FromString(s)
+	if err != nil {
+		return false
+	}
+	if call(pOpenClipboard, t.hwnd) == 0 {
+		return false
+	}
+	defer call(pCloseClipboard)
+	call(pEmptyClipboard)
+	size := uintptr(len(u) * 2)
+	h := call(pGlobalAlloc, gmemMoveable, size)
+	if h == 0 {
+		return false
+	}
+	p := call(pGlobalLock, h)
+	if p == 0 {
+		call(pGlobalFree, h)
+		return false
+	}
+	call(pMoveMemory, p, uintptr(unsafe.Pointer(&u[0])), size)
+	call(pGlobalUnlock, h)
+	if call(pSetClipboardData, cfUnicodeText, h) == 0 {
+		call(pGlobalFree, h)
+		return false
+	}
+	return true // la mémoire appartient maintenant au presse-papiers
+}
+
+// utf16At lit une chaîne UTF-16 terminée par zéro à l'adresse p (message
+// Windows), sans convertir l'adresse en pointeur Go.
+func utf16At(p uintptr) string {
+	if p == 0 {
+		return ""
+	}
+	n := call(pLstrlen, p)
+	if n == 0 || n > 1024 {
+		return ""
+	}
+	buf := make([]uint16, n)
+	call(pMoveMemory, uintptr(unsafe.Pointer(&buf[0])), p, n*2)
 	return windows.UTF16ToString(buf)
 }
 

@@ -6,6 +6,9 @@ import (
 	"flag"
 	"io"
 	"net"
+	"os"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -88,6 +91,7 @@ func TestCommandURL(t *testing.T) {
 	}
 	for id, want := range map[int]string{
 		tray.CmdAdmin:   "http://localhost:8080/admin#k=0123456789abcdef0123456789abcdef",
+		tray.CmdPair:    "http://localhost:8080/admin#k=0123456789abcdef0123456789abcdef&pair=control",
 		tray.CmdDeck:    "https://localhost:8443/",
 		tray.CmdSetup:   "http://localhost:8080/",
 		tray.CmdHelp:    "http://localhost:8080/docs/",
@@ -97,5 +101,63 @@ func TestCommandURL(t *testing.T) {
 		if got := commandURL(id, a); got != want {
 			t.Errorf("commande %d : %q, attendu %q", id, got, want)
 		}
+	}
+}
+
+// Mode démo : -fake ajouté ou retiré, les autres options gardées.
+func TestDemoArgs(t *testing.T) {
+	for _, c := range []struct {
+		args []string
+		fake bool
+		want []string
+	}{
+		{nil, true, []string{"-fake"}},
+		{[]string{"-v", "-data", "D"}, true, []string{"-v", "-data", "D", "-fake"}},
+		{[]string{"-fake", "-v"}, true, []string{"-v", "-fake"}},
+		{[]string{"-v", "--fake=true", "-fake"}, false, []string{"-v"}},
+		{[]string{"-data", "D"}, false, []string{"-data", "D"}},
+	} {
+		got := demoArgs(c.args, c.fake)
+		if len(got) == 0 && len(c.want) == 0 {
+			continue
+		}
+		if !reflect.DeepEqual(got, c.want) {
+			t.Errorf("demoArgs(%q, %v) = %q", c.args, c.fake, got)
+		}
+	}
+}
+
+// Notification du jeu : seulement quand il passe de connecté à non connecté et inversement.
+func TestLinkNotice(t *testing.T) {
+	for _, c := range []struct{ prev, now, want string }{
+		{"", "connected", "Jeu connecté"},
+		{"", "no_game", ""},
+		{"no_game", "connecting", ""},
+		{"connecting", "connected", "Jeu connecté"},
+		{"connected", "connected", ""},
+		{"connected", "stalled", "Jeu déconnecté"},
+		{"connected", "no_game", "Jeu déconnecté"},
+	} {
+		if got := linkNotice(c.prev, c.now); got != c.want {
+			t.Errorf("linkNotice(%q, %q) = %q", c.prev, c.now, got)
+		}
+	}
+}
+
+// Réglages de l'icône : coupés par défaut, gardés d'un lancement à l'autre.
+func TestPrefs(t *testing.T) {
+	dir := t.TempDir()
+	if p := loadPrefs(dir); p.NotifyGame {
+		t.Fatal("notification du jeu active par défaut")
+	}
+	if err := savePrefs(dir, prefs{NotifyGame: true}); err != nil {
+		t.Fatal(err)
+	}
+	if p := loadPrefs(dir); !p.NotifyGame {
+		t.Fatal("réglage perdu")
+	}
+	os.WriteFile(filepath.Join(dir, prefsFile), []byte("{illisible"), 0o600)
+	if p := loadPrefs(dir); p.NotifyGame {
+		t.Fatal("fichier illisible : réglage inventé")
 	}
 }
