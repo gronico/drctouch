@@ -7,7 +7,7 @@ import (
 )
 
 // Onglet Son : son-core.js et son.js chargés après app.js et avant
-// debug.js (l'onglet Son vient avant Debug).
+// debug.js (scripts ; l'onglet Son, lui, est le dernier de la barre).
 func TestSonTabServed(t *testing.T) {
 	s, _ := newServer(t)
 	h := s.HTTPSHandler()

@@ -6,6 +6,9 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 // La clé arrive dans le fragment de l'adresse ouverte par DRCTouch.
 const frag = new URLSearchParams(location.hash.slice(1));
 if (frag.get("k")) { sessionStorage.setItem("drctouch.admin", frag.get("k")); history.replaceState(null, "", location.pathname); }
+// « Appairer un appareil… » du menu de l'icône ajoute pair=control : les QR codes
+// d'appairage s'affichent tout de suite (une seule fois : le fragment est effacé).
+const PAIR = frag.get("pair");
 const KEY = sessionStorage.getItem("drctouch.admin") || sessionStorage.getItem("grotouch.admin") || "";
 
 async function api(path, body) {
@@ -76,5 +79,9 @@ $("#channel").onchange = () => api("channel", { channel: $("#channel").value }).
 $("#usercfg").onclick = () => api("usercfg", {}).then((r) => {
   $("#usercfg-msg").textContent = r.added && r.added.length ? `Ajouté : ${r.added.join(", ")}. Relance le jeu.` : "Déjà en place.";
 }, (e) => { $("#usercfg-msg").textContent = e.message; });
-refresh();
+if (PAIR === "control" || PAIR === "read") {
+  api("pairing", { role: PAIR }).then(showPairing).then(refresh).then(() => $("#pairing").scrollIntoView({ block: "center" }), (e) => { $("#err").textContent = e.message; });
+} else {
+  refresh();
+}
 setInterval(refresh, 2000);

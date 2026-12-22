@@ -14,6 +14,7 @@ const el = (tag, cls, text) => {
 const TOKEN_KEY = "drctouch.token";
 const PAGE_KEY = "drctouch.page";
 const FOLLOW_KEY = "drctouch.follow";
+const ROTATION_KEY = "drctouch.rotation";
 const STALE_MS = 1000;
 
 const app = {
@@ -97,19 +98,10 @@ function send(msg) {
   if (app.ws && app.ws.readyState === WebSocket.OPEN) app.ws.send(JSON.stringify(msg));
 }
 
-// Numéro de version du serveur, en haut à droite : « v0.5.6 », complet au survol.
-function showVersion(v) {
-  const e = $("#version");
-  if (!e || !v) return;
-  e.textContent = "v" + String(v).split("-")[0];
-  e.title = "DRCTouch " + v + " · aide";
-}
-
 function onMessage(m) {
   switch (m.t) {
     case "hello":
       app.hello = m;
-      showVersion(m.version);
       app.pingTimer = setInterval(() => send({ t: "ping", ts: Date.now() }), 2000);
       buildTabs();
       showPage(pickPage());
@@ -168,8 +160,8 @@ function setLink(state, message) {
   const chip = $("#link");
   $("#link-text").textContent = text;
   chip.className = "chip " + cls;
-  chip.title = message || "";
   app.link = { state, message };
+  updateAutoChip();
   document.querySelectorAll('[data-type="link"] .val').forEach((v) => { v.textContent = text; });
 }
 
@@ -185,8 +177,9 @@ const hasDeck = () => typeof DECK_PAGE !== "undefined";
 function tabs() {
   const kept = hasDeck() ? pages().filter((p) => DECK_APP_PAGES.includes(p.id)) : pages();
   const out = hasDeck() ? [DECK_PAGE, ...kept] : [...kept];
-  if (typeof SON_PAGE !== "undefined") out.push(SON_PAGE);
   if (typeof DEBUG_PAGE !== "undefined") out.push(DEBUG_PAGE);
+  // Son en dernier : la CSS le pousse tout à droite, contre l'état du jeu.
+  if (typeof SON_PAGE !== "undefined") out.push(SON_PAGE);
   return out;
 }
 
@@ -197,7 +190,7 @@ function pickPage() {
 }
 
 // Barre des onglets : les pages du Deck (PILOT … SALV, SCAN selon le modèle),
-// puis Vaisseau, Diagnostic et Debug. Reconstruite quand les profils du Deck
+// puis Vaisseau, Diagnostic, Debug, et Son tout à droite. Reconstruite quand les profils du Deck
 // arrivent ou que le modèle change (deck.js appelle buildTabs).
 function buildTabs() {
   const nav = $("#tabs");
@@ -207,6 +200,7 @@ function buildTabs() {
   const deckTabs = hasDeck() && typeof deckPageTabs === "function" ? deckPageTabs() : [];
   for (const t of deckTabs) {
     const b = el("button", "tab-deck", t.label);
+    b.title = t.label; // nom caché quand la barre est compacte
     if (t.icon && PP_ICONS[t.icon]) b.prepend(svgIcon(t.icon));
     b.dataset.page = DECK_PAGE.id;
     b.dataset.deck = t.name;
@@ -215,7 +209,8 @@ function buildTabs() {
   }
   for (const p of tabs()) {
     if (deckTabs.length && p === DECK_PAGE) continue; // remplacé par ses pages
-    const b = el("button", "", p.title);
+    const b = el("button", p.id === "son" ? "tab-son" : "", p.title);
+    b.title = p.title; // nom caché quand la barre est compacte
     b.dataset.page = p.id;
     if (PP_ICONS[p.icon || p.id]) b.prepend(svgIcon(p.icon || p.id));
     b.addEventListener("click", () => {
@@ -225,6 +220,23 @@ function buildTabs() {
     nav.append(b);
   }
   markTabs();
+  fitTabs();
+}
+
+// Onglets à la taille de la barre, comme les touches du Deck : ils se partagent la largeur
+// (TabsCore.fit) et rétrécissent avec leur icône et leur nom ; recalculé à chaque
+// changement de taille, d'orientation ou de rotation.
+function fitTabs() {
+  const nav = $("#tabs");
+  const n = nav.querySelectorAll("button").length;
+  if (!n) return;
+  const gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
+  const f = TabsCore.fit(nav.clientWidth, n, gap);
+  nav.style.setProperty("--tab-w", f.w + "px");
+  nav.style.setProperty("--tab-ico", f.icon + "px");
+  nav.style.setProperty("--tab-font", f.font + "px");
+  nav.classList.toggle("tabs-compact", f.compact);
+  nav.classList.toggle("tabs-scroll", f.scroll);
 }
 
 // Onglet actif : pour le Deck, celui de la page affichée (ou de la page d'un dossier ouvert).
@@ -240,10 +252,33 @@ function setFollow(on) {
   app.follow = on;
   localStorage.setItem(FOLLOW_KEY, on ? "1" : "0");
   $("#follow").setAttribute("aria-pressed", String(on));
+  if (typeof updateAutoChip === "function" && $("#link")) updateAutoChip();
   if (on) maybeFollow();
 }
 $("#follow").addEventListener("click", () => setFollow(!app.follow));
 setFollow(app.follow);
+
+// Changement automatique d'interface : avec le Deck, son bouton Auto (pages selon la place
+// du joueur) ; sans le Deck, le suivi du mode opérateur (#follow).
+function autoOn() {
+  return hasDeck() && typeof deckSetAuto === "function" ? deck.auto : app.follow;
+}
+// Un appui sur la pastille d'état du jeu (« Jeu connecté ») coupe ou rallume ce changement
+// automatique. Coupé : bord en pointillé et « auto coupé » sous l'état.
+function toggleAuto() {
+  if (hasDeck() && typeof deckSetAuto === "function") deckSetAuto(!deck.auto);
+  else setFollow(!app.follow);
+  updateAutoChip();
+  toast(autoOn() ? "Changement automatique d'interface rallumé" : "Changement automatique d'interface coupé");
+}
+function updateAutoChip() {
+  const chip = $("#link"), on = autoOn();
+  chip.dataset.auto = on ? "on" : "off";
+  chip.setAttribute("aria-pressed", String(on));
+  const msg = (app.link && app.link.message) || "";
+  chip.title = (msg ? msg + "\n" : "") + (on ? "Touche pour couper le changement automatique d'interface" : "Changement automatique coupé : touche pour le rallumer");
+}
+$("#link").addEventListener("click", toggleAuto);
 
 function maybeFollow() {
   const f = app.hello && app.hello.layout && app.hello.layout.follow;
@@ -259,15 +294,54 @@ function revealTab() {
   const b = document.querySelector('#tabs button[aria-current="page"]');
   if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
+// Taille de la page, une fois tournée par le bouton ⟲ (largeur et hauteur échangées à 90° et 270°).
+function viewSize() {
+  return RotationCore.size(app.rotation, window.innerWidth, window.innerHeight);
+}
 // Portrait / paysage : la mise en page est en CSS ; après une rotation on remet l'onglet actif en vue.
 const portrait = window.matchMedia ? window.matchMedia("(orientation: portrait)") : null;
 function orientationChanged() {
-  document.body.dataset.orientation = portrait && portrait.matches ? "portrait" : "paysage";
+  const v = viewSize();
+  document.body.dataset.orientation = v.h > v.w ? "portrait" : "paysage";
+  // Page étroite et debout : barre sur deux lignes (état en haut, onglets dessous), d'après la page
+  // tournée et non l'écran réel (les règles @media ne voient pas la rotation par ⟲).
+  document.documentElement.classList.toggle("bar-wrap", v.h > v.w && v.w <= 700);
+  fitTabs();
   revealTab();
 }
+
+// Bouton ⟲ (à la place de l'ancien numéro de version) : toute la page tourne de -90° à chaque appui.
+// L'angle est gardé par appareil ; la CSS (classes rot-90, rot-180, rot-270 sur <html>) tourne <body>
+// et lui donne la taille de l'écran, mesurée ici en pixels (--rot-w, --rot-h).
+app.rotation = RotationCore.normalize(localStorage.getItem(ROTATION_KEY));
+function measureScreen() {
+  const html = document.documentElement;
+  html.style.setProperty("--rot-w", window.innerWidth + "px");
+  html.style.setProperty("--rot-h", window.innerHeight + "px");
+}
+function applyRotation() {
+  const html = document.documentElement;
+  measureScreen();
+  for (const a of RotationCore.ANGLES) if (a) html.classList.remove(RotationCore.className(a));
+  const c = RotationCore.className(app.rotation);
+  if (c) html.classList.add(c);
+  $("#rotate").title = RotationCore.title(app.rotation);
+  orientationChanged();
+  window.dispatchEvent(new Event("drctouch-rotation"));
+}
+$("#rotate").addEventListener("click", () => {
+  app.rotation = RotationCore.next(app.rotation);
+  localStorage.setItem(ROTATION_KEY, String(app.rotation));
+  applyRotation();
+});
+// Écran redimensionné ou tourné : d'abord la taille de la page tournée (--rot-w, --rot-h),
+// ensuite seulement l'orientation et la taille des onglets, qui la mesurent.
+window.addEventListener("resize", screenChanged);
+function screenChanged() { measureScreen(); orientationChanged(); }
 if (portrait) {
-  if (portrait.addEventListener) portrait.addEventListener("change", orientationChanged);
-  else if (portrait.addListener) portrait.addListener(orientationChanged); // vieux Safari
+  // Comme au redimensionnement : la taille de la page tournée d’abord (measureScreen).
+  if (portrait.addEventListener) portrait.addEventListener("change", screenChanged);
+  else if (portrait.addListener) portrait.addListener(screenChanged); // vieux Safari
 }
 
 function showPage(id) {
@@ -1247,4 +1321,4 @@ $("#fullscreen").addEventListener("click", () => {
 document.addEventListener("fullscreenchange", updateFullscreenButton);
 document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
 updateFullscreenButton();
-orientationChanged();
+applyRotation();

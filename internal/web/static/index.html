@@ -8,8 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>DRCTouch</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -17,9 +18,9 @@
   <nav id="tabs" aria-label="Pages"></nav>
   <div id="status">
     <button id="follow" class="chip" title="Suivre le mode opérateur du jeu">Auto</button>
-    <span id="link" class="chip"><span id="link-text">…</span><small id="latency"></small></span>
+    <button id="link" class="chip" aria-pressed="true"><span id="link-text">…</span><small id="latency"></small><small id="link-auto">auto coupé</small></button>
     <button id="fullscreen" class="chip" title="Plein écran" aria-label="Plein écran" aria-pressed="false">⛶</button>
-    <a id="version" class="chip ver" href="/docs/guide.md" title="Aide"></a>
+    <button id="rotate" class="chip" title="Tourner l'application de -90°" aria-label="Tourner l'application de -90°">⟲</button>
   </div>
 </header>
 <main id="page"></main>
@@ -45,6 +46,8 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="/ancien-nom.js"></script>
 <script src="/wake-core.js"></script>
+<script src="/rotation-core.js"></script>
+<script src="/tabs-core.js"></script>
 <script src="/app.js"></script>
 <script src="/deck-core.js"></script>
 <script src="/deck.js"></script>

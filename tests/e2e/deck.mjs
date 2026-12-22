@@ -17,7 +17,7 @@ if (!exe) { console.error("usage : node deck.mjs <drctouch>"); process.exit(2); 
 
 const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; throw new Error(msg); };
 const data = mkdtempSync(join(tmpdir(), "drctouch-deck-"));
-const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
+const proc = spawn(exe, ["-fake", "-no-browser", "-no-tray", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
   { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, DRCTOUCH_HORS_LIGNE: "1" } });
 let out = "";
 proc.stdout.on("data", (d) => { out += d; });
@@ -64,11 +64,11 @@ try {
   });
   await page.goto(await pairing("control"));
   // Le Deck est l'affichage principal : ses pages en premier dans la barre des
-  // onglets, puis seulement Vaisseau, Diagnostic, Son et Debug.
+  // onglets, puis seulement Vaisseau, Diagnostic, Debug et Son.
   await page.waitForSelector("#tabs button.tab-deck");
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.dataset.deck || b.dataset.page));
   const appTabs = tabs.filter((t) => ["vaisseau", "diag", "son", "debug"].includes(t));
-  if (tabs.slice(-4).join() !== "vaisseau,diag,son,debug" || appTabs.length !== 4) fail("Vaisseau, Diagnostic, Son puis Debug attendus après les pages du Deck : " + tabs.join(", "));
+  if (tabs.slice(-4).join() !== "vaisseau,diag,debug,son" || appTabs.length !== 4) fail("Vaisseau, Diagnostic, Debug puis Son attendus après les pages du Deck : " + tabs.join(", "));
   if (tabs.some((t) => ["vol", "combat", "minage", "salvage", "perso", "energie", "deck"].includes(t))) fail("anciennes pages encore là : " + tabs.join(", "));
   if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
   if ((await page.getAttribute("#page", "data-page")) !== "deck") fail("le Deck doit s'ouvrir par défaut");
@@ -143,13 +143,19 @@ try {
   if (delay < 900) fail("le changement de page doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, "deck-mine-tablette.png") });
+  // Plus de bouton Auto : la pastille « Jeu connecté » coupe le changement automatique.
+  if (await page.locator(".dk-auto").count()) fail("le bouton Auto du Deck doit avoir disparu");
+  await page.click("#link");
+  const off = await page.evaluate(() => ({ chip: document.querySelector("#link").dataset.auto,
+    shown: getComputedStyle(document.querySelector("#link-auto")).display !== "none", saved: localStorage.getItem("drctouch.deck.auto") }));
+  if (off.chip !== "off" || !off.shown || off.saved !== "0") fail("pastille d'état : auto coupé attendu, " + JSON.stringify(off));
   // Auto coupé : retour au mode vol, la page reste.
-  await page.click(".dk-auto");
   await page.evaluate(() => send({ t: "press", button: "sdk:v_set_flight_mode", id: ++app.reqId }));
   await page.waitForTimeout(1800);
-  if ((await deckPageName(page)) !== "Mining") fail("Auto coupé : la page ne doit plus changer");
-  await page.click(".dk-auto");
-  await waitFor(async () => (await deckPageName(page)) === "Flight", "Auto rallumé : retour sur PILOT");
+  if ((await deckPageName(page)) !== "Mining") fail("auto coupé : la page ne doit plus changer");
+  await page.click("#link");
+  if ((await page.getAttribute("#link", "data-auto")) !== "on") fail("pastille d'état : auto rallumé attendu");
+  await waitFor(async () => (await deckPageName(page)) === "Flight", "auto rallumé : retour sur PILOT");
 
   // Dossier (SOCIAL → SIGNAL) et touche retour.
   // Depuis Vaisseau, un onglet du Deck ramène sur le Deck.

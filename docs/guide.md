@@ -23,13 +23,46 @@ La **phrase secrète** de la télémétrie est trouvée toute seule : DRCTouch l
 
 ## 2. Lancer DRCTouch
 
-Double-clique sur `DRCTouch.exe`. Une fenêtre noire s'ouvre (le journal) et l'administration s'ouvre dans le navigateur du PC. Laisse la fenêtre ouverte pendant que tu joues ; pour arrêter DRCTouch, ferme-la ou appuie sur Ctrl+C.
+Double-clique sur `DRCTouch.exe`. Aucune fenêtre ne s'ouvre : DRCTouch se met dans la **zone de notification**, près de l'horloge, avec l'icône du blason Dark Red Crew (si tu ne la vois pas, clique sur la petite flèche ^ à gauche des icônes). Une notification « DRCTouch est lancé » le confirme. La toute première fois seulement, l'administration s'ouvre aussi dans le navigateur du PC.
 
-**Rouvrir l'administration** : sur le PC, la page d'accueil `http://localhost:8080` a un bouton **Ouvrir l'administration** (il n'apparaît que sur le PC). Tu peux aussi double-cliquer à nouveau sur `DRCTouch.exe`. S'il tourne déjà, il ne se lance pas une deuxième fois, il rouvre juste l'administration dans le navigateur. Le message « clé d'administration absente » veut dire que l'onglet n'a pas la bonne clé : rouvre l'administration de cette façon.
+### Menu clic droit
+
+Clic droit sur l'icône :
+
+| Entrée | Rôle |
+| --- | --- |
+| *DRCTouch 0.6.0 · Jeu connecté* | Ligne d'état grisée : version et liaison avec le jeu (« Jeu connecté » ou « Jeu non détecté »), à jour en direct. Le survol de l'icône affiche la même chose |
+| *2 tablettes connectées* | Deuxième ligne grisée : appareils connectés en ce moment (tablettes, téléphones) |
+| **Admin** | Ouvre l'administration dans le navigateur (`http://localhost:8080/admin`). C'est l'entrée en gras : un double-clic sur l'icône fait pareil |
+| **Logs** | Ouvre la fenêtre du journal en direct (voir plus bas) |
+| **Tablettes › Appairer un appareil…** | Ouvre l'administration avec les QR codes d'appairage déjà affichés (appareil avec boutons) |
+| **Tablettes › Connecter une tablette** | Page d'installation (`http://localhost:8080`) avec l'adresse à taper sur la tablette et le certificat |
+| **Tablettes › Copier l'adresse de la tablette** | Met l'adresse de la page tactile (`https://<adresse du PC>:8443/`) dans le presse-papiers, pour l'envoyer à un téléphone ou la taper ailleurs |
+| **Ouvrir › Deck sur ce PC** | Ouvre la page tactile sur le PC (`https://localhost:8443`). Le navigateur du PC n'a pas le certificat : il affiche un avertissement, et le PC doit être appairé comme une tablette |
+| **Ouvrir › Dossier des données** | Ouvre `%APPDATA%\DRCTouch` dans l'Explorateur (réglages, journaux) |
+| **Ouvrir › Journal des actions** | Ouvre `journal-actions.jsonl` dans le Bloc-notes : chaque action déclenchée, par quel appareil, avec quel résultat |
+| **Ouvrir › Aide** | Cette documentation (`http://localhost:8080/docs/`) |
+| **Système › Démarrer avec Windows** | Case à cocher : DRCTouch se lance tout seul à l'ouverture de ta session Windows (dans l'icône, sans ouvrir le navigateur). Décoche pour arrêter. On le voit aussi dans le Gestionnaire des tâches, onglet Applications de démarrage |
+| **Système › Prévenir quand le jeu se déconnecte** | Case à cocher (coupée au départ) : une notification Windows quand le jeu, connecté, ne l'est plus (jeu quitté, plantage, télémétrie coupée). Gardée d'un lancement à l'autre (`icone.json`) |
+| **Système › Journal détaillé** | Case à cocher : ajoute au journal les messages de diagnostic (comme l'option `-v`), tout de suite, jusqu'au prochain redémarrage |
+| **Système › Redémarrer DRCTouch** | Arrête puis relance DRCTouch proprement (après une modification de `config.json`, par exemple). Les tablettes se reconnectent toutes seules |
+| **Système › Redémarrer en mode démo (faux jeu)** | Relance DRCTouch avec le faux jeu intégré (option `-fake`) pour montrer DRCTouch sans Star Citizen. En mode démo, l'entrée devient **Redémarrer en mode normal (vrai jeu)** |
+| **Système › Rechercher une mise à jour** | Compare la version avec la dernière release publiée sur GitHub (`gronico/drctouch`) ; si elle est plus récente, sa page s'ouvre dans le navigateur (notes et `DRCTouch.exe`). Seulement quand tu cliques : DRCTouch ne contacte jamais GitHub tout seul |
+| **Quitter** | Arrête DRCTouch |
+
+Le menu et la fenêtre Logs suivent le **mode sombre ou clair** de Windows (Paramètres › Personnalisation › Couleurs › Choisir le mode d'application par défaut), et changent tout de suite quand tu le changes. Sur un Windows 10 antérieur à la version 1903, le menu reste clair.
+
+**Logs** ouvre une fenêtre qui affiche le journal de DRCTouch et se met à jour à chaque nouvelle ligne (les 2 000 dernières lignes). On peut y sélectionner et copier du texte. Le même journal est écrit dans `%APPDATA%\DRCTouch\drctouch.log`.
+
+![Fenêtre Logs : journal de DRCTouch en direct](captures/logs-fenetre.png)
+
+Si DRCTouch ne peut pas démarrer (port déjà pris, autorité de certification illisible…), une boîte de message Windows affiche l'erreur et le chemin du journal. S'il s'arrête tout seul, la cause est écrite à la fin de `drctouch.log` (ligne « panic: » ou « plantage rattrapé »).
+
+**Rouvrir l'administration** : double-clic sur l'icône, ou **Admin** dans son menu. Sur le PC, la page d'accueil `http://localhost:8080` a aussi un bouton **Ouvrir l'administration** (il n'apparaît que sur le PC). Tu peux aussi double-cliquer à nouveau sur `DRCTouch.exe`. S'il tourne déjà, il ne se lance pas une deuxième fois, il rouvre juste l'administration dans le navigateur. Le message « clé d'administration absente » veut dire que l'onglet n'a pas la bonne clé : rouvre l'administration de cette façon.
 
 La première fois, Windows demande peut-être l'autorisation du **pare-feu** : accepte pour les **réseaux privés**, sinon la tablette ne verra pas le PC.
 
-Pour essayer sans le jeu, lance `DRCTouch.exe -fake` depuis un terminal : un faux vol est simulé.
+Pour essayer sans le jeu, lance `DRCTouch.exe -fake` depuis un terminal : un faux vol est simulé. Le terminal rend la main tout de suite : DRCTouch est dans la zone de notification, son journal dans **Logs**.
 
 ## 3. Ajouter une tablette
 
@@ -38,7 +71,7 @@ Dans l'administration, clique sur **Appareil avec boutons** (ou **Appareil en le
 1. **Premier QR code, une seule fois par appareil** : il ouvre la page d'installation du certificat. Suis les étapes pour ton appareil (iPad, Android ou PC). Le certificat permet le chiffrement HTTPS ; il ne vaut que pour ton réseau local.
 2. **Second QR code** : il appaire l'appareil. Tu peux aussi taper le code à 6 chiffres sur la page DRCTouch. Le code est valable 2 minutes et ne sert qu'une fois.
 
-Sur iPad : **Partager › Sur l'écran d'accueil** pour ouvrir DRCTouch en plein écran, comme une application.
+Sur iPad : **Partager › Sur l'écran d'accueil** pour ouvrir DRCTouch en plein écran, comme une application. Son icône est le blason **Dark Red Crew**, comme l'onglet du navigateur et l'exe sur le PC.
 
 **Écran toujours allumé** : tant que la page DRCTouch est affichée, la tablette ne se met pas en veille. Si elle s'éteint quand même, touche une fois la page après l'avoir ouverte : Safari n'autorise souvent ce maintien qu'après un premier toucher, et DRCTouch le redemande à chaque toucher. Le maintien s'arrête quand tu changes d'application ou que tu verrouilles l'iPad, et reprend au retour sur la page.
 
@@ -46,18 +79,20 @@ Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son c
 
 ## 4. Utiliser les pages
 
-Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. En haut, les onglets sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Vaisseau**, **Diagnostic**, **Son** et **Debug**. À droite des onglets, quelques pastilles :
+Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. En haut, les onglets sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Vaisseau**, **Diagnostic** et **Debug** ; **Son** est tout à droite des onglets, collé contre l'état du jeu. À droite des onglets, quelques pastilles :
 
-- **État du jeu** : vert « Jeu connecté » quand tout va bien. Voir plus bas pour les autres messages.
+- **État du jeu** : vert « Jeu connecté » quand tout va bien. Voir plus bas pour les autres messages. **Touche-le pour couper le changement automatique d'interface** (les pages du Deck ne changent plus toutes seules ; c'est le seul réglage de ce changement automatique) ; il affiche alors « auto coupé » en dessous, avec un bord en pointillé. Touche-le à nouveau pour le rallumer. Le réglage est gardé par l'appareil.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
 - **⛶ Plein écran** : cache les barres du navigateur ; touche-le à nouveau pour en sortir. Il marche sur Android, sur PC et sur iPad **dans Safari**. Sur iPad et iPhone, ouvre DRCTouch dans **Safari** : Chrome, Firefox et Edge pour iOS ne permettent pas le plein écran. Sur iPhone, même Safari ne le permet pas pour une page : DRCTouch te propose alors d'installer son icône (**Partager › Sur l'écran d'accueil** dans Safari), qui l'ouvre sans barre. Ouvert ainsi, le bouton disparaît, puisqu'il ne sert plus.
-- **Numéro de version** (par exemple **v0.8.0**), tout à droite : la version de DRCTouch qui tourne sur le PC. Touche-le pour ouvrir cette aide.
+- **⟲ Rotation**, tout à droite : fait tourner toute l'application de -90° à chaque appui, dans le sens inverse des aiguilles d'une montre (0°, 270°, 180°, 90°, puis retour à 0°), par exemple pour une tablette posée sur un support qui ne suit pas la rotation de l'écran. À 90° et 270°, la page prend la largeur et la hauteur de l'écran échangées. L'angle est gardé par l'appareil, même après un rechargement. Le numéro de version, qui était à cette place, est affiché en haut de l'onglet **Debug** ; cette aide s'ouvre aussi par `https://<adresse du PC>:8443/docs/`.
+
+![Application tournée de -90° avec le bouton ⟲](captures/rotation-tablette.png)
 
 Sur la page Vaisseau, les boutons qui ont un état (Portes, Verrous, Feux, Vision nocturne...) sont des **check boutons**, comme sur l'écran Configuration du cockpit : leur nom à gauche, un **interrupteur** à droite. Interrupteur allumé, curseur à droite : le système est actif dans le jeu (portes ouvertes, feux allumés...) ; éteint, curseur à gauche. Touche le bouton pour basculer, l'interrupteur suit ce que dit le jeu. Les autres boutons (ATC zone de chargement, Mode suivant...) font une action à chaque appui. Un bouton **grisé** correspond à un système absent de ton vaisseau. Un ⌨ sur un bouton indique que l'action est passée par le clavier du PC plutôt que directement par le jeu.
 
 Les valeurs passent en **orange** ou en **rouge** quand elles deviennent préoccupantes (carburant, santé, oxygène, température), avec les seuils du jeu.
 
-Le changement de page selon ton mode dans le jeu (pilote, à pied, minage, salvage, scan) se fait avec le bouton **Auto** du Deck (voir plus bas).
+Le changement de page selon ton mode dans le jeu (pilote, à pied, minage, salvage, scan) est automatique ; on le coupe en touchant la pastille **Jeu connecté** (voir plus bas).
 
 Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
@@ -73,14 +108,14 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 ![Dossier SIGNES de la page SOCIAL](captures/deck-dossier-tablette.png)
 
-**Le changement de page automatique** (bouton **Auto** du Deck, allumé par défaut) suit la place du personnage, avec les règles de StarDeck :
+**Le changement de page automatique** (allumé par défaut, coupé ou rallumé en touchant la pastille **Jeu connecté**) suit la place du personnage, avec les règles de StarDeck :
 
 - siège pilote : PILOTE (dans l'atmosphère comme dans l'espace) ;
 - siège d'équipage : BORD ; siège d'artilleur : ARMES, ou BORD sur un modèle sans ARMES ;
 - à pied ou en EVA : À PIED ;
 - en mode minage, salvage ou scan (pilote ou équipage) : MINAGE, RÉCUP ou SCAN.
 
-Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la ligne d'état sous les boutons l'indique (« page choisie à la main »). Bouton **Auto** éteint : la page ne change plus toute seule.
+Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la ligne d'état sous les boutons l'indique (« page choisie à la main »). Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule.
 
 ![Passage automatique sur MINAGE en mode minage](captures/deck-mine-tablette.png)
 
@@ -208,7 +243,12 @@ Quand un bouton bascule existe (portes, verrous des portes, feux, vision nocturn
 
 La mise en page suit toute seule la rotation du téléphone ou de la tablette, sans réglage :
 
-- **Téléphone debout** : l'état du jeu est en haut, les onglets passent sur leur propre ligne en dessous et défilent du doigt ; l'onglet ouvert reste toujours visible. Le Deck prend un modèle plus petit (MK.2, Neo ou Mini) pour garder des touches lisibles.
+- **Téléphone debout** : l'état du jeu est en haut, les onglets passent sur leur propre ligne en dessous. C'est aussi le cas quand le bouton ⟲ rend la page étroite et debout (téléphone couché tourné de 90°).
+- **Onglets à la taille de l'écran** : comme les touches du Deck, les onglets (icône et nom) rétrécissent pour tenir sur une ligne, en portrait comme en paysage et à chaque angle du bouton ⟲. Trop étroits pour leur nom, ils ne gardent que leur icône (le nom s'affiche au survol). S'il y en a vraiment trop, ils défilent du doigt et l'onglet ouvert reste toujours visible.
+
+![Tablette en paysage : tous les onglets sur une ligne](captures/onglets-paysage-0.png)
+
+![La même tablette tournée par ⟲ : onglets rétrécis, toujours sur une ligne](captures/onglets-paysage-90.png) Le Deck prend un modèle plus petit (MK.2, Neo ou Mini) pour garder des touches lisibles.
 - **Téléphone couché** : la barre du haut et les cartes sont plus compactes pour laisser la place au contenu .
 - **Tablette debout** : le modèle 3D du vaisseau est plus haut pour profiter de l'écran.
 - **Tablette couchée** : disposition habituelle.

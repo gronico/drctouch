@@ -1,7 +1,7 @@
 // Test de bout en bout de la page web dans un vrai navigateur (Playwright).
 // Usage : node tests/e2e/run.mjs <chemin de l'exécutable drctouch> [dossier des captures]
 // Lance DRCTouch avec le faux jeu, appaire un appareil, puis vérifie la barre
-// des onglets (Deck, Vaisseau, Diagnostic, Son, Debug), ces pages, les boutons et deux
+// des onglets (Deck, Vaisseau, Diagnostic, Debug, Son), ces pages, les boutons et deux
 // appareils en parallèle. L'onglet Deck lui-même est vérifié par deck.mjs.
 import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
@@ -37,7 +37,7 @@ if (aurora) writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.f
 // Sans E2E_RSI=1, DRCTouch ne va pas sur Internet : la page montre l'image du joueur.
 // Avec E2E_RSI=1, le vrai modèle 3D est chargé depuis le site de RSI.
 const live = process.env.E2E_RSI === "1";
-const proc = spawn(exe, ["-fake", "-no-browser", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
+const proc = spawn(exe, ["-fake", "-no-browser", "-no-tray", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
   { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, DRCTOUCH_HORS_LIGNE: live ? "" : "1", DRCTOUCH_FAUX_VAISSEAU: ship } });
 let out = "";
 proc.stdout.on("data", (d) => { out += d; });
@@ -52,13 +52,44 @@ const LIMITE_PAGE = 1000;
 
 // Captures reprises dans la documentation (docs/captures), avec DOC_CAPTURES.
 // Les pages Vol, Énergie et Personnage ne sont plus affichées (le Deck les remplace).
-const DOC_SHOTS = ["vaisseau-tablette.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "debug-tablette.png"];
+const DOC_SHOTS = ["vaisseau-tablette.png", "rotation-tablette.png", "onglets-paysage-0.png", "onglets-paysage-90.png", "onglets-telephone-paysage-0.png", "onglets-telephone-paysage-90.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "debug-tablette.png"];
 
 // Capture d'écran sans le message temporaire (toast) qui cacherait la page.
 async function shot(p, name, opts = {}) {
   await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.style.visibility = "hidden"; });
   await p.screenshot({ path: join(shots, name), ...opts });
   await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.style.visibility = ""; });
+}
+
+// Onglets à la taille de l'écran (tabs-core.js) : quatre appuis sur ⟲ (0°, 270°, 180°, 90°, puis
+// retour à 0°). À chaque angle : la page tournée remplit l'écran (largeur et hauteur échangées à
+// 90° et 270°), la barre ne défile pas, chaque onglet est entier dans la barre, son icône aussi.
+// Captures <prefix>-0.png (droit) et <prefix>-90.png (tourné) pour la documentation.
+async function tabsFitEachAngle(p, what, prefix) {
+  const measure = () => p.evaluate(() => {
+    const nav = document.querySelector("#tabs"), bs = [...nav.querySelectorAll("button")];
+    return {
+      angle: Number(localStorage.getItem("drctouch.rotation") || 0), iw: innerWidth, ih: innerHeight,
+      bw: document.body.offsetWidth, bh: document.body.offsetHeight,
+      scroll: nav.scrollWidth > nav.clientWidth + 1 || nav.classList.contains("tabs-scroll"),
+      n: bs.length, cut: bs.filter((b) => b.offsetLeft < nav.offsetLeft - 1 || b.offsetLeft + b.offsetWidth > nav.offsetLeft + nav.clientWidth + 1).map((b) => b.textContent),
+      icons: bs.filter((b) => { const s = b.querySelector(".pp-ico svg"); return s && parseFloat(getComputedStyle(s).width) > b.clientWidth + 1; }).map((b) => b.textContent),
+      tabW: bs.length ? bs[0].offsetWidth : 0, compact: nav.classList.contains("tabs-compact"),
+    };
+  });
+  for (let i = 0; i <= 4; i++) {
+    if (i) await p.click("#rotate");
+    await p.waitForTimeout(150);
+    const m = await measure();
+    const turned = m.angle % 180 !== 0;
+    const fills = turned ? Math.abs(m.bw - m.ih) <= 2 && Math.abs(m.bh - m.iw) <= 2 : Math.abs(m.bw - m.iw) <= 2;
+    if (!fills || m.scroll || m.cut.length || m.icons.length || m.n < 5)
+      fail(`${what} à ${m.angle}° : onglets ou page mal ajustés ` + JSON.stringify(m));
+    console.log(`${what} à ${m.angle}° : ${m.n} onglets de ${m.tabW} px${m.compact ? " (icônes seules)" : ""}`);
+    if (i === 0) await shot(p, prefix + "-0.png");
+    if (i === 1) await shot(p, prefix + "-90.png");
+  }
+  if ((await measure()).angle !== 0) fail(what + " : quatre appuis doivent revenir à 0°");
 }
 
 async function bestOf(n, f) {
@@ -114,25 +145,46 @@ try {
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); else if (m.type() === "warning") console.log("console :", m.text()); });
   await page.goto(await pairing("control"));
   // Le Deck est l'affichage principal : ses pages d'abord, puis seulement
-  // Vaisseau, Diagnostic, Son et Debug ; les autres pages de layout.json ne sont plus montrées.
+  // Vaisseau, Diagnostic, Debug et Son ; les autres pages de layout.json ne sont plus montrées.
   await page.waitForSelector("#tabs button.tab-deck", { timeout: 10000 });
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => (b.dataset.deck ? "deck:" : "") + b.textContent));
   const appTabs = tabs.filter((t) => !t.startsWith("deck:"));
-  if (JSON.stringify(appTabs) !== JSON.stringify(["Vaisseau", "Diagnostic", "Son", "Debug"]) || tabs.length < 7 || tabs.slice(-4).some((t) => t.startsWith("deck:")))
-    fail("pages du Deck puis Vaisseau, Diagnostic, Son et Debug attendus, obtenu " + tabs.join(", "));
+  if (JSON.stringify(appTabs) !== JSON.stringify(["Vaisseau", "Diagnostic", "Debug", "Son"]) || tabs.length < 7 || tabs.slice(-4).some((t) => t.startsWith("deck:")))
+    fail("pages du Deck puis Vaisseau, Diagnostic, Debug et Son attendus, obtenu " + tabs.join(", "));
+  // Son tout à droite des onglets, contre l'état du jeu.
+  const sonGap = await page.evaluate(() => {
+    const s = document.querySelector("#tabs button.tab-son").getBoundingClientRect(), st = document.querySelector("#status").getBoundingClientRect();
+    return st.left - s.right;
+  });
+  if (sonGap < 0 || sonGap > 20) fail("onglet Son collé contre l'état du jeu attendu, écart " + sonGap);
   if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
   await page.waitForSelector(".dk-key[data-kind]");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
 
-  // Version du serveur en haut à droite, après les autres pastilles.
-  const ver = await page.evaluate(() => {
-    const v = document.querySelector("#version"), r = v.getBoundingClientRect();
-    const others = [...document.querySelectorAll("#status > :not(#version)")].filter((e) => e.offsetParent);
-    return { text: v.textContent, title: v.title, right: r.right, last: others.every((e) => e.getBoundingClientRect().right <= r.left + 1), width: innerWidth };
+  // Bouton ⟲ de rotation en haut à droite, à la place de l'ancien numéro de version.
+  if (await page.locator("#version").count()) fail("le numéro de version doit avoir laissé la place au bouton de rotation");
+  const rot = await page.evaluate(() => {
+    const v = document.querySelector("#rotate"), r = v.getBoundingClientRect();
+    const others = [...document.querySelectorAll("#status > :not(#rotate)")].filter((e) => e.offsetParent);
+    return { right: r.right, last: others.every((e) => e.getBoundingClientRect().right <= r.left + 1), width: innerWidth };
   });
-  if (!/^v\S+/.test(ver.text) || !ver.title.startsWith("DRCTouch ") || !ver.last || ver.width - ver.right > 40) fail("version en haut à droite : " + JSON.stringify(ver));
-  if ((await page.getAttribute("#version", "href")) !== "/docs/guide.md") fail("la version doit mener à l'aide");
+  if (!rot.last || rot.width - rot.right > 40) fail("bouton de rotation en haut à droite : " + JSON.stringify(rot));
+  // Chaque appui tourne de -90° : à 270°, <body> prend la hauteur de l'écran en largeur ; quatre appuis reviennent à 0°.
+  const turned = [];
+  for (let i = 0; i < 4; i++) {
+    await page.click("#rotate");
+    turned.push(await page.evaluate(() => ({ cls: document.documentElement.className, saved: localStorage.getItem("drctouch.rotation"),
+      w: document.body.offsetWidth, h: document.body.offsetHeight, iw: innerWidth, ih: innerHeight })));
+    if (i === 0) await shot(page, "rotation-tablette.png");
+  }
+  const t90 = turned[0];
+  if (!/rot-270/.test(t90.cls) || t90.saved !== "270" || Math.abs(t90.w - t90.ih) > 2 || Math.abs(t90.h - t90.iw) > 2)
+    fail("rotation de -90° (270°) : " + JSON.stringify(t90));
+  if (turned[1].saved !== "180" || turned[2].saved !== "90") fail("rotation de -90° à chaque appui : " + turned.map((t) => t.saved).join(", "));
+  if (/rot-/.test(turned[3].cls) || turned[3].saved !== "0") fail("quatre appuis doivent revenir à 0° : " + JSON.stringify(turned[3]));
+  // Tablette paysage : à chaque angle, tous les onglets tiennent dans la barre et la page remplit l'écran.
+  await tabsFitEachAngle(page, "tablette paysage", "onglets-paysage");
   if (await page.locator('#status a:has-text("?")').count()) fail("le bouton ? doit avoir disparu");
   await waitFor(() => page.evaluate(() => /^\d+ ms$/.test(document.querySelector("#link #latency").textContent)), "latence sous « Jeu connecté »");
 
@@ -282,6 +334,8 @@ try {
   await waitFor(async () => (await layout()).o === "paysage", "passage en paysage");
   L = await layout();
   if (L.tabsBelow || L.overflow || L.bar > 56) fail("téléphone couché mal mis en page : " + JSON.stringify(L));
+  // Téléphone couché : à chaque angle, tous les onglets tiennent dans la barre et la page remplit l'écran.
+  await tabsFitEachAngle(phone, "téléphone paysage", "onglets-telephone-paysage");
   await phone.setViewportSize({ width: 390, height: 844 });
   await waitFor(async () => (await layout()).o === "portrait", "retour en portrait");
   if (!(await tabVisible())) fail("onglet actif hors de vue après rotation");

@@ -42,7 +42,7 @@ function loadDeckData() {
 
 const deckModel = () => {
   const ds = (deck.data && deck.data.decks) || [];
-  return ds.find((d) => d.id === deck.model) || ds.find((d) => d.id === DeckCore.defaultDeck(ds, window.innerWidth, window.innerHeight - 120)) || ds[0];
+  return ds.find((d) => d.id === deck.model) || ds.find((d) => d.id === DeckCore.defaultDeck(ds, viewSize().w, viewSize().h - 120)) || ds[0];
 };
 const deckPage = (m) => m.pages.find((p) => p.name === deck.page) || m.pages[0];
 const fieldOf = (id) => (deck.data.fields || {})[id];
@@ -728,6 +728,16 @@ function deckOpenPage(name, byHand) {
   if (app.page === "deck" || byHand) showPage("deck");
 }
 
+// Coupe ou rallume le changement de page automatique, depuis la pastille d'état du jeu
+// (app.js, toggleAuto). Gardé par appareil.
+function deckSetAuto(on) {
+  deck.auto = on;
+  localStorage.setItem(DECK_AUTO_KEY, on ? "1" : "0");
+  deck.manual = null;
+  if (typeof updateAutoChip === "function") updateAutoChip();
+  if (on) deckAutoSwitch(Date.now());
+}
+
 function deckResolved() {
   return deck.tracker ? DeckCore.pickPage(deckModel(), DeckCore.resolve(deck.data.switch, deck.tracker.published)) : null;
 }
@@ -793,7 +803,7 @@ function makeDeckPage() {
   const page = deckPage(m);
   deck.page = page.name;
 
-  // Barre : modèle, pages, automatique.
+  // Barre : modèle et état.
   const bar = el("div", "dk-bar");
   const sel = el("select", "dk-model");
   sel.setAttribute("aria-label", "Modèle de Stream Deck");
@@ -809,19 +819,10 @@ function makeDeckPage() {
     buildTabs(); // les pages changent avec le modèle
     showPage("deck");
   });
-  // Les pages du Deck sont dans la barre principale (buildTabs dans app.js).
-  const auto = el("button", "chip dk-auto", "Auto");
-  auto.title = "Changer de page selon la place du joueur (pilote, équipage, à pied, minage, salvage, scan)";
-  auto.setAttribute("aria-pressed", String(deck.auto));
-  auto.addEventListener("click", () => {
-    deck.auto = !deck.auto;
-    localStorage.setItem(DECK_AUTO_KEY, deck.auto ? "1" : "0");
-    auto.setAttribute("aria-pressed", String(deck.auto));
-    deck.manual = null;
-    if (deck.auto) deckAutoSwitch(Date.now());
-  });
+  // Les pages du Deck sont dans la barre principale (buildTabs dans app.js). Le changement
+  // de page automatique se coupe et se rallume par la pastille d'état du jeu (toggleAuto).
   const info = el("span", "dk-info");
-  bar.append(sel, auto, info);
+  bar.append(sel, info);
   node.append(bar);
 
   // Façade du Stream Deck.
@@ -915,8 +916,8 @@ function makeDeckPage() {
 function fitDeck(face, m) {
   const apply = () => {
     const page = $("#page");
-    const w = (page ? page.clientWidth : window.innerWidth) - 24;
-    const h = window.innerHeight - (($("#bar") || {}).offsetHeight || 60) - 90;
+    const w = (page ? page.clientWidth : viewSize().w) - 24;
+    const h = viewSize().h - (($("#bar") || {}).offsetHeight || 60) - 90;
     // En unités de touche (DeckCore.faceUnits) : touches, espaces, bord, molettes.
     const { across, down } = DeckCore.faceUnits(m);
     const k = Math.max(40, Math.min(150, Math.floor(Math.min(w / across, h / down))));
@@ -928,6 +929,7 @@ function fitDeck(face, m) {
   if (!fitDeck.bound) {
     fitDeck.bound = true;
     window.addEventListener("resize", () => { if (app.page === "deck" && fitDeck.apply) fitDeck.apply(); });
+    window.addEventListener("drctouch-rotation", () => { if (app.page === "deck" && fitDeck.apply) fitDeck.apply(); });
   }
 }
 
@@ -951,3 +953,6 @@ if (typeof PP_ICONS !== "undefined") {
   });
   PP_ICONS.deck = '<svg viewBox="0 0 24 24"><path d="M3 5h5v5H3zM9.5 5h5v5h-5zM16 5h5v5h-5zM3 11.5h5v5H3zM9.5 11.5h5v5h-5zM16 11.5h5v5h-5zM5 19a2 2 0 104 0 2 2 0 00-4 0zM15 19a2 2 0 104 0 2 2 0 00-4 0z"/></svg>';
 }
+
+// Pastille d'état du jeu : montre si le changement automatique est coupé dès que le Deck est chargé.
+if (typeof updateAutoChip === "function") updateAutoChip();
