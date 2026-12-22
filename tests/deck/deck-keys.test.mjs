@@ -6,46 +6,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import vm from "node:vm";
+import { run, writes } from "../aide/faux-dom.mjs";
 
 const require = createRequire(import.meta.url);
-const STATIC = new URL("../../internal/web/static/", import.meta.url);
 const { State, under } = require("../../internal/web/static/values-core.js");
 const data = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
 
-// Faux document : juste ce que dessinent les touches.
-let writes = 0;
-class Node {
-  constructor(tag) { this.tag = tag; this.kids = []; this.attrs = {}; this.dataset = {}; this.text = ""; this.className = ""; this.hidden = false; this.style = { setProperty() {} }; }
-  setAttribute(k, v) { writes++; this.attrs[k] = String(v); }
-  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
-  append(...n) { for (const x of n) { x.parent = this; this.kids.push(x); } }
-  replaceChildren(...n) { this.kids = []; this.append(...n); }
-  remove() { this.parent.kids.splice(this.parent.kids.indexOf(this), 1); }
-  addEventListener() {}
-  get textContent() { return this.text + this.kids.map((k) => k.textContent).join(""); }
-  set textContent(t) { writes++; this.kids = []; this.text = String(t); }
-  get classList() {
-    const set = () => new Set(this.className.split(" ").filter(Boolean));
-    const put = (s) => { this.className = [...s].join(" "); };
-    return { add: (...c) => { const s = set(); c.forEach((x) => s.add(x)); put(s); }, remove: (...c) => { const s = set(); c.forEach((x) => s.delete(x)); put(s); },
-      contains: (c) => set().has(c), toggle: (c, on) => { const s = set(); if (on) s.add(c); else s.delete(c); put(s); } };
-  }
-}
-const latency = new Node("small");
-const document = { createElement: (t) => new Node(t), createElementNS: (_, t) => new Node(t), createTextNode: (t) => { const n = new Node("#text"); n.text = t; return n; }, querySelector: () => latency };
-
-const ctx = vm.createContext({
-  document, DeckCore: require("../../internal/web/static/deck-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
+const page = {
+  DeckCore: require("../../internal/web/static/deck-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
   app: { link: { state: "connected" }, hello: { device: { role: "control" }, buttons: {} } }, LINK_TEXT: {}, deckData: data,
-});
-const source = ["dom.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"].map((f) => readFileSync(new URL(f, STATIC), "utf8")).join("\n");
-const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs } = vm.runInContext(`${source}
-const deck = { data: deckData, dialTabs: {}, history: new Map() };
+};
+const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs } = run(["dom.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], page, `const deck = { data: deckData, dialTabs: {}, history: new Map() };
 const { ENUM_FR } = WidgetsCore;
 function onPointerEnd() {} // buttons.js : les appuis ne sont pas testés ici
 const fieldOf = (id) => deckData.fields[id], actionLabel = (n) => n, sdkButton = (n) => (n ? "sdk:" + n : ""), deckStale = () => false;
-({ KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs });`, ctx);
+({ KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs });`);
 
 // Valeurs du jeu qui notent chaque chemin lu.
 const VALUES = {
@@ -86,9 +61,9 @@ test("une touche redessinée avec les mêmes valeurs n'écrit rien dans la page"
     if (!make) continue;
     const key = make(k, c), { rc } = reader();
     key.update(rc);
-    const before = writes;
+    const before = writes.n;
     key.update(rc);
-    assert.equal(writes, before, `${c.model.id}, ${c.page.name}, ${k.kind} ${k.field || ""}`);
+    assert.equal(writes.n, before, `${c.model.id}, ${c.page.name}, ${k.kind} ${k.field || ""}`);
   }
 });
 
@@ -110,9 +85,9 @@ test("molettes : chaque onglet ne lit que les chemins annoncés, et s'écrit une
     const d = makeDial({ dial }, key, true), { rc, read } = reader(values);
     d.update(rc);
     for (const p of read) assert.ok(d.needs.some((n) => under(p, n)), `${key} lit ${p} sans l'annoncer`);
-    const before = writes;
+    const before = writes.n;
     d.update(rc);
-    assert.equal(writes, before, `${key} : mêmes valeurs, rien à réécrire`);
+    assert.equal(writes.n, before, `${key} : mêmes valeurs, rien à réécrire`);
     tabs++;
   }
   assert.ok(tabs >= 40, `${tabs} onglets dessinés`);

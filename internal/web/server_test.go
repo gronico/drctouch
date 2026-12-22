@@ -317,7 +317,7 @@ func TestDebugTabServed(t *testing.T) {
 		t.Error("debug.js ne doit pas utiliser innerHTML")
 	}
 	if strings.Contains(js, `t: "press"`) {
-		t.Error("debug.js doit passer par makeButton (identifiant de bouton), pas envoyer d'appui lui-même")
+		t.Error("debug.js doit passer par un bouton de la page (makeWidget, identifiant de bouton), pas envoyer d'appui lui-même")
 	}
 	if !strings.Contains(js, `paths: [""]`) {
 		t.Error("l'onglet Debug doit s'abonner à tout l'état")
@@ -332,7 +332,7 @@ func TestDebugTabServed(t *testing.T) {
 // il est allumé, bouton qui reste sombre).
 func TestCheckButtons(t *testing.T) {
 	js := pageFile(t, "buttons.js")
-	for _, want := range []string{`if (w.state_path && !w.cls) {`, `node.classList.add("check")`, `el("span", "sw")`, `setAttribute("aria-pressed", String(on))`} {
+	for _, want := range []string{`if (w.state_path && !w.cls) {`, `node.classList.add("check")`, `el("span", "sw")`, `setAttr(node, "aria-pressed", on)`} {
 		if !strings.Contains(js, want) {
 			t.Errorf("buttons.js : %s absent", want)
 		}

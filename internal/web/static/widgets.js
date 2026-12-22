@@ -164,7 +164,7 @@ const WIDGETS = {
     const c = valueCard(w, "link");
     return { node: c.node, update() {
       c.set((LINK_TEXT[app.link && app.link.state] || ["—"])[0]);
-      c.val.title = (app.link && app.link.message) || "";
+      setAttr(c.val, "title", (app.link && app.link.message) || "");
     } };
   },
 

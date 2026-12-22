@@ -54,7 +54,7 @@ function makeShip(w) {
   };
   return { node, update() {
     const c = get(w.path), name = w.name_path ? get(w.name_path) : "";
-    none.title = name || c || "";
+    setAttr(none, "title", name || c || "");
     if (c === cls) return;
     cls = c; const my = ++gen;
     clearTimeout(retryTimer);
