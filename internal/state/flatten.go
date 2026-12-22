@@ -5,7 +5,6 @@ package state
 
 import (
 	"math"
-	"sort"
 	"strings"
 
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -30,57 +29,117 @@ var DefaultMapping = Mapping{
 // Le jeu omet les valeurs nulles ou fausses : un chemin absent vaut zéro ou
 // faux, sauf pour les champs optionnels, où l'absence veut dire « pas de
 // valeur ». La partie events n'est pas aplatie : voir Events.
+//
+// Pour des messages qui se suivent (télémétrie), un Flattener évite de refaire
+// les mêmes chemins à chaque fois.
 func Flatten(m protoreflect.Message, mapping Mapping) Values {
-	out := Values{}
-	flattenInto(out, "", m, true)
-	if len(mapping) == 0 {
-		return out
-	}
-	return applyMapping(out, mapping)
+	return NewFlattener(mapping).Flatten(m)
 }
 
-func flattenInto(out Values, prefix string, m protoreflect.Message, root bool) {
+// Flattener aplatit les messages d'un même flux. Il retient le chemin de
+// chaque champ déjà rencontré, renommage compris : d'une trame à l'autre, les
+// chemins sont les mêmes. À utiliser depuis une seule tâche.
+type Flattener struct {
+	root *msgNode
+	size int // nombre de valeurs du message précédent
+}
+
+// msgNode est un emplacement de message dans l'état : la racine, un
+// sous-message, ou un élément de liste (chemins relatifs à l'élément).
+type msgNode struct {
+	src, dst string  // chemin dans le jeu, et chemin DRCTouch
+	mapping  Mapping // nil dans un élément de liste : ses champs gardent leur nom
+	fields   map[protoreflect.FieldNumber]*fieldNode
+}
+
+type fieldNode struct {
+	path string
+	sub  *msgNode // champ message, ou liste de messages
+}
+
+// NewFlattener prépare l'aplatissement d'un flux.
+func NewFlattener(mapping Mapping) *Flattener {
+	return &Flattener{root: newNode("", "", mapping)}
+}
+
+func newNode(src, dst string, mapping Mapping) *msgNode {
+	return &msgNode{src: src, dst: dst, mapping: mapping, fields: map[protoreflect.FieldNumber]*fieldNode{}}
+}
+
+// Flatten renvoie un nouvel état : les précédents ne sont jamais modifiés.
+func (f *Flattener) Flatten(m protoreflect.Message) Values {
+	out := make(Values, f.size)
+	f.root.flatten(out, m, true)
+	f.size = len(out)
+	return out
+}
+
+// field renvoie le chemin du champ, calculé à sa première apparition.
+func (n *msgNode) field(fd protoreflect.FieldDescriptor) *fieldNode {
+	if f := n.fields[fd.Number()]; f != nil {
+		return f
+	}
+	name := string(fd.Name())
+	src := join(n.src, name)
+	// Un préfixe renommé vaut pour tout ce qui est dessous, sauf si un préfixe
+	// plus long l'est aussi : il est rencontré plus bas et l'emporte.
+	dst, renamed := n.mapping[src]
+	if !renamed {
+		dst = join(n.dst, name)
+	}
+	f := &fieldNode{path: dst}
+	switch {
+	case fd.Kind() != protoreflect.MessageKind && fd.Kind() != protoreflect.GroupKind:
+	case fd.IsList():
+		f.sub = newNode("", "", nil)
+	default:
+		f.sub = newNode(src, dst, n.mapping)
+	}
+	n.fields[fd.Number()] = f
+	return f
+}
+
+func join(prefix, name string) string {
+	if prefix == "" {
+		return name
+	}
+	return prefix + "." + name
+}
+
+// flatten ajoute les champs de m à out ; false si le message est vide.
+func (n *msgNode) flatten(out Values, m protoreflect.Message, root bool) bool {
+	found := false
 	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
-		name := string(fd.Name())
-		if root && name == "events" {
-			return true
+		if root && fd.Name() == "events" || fd.IsMap() {
+			return true // aucun champ map dans le schéma actuel ; ignoré par prudence
 		}
-		path := name
-		if prefix != "" {
-			path = prefix + "." + name
-		}
+		found = true
+		f := n.field(fd)
 		switch {
 		case fd.IsList():
-			out[path] = listValue(fd, v.List())
-		case fd.IsMap():
-			// Aucun champ map dans le schéma actuel ; ignoré par prudence.
-		case fd.Kind() == protoreflect.MessageKind || fd.Kind() == protoreflect.GroupKind:
-			sub := v.Message()
-			before := len(out)
-			flattenInto(out, path, sub, false)
-			if len(out) == before {
-				// Message présent mais vide : on note sa présence, utile pour
-				// les parties comme vehicle qui n'existent qu'assis.
-				out[path] = map[string]any{}
-			}
-		default:
-			out[path] = scalar(fd, v)
+			out[f.path] = f.list(fd, v.List())
+		case f.sub == nil:
+			out[f.path] = scalar(fd, v)
+		case !f.sub.flatten(out, v.Message(), false):
+			// Message présent mais vide : on note sa présence, utile pour
+			// les parties comme vehicle qui n'existent qu'assis.
+			out[f.path] = map[string]any{}
 		}
 		return true
 	})
+	return found
 }
 
-func listValue(fd protoreflect.FieldDescriptor, l protoreflect.List) []any {
+func (f *fieldNode) list(fd protoreflect.FieldDescriptor, l protoreflect.List) []any {
 	res := make([]any, 0, l.Len())
-	for i := 0; i < l.Len(); i++ {
-		v := l.Get(i)
-		if fd.Kind() == protoreflect.MessageKind {
-			sub := Values{}
-			flattenInto(sub, "", v.Message(), false)
-			res = append(res, map[string]any(sub))
-		} else {
-			res = append(res, scalar(fd, v))
+	for i := range l.Len() {
+		if f.sub == nil {
+			res = append(res, scalar(fd, l.Get(i)))
+			continue
 		}
+		item := Values{}
+		f.sub.flatten(item, l.Get(i).Message(), false)
+		res = append(res, map[string]any(item))
 	}
 	return res
 }
@@ -130,24 +189,4 @@ func round(f float64) float64 {
 		return 0
 	}
 	return math.Round(f*1e4) / 1e4
-}
-
-func applyMapping(in Values, mapping Mapping) Values {
-	prefixes := make([]string, 0, len(mapping))
-	for p := range mapping {
-		prefixes = append(prefixes, p)
-	}
-	sort.Slice(prefixes, func(i, j int) bool { return len(prefixes[i]) > len(prefixes[j]) })
-	out := make(Values, len(in))
-	for k, v := range in {
-		nk := k
-		for _, p := range prefixes {
-			if k == p || strings.HasPrefix(k, p+".") {
-				nk = mapping[p] + k[len(p):]
-				break
-			}
-		}
-		out[nk] = v
-	}
-	return out
 }

@@ -306,22 +306,24 @@
   // ---------- Place du joueur (context.rs) ----------
 
   // Régime : on_foot, eva, vehicle_atmo, vehicle_space, unknown ; siège : pilot, gunner, crew, null.
-  function place(values, lastVehicle) {
-    if (!Object.keys(values).some((k) => k.startsWith("actor."))) return { regime: "unknown", seat: null, operator: null };
+  // hasUnder(groupe) dit si le groupe contient au moins une valeur ; la page le sait déjà
+  // (values-core.js), sinon on parcourt toutes les valeurs.
+  function place(values, lastVehicle, hasUnder) {
+    hasUnder = hasUnder || ((group) => Object.keys(values).some((k) => k.startsWith(group + ".")));
+    if (!hasUnder("actor")) return { regime: "unknown", seat: null, operator: null };
     const loco = values["actor.state.locomotion"];
     if (loco === "ON_FOOT") return { regime: "on_foot", seat: null, operator: null };
     if (loco === "EVA") return { regime: "eva", seat: null, operator: null };
     if (loco !== "SEATED") return { regime: "unknown", seat: null, operator: null };
     const role = { PILOT: "pilot", GUNNER: "gunner", CREW: "crew" }[values["actor.state.crew_role"]] || null;
     const op = values["actor.state.operator_mode"] || null;
-    return { regime: vehicleRegime(values, lastVehicle), seat: role, operator: role ? op : null };
+    return { regime: vehicleRegime(values, lastVehicle, hasUnder), seat: role, operator: role ? op : null };
   }
 
-  function vehicleRegime(values, lastVehicle) {
+  function vehicleRegime(values, lastVehicle, hasUnder) {
     const type = values["vehicle.type"];
     if (type === "GROUND" || type === "GRAVLEV" || type === "BOAT") return "vehicle_atmo";
-    const hasInstruments = Object.keys(values).some((k) => k.startsWith("vehicle.flight.instruments."));
-    if (!hasInstruments) return lastVehicle && lastVehicle.startsWith("vehicle_") ? lastVehicle : "vehicle_atmo";
+    if (!hasUnder("vehicle.flight.instruments")) return lastVehicle && lastVehicle.startsWith("vehicle_") ? lastVehicle : "vehicle_atmo";
     const alt = values["vehicle.flight.instruments.altitude"];
     return typeof alt === "number" && Math.abs(alt) < 1e6 ? "vehicle_atmo" : "vehicle_space";
   }
@@ -338,8 +340,8 @@
       this.first = true;
     }
     // Renvoie true quand la place retenue change.
-    observe(values, now) {
-      const p = place(values, this.lastVehicle);
+    observe(values, now, hasUnder) {
+      const p = place(values, this.lastVehicle, hasUnder);
       if (p.regime.startsWith("vehicle_")) this.lastVehicle = p.regime;
       else if (p.regime === "on_foot" || p.regime === "eva") this.lastVehicle = null;
       const same = (a, b) => a.regime === b.regime && a.seat === b.seat && a.operator === b.operator;
@@ -414,13 +416,22 @@
     return null;
   }
 
+  // Texte d'une touche : la police baisse jusqu'à 8 pour tenir dans la largeur ; plus long encore,
+  // le texte est coupé avec « … » au lieu de déborder. Un caractère gras fait 0,62 fois la police.
+  function fitText(t, base, width) {
+    const text = String(t === null || t === undefined ? "" : t), chars = [...text], CHAR = 0.62, MIN = 8;
+    if (chars.length * base * CHAR <= width) return { text, size: base };
+    const size = Math.max(MIN, Math.floor(width / (chars.length * CHAR))), room = Math.floor(width / (size * CHAR));
+    return { text: chars.length > room ? chars.slice(0, Math.max(1, room - 1)).join("").trimEnd() + "…" : text, size };
+  }
+
   // Molettes d'un modèle : null sans molettes ; knobs = boutons de molette (◀ ● ▶)
   // dessinés sous les bandes tactiles ; strip = hauteur des bandes, en touches.
   // Le + XL n'a que ses bandes tactiles : elles prennent la place des boutons.
   function dialLayout(m) {
     if (!m || !m.encoders) return null;
     const knobs = m.id !== "plus-xl";
-    return { knobs, strip: knobs ? 1.05 : 1.92 };
+    return { knobs, strip: knobs ? 1.35 : 1.92 };
   }
 
   // Taille de la façade en unités de touche : touches, espaces de 0,12, bord de
@@ -431,6 +442,14 @@
       across: m.columns + (m.columns - 1) * 0.12 + 0.44,
       down: m.rows + (m.rows - 1) * 0.12 + 0.44 + (dl ? 0.18 + dl.strip + (dl.knobs ? 0.12 + 0.75 : 0) : 0),
     };
+  }
+
+  // Les trois boutons d'une molette (◀ ● ▶) tiennent-ils sous sa bande, à 44 px au moins chacun ?
+  // width : largeur disponible pour la façade, k : taille d'une touche.
+  const KNOBS_MIN_W = 3 * 44 + 2 * 6;
+  function knobsFit(m, width, k) {
+    if (!m.encoders) return true;
+    return (width - k * (0.44 + (m.encoders - 1) * 0.12)) / m.encoders >= KNOBS_MIN_W;
   }
 
   // Modèle par défaut selon l'écran : le plus grand qui garde des touches d'au moins 64 px.
@@ -504,7 +523,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, dialLayout, faceUnits, defaultDeck,
+    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, dialLayout, faceUnits, knobsFit, defaultDeck,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

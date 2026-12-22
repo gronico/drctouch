@@ -1,6 +1,6 @@
-// Gestes sur les boutons (app.js) et les touches du Deck (deck.js), sous Node : node --test tests/appuis/
+// Gestes sur les boutons (buttons.js) et les touches du Deck (deck-svg.js), sous Node : node --test tests/appuis/
 // Le vrai code de la page contre un faux PC, qui compte le temps d'un appui long comme le vrai
-// (internal/actions/engine.go). Un élément retiré de la page ne reçoit plus aucun événement, comme dans
+// (internal/actions/press.go). Un élément retiré de la page ne reçoit plus aucun événement, comme dans
 // un navigateur : c'est ce qui laissait une éjection interrompue aller à son terme.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,14 +10,14 @@ import vm from "node:vm";
 
 const STATIC = new URL("../../internal/web/static/", import.meta.url);
 const read = (name) => readFileSync(new URL(name, STATIC), "utf8");
-const app = read("app.js"), deckJs = read("deck.js");
 // Une fonction de tête de fichier, telle qu'elle est servie.
-function fn(src, name) {
-  const from = src.indexOf(`\nfunction ${name}(`), to = src.indexOf("\n}\n", from);
-  assert.ok(from >= 0 && to > from, `${name} introuvable`);
+function fn(file, name) {
+  const src = read(file), from = src.indexOf(`\nfunction ${name}(`), to = src.indexOf("\n}\n", from);
+  assert.ok(from >= 0 && to > from, `${name} introuvable dans ${file}`);
   return src.slice(from, to + 3);
 }
-const presses = app.slice(app.indexOf("const pending = new Map();"), app.indexOf("// ---------- Keep Alive ----------"));
+const buttons = read("buttons.js");
+const presses = buttons.slice(buttons.indexOf("const pending = new Map();"), buttons.indexOf("const LONG_MS"));
 assert.ok(presses.includes("function startPress("), "startPress introuvable");
 
 const BUTTONS = {
@@ -74,17 +74,17 @@ function open() {
     close() {}
   }
   const document = { visibilityState: "visible", addEventListener: (t, f) => (docEvents[t] ||= []).push(f) };
-  const PressCore = createRequire(import.meta.url)("../../internal/web/static/press-core.js");
+  const core = (name) => createRequire(import.meta.url)("../../internal/web/static/" + name);
   const page = vm.runInContext(`"use strict";
 const TOKEN_KEY = "t", PAGE_KEY = "p", DECK_PAGE_KEY = "d", LONG_MS = 700, DECK_PAGE = { id: "deck" };
-const app = { ws: null, hello: null, page: null, widgets: [], modes: {}, values: {}, reqId: 0, retry: 500, pingTimer: 0 };
+const app = { ws: null, hello: null, page: null, widgets: [], modes: {}, values: {}, state: { merge: (v) => Object.assign(app.values, v), hasUnder: () => false }, reqId: 0, retry: 500, pingTimer: 0 };
 const deck = { page: "Flight", auto: true, manual: null, data: { switch: { manual: "stay" } }, tracker: { observe: () => place.changed } };
 const place = { changed: false, want: null, deck: true }; // ce que décident les règles de page ; deck : onglet Deck présent
 // Décor : tout ce que les gestes ne touchent pas.
 const el = () => new Node(), $ = () => root, get = () => undefined, hasDeck = () => place.deck;
 const tabs = () => [DECK_PAGE, { id: "diag", widgets: [] }], pickPage = () => app.page || "deck";
 const deckModel = () => ({ pages: [{ name: "Flight" }, { name: "Ship" }] }), deckResolved = () => place.want;
-function markTabs() {} function revealTab() {} function render() {} function renderEvents() {} function buildTabs() {} function toast() {}
+function markTabs() {} function revealTab() {} function render() {} function renderChanges() {} function renderEvents() {} function setAttr() {} function buildTabs() {} function toast() {}
 function setLink() {} function showPairing() {} function makeWidget() {}
 // Une page du Deck : éjection, freins et train, reliés par le vrai bindPress.
 function makeDeckPage() {
@@ -94,10 +94,12 @@ function makeDeckPage() {
   return { widgets: [{ node, update() {} }], paths: [] };
 }
 ${presses}
-${["connect", "send", "onMessage", "showPage", "maybeFollow", "makeButton"].map((n) => fn(app, n)).join("")}
-${["bindPress", "deckOpenPage", "deckAutoSwitch"].map((n) => fn(deckJs, n)).join("")}
+${["connect", "send", "onMessage"].map((n) => fn("app.js", n)).join("")}
+${["showPage", "maybeFollow"].map((n) => fn("nav.js", n)).join("")}
+${fn("buttons.js", "makeButton")}${fn("deck-svg.js", "bindPress")}
+${["deckOpenPage", "deckAutoSwitch"].map((n) => fn("deck.js", n)).join("")}
 ({ app, deck, place, held, connect, showPage, makeButton, deckOpenPage, deckAutoSwitch });`, vm.createContext({
-    PressCore, WebSocket, Node, root, document, navigator: {}, location: { host: "pc" }, localStorage: { getItem: () => "jeton", setItem() {}, removeItem() {} },
+    PressCore: core("press-core.js"), LayoutCore: core("layout-core.js"), WidgetsCore: core("widgets-core.js"), WebSocket, Node, root, document, navigator: {}, location: { host: "pc" }, localStorage: { getItem: () => "jeton", setItem() {}, removeItem() {} },
     setTimeout: (f, ms) => { timers.set(++timerId, { f, left: ms }); return timerId; }, clearTimeout: (id) => timers.delete(id), setInterval: () => 0, clearInterval() {},
   }));
   const opened = () => { const ws = sockets.at(-1); ws.readyState = 1; ws.onopen(); };
@@ -306,7 +308,7 @@ test("page masquée pendant l'appui : annulé, et la touche répond dès le reto
 });
 
 test("rotation et redimensionnement : la page n'est pas refaite, l'appui continue", () => {
-  const code = ["applyRotation", "measureScreen", "orientationChanged", "fitTabs", "revealTab"].map((n) => fn(app, n)).join("") + fn(deckJs, "fitDeck");
+  const code = ["applyRotation", "measureScreen", "orientationChanged"].map((n) => fn("screen.js", n)).join("") + fn("nav.js", "fitTabs") + fn("nav.js", "revealTab") + fn("deck.js", "fitDeck");
   for (const bad of ["showPage(", "deckOpenPage(", "replaceChildren(", "held."]) assert.equal(code.includes(bad), false, bad);
 });
 
@@ -339,7 +341,7 @@ test("geste repris par le système (pointercancel) : annulé", () => {
   assert.equal(result(p), "annulé sdk:eject");
 });
 
-test("boutons hors du Deck (Vaisseau, Diagnostic, Debug) : mêmes règles", () => {
+test("boutons hors du Deck (Vaisseau, Diagnostic) : mêmes règles", () => {
   const p = open();
   let b = p.button({ button: "eject" });
   b.down();

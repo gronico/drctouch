@@ -173,6 +173,18 @@ test("place du joueur (context.rs)", () => {
   assert.deepEqual(D.place(seat("UNSPECIFIED", "MINING")), { regime: "vehicle_atmo", seat: null, operator: null });
 });
 
+test("place du joueur : même résultat avec les groupes déjà comptés par la page", () => {
+  const { State } = require("../../internal/web/static/values-core.js");
+  for (const values of [{}, { actor: {} }, { "actor.state.locomotion": "EVA" }, seat("PILOT", "FLIGHT"), seat("PILOT", null, { "vehicle.flight.instruments": {} }),
+    seat("GUNNER", "TURRET", { "vehicle.flight.instruments.speed": 1 }), seat("CREW", "SCANNING", { "vehicle.flight.instruments.altitude": 5 })]) {
+    const s = new State();
+    s.replace(values);
+    for (const last of [null, "vehicle_space"]) {
+      assert.deepEqual(D.place(values, last, (g) => s.hasUnder(g)), D.place(values, last), JSON.stringify(values));
+    }
+  }
+});
+
 test("règles de page (switching.rs) sur chaque modèle", () => {
   const R = deck.switch, xl = deck.decks.find((d) => d.id === "xl"), plus = deck.decks.find((d) => d.id === "plus");
   const page = (m, values) => D.pickPage(m, D.resolve(R, D.place(values)));
@@ -209,19 +221,35 @@ test("délais de changement : 1 s, 3 s pour atmosphère ↔ espace", () => {
   assert.equal(t.observe({ "actor.state.locomotion": "ON_FOOT" }, 6000), true, "changement de place : 1 s");
 });
 
+test("texte d'une touche : police réduite, puis coupé avec …", () => {
+  assert.deepEqual(D.fitText("187", 30, 66), { text: "187", size: 30 });
+  assert.deepEqual(D.fitText("DÉCOUPLÉ", 13, 56), { text: "DÉCOUPLÉ", size: 11 }, "police réduite, texte entier");
+  const long = D.fitText("Livraison vers Area18", 10, 66);
+  assert.equal(long.size, 8);
+  assert.equal(long.text, "Livraison ve…");
+  assert.ok(D.fitText("Livraison à New Babbage", 10, 50).text.endsWith("…"));
+  assert.deepEqual(D.fitText("", 12, 66), { text: "", size: 12 });
+  assert.deepEqual(D.fitText(null, 12, 66), { text: "", size: 12 });
+  assert.deepEqual(D.fitText(undefined, 12, 66), { text: "", size: 12 });
+  assert.deepEqual(D.fitText(0, 12, 66), { text: "0", size: 12 }, "zéro s'affiche");
+  for (let n = 1; n < 60; n++) {
+    const f = D.fitText("M".repeat(n), 20, 66);
+    assert.ok([...f.text].length * f.size * 0.62 <= 66 + 1e-9, `${n} caractères : dans la touche`);
+  }
+});
+
 test("molettes : boutons dessinés sauf sur le + XL, dont les bandes prennent la place", () => {
   const model = (id) => deck.decks.find((d) => d.id === id);
   assert.equal(D.dialLayout(model("xl")), null, "XL : pas de molettes");
   assert.equal(D.dialLayout(model("mk2")), null);
   assert.equal(D.dialLayout(null), null);
-  assert.deepEqual(D.dialLayout(model("plus")), { knobs: true, strip: 1.05 });
+  assert.deepEqual(D.dialLayout(model("plus")), { knobs: true, strip: 1.35 }, "Deck + : quatre lignes tiennent dans une bande");
   const pxl = D.dialLayout(model("plus-xl"));
   assert.equal(pxl.knobs, false, "+ XL : ni flèches ni bouton de molette");
-  assert.ok(pxl.strip > 1.05, "+ XL : bandes tactiles plus hautes");
-  // Les bandes du + XL occupent exactement la place des boutons retirés : la façade garde sa taille.
+  assert.ok(pxl.strip > 1.35, "+ XL : bandes tactiles plus hautes");
   const units = (id) => D.faceUnits(model(id));
   assert.ok(Math.abs(units("plus-xl").down - (4 + 3 * 0.12 + 0.44 + 2.1)) < 1e-9);
-  assert.ok(Math.abs(units("plus").down - (2 + 0.12 + 0.44 + 2.1)) < 1e-9);
+  assert.ok(Math.abs(units("plus").down - (2 + 0.12 + 0.44 + 2.4)) < 1e-9);
   assert.ok(Math.abs(units("xl").down - (4 + 3 * 0.12 + 0.44)) < 1e-9);
   assert.ok(Math.abs(units("plus-xl").across - (9 + 8 * 0.12 + 0.44)) < 1e-9);
 });

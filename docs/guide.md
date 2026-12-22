@@ -79,18 +79,18 @@ Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son c
 
 ## 4. Utiliser les pages
 
-Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. En haut, les onglets sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Vaisseau**, **Diagnostic** et **Debug** ; **Son** est tout à droite des onglets, collé contre l'état du jeu. À droite des onglets, quelques pastilles :
+Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Vaisseau** et **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. À côté des onglets, toujours à la même place quelle que soit la page :
 
-- **État du jeu** : vert « Jeu connecté » quand tout va bien. Voir plus bas pour les autres messages. **Touche-le pour couper le changement automatique d'interface** (les pages du Deck ne changent plus toutes seules ; c'est le seul réglage de ce changement automatique) ; il affiche alors « auto coupé » en dessous, avec un bord en pointillé. Touche-le à nouveau pour le rallumer. Le réglage est gardé par l'appareil.
+- **État du jeu**, en haut du rail ou dans la barre : « Jeu connecté » avec un voyant vert quand tout va bien (le voyant change de forme et de couleur sinon : carré orange, losange rouge). Voir plus bas pour les autres messages. **Touche-le pour couper le changement automatique d'interface** (les pages du Deck ne changent plus toutes seules ; c'est le seul réglage de ce changement automatique) ; il affiche alors « auto coupé » en dessous, avec un bord en pointillé. Touche-le à nouveau pour le rallumer. Le réglage est gardé par l'appareil.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
 - **⛶ Plein écran** : cache les barres du navigateur ; touche-le à nouveau pour en sortir. Il marche sur Android, sur PC et sur iPad **dans Safari**. Sur iPad et iPhone, ouvre DRCTouch dans **Safari** : Chrome, Firefox et Edge pour iOS ne permettent pas le plein écran. Sur iPhone, même Safari ne le permet pas pour une page : DRCTouch te propose alors d'installer son icône (**Partager › Sur l'écran d'accueil** dans Safari), qui l'ouvre sans barre. Ouvert ainsi, le bouton disparaît, puisqu'il ne sert plus.
-- **⟲ Rotation**, tout à droite : fait tourner toute l'application de -90° à chaque appui, dans le sens inverse des aiguilles d'une montre (0°, 270°, 180°, 90°, puis retour à 0°), par exemple pour une tablette posée sur un support qui ne suit pas la rotation de l'écran. À 90° et 270°, la page prend la largeur et la hauteur de l'écran échangées. L'angle est gardé par l'appareil, même après un rechargement. Le numéro de version, qui était à cette place, est affiché en haut de l'onglet **Debug** ; cette aide s'ouvre aussi par `https://<adresse du PC>:8443/docs/`.
+- **⟲ Rotation**, en bas du rail ou tout à droite de la barre : fait tourner toute l'application de -90° à chaque appui, dans le sens inverse des aiguilles d'une montre (0°, 270°, 180°, 90°, puis retour à 0°), par exemple pour une tablette posée sur un support qui ne suit pas la rotation de l'écran. À 90° et 270°, la page prend la largeur et la hauteur de l'écran échangées. L'angle est gardé par l'appareil, même après un rechargement. Le numéro de version est affiché dans la page **Diagnostic**, sous le journal ; cette aide s'ouvre aussi par `https://<adresse du PC>:8443/docs/`.
 
 ![Application tournée de -90° avec le bouton ⟲](captures/rotation-tablette.png)
 
-Sur la page Vaisseau, les boutons qui ont un état (Portes, Verrous, Feux, Vision nocturne...) sont des **check boutons**, comme sur l'écran Configuration du cockpit : leur nom à gauche, un **interrupteur** à droite. Interrupteur allumé, curseur à droite : le système est actif dans le jeu (portes ouvertes, feux allumés...) ; éteint, curseur à gauche. Touche le bouton pour basculer, l'interrupteur suit ce que dit le jeu. Les autres boutons (ATC zone de chargement, Mode suivant...) font une action à chaque appui. Un bouton **grisé** correspond à un système absent de ton vaisseau. Un ⌨ sur un bouton indique que l'action est passée par le clavier du PC plutôt que directement par le jeu.
+Sur la page Vaisseau, le modèle du vaisseau est à gauche et les commandes à droite, sous le doigt ; l'alimentation et la fiche, qui se lisent seulement, sont en dessous. Les boutons qui ont un état (Portes, Verrous, Feux, Vision nocturne...) sont des **check boutons**, comme sur l'écran Configuration du cockpit : leur nom à gauche, un **interrupteur** à droite. Interrupteur allumé, curseur à droite : le système est actif dans le jeu (portes ouvertes, feux allumés...) ; éteint, curseur à gauche. Touche le bouton pour basculer, l'interrupteur suit ce que dit le jeu. Les autres boutons (ATC zone de chargement, Mode suivant...) font une action à chaque appui. Un bouton **grisé** correspond à un système absent de ton vaisseau. Un ⌨ sur un bouton indique que l'action est passée par le clavier du PC plutôt que directement par le jeu.
 
-Les valeurs passent en **orange** ou en **rouge** quand elles deviennent préoccupantes (carburant, santé, oxygène, température), avec les seuils du jeu.
+Une valeur est en blanc cassé tant que tout va bien. Le vert, l'orange et le rouge vif ne servent qu'aux états ; le rouge sombre, celui du blason, n'en est pas un : il montre la page ouverte et les titres. Les valeurs passent en **orange** ou en **rouge** quand elles deviennent préoccupantes (carburant, santé, oxygène, température), avec les seuils du jeu.
 
 Le changement de page selon ton mode dans le jeu (pilote, à pied, minage, salvage, scan) est automatique ; on le coupe en touchant la pastille **Jeu connecté** (voir plus bas).
 
@@ -100,11 +100,11 @@ Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
 ![Onglet Deck, Stream Deck XL, page PILOTE](captures/deck-xl-tablette.png)
 
-Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les profils de **StarDeck**, le plugin Stream Deck officiel de CIG ([article de présentation](https://robertsspaceindustries.com/en/comm-link/transmission/21500-Introducing-Telemetry-StarDeck), [code source](https://github.com/cig-oss/sc-stardeck-plugin)). Pas besoin de Stream Deck ni du logiciel d'Elgato : tout se passe dans la page, avec la même liaison que les autres onglets. Les touches sont posées directement sur le fond noir, le même pour toute l'interface (barre des onglets, Vaisseau, Diagnostic, Debug) : pas de cadre autour du Deck.
+Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les profils de **StarDeck**, le plugin Stream Deck officiel de CIG ([article de présentation](https://robertsspaceindustries.com/en/comm-link/transmission/21500-Introducing-Telemetry-StarDeck), [code source](https://github.com/cig-oss/sc-stardeck-plugin)). Pas besoin de Stream Deck ni du logiciel d'Elgato : tout se passe dans la page, avec la même liaison que les autres onglets. Les touches sont posées directement sur le fond noir de la page : pas de cadre autour du Deck.
 
-**Le modèle.** La liste en haut à gauche choisit le Stream Deck à reproduire : MK.2 (5×3), XL (8×4), + (4×2 et 4 molettes), + XL (9×4 et 6 molettes), Mini (3×2), Neo (4×2), Galleon 100 SD, Virtual et Mobile. Au premier affichage, DRCTouch prend le plus grand qui tient sur l'écran avec des touches lisibles (+ XL sur une tablette couchée, MK.2 sur un téléphone). Le choix est gardé par appareil.
+**Le modèle.** La liste en haut de la page choisit le Stream Deck à reproduire : MK.2 (5×3), XL (8×4), + (4×2 et 4 molettes), + XL (9×4 et 6 molettes), Mini (3×2), Neo (4×2), Galleon 100 SD, Virtual et Mobile. Au premier affichage, DRCTouch prend le plus grand qui tient sur l'écran avec des touches lisibles (+ XL sur une tablette couchée, MK.2 sur un téléphone). Le choix est gardé par appareil.
 
-**Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes du vaisseau), **ARMES** (armes du vaisseau), **IFCS** (contrôle de vol), **À PIED**, **SOCIAL** (radio, émotes, casque VR), **MINAGE**, **RÉCUP** (salvage) et **SCAN**. Seuls le XL et le + XL ont ARMES et IFCS ; le Stream Deck + a PILOTE, À PIED, MINAGE, RÉCUP et SCAN. Chaque onglet de page a son icône : manche de vol (PILOTE), cadran (BORD), réticule (ARMES), puce (IFCS), silhouette qui marche (À PIED), bulles (SOCIAL), cristal (MINAGE), cadre de découpe (RÉCUP) et radar (SCAN). Les touches de la première colonne (XL, + XL) et les onglets en haut de l'écran changent de page ; un onglet du Deck ramène aussi au Deck depuis Vaisseau, Diagnostic ou Debug. Une touche **dossier** (émotes de la page SOCIAL : SIGNES, JOIE, HOSTILE, HUMEUR) ouvre une sous-page ; sa touche en haut à gauche ramène à la page parente.
+**Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes du vaisseau), **ARMES** (armes du vaisseau), **IFCS** (contrôle de vol), **À PIED**, **SOCIAL** (radio, émotes, casque VR), **MINAGE**, **RÉCUP** (salvage) et **SCAN**. Seuls le XL et le + XL ont ARMES et IFCS ; le Stream Deck + a PILOTE, À PIED, MINAGE, RÉCUP et SCAN. Chaque onglet de page a son icône : manche de vol (PILOTE), cadran (BORD), réticule (ARMES), puce (IFCS), silhouette qui marche (À PIED), bulles (SOCIAL), cristal (MINAGE), cadre de découpe (RÉCUP) et radar (SCAN). Les touches de la première colonne (XL, + XL) et les onglets changent de page ; un onglet du Deck ramène aussi au Deck depuis Vaisseau ou Diagnostic. Une touche **dossier** (émotes de la page SOCIAL : SIGNES, JOIE, HOSTILE, HUMEUR) ouvre une sous-page ; sa touche en haut à gauche ramène à la page parente.
 
 ![Dossier SIGNES de la page SOCIAL](captures/deck-dossier-tablette.png)
 
@@ -115,28 +115,35 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 - à pied ou en EVA : À PIED ;
 - en mode minage, salvage ou scan (pilote ou équipage) : MINAGE, RÉCUP ou SCAN.
 
-Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la ligne d'état sous les boutons l'indique (« page choisie à la main »). Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule.
+Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la ligne d'état, à côté du modèle, l'indique (« page choisie à la main »). Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule.
 
 ![Passage automatique sur MINAGE en mode minage](captures/deck-mine-tablette.png)
 
-**Les touches.** Elles reprennent les types de StarDeck, avec les mêmes icônes, celles de l'interface du jeu que CIG fournit avec StarDeck (dossier `tools` de son dépôt). Tous les libellés (pages, actions, valeurs, états) sont en français ; ils viennent de `scripts/stardeck-fr.json`, appliqué à chaque import. Restent tels quels les sigles d'usage (ON, OFF, SCM, NAV, IFCS, ESP, G-SAFE, VTOL, HUD, QT, FPS, PING) :
+**Les touches.** On les reconnaît sans les lire :
+
+- ce qui se **lit** est à plat, sur fond noir, la valeur en grand ;
+- ce qui se **bascule** est en relief, avec un voyant en bas : plein et vert (ON), creux (OFF) ;
+- ce qui se **déclenche** est en relief, avec une icône ;
+- ce qui est **dangereux** porte en plus des hachures, le panneau ⚠ et le mot MAINTENIR.
+
+Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touches reprennent les types de StarDeck, avec les mêmes icônes, celles de l'interface du jeu que CIG fournit avec StarDeck (dossier `tools` de son dépôt). Tous les libellés (pages, actions, valeurs, états) sont en français ; ils viennent de `scripts/stardeck-fr.json`, appliqué à chaque import. Restent tels quels les sigles d'usage (ON, OFF, SCM, NAV, IFCS, ESP, G-SAFE, VTOL, HUD, QT, FPS, PING) :
 
 | Touche | Ce qu'elle montre | Ce que fait un appui |
 | --- | --- | --- |
-| Action | L'icône de l'action (en rouge pour l'éjection et l'autodestruction), son nom et sa catégorie ; un rond bleu pour les quelques actions sans icône dans StarDeck | Déclenche l'action du jeu |
-| Interrupteur | Un système, l'icône de son action (verte s'il est allumé, grise s'il est éteint, orange pendant qu'il bouge) et son état : ON, OFF, DÉPLOIE / RENTRE (train), N/I (pas installé sur ce vaisseau) ; l'interrupteur à glissière si l'action n'a pas d'icône | Bascule le système |
-| Jauge | Une valeur (VITESSE, BOUCLIER, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau (titre et valeur lisibles au-dessus et au centre de l'arc), arc de voyants ou courbe ; orange puis rouge aux seuils de CIG (carburant bas, santé basse…) | Rien, sauf la jauge G du XL (remise à zéro du G max) |
-| Voyant | Un voyant d'alerte du vaisseau (IMPACT, PROX, MISSILE…) : éteint, vert (normal), orange (mineur), rouge (majeur), clignotant | Rien |
+| Action | L'icône de l'action et son nom ; un rond pour les quelques actions sans icône dans StarDeck. Pour une action dangereuse (éjection, sortie d'urgence, autodestruction, larguer la cargaison) : icône rouge, hachures, ⚠ et MAINTENIR | Déclenche l'action du jeu |
+| Interrupteur | Un système, l'icône de son action et, en bas, un voyant avec son état : ON (plein, vert), OFF (creux), DÉPLOIE / RENTRE (train, orange clignotant), N/I (pas installé sur ce vaisseau, en pointillé) ; l'interrupteur à glissière si l'action n'a pas d'icône | Bascule le système |
+| Jauge | Une valeur (VITESSE, BOUCLIER, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau (titre et valeur lisibles au-dessus et au centre de l'arc), arc de voyants ou courbe ; en blanc cassé, puis orange et rouge aux seuils de CIG (carburant bas, santé basse…). Un petit filet en haut reprend la couleur donnée par StarDeck à la jauge (rouge pour la santé) | Rien, sauf la jauge G du XL (remise à zéro du G max) |
+| Voyant | Un voyant d'alerte du vaisseau (IMPACT, PROX, MISSILE…) : éteint, normal (petit voyant vert), puis toute la touche en orange (mineur) ou en rouge (majeur), clignotante si le jeu la fait clignoter | Rien |
 | BOOST | La réserve de boost (segments), la sortie quand il est engagé, rouge clignotant s'il est critique | Rien |
 | Instrument de vol | Vitesse (en m/s comme le HUD du jeu et la page Vaisseau ; « 25k » au-delà de 10 000 m/s), cap, altitude, altitude radar, vitesse verticale, densité de l'atmosphère, G | Rien |
 | MODE | Le mode maître (NAV ou SCM) | Passe de NAV à SCM et inversement |
 | MODE OP | Le mode opérateur (VOL, CANONS, TOUR, MINAGE, RÉCUP, SCAN, QT…) | Mode suivant |
 | QUANTIQUE | L'état du moteur quantique (OFF, PRÊT, ALIGN avec l'avancement, EN ROUTE avec le temps restant) | Engage ou désengage le saut |
 | CRIMESTAT, MISSION, LIEU | Sceau CrimeStat du jeu avec le niveau de recherche (gris à 0, orange à 1 et 2, rouge à partir de 3) et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
-| JEU | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), avec les FPS quand le jeu les envoie, sur l'emblème de StarDeck en filigrane de la couleur de l'état | Rien |
-| Page, dossier, retour | Le nom de la page (soulignée quand elle est affichée) ; un dossier montre aussi son icône (celle de StarDeck) et l’étiquette DOSSIER | Change de page sur cet appareil |
+| JEU | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), dans la couleur de l'état, avec les FPS quand le jeu les envoie, sur l'emblème de StarDeck en filigrane | Rien |
+| Page, dossier, retour | Le nom de la page (en rouge sombre quand elle est affichée) ; un dossier montre aussi son icône (celle de StarDeck) et l’étiquette DOSSIER | Change de page sur cet appareil |
 
-**Les molettes** (Stream Deck + et + XL). Sous les touches, chaque molette a sa bande tactile et ses onglets : **PILOTE** (PILOTE, LOI, SIÈGE), **NAVIGATION** (LIEU, QT), **MISSION** (CONTRAT, OBJECTIF), **INSTRUMENTS** (TOUT, CAP, VIT, ALT, ATM, G), **JEU** (ÉTAT, PERF, CHARGE, RÉSEAU) et **VAISSEAU** (TOUT, BCL, CARB, ARMES). Le titre de la bande VAISSEAU montre le logo du constructeur (Aegis, Anvil, Drake, RSI…) et le nom du vaisseau, comme StarDeck. Sur le Stream Deck +, les flèches ◀ ▶ « tournent » la molette (onglet précédent ou suivant) ; toucher un onglet ou glisser le doigt sur la bande fait de même. Appuyer au centre de la molette NAVIGATION passe en mode quantique ; celui de la molette INSTRUMENTS remet à zéro le G max. Sur le + XL, il n'y a ni flèches ni bouton de molette : les six bandes tactiles prennent leur place, plus hautes ; on change d'onglet en le touchant ou en glissant le doigt, et l'appui de molette (NAVIGATION, INSTRUMENTS) se fait en touchant le titre de la bande.
+**Les molettes** (Stream Deck + et + XL). Sous les touches, chaque molette a sa bande tactile et ses onglets : **PILOTE** (PILOTE, LOI, SIÈGE), **NAVIGATION** (LIEU, QT), **MISSION** (CONTRAT, OBJECTIF), **INSTRUMENTS** (TOUT, CAP, VIT, ALT, ATM, G), **JEU** (ÉTAT, PERF, CHARGE, RÉSEAU) et **VAISSEAU** (TOUT, BCL, CARB, ARMES). Le titre de la bande VAISSEAU montre le logo du constructeur (Aegis, Anvil, Drake, RSI…) et le nom du vaisseau, comme StarDeck. Sur le Stream Deck +, les flèches ◀ ▶ « tournent » la molette (onglet précédent ou suivant) ; toucher un onglet ou glisser le doigt sur la bande fait de même. Quand la place manque (téléphone debout), les flèches disparaissent et il reste l'appui. Appuyer au centre de la molette NAVIGATION passe en mode quantique ; celui de la molette INSTRUMENTS remet à zéro le G max. Sur le + XL, il n'y a ni flèches ni bouton de molette : les six bandes tactiles prennent leur place, plus hautes ; on change d'onglet en le touchant ou en glissant le doigt, et l'appui de molette (NAVIGATION, INSTRUMENTS) se fait en touchant le titre de la bande.
 
 ![Stream Deck + avec ses quatre molettes](captures/deck-plus-tablette.png)
 
@@ -145,6 +152,7 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 - **HORS LIGNE** : le jeu n'est pas joignable ; les touches sont grisées.
 - **FIGÉ** : le jeu n'envoie plus rien, ou le PC ne répond plus à la tablette depuis 5 secondes ; les touches sont grisées, sur leur dernière valeur si c'est le PC qui ne répond plus. Un jeu qui ne bouge pas (menu) n'est pas « figé ».
 - **Teinte rouge** : le personnage est mort. Elle disparaît à la réapparition (ou au bout de 30 secondes).
+- **Mode Deck indisponible** : le PC n'a pas pu envoyer les profils (`deck.json` illisible, PC injoignable). La page le redemande toutes les 10 secondes.
 
 Les commandes dangereuses (éjection, sortie de siège, autodestruction, larguer la cargaison…) demandent un appui long ou une confirmation, comme partout dans DRCTouch. Sur un appareil en **lecture seule**, les touches montrent tout mais n'agissent pas ; les touches de page restent utilisables.
 
@@ -172,38 +180,41 @@ Sur un appareil **en lecture seule**, l'onglet Son montre les volumes et les vum
 
 Le réglage du son ne marche que sous Windows. Si Windows ne répond pas (service audio arrêté, aucune sortie branchée), l'onglet le dit à la place des curseurs. Avec le faux jeu (`-fake`), l'onglet montre un son imaginaire, toujours le même, qui sert aux tests et aux captures de cette aide.
 
-## Onglet Debug
+## Page Diagnostic
 
-![Onglet Debug sur une tablette](captures/debug-tablette.png)
+![Page Diagnostic sur une tablette](captures/diag-tablette.png)
 
-Le dernier onglet, **Debug**, montre en vrac tout ce que DRCTouch sait afficher ou déclencher, pour choisir ensuite où ranger chaque élément dans les autres pages. Il est toujours là, même si tu as modifié `layout.json`.
+En haut, de quoi savoir d'un coup d'œil si tout va bien : la liaison avec le jeu, les FPS, le ping, le serveur, puis le **Journal** des événements.
 
-- **Liaison et appareil** : état du jeu, latence, version, nombre de valeurs reçues, d'actions proposées par le jeu, de boutons.
+![Suite de la page Diagnostic : tout ce que DRCTouch sait afficher ou déclencher](captures/diag-suite-tablette.png)
+
+En dessous, la page montre en vrac tout ce que DRCTouch sait afficher ou déclencher, pour choisir ensuite où ranger chaque élément dans les autres pages. Cette suite est toujours là, même si tu as modifié `layout.json`.
+
+- **Liaison et appareil** : latence, version, nombre de valeurs reçues, d'actions proposées par le jeu, de boutons.
 - **Automatismes du PC** : Keep Alive et ping radar automatique, avec leur état.
-- **Télémétrie** : les 173 valeurs que le jeu peut envoyer, reçues ou non. Pour chacune : son chemin (par exemple `vehicle.flight.instruments.speed`), sa valeur brute, son type, les valeurs possibles, les **pages qui l'affichent déjà** et l'explication de CIG (en anglais). « absent » veut dire que le jeu n'envoie pas la valeur parce qu'elle vaut zéro ou faux ; « inconnu », qu'une valeur facultative n'est pas encore connue. Les chemins en **jaune** ne sont sur aucune page. Une ligne s'éclaire brièvement quand sa valeur change.
+- **Télémétrie** : les 173 valeurs que le jeu peut envoyer, reçues ou non. Pour chacune : son chemin (par exemple `vehicle.flight.instruments.speed`), sa valeur brute, son type, les valeurs possibles, les **pages qui l'affichent déjà** et l'explication de CIG (en anglais). « absent » veut dire que le jeu n'envoie pas la valeur parce qu'elle vaut zéro ou faux ; « inconnu », qu'une valeur facultative n'est pas encore connue. Un point orange suit les chemins qui ne sont sur aucune page. Une ligne s'éclaire brièvement quand sa valeur change.
 - **Boutons DRCTouch** : tous les boutons de `actions.json`, en deux listes : ceux qui ont une action du jeu, et les **raccourcis clavier simulés** (touches seulement). Sous chaque bouton : son identifiant, son action, ses touches, sa protection et les pages où il est placé.
 - **Actions du jeu (SDK officiel)** : un bouton par action native connue (193 dans la liste de CIG), rangées par catégorie. Sous chacune : si le jeu la propose en ce moment, si elle est maintenable, et si un bouton DRCTouch la fait déjà. Une action en pointillés n'est pas proposée par le jeu en ce moment (pas de vaisseau, mauvais siège, menu…) : elle répondra « Action indisponible ». **Relire la liste du jeu** reconnecte l'appareil pour mettre cette liste à jour une fois le jeu lancé.
-- **Journal** des événements.
 
-En haut, le champ **Filtrer** garde seulement ce qui contient le texte tapé (nom, chemin, valeur, page…), et **Seulement les valeurs reçues** cache les valeurs que le jeu n'envoie pas.
+Sous le journal, le champ **Filtrer** garde seulement ce qui contient le texte tapé (nom, chemin, valeur, page…), et **Seulement les valeurs reçues** cache les valeurs que le jeu n'envoie pas. Les cartes du haut, elles, restent affichées.
 
-Les boutons de l'onglet Debug agissent vraiment dans le jeu. Les commandes dangereuses (autodestruction, éjection, larguer la cargaison, tout éteindre, ouvrir ou déverrouiller les portes…) gardent leur appui long ou leur confirmation. Les actions du jeu de cet onglet passent seulement par le jeu, jamais par le clavier.
+Les boutons de la page Diagnostic agissent vraiment dans le jeu. Les commandes dangereuses (autodestruction, éjection, larguer la cargaison, tout éteindre, ouvrir ou déverrouiller les portes…) gardent leur appui long ou leur confirmation. Les actions du jeu de cette page passent seulement par le jeu, jamais par le clavier.
 
-Quand un patch ajoute des actions, elles apparaissent dans l'onglet Debug au démarrage suivant de DRCTouch (il garde la dernière liste du jeu dans `actions-du-jeu.json`).
+Quand un patch ajoute des actions, elles apparaissent dans la page Diagnostic au démarrage suivant de DRCTouch (il garde la dernière liste du jeu dans `actions-du-jeu.json`).
 
 ## Ping radar automatique
 
-Dans la zone **Automatismes du PC** de l'onglet Debug, le bouton **Ping radar automatique** fait envoyer un ping radar par le PC toutes les 3 secondes, pour toutes les tablettes. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand DRCTouch s'arrête.
+Dans la zone **Automatismes du PC** de la page Diagnostic, le bouton **Ping radar automatique** fait envoyer un ping radar par le PC toutes les 3 secondes, pour toutes les tablettes. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand DRCTouch s'arrête.
 
 ## Keep Alive
 
-Le bouton **Keep Alive**, dans la zone **Automatismes du PC** de l'onglet Debug, évite que le jeu se mette en pause ou en veille pendant une longue attente. Tant qu'il est allumé, DRCTouch fait un geste toutes les **2 à 3 minutes, au hasard** : allumer puis éteindre la lampe (T), s'accroupir puis se relever (C), ou les deux dans un ordre au hasard, avec des pauses variables entre les appuis. Un premier geste part dès que tu l'allumes, et l'heure du suivant s'affiche sous le bouton. C'est le PC qui le fait : la tablette peut se mettre en veille, ça continue. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand DRCTouch s'arrête.
+Le bouton **Keep Alive**, dans la zone **Automatismes du PC** de la page Diagnostic, évite que le jeu se mette en pause ou en veille pendant une longue attente. Tant qu'il est allumé, DRCTouch fait un geste toutes les **2 à 3 minutes, au hasard** : allumer puis éteindre la lampe (T), s'accroupir puis se relever (C), ou les deux dans un ordre au hasard, avec des pauses variables entre les appuis. Un premier geste part dès que tu l'allumes, et l'heure du suivant s'affiche sous le bouton. C'est le PC qui le fait : la tablette peut se mettre en veille, ça continue. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand DRCTouch s'arrête.
 
 Les touches ne partent que si Star Citizen est au premier plan ; sinon le résultat affiché sous le bouton le signale. Si tu as changé les touches de la lampe ou de l'accroupissement dans le jeu, change `flashlight` et `crouch` dans `actions.json`.
 
 ## Modèle 3D et image du vaisseau
 
-La page **Vaisseau** montre le **modèle 3D officiel** du vaisseau que tu pilotes, en hologramme qui tourne, celui de la vue holographique du site de RSI. Fais-le pivoter avec le doigt ; il reprend sa rotation tout seul au bout de 3 secondes. DRCTouch trouve l'adresse du modèle sur le site de RSI (gardée dans `vaisseaux\auto\<classe>.rsi.json`) et la tablette charge le modèle directement depuis le site de RSI à chaque affichage : il n'est jamais copié sur le PC. Il faut donc qu'Internet marche sur la tablette.
+La page **Vaisseau** montre le **modèle 3D officiel** du vaisseau que tu pilotes, en hologramme blanc aux bords rouges qui tourne, celui de la vue holographique du site de RSI. Fais-le pivoter avec le doigt ; il reprend sa rotation tout seul au bout de 3 secondes. Si l'appareil est réglé pour réduire les animations, il reste immobile tant que tu ne le touches pas. DRCTouch trouve l'adresse du modèle sur le site de RSI (gardée dans `vaisseaux\auto\<classe>.rsi.json`) et la tablette charge le modèle directement depuis le site de RSI à chaque affichage : il n'est jamais copié sur le PC. Il faut donc qu'Internet marche sur la tablette.
 
 **À chaque changement de vaisseau, c'est le modèle 3D qui est cherché en premier.** Pour trouver le bon, DRCTouch compare la classe donnée par le jeu (par exemple `DRAK_Clipper`, `ANVL_Hornet_F7C_Mk2`) aux noms de la liste officielle de RSI, en tenant compte des façons différentes de les écrire : « Mk2 » et « Mk II », « F7CM » et « F7C-M », « AlphaWolf » et « Alpha Wolf », les anciens noms de série (« Starlifter » pour « Hercules »), les variantes (« Reliant » pour « Reliant Kore »). Si le vaisseau n'est pas dans la liste de RSI, DRCTouch lit l'adresse de sa page RSI dans son article du Star Citizen Wiki.
 
@@ -221,7 +232,7 @@ Si rien n'est trouvé, la carte affiche « Pas d'image » ; DRCTouch réessaie a
 
 ![Page Vaisseau sur une tablette](captures/vaisseau-tablette.png)
 
-À côté du modèle 3D, la case **Modèle** affiche la fiche officielle du vaisseau piloté, tirée du site de RSI : constructeur, rôle, taille, dimensions, masse, équipage, soute, vitesses SCM et maximale, armes, tourelles et lance-missiles par taille (par exemple « 3 × S3 »), et statut. DRCTouch récupère la liste des vaisseaux de RSI une fois par semaine et la garde sur le PC (`vaisseaux\rsi-vaisseaux-2.json`) : la fiche s'affiche ensuite même sans Internet. Ce sont les chiffres publiés par RSI, pas ceux de ton équipement en jeu.
+Sous le modèle 3D et les commandes, la case **Modèle** affiche la fiche officielle du vaisseau piloté, tirée du site de RSI : constructeur, rôle, taille, dimensions, masse, équipage, soute, vitesses SCM et maximale, armes, tourelles et lance-missiles par taille (par exemple « 3 × S3 »), et statut. DRCTouch récupère la liste des vaisseaux de RSI une fois par semaine et la garde sur le PC (`vaisseaux\rsi-vaisseaux-2.json`) : la fiche s'affiche ensuite même sans Internet. Ce sont les chiffres publiés par RSI, pas ceux de ton équipement en jeu.
 
 Sous la fiche RSI, la case affiche les **données de jeu** du vaisseau, tirées des fichiers du jeu par le [Star Citizen Wiki](https://starcitizen.tools) :
 
@@ -243,24 +254,26 @@ Quand un bouton bascule existe (portes, verrous des portes, feux, vision nocturn
 
 La mise en page suit toute seule la rotation du téléphone ou de la tablette, sans réglage :
 
-- **Téléphone debout** : l'état du jeu est en haut, les onglets passent sur leur propre ligne en dessous. C'est aussi le cas quand le bouton ⟲ rend la page étroite et debout (téléphone couché tourné de 90°).
-- **Onglets à la taille de l'écran** : comme les touches du Deck, les onglets (icône et nom) rétrécissent pour tenir sur une ligne, en portrait comme en paysage et à chaque angle du bouton ⟲. Trop étroits pour leur nom, ils ne gardent que leur icône (le nom s'affiche au survol). S'il y en a vraiment trop, ils défilent du doigt et l'onglet ouvert reste toujours visible.
+- **Tablette couchée, PC** : le rail à gauche, sur toute la hauteur ; la page prend le reste. Avec assez de hauteur, le blason, sans fond, est en tête du rail.
+- **Tablette debout** : la barre en bas, l'état du jeu au-dessus des onglets.
+- **Téléphone debout** : la même barre, les onglets sur deux lignes pour rester faciles à toucher. Le Deck prend un modèle plus petit (MK.2, Neo ou Mini) pour garder des touches lisibles.
+- **Téléphone couché** : la barre en bas tient sur une ligne et les cartes sont plus compactes, pour laisser la place au contenu.
+- **Onglets à la taille de l'écran** : comme les touches du Deck, les onglets (icône et nom) se partagent la place, à chaque angle du bouton ⟲. S'ils sont trop étroits pour leur nom, ils ne gardent que leur icône (le nom s'affiche au survol) ; dans un rail trop court, Vaisseau et Diagnostic se rangent côte à côte. S'il y en a vraiment trop, ils défilent du doigt et l'onglet ouvert reste toujours visible.
 
-![Tablette en paysage : tous les onglets sur une ligne](captures/onglets-paysage-0.png)
+La disposition suit la page telle que tu la vois, même tournée par ⟲ : une tablette couchée tournée de 90° prend celle d'une tablette debout.
 
-![La même tablette tournée par ⟲ : onglets rétrécis, toujours sur une ligne](captures/onglets-paysage-90.png) Le Deck prend un modèle plus petit (MK.2, Neo ou Mini) pour garder des touches lisibles.
-- **Téléphone couché** : la barre du haut et les cartes sont plus compactes pour laisser la place au contenu .
-- **Tablette debout** : le modèle 3D du vaisseau est plus haut pour profiter de l'écran.
-- **Tablette couchée** : disposition habituelle.
+![Tablette en paysage : tous les onglets dans le rail de gauche](captures/onglets-paysage-0.png)
+
+![La même tablette tournée par ⟲ : la barre passe en bas de la page](captures/onglets-paysage-90.png)
 
 Si la page ne tourne pas, vérifie que le verrouillage de rotation de l'appareil est coupé.
 
 ## Boutons protégés
 
-Les commandes dangereuses ont une bordure rouge.
+Les commandes dangereuses portent des **hachures** et le panneau **⚠** : on les reconnaît même sans distinguer les couleurs.
 
 - **Appui long** (éjection, tout éteindre, ouvrir les portes...) : garde le doigt posé jusqu'à ce que la barre se remplisse. Lever le doigt avant annule.
-- **Double confirmation** (autodestruction, larguer la cargaison) : un premier appui, puis **Confirmer** dans les 5 secondes.
+- **Double confirmation** (autodestruction, larguer la cargaison) : le même appui long, puis **Confirmer** dans les 5 secondes.
 
 ## Actions natives et touches simulées
 

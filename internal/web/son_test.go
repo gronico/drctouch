@@ -38,10 +38,11 @@ func TestSonTabServed(t *testing.T) {
 	if !strings.Contains(src, `id: "son"`) {
 		t.Error("identifiant de page « son » attendu (hub.AudioPage)")
 	}
-	appJS, _ := staticFS.ReadFile("static/app.js")
-	for _, want := range []string{"SON_PAGE", `case "audio"`, `case "levels"`, "makeSonPage"} {
-		if !strings.Contains(string(appJS), want) {
-			t.Errorf("app.js doit brancher l'onglet Son : %s manquant", want)
+	for file, wants := range map[string][]string{"nav.js": {"SON_PAGE", "makeSonPage"}, "app.js": {`case "audio"`, `case "levels"`}} {
+		for _, want := range wants {
+			if !strings.Contains(pageFile(t, file), want) {
+				t.Errorf("%s doit brancher l'onglet Son : %s manquant", file, want)
+			}
 		}
 	}
 	css, _ := staticFS.ReadFile("static/style.css")

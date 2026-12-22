@@ -1,0 +1,94 @@
+// Touches et molettes du Deck (deck-keys.js, deck-dials.js), sous Node avec un faux document :
+//   node --test tests/deck/
+// Une touche n'est redessinée que si l'un des chemins qu'elle annonce a changé : elle ne doit donc
+// en lire aucun autre. On dessine toutes les touches de deck.json et on note ce qu'elles lisent.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { run, writes } from "../aide/faux-dom.mjs";
+
+const require = createRequire(import.meta.url);
+const { State, under } = require("../../internal/web/static/values-core.js");
+const data = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
+
+const page = {
+  DeckCore: require("../../internal/web/static/deck-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
+  app: { link: { state: "connected" }, hello: { device: { role: "control" }, buttons: {} } }, LINK_TEXT: {}, deckData: data,
+};
+const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs } = run(["dom.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], page, `const deck = { data: deckData, dialTabs: {}, history: new Map() };
+const { ENUM_FR } = WidgetsCore;
+function onPointerEnd() {} // buttons.js : les appuis ne sont pas testés ici
+const fieldOf = (id) => deckData.fields[id], actionLabel = (n) => n, sdkButton = (n) => (n ? "sdk:" + n : ""), deckStale = () => false;
+({ KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs });`);
+
+// Valeurs du jeu qui notent chaque chemin lu.
+const VALUES = {
+  "game.state": "IN_GAME", "game.debug.fps": 60, "vehicle.name": "Aurora", "vehicle.manufacturer": "RSI", "vehicle.flight.instruments.speed": 120,
+  "vehicle.quantum_travel.state": "TRAVELING", "vehicle.quantum_travel.eta_seconds": 12, "vehicle.master_mode.mode": "SCM",
+  "vehicle.shields.faces": [1, 1, 1, 1], "vehicle.power.engines": true, "weapons.weapons": [{ ready_to_fire: true }], "weapons.countermeasures": [{ type: "DECOY", amount: 4 }],
+  "actor.state.player_name": "x", "actor.state.location.hierarchy": [{ id: "a" }, { id: "b" }], "actor.state.operator_mode": "FLIGHT",
+  "actor.state.tracked_contract.details.title": "Livraison", "actor.state.tracked_contract.details.ends_at_unix_ms": 1,
+};
+function reader(values = VALUES) {
+  const state = new State(), read = new Set();
+  state.replace({ ...values });
+  const note = (o, k) => { if (typeof k === "string") read.add(k); return o[k]; };
+  const rc = { values: new Proxy(state.values, { get: note, has: (o, k) => { read.add(k); return k in o; } }), present: state, optional: new Set() };
+  return { rc, read };
+}
+const allKeys = data.decks.flatMap((model) => model.pages.flatMap((page) => page.keys.map((k) => ({ k, ctx: { model, page } }))));
+
+test("touches de deck.json : aucun chemin lu sans être annoncé", () => {
+  const kinds = new Set();
+  for (const { k, ctx: c } of allKeys) {
+    const make = KEY_KINDS[k.kind];
+    if (!make) continue;
+    kinds.add(k.kind);
+    const key = make(k, c), needs = keyNeeds(k);
+    for (const values of [VALUES, {}]) {
+      const { rc, read } = reader(values);
+      key.update(rc);
+      for (const p of read) assert.ok(needs.some((n) => under(p, n)), `${c.model.id}, ${c.page.name}, ${k.kind} ${k.field || ""} lit ${p} sans l'annoncer (${needs})`);
+    }
+  }
+  assert.ok(kinds.size >= 12, `types de touches vus : ${[...kinds]}`);
+});
+
+test("une touche redessinée avec les mêmes valeurs n'écrit rien dans la page", () => {
+  for (const { k, ctx: c } of allKeys) {
+    const make = KEY_KINDS[k.kind];
+    if (!make) continue;
+    const key = make(k, c), { rc } = reader();
+    key.update(rc);
+    const before = writes.n;
+    key.update(rc);
+    assert.equal(writes.n, before, `${c.model.id}, ${c.page.name}, ${k.kind} ${k.field || ""}`);
+  }
+});
+
+test("touches qui avancent avec l'heure : liaison, contrat, courbe", () => {
+  assert.equal(keyRunsOnClock({ kind: "status" }), true);
+  assert.equal(keyRunsOnClock({ kind: "game" }), true);
+  assert.equal(keyRunsOnClock({ kind: "mission" }), true);
+  assert.equal(keyRunsOnClock({ kind: "gauge", settings: { visual: "graph" } }), true);
+  assert.equal(keyRunsOnClock({ kind: "gauge", settings: { visual: "ring" } }), false);
+  assert.equal(keyRunsOnClock({ kind: "gauge" }), false);
+  assert.equal(keyRunsOnClock({ kind: "annunciator" }), false);
+});
+
+test("molettes : chaque onglet ne lit que les chemins annoncés, et s'écrit une fois", () => {
+  let tabs = 0;
+  for (const [dial, def] of Object.entries(DIALS)) for (const tab of Object.keys(def.tabs)) for (const values of [VALUES, {}]) {
+    const key = `${dial}:${tab}`;
+    dialTabs[key] = tab;
+    const d = makeDial({ dial }, key, true), { rc, read } = reader(values);
+    d.update(rc);
+    for (const p of read) assert.ok(d.needs.some((n) => under(p, n)), `${key} lit ${p} sans l'annoncer`);
+    const before = writes.n;
+    d.update(rc);
+    assert.equal(writes.n, before, `${key} : mêmes valeurs, rien à réécrire`);
+    tabs++;
+  }
+  assert.ok(tabs >= 40, `${tabs} onglets dessinés`);
+});

@@ -1,14 +1,15 @@
-// DRCTouch : onglet Debug. Il montre en vrac tout ce que DRCTouch sait
-// afficher ou déclencher, pour choisir ensuite où ranger chaque élément :
+// DRCTouch : la suite de la page Diagnostic, sous les cartes de layout.json. Elle montre en vrac
+// tout ce que DRCTouch sait afficher ou déclencher, pour choisir ensuite où ranger chaque élément :
 //   - toutes les valeurs de télémétrie du schéma du jeu, reçues ou non ;
 //   - tous les boutons d'actions.json (natifs et raccourcis clavier simulés) ;
 //   - toutes les actions natives du jeu (SDK), une par bouton ;
 //   - les automatismes du PC, la liaison et le journal.
-// Chargé après app.js, dont il reprend les outils (el, get, makeButton…).
+// Chargé après dom.js, widgets.js et buttons.js, dont il reprend les outils (el, get, makeWidget…).
 // Les textes venant du jeu passent par textContent, jamais en HTML brut.
 "use strict";
 
-const DEBUG_PAGE = { id: "debug", title: "Debug", icon: "debug" };
+// La page Diagnostic quand layout.json n'en a pas : cette suite reste toujours accessible.
+const DIAG_PAGE = { id: "diag", title: "Diagnostic", widgets: [] };
 
 const CATEGORY_FR = {
   spaceship_movement: "Vol", spaceship_power: "Énergie", spaceship_weapons: "Armes", spaceship_salvage: "Salvage",
@@ -87,7 +88,24 @@ function modeText(s) {
   return parts.join(" · ");
 }
 
-function makeDebugPage() {
+// Ajoute la suite à la page Diagnostic (root). shown : types des cartes déjà au-dessus. Ce sont des
+// centaines d'éléments : à l'ouverture (later), ils arrivent après la première image des cartes.
+function addDebugSections(root, shown, later) {
+  const widgets = app.widgets; // showPage en met une autre à chaque changement de page
+  const add = () => {
+    if (app.widgets !== widgets) return; // page quittée entre-temps
+    const more = makeDebugSections(shown);
+    root.append(...more.map((w) => w.node));
+    widgets.push(...more);
+    render();
+    renderEvents();
+  };
+  if (later) requestAnimationFrame(() => setTimeout(add));
+  else add();
+}
+
+// Les sections, dans l'ordre, sans répéter la liaison ni le journal s'ils sont dans shown.
+function makeDebugSections(shown) {
   const dbg = (app.hello && app.hello.debug) || {};
   const buttons = app.hello.buttons || {};
   const use = layoutUsage();
@@ -113,7 +131,7 @@ function makeDebugPage() {
   };
 
   // --- Barre de recherche ---
-  const bar = debugSection("Debug : tout ce que DRCTouch peut afficher ou déclencher", "dbg-bar");
+  const bar = debugSection("Tout ce que DRCTouch peut afficher ou déclencher", "dbg-bar");
   const intro = el("p", "dbg-note", "Tout est ici en vrac. Repère ce que tu veux garder et dis où le ranger. " +
     "Les boutons agissent vraiment dans le jeu (les commandes dangereuses demandent un appui long).");
   const search = el("input", "dbg-search");
@@ -128,7 +146,8 @@ function makeDebugPage() {
   bar.node.append(intro, tools);
   search.addEventListener("input", () => { query = search.value; applyFilter(); });
   box.addEventListener("change", () => { onlyPresent = box.checked; applyFilter(); });
-  widgets.push({ node: bar.node, update() { if (onlyPresent) applyFilter(); } });
+  // « Seulement les valeurs reçues » : à refaire quand des valeurs arrivent ou disparaissent.
+  widgets.push({ node: bar.node, update(changes) { if (onlyPresent && (!changes || changes.all || changes.keys.size)) applyFilter(); } });
 
   // --- Liaison, appareil, compteurs ---
   const info = debugSection("Liaison et appareil", "dbg-info");
@@ -148,12 +167,12 @@ function makeDebugPage() {
     ["Actions proposées par le jeu", () => (liveActs.length ? String(liveActs.length) : "liste pas encore reçue")],
     ["Boutons d'actions.json", () => String(Object.keys(buttons).filter((b) => !b.startsWith("sdk:")).length)],
     ["Événements reçus", () => String(app.events.length)],
-  ].map(([label, f]) => {
+  ].filter(([label]) => label !== "Liaison" || !shown.includes("link")).map(([label, f]) => {
     const row = el("div", "grp-row"), val = el("span", "grp-val");
     row.append(el("span", "grp-name", label), val); infoRows.append(row);
     return { f, val };
   });
-  widgets.push({ node: info.node, update() { for (const x of infoItems) { const t = x.f(); if (x.val.textContent !== t) x.val.textContent = t; } } });
+  widgets.push({ node: info.node, update() { for (const x of infoItems) setText(x.val, x.f()); } });
 
   // --- Automatismes du PC ---
   const MODE_FR = { keepalive: "Keep Alive (lampe / accroupi toutes les 2 à 3 min)", autoping: "Ping radar automatique (toutes les 3 s)" };
@@ -170,12 +189,11 @@ function makeDebugPage() {
     filterable({ node: cell, text: `${name} ${MODE_FR[name] || ""} automatisme`.toLowerCase() });
     return { name, b, st };
   });
-  widgets.push({ node: modes.node, update() {
+  widgets.push({ node: modes.node, needs: [], update() { // message « mode » : toute la page se redessine
     for (const m of modeParts) {
       const s = app.modes[m.name];
       m.b.classList.toggle("on", !!(s && s.on));
-      const t = modeText(s);
-      if (m.st.textContent !== t) m.st.textContent = t;
+      setText(m.st, modeText(s));
     }
   } });
 
@@ -186,11 +204,10 @@ function makeDebugPage() {
   const table = el("div", "dbg-table");
   telSec.node.append(table);
   let groupHead = null;
-  const known = new Set();
-  const rows = [];
+  const rows = new Map(); // chemin → ligne
+  const ignored = new Set(); // groupes vides reçus : pas de ligne
   let group = "";
   const addRow = (info) => {
-    known.add(info.path);
     const top = info.path.split(".")[0];
     if (top !== group && !info.extra) { group = top; groupHead = el("div", "dbg-group", top); table.append(groupHead); }
     zones = [telSec.node, info.extra ? extraHead : groupHead];
@@ -205,45 +222,50 @@ function makeDebugPage() {
     if (info.doc) row.append(el("div", "dbg-doc", info.doc));
     if (!where.length) row.classList.add("unused");
     table.append(row);
-    const r = { info, row, val, last: null };
+    const r = { info, row, val, last: null, flip: false };
     filterable({ node: row, get text() { return (info.path + " " + bits.join(" ") + " " + (info.doc || "") + " " + val.textContent).toLowerCase(); }, present: () => get(info.path) !== undefined });
-    rows.push(r);
-    return r;
+    rows.set(info.path, r);
   };
   for (const info of tel) addRow(info);
   // Valeurs reçues que le schéma ne liste pas (schéma plus récent côté jeu…).
   const extraHead = el("div", "dbg-group", "reçues hors schéma");
   extraHead.hidden = true;
   table.append(extraHead);
-  const addExtras = () => {
-    for (const k of Object.keys(app.values)) {
-      if (known.has(k)) continue;
+  const addExtras = (paths) => {
+    let added = false;
+    for (const k of paths) {
       const v = app.values[k];
-      if (v && typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length) { known.add(k); continue; } // groupe vide
+      if (v === undefined || rows.has(k) || ignored.has(k)) continue;
+      if (v && typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length) { ignored.add(k); continue; } // groupe vide
       extraHead.hidden = false;
       addRow({ extra: true, path: k, kind: Array.isArray(v) ? "list" : typeof v === "boolean" ? "bool" : typeof v === "number" ? "number" : "string" });
-      applyFilter();
+      added = true;
     }
+    if (added) applyFilter();
   };
-  widgets.push({ node: telSec.node, update() {
-    addExtras();
-    for (const r of rows) {
-      const v = get(r.info.path);
-      const [text, cls] = debugValue(r.info, v);
-      if (text === r.last) continue;
-      const changed = r.last !== null;
-      r.last = text;
-      r.val.textContent = text;
-      r.val.className = "dbg-val " + cls;
-      if (changed) { r.row.classList.remove("chg"); void r.row.offsetWidth; r.row.classList.add("chg"); }
-    }
+  const updateRow = (r) => {
+    const [text, cls] = debugValue(r.info, get(r.info.path));
+    if (text === r.last) return;
+    const changed = r.last !== null;
+    r.last = text;
+    r.val.textContent = text;
+    r.val.className = "dbg-val " + cls;
+    // Éclair au changement : deux classes à la même animation, en alternance, la relancent sans
+    // forcer le navigateur à recalculer la page (des centaines de lignes).
+    if (changed) { r.flip = !r.flip; r.row.classList.toggle("chg", r.flip); r.row.classList.toggle("chg2", !r.flip); }
+  };
+  widgets.push({ node: telSec.node, update(changes) {
+    const all = !changes || changes.all;
+    addExtras(all ? Object.keys(app.values) : changes.keys);
+    if (all) for (const r of rows.values()) updateRow(r);
+    else for (const k of changes.keys) if (rows.has(k)) updateRow(rows.get(k));
   } });
 
   // --- Boutons d'actions.json ---
   const cfg = Object.keys(buttons).filter((b) => !b.startsWith("sdk:")).sort((a, b) => (buttons[a].label || a).localeCompare(buttons[b].label || b, "fr"));
-  const cellFor = (id, metaBits, extra) => {
+  const cellFor = (id, metaBits) => {
     const st = use.states[id] || {};
-    const b = makeButton({ button: id, state_path: st.state_path, on: st.on, ...(extra || {}) });
+    const b = makeWidget({ type: "button", button: id, state_path: st.state_path, on: st.on });
     if (!b) return null;
     const cell = el("div", "dbg-cell"), meta = el("div", "dbg-meta", metaBits.filter(Boolean).join(" · "));
     cell.append(b.node, meta);
@@ -265,7 +287,7 @@ function makeDebugPage() {
     sec.node.append(grid);
     const parts = [];
     for (const id of ids) { const c = cellFor(id, cfgMeta(id)); if (c) { grid.append(c.cell); parts.push(c.b); } }
-    widgets.push({ node: sec.node, update() { for (const p of parts) p.update(); } });
+    widgets.push({ node: sec.node, update(changes) { updateWidgets(parts, changes); } });
   };
   buttonSection("Boutons DRCTouch avec action du jeu (actions.json)", cfg.filter((id) => buttons[id].native),
     "Action native du jeu, avec les touches de secours quand elles existent.");
@@ -318,15 +340,16 @@ function makeDebugPage() {
     }
     sdk.node.append(head, ul);
   }
-  widgets.push({ node: sdk.node, update() { for (const p of sdkParts) p.update(); } });
+  widgets.push({ node: sdk.node, update(changes) { updateWidgets(sdkParts, changes); } });
 
   // --- Journal ---
-  const evSec = debugSection("Journal des événements", "dbg-events");
-  const evList = el("ul", "list events");
-  evSec.node.append(evList);
-  widgets.push({ node: evSec.node, events: evList, update() {} });
+  if (!shown.includes("events")) {
+    const evSec = debugSection("Journal des événements", "dbg-events");
+    const evList = el("ul", "list events");
+    evSec.node.append(evList);
+    widgets.push({ node: evSec.node, events: evList, update() {} });
+  }
 
   applyFilter();
-  // Abonnement à tout l'état : préfixe vide.
-  return { widgets, paths: [""] };
+  return widgets;
 }

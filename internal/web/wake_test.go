@@ -8,7 +8,7 @@ import (
 )
 
 // Écran toujours allumé : wake-core.js chargé avant app.js (qui l'utilise dès
-// le démarrage), sans HTML brut ; app.js redemande le verrou au retour sur la
+// le démarrage), sans HTML brut ; screen.js redemande le verrou au retour sur la
 // page et aux touchers ; la vidéo de repli est servie en video/mp4, par
 // morceaux (Safari lit les vidéos avec des requêtes Range).
 func TestKeepAwakeServed(t *testing.T) {
@@ -32,11 +32,11 @@ func TestKeepAwakeServed(t *testing.T) {
 			t.Errorf("wake-core.js : %s absent", want)
 		}
 	}
-	app, _ := staticFS.ReadFile("static/app.js")
+	screen := pageFile(t, "screen.js")
 	for _, want := range []string{"WakeCore.KeepAwake(", `addEventListener("visibilitychange", keepAwake)`, `addEventListener("touchend", keepAwake`,
 		`addEventListener("click", keepAwake`, `v.src = "/veille.mp4"`, "v.playsInline = true", "v.muted = true", `v.className = "veille-video"`} {
-		if !strings.Contains(string(app), want) {
-			t.Errorf("app.js : %s absent", want)
+		if !strings.Contains(screen, want) {
+			t.Errorf("screen.js : %s absent", want)
 		}
 	}
 	css, _ := staticFS.ReadFile("static/style.css")

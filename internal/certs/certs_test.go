@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 
 	"drctouch/internal/secret"
@@ -116,6 +117,35 @@ func TestIsPrivate(t *testing.T) {
 	for ip, want := range map[string]bool{"192.168.0.10": true, "10.1.2.3": true, "172.20.0.1": true, "172.32.0.1": false, "8.8.8.8": false, "127.0.0.1": true} {
 		if IsPrivate(net.ParseIP(ip)) != want {
 			t.Errorf("%s : attendu %v", ip, want)
+		}
+	}
+}
+
+// Au retour d'un réseau, toutes les tablettes se reconnectent en même temps :
+// un seul certificat est créé, et toutes reçoivent le même. À lancer aussi
+// avec -race.
+func TestServerCertConcurrent(t *testing.T) {
+	m, err := Open(t.TempDir(), secret.Plain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := make([]*tls.Certificate, 16)
+	var wg sync.WaitGroup
+	for i := range got {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c, err := m.ServerCert([]string{"localhost"}, []net.IP{net.ParseIP("127.0.0.1")})
+			if err != nil {
+				t.Error(err)
+			}
+			got[i] = c
+		}()
+	}
+	wg.Wait()
+	for i, c := range got {
+		if c == nil || c != got[0] {
+			t.Fatalf("connexion %d : certificat différent", i)
 		}
 	}
 }

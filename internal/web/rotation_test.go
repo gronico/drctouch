@@ -6,7 +6,7 @@ import (
 )
 
 // Bouton ⟲ de rotation (-90° à chaque appui), à la place de l'ancien numéro de version :
-// rotation-core.js chargé avant app.js, sans DOM ; app.js garde l'angle par
+// rotation-core.js chargé avant app.js, sans DOM ; screen.js garde l'angle par
 // appareil et pose la classe sur <html> ; la CSS tourne <body> et échange
 // largeur et hauteur à 90° et 270° ; le Deck se recalcule après une rotation.
 func TestRotationButton(t *testing.T) {
@@ -30,15 +30,20 @@ func TestRotationButton(t *testing.T) {
 	if js := w.Body.String(); strings.Contains(js, "document.") || strings.Contains(js, "innerHTML") {
 		t.Error("rotation-core.js doit rester sans DOM")
 	}
-	app, _ := staticFS.ReadFile("static/app.js")
-	for _, want := range []string{`ROTATION_KEY = "drctouch.rotation"`, "RotationCore.normalize(localStorage.getItem(ROTATION_KEY))",
+	if !strings.Contains(pageFile(t, "app.js"), `ROTATION_KEY = "drctouch.rotation"`) {
+		t.Error("app.js : clé de l'angle mémorisé absente")
+	}
+	screen := pageFile(t, "screen.js")
+	for _, want := range []string{"RotationCore.normalize(localStorage.getItem(ROTATION_KEY))",
 		`$("#rotate").addEventListener("click"`, "RotationCore.next(app.rotation)", `"--rot-w"`, `"--rot-h"`, "applyRotation();"} {
-		if !strings.Contains(string(app), want) {
-			t.Errorf("app.js : %s absent", want)
+		if !strings.Contains(screen, want) {
+			t.Errorf("screen.js : %s absent", want)
 		}
 	}
-	if strings.Contains(string(app), "showVersion") {
-		t.Error("app.js : showVersion doit avoir disparu")
+	for _, name := range pageScripts(t) {
+		if strings.Contains(pageFile(t, name), "showVersion") {
+			t.Errorf("%s : showVersion doit avoir disparu", name)
+		}
 	}
 	css, _ := staticFS.ReadFile("static/style.css")
 	for _, want := range []string{"html.rot-90 body { transform: rotate(90deg)", "html.rot-270 body { transform: rotate(-90deg)",
@@ -53,7 +58,7 @@ func TestRotationButton(t *testing.T) {
 	}
 	dbg, _ := staticFS.ReadFile("static/debug.js")
 	if !strings.Contains(string(dbg), `el("p", "dbg-version", "DRCTouch "`) || !strings.Contains(string(dbg), "bar.node.prepend(version)") {
-		t.Error("debug.js : la version doit être affichée en haut de l'onglet Debug")
+		t.Error("debug.js : la version doit être affichée en haut de la suite de Diagnostic")
 	}
 	core, _ := staticFS.ReadFile("static/rotation-core.js")
 	if !strings.Contains(string(core), "(normalize(a) + 270) % 360") {
@@ -63,14 +68,13 @@ func TestRotationButton(t *testing.T) {
 
 // Onglet Son en dernier, poussé tout à droite des onglets, contre l'état du jeu.
 func TestSonTabLast(t *testing.T) {
-	app, _ := staticFS.ReadFile("static/app.js")
-	a := string(app)
-	dbg, son := strings.Index(a, "out.push(DEBUG_PAGE)"), strings.Index(a, "out.push(SON_PAGE)")
-	if dbg < 0 || son < dbg {
-		t.Errorf("Son doit être le dernier onglet, après Debug : %d, %d", dbg, son)
+	a := pageFile(t, "nav.js")
+	diag, son := strings.Index(a, "out.push(DIAG_PAGE)"), strings.Index(a, "out.push(SON_PAGE)")
+	if diag < 0 || son < diag {
+		t.Errorf("Son doit être le dernier onglet, après Diagnostic : %d, %d", diag, son)
 	}
 	if !strings.Contains(a, `p.id === "son" ? "tab-son"`) {
-		t.Error("app.js : classe tab-son absente")
+		t.Error("nav.js : classe tab-son absente")
 	}
 	css, _ := staticFS.ReadFile("static/style.css")
 	for _, want := range []string{"#tabs button.tab-son { margin-left: auto; }", "#tabs { display: flex; flex: 1 1 auto;"} {

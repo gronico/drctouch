@@ -254,17 +254,12 @@ func TestShipModel(t *testing.T) {
 // Le jeu ne donne que l'état allumé ou éteint des systèmes, pas leur niveau :
 // la page Énergie ne doit plus dessiner de jauges dans ses colonnes.
 func TestEnergyPanelHasNoGauges(t *testing.T) {
-	for _, f := range []string{"static/app.js", "static/style.css"} {
-		b, err := staticFS.ReadFile(f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if strings.Contains(string(b), "pp-gauge") {
+	for _, f := range append(pageScripts(t), "style.css") {
+		if strings.Contains(pageFile(t, f), "pp-gauge") {
 			t.Errorf("%s : les jauges du panneau d'énergie doivent avoir disparu", f)
 		}
 	}
-	b, _ := staticFS.ReadFile("static/app.js")
-	if !strings.Contains(string(b), `cls: "pp-toggle"`) {
+	if !strings.Contains(pageFile(t, "power.js"), `cls: "pp-toggle"`) {
 		t.Error("le bouton ON / OFF de chaque colonne doit rester")
 	}
 }
@@ -292,20 +287,18 @@ func TestKeepAliveButtonIsSmall(t *testing.T) {
 
 // L'explication sous le bouton Keep Alive dit ce qu'il fait, en une phrase.
 func TestKeepAliveExplanation(t *testing.T) {
-	b, err := staticFS.ReadFile("static/app.js")
-	if err != nil {
-		t.Fatal(err)
-	}
 	const want = "Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes."
-	if !strings.Contains(string(b), want) {
+	if !strings.Contains(pageFile(t, "widgets.js"), want) {
 		t.Errorf("l'explication du Keep Alive doit dire : %s", want)
 	}
-	if strings.Contains(string(b), "lampe et/ou accroupi") {
-		t.Error("l'ancienne explication du Keep Alive doit avoir disparu")
+	for _, name := range pageScripts(t) {
+		if strings.Contains(pageFile(t, name), "lampe et/ou accroupi") {
+			t.Errorf("%s : l'ancienne explication du Keep Alive doit avoir disparu", name)
+		}
 	}
 }
 
-// Onglet Debug : script servi par la page des tablettes, chargé après
+// Suite de la page Diagnostic : script servi par la page des tablettes, chargé après
 // app.js, sans innerHTML pour les textes du jeu ni nom d'action libre.
 func TestDebugTabServed(t *testing.T) {
 	s, _ := newServer(t)
@@ -324,14 +317,14 @@ func TestDebugTabServed(t *testing.T) {
 		t.Error("debug.js ne doit pas utiliser innerHTML")
 	}
 	if strings.Contains(js, `t: "press"`) {
-		t.Error("debug.js doit passer par makeButton (identifiant de bouton), pas envoyer d'appui lui-même")
+		t.Error("debug.js doit passer par un bouton de la page (makeWidget, identifiant de bouton), pas envoyer d'appui lui-même")
 	}
-	if !strings.Contains(js, `paths: [""]`) {
-		t.Error("l'onglet Debug doit s'abonner à tout l'état")
+	nav := pageFile(t, "nav.js")
+	if !strings.Contains(nav, `paths: everything ? [""] : [...paths]`) || !strings.Contains(nav, "if (everything) addDebugSections(root, ") {
+		t.Error("nav.js : la page Diagnostic doit s'abonner à tout l'état et montrer la suite")
 	}
-	b, _ := staticFS.ReadFile("static/app.js")
-	if !strings.Contains(string(b), "function tabs()") || !strings.Contains(string(b), "DEBUG_PAGE") {
-		t.Error("app.js doit ajouter l'onglet Debug après les pages de layout.json")
+	if !strings.Contains(js, `const DIAG_PAGE = { id: "diag"`) || strings.Contains(js+nav, "DEBUG_PAGE") {
+		t.Error("un seul onglet Diagnostic attendu, sans onglet Debug à part")
 	}
 }
 
@@ -339,13 +332,10 @@ func TestDebugTabServed(t *testing.T) {
 // un interrupteur, et la feuille de style le dessine (curseur à droite quand
 // il est allumé, bouton qui reste sombre).
 func TestCheckButtons(t *testing.T) {
-	js, err := staticFS.ReadFile("static/app.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{`if (w.state_path && !w.cls) {`, `node.classList.add("check")`, `el("span", "sw")`, `setAttribute("aria-pressed", String(on))`} {
-		if !strings.Contains(string(js), want) {
-			t.Errorf("app.js : %s absent", want)
+	js := pageFile(t, "buttons.js")
+	for _, want := range []string{`if (w.state_path && !w.cls) {`, `node.classList.add("check")`, `el("span", "sw")`, `setAttr(node, "aria-pressed", on)`} {
+		if !strings.Contains(js, want) {
+			t.Errorf("buttons.js : %s absent", want)
 		}
 	}
 	css, err := staticFS.ReadFile("static/style.css")
@@ -353,10 +343,12 @@ func TestCheckButtons(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`body:not(.doc) .btn.check { justify-content: space-between;`,
-		`.btn.check .sw { position: relative; flex: none; width: 40px; height: 22px;`,
-		`.btn.check.on .sw::after { left: 20px;`,
-		`body:not(.doc) .btn.check.on { background: rgba(63, 224, 255, .1);`,
+		`.btn.check { justify-content: space-between;`,
+		`.btn.check .sw { position: relative; flex: none; width: 46px; height: 26px;`,
+		`.btn.check.on .sw { border-color: var(--ok); background: var(--ok);`,
+		`.btn.check.on .sw::after { left: 23px;`,
+		// Allumé, seul l'interrupteur change : ni fond de couleur, ni filet vert des autres boutons.
+		`.btn.check.on { box-shadow: var(--relief); }`,
 	} {
 		if !strings.Contains(string(css), want) {
 			t.Errorf("règle absente de style.css : %s", want)
@@ -364,15 +356,11 @@ func TestCheckButtons(t *testing.T) {
 	}
 }
 
-// Carte groupée « inline » (Instruments de vol) : app.js la reconnaît, et la
+// Carte groupée « inline » (Instruments de vol) : widgets.js la reconnaît, et la
 // feuille de style met les mesures côte à côte, deux par ligne sur téléphone.
 func TestInlineGroupStyle(t *testing.T) {
-	js, err := staticFS.ReadFile("static/app.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(js), `w.style === "inline"`) {
-		t.Error("app.js doit reconnaître le style inline des cartes groupées")
+	if !strings.Contains(pageFile(t, "widgets.js"), `w.style === "inline"`) {
+		t.Error("widgets.js doit reconnaître le style inline des cartes groupées")
 	}
 	css, err := staticFS.ReadFile("static/style.css")
 	if err != nil {
@@ -380,8 +368,8 @@ func TestInlineGroupStyle(t *testing.T) {
 	}
 	for _, want := range []string{
 		`.w[data-type="group"].inline .grp { grid-auto-flow: column;`,
-		`.w[data-type="group"].inline .grp { grid-auto-flow: row; grid-template-columns: 1fr 1fr;`,
-		`.w[data-type="group"].inline .grp-val { font-size: 26px;`,
+		`html.narrow .w[data-type="group"].inline .grp { grid-auto-flow: row; grid-template-columns: 1fr 1fr;`,
+		`.w[data-type="group"].inline .grp-val { font-size: 34px;`,
 	} {
 		if !strings.Contains(string(css), want) {
 			t.Errorf("règle absente de style.css : %s", want)

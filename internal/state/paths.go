@@ -8,7 +8,7 @@ import (
 )
 
 // PathInfo décrit un chemin de télémétrie possible d'après le schéma du jeu,
-// qu'il soit envoyé en ce moment ou non. L'onglet Debug s'en sert pour
+// qu'il soit envoyé en ce moment ou non. La page Diagnostic s'en sert pour
 // afficher toutes les valeurs, même celles que le jeu omet (zéro, faux).
 type PathInfo struct {
 	Path string `json:"path"`
@@ -44,7 +44,7 @@ func SchemaPaths(md protoreflect.MessageDescriptor, mapping Mapping) []PathInfo 
 func mapPath(k string, mapping Mapping) string {
 	best := ""
 	for p := range mapping {
-		if (k == p || strings.HasPrefix(k, p+".")) && len(p) > len(best) {
+		if under(k, p) && len(p) > len(best) {
 			best = p
 		}
 	}

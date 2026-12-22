@@ -3,6 +3,7 @@
 package tray
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -10,6 +11,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -79,45 +81,92 @@ func TestTrayAndLogsWindow(t *testing.T) {
 // checkClipboard copie une adresse et la relit, puis remet le texte qui
 // était dans le presse-papiers avant le test.
 func checkClipboard(t *testing.T, tr *Tray) {
-	before, hadText := readClipboard(tr)
-	defer func() {
-		if hadText {
-			tr.CopyText(before)
-		}
-	}()
-	const url = "https://192.168.1.20:8443/"
-	if err := tr.CopyText(url); err != nil {
+	before, err := readClipboard(tr)
+	if err != nil && !errors.Is(err, errNoText) {
+		// Sans le texte d'avant, impossible de le remettre : rien n'est copié.
 		t.Log("presse-papiers occupé, vérification sautée :", err)
 		return
 	}
-	if got, ok := readClipboard(tr); !ok || got != url {
-		t.Fatalf("presse-papiers : %q", got)
+	restore := err == nil
+	defer func() {
+		if !restore {
+			return
+		}
+		if err := retryBusy(func() error { return tr.CopyText(before) }); err != nil {
+			t.Log("texte d'avant non remis dans le presse-papiers :", err)
+		}
+	}()
+	const url = "https://192.168.1.20:8443/"
+	if err := retryBusy(func() error { return tr.CopyText(url) }); err != nil {
+		t.Log("presse-papiers occupé, vérification sautée :", err)
+		return
 	}
+	copied := call(pClipboardSequence)
+	got, err := readClipboard(tr)
+	if err == nil && got == url {
+		return
+	}
+	if call(pClipboardSequence) != copied {
+		restore = false // sa copie est plus récente que le texte d'avant
+		t.Log("un autre programme a copié entre-temps, vérification sautée")
+		return
+	}
+	t.Fatalf("presse-papiers : %q (%v)", got, err)
 }
 
 var (
-	pGetClipboardData = user32.NewProc("GetClipboardData")
-	pGlobalSize       = kernel32.NewProc("GlobalSize")
+	pGetClipboardData  = user32.NewProc("GetClipboardData")
+	pClipboardHasText  = user32.NewProc("IsClipboardFormatAvailable")
+	pClipboardSequence = user32.NewProc("GetClipboardSequenceNumber") // change à chaque copie
+	pGlobalSize        = kernel32.NewProc("GlobalSize")
+
+	errNoText = errors.New("pas de texte dans le presse-papiers")
 )
 
-func readClipboard(tr *Tray) (string, bool) {
-	if call(pOpenClipboard, tr.hwnd) == 0 {
-		return "", false
+// retryBusy réessaie f pendant deux secondes : après chaque copie, d'autres programmes (historique
+// du presse-papiers de Windows, gestionnaire de mots de passe) l'ouvrent un court instant, et
+// Windows refuse alors de l'ouvrir ici.
+func retryBusy(f func() error) error {
+	for end := time.Now().Add(2 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		if err := f(); err == nil || errors.Is(err, errNoText) || time.Now().After(end) {
+			return err
+		}
+	}
+}
+
+// readClipboard rend le texte du presse-papiers, errNoText s'il n'en a pas, ou la raison de Windows.
+func readClipboard(tr *Tray) (text string, err error) {
+	err = retryBusy(func() (err error) {
+		text, err = readClipboardOnce(tr)
+		return err
+	})
+	return text, err
+}
+
+func readClipboardOnce(tr *Tray) (string, error) {
+	// Windows rattache l'ouverture à la tâche système : la goroutine n'en change pas avant la fermeture.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if ok, _, err := pOpenClipboard.Call(tr.hwnd); ok == 0 {
+		return "", fmt.Errorf("ouverture refusée : %w", err)
 	}
 	defer call(pCloseClipboard)
-	h := call(pGetClipboardData, cfUnicodeText)
+	if call(pClipboardHasText, cfUnicodeText) == 0 {
+		return "", errNoText
+	}
+	h, _, err := pGetClipboardData.Call(cfUnicodeText)
 	if h == 0 {
-		return "", false
+		return "", fmt.Errorf("lecture refusée : %w", err)
 	}
 	p := call(pGlobalLock, h)
 	defer call(pGlobalUnlock, h)
 	n := call(pGlobalSize, h)
 	if p == 0 || n < 2 {
-		return "", false
+		return "", fmt.Errorf("texte illisible (%d octets)", n)
 	}
 	buf := make([]uint16, n/2)
 	call(pMoveMemory, uintptr(unsafe.Pointer(&buf[0])), p, n/2*2)
-	return windows.UTF16ToString(buf), true
+	return windows.UTF16ToString(buf), nil
 }
 
 func fixedTime(_ []string, a slog.Attr) slog.Attr {

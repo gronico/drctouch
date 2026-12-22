@@ -3,6 +3,9 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"image"
+	"image/color"
+	"image/draw"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -128,5 +131,48 @@ func TestCommittedIcon(t *testing.T) {
 	}
 	if !bytes.Contains(syso, imgs[0]) {
 		t.Error("rsrc_windows_amd64.syso ne contient pas l'icône 256 de drctouch.ico : relancer go run ./scripts/icone")
+	}
+}
+
+// Détourage : intérieur du contour opaque, extérieur et trou transparents, bord en biais adouci.
+func TestCutout(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 20, 20))
+	red := color.RGBA{200, 10, 20, 255}
+	draw.Draw(src, src.Bounds(), image.NewUniform(red), image.Point{}, draw.Src)
+	got := cutout(src, [][]image.Point{
+		{{2, 2}, {12, 2}, {12, 12}, {2, 12}},
+		{{5, 5}, {8, 5}, {8, 8}, {5, 8}}, // trou
+		{{14, 0}, {20, 0}, {20, 6}},      // bord en biais
+	})
+	for _, c := range []struct {
+		x, y   int
+		lo, hi uint8
+	}{{2, 2, 255, 255}, {11, 11, 255, 255}, {4, 6, 255, 255}, {5, 5, 0, 0}, {7, 7, 0, 0}, {1, 6, 0, 0}, {12, 6, 0, 0}, {0, 19, 0, 0}, {19, 1, 255, 255}, {16, 2, 110, 145}, {15, 2, 0, 0}} {
+		p := got.NRGBAAt(c.x, c.y)
+		if p.A < c.lo || p.A > c.hi {
+			t.Errorf("(%d, %d) : opacité %d, attendu %d à %d", c.x, c.y, p.A, c.lo, c.hi)
+		}
+		if p.R != red.R || p.G != red.G || p.B != red.B {
+			t.Errorf("(%d, %d) : couleur %v changée", c.x, c.y, p)
+		}
+	}
+}
+
+// Contour du blason : dans le recadrage de blason.png, qui le serre à quelques pixels près.
+func TestOutlineFitsCrop(t *testing.T) {
+	box := image.Rectangle{Min: outline[0][0], Max: outline[0][0]}
+	for _, p := range outline[0] {
+		box.Min.X, box.Min.Y = min(box.Min.X, p.X), min(box.Min.Y, p.Y)
+		box.Max.X, box.Max.Y = max(box.Max.X, p.X), max(box.Max.Y, p.Y)
+	}
+	if !box.In(cropCutout) || !cropCutout.In(box.Inset(-5)) {
+		t.Errorf("contour %v, recadrage %v", box, cropCutout)
+	}
+	for _, hole := range outline[1:] {
+		for _, p := range hole {
+			if !p.In(box) {
+				t.Errorf("trou hors du blason : %v", p)
+			}
+		}
 	}
 }
