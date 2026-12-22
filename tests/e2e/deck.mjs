@@ -64,11 +64,11 @@ try {
   });
   await page.goto(await pairing("control"));
   // Le Deck est l'affichage principal : ses pages en premier dans la barre des
-  // onglets, puis seulement Vaisseau, Diagnostic, Debug et Son.
+  // onglets, puis seulement Vaisseau, Diagnostic et Son.
   await page.waitForSelector("#tabs button.tab-deck");
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.dataset.deck || b.dataset.page));
   const appTabs = tabs.filter((t) => ["vaisseau", "diag", "son", "debug"].includes(t));
-  if (tabs.slice(-4).join() !== "vaisseau,diag,debug,son" || appTabs.length !== 4) fail("Vaisseau, Diagnostic, Debug puis Son attendus après les pages du Deck : " + tabs.join(", "));
+  if (tabs.slice(-3).join() !== "vaisseau,diag,son" || appTabs.length !== 3) fail("Vaisseau, Diagnostic puis Son attendus après les pages du Deck : " + tabs.join(", "));
   if (tabs.some((t) => ["vol", "combat", "minage", "salvage", "perso", "energie", "deck"].includes(t))) fail("anciennes pages encore là : " + tabs.join(", "));
   if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
   if ((await page.getAttribute("#page", "data-page")) !== "deck") fail("le Deck doit s'ouvrir par défaut");
@@ -181,8 +181,8 @@ try {
   await page.mouse.up();
   if (await exit.evaluate((b) => b.classList.contains("holding"))) fail("relâcher doit arrêter l'appui long");
 
-  // États : OFFLINE (gris), mort (teinte rouge).
-  await page.evaluate(() => { setLink("no_game", ""); render(); });
+  // États : OFFLINE (gris), mort (teinte rouge). Rien ne force le dessin : la page doit le faire seule.
+  await page.evaluate(() => setLink("no_game", ""));
   await waitFor(() => page.evaluate(() => document.querySelector(".dk-face").classList.contains("offline")), "OFFLINE");
   await page.evaluate(() => { setLink("connected", ""); app.events.unshift({ type: "ACTOR_DEAD", time_ms: Date.now() }); render(); });
   await waitFor(() => page.evaluate(() => document.querySelector(".dk-face").classList.contains("dead") && !document.querySelector(".dk-face").classList.contains("offline")), "teinte rouge à la mort");

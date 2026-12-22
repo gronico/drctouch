@@ -1,0 +1,142 @@
+// Calculs des cartes de layout.json (widgets-core.js), sous Node : node --test tests/cartes/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const W = require("../../internal/web/static/widgets-core.js");
+const { under } = require("../../internal/web/static/values-core.js");
+const layout = JSON.parse(readFileSync(new URL("../../internal/config/defaults/layout.json", import.meta.url), "utf8"));
+const m = (v, w = {}) => { const r = W.measure(v, w); return [r.text, r.unit, r.level]; };
+// Lecture d'un groupe : get("eta_seconds")…
+const from = (o) => (k) => o[k];
+const nb = (s) => s.replace(/[\u00a0\u202f]/g, " "); // espaces insécables de la mise en forme française
+
+test("mesure : décimales, unité, milliers, échelle", () => {
+  assert.deepEqual(m(12.345, { unit: "m/s" }), ["12.3", "m/s", ""]);
+  assert.deepEqual(m(12.345, { digits: 0 }), ["12", "", ""]);
+  assert.equal(nb(m(1234567.8, { thousands: true })[0]), "1 234 568");
+  assert.deepEqual(m(0.42, { scale: 100, digits: 0, unit: "%" }), ["42", "%", ""]);
+  assert.deepEqual(m("Aurora"), ["Aurora", "", ""]);
+  assert.deepEqual([m(true)[0], m(false)[0]], ["oui", "non"]);
+});
+
+test("mesure absente : zéro avec son unité, sauf facultative", () => {
+  assert.deepEqual(m(undefined, { unit: "°", digits: 0 }), ["0", "°", ""]);
+  assert.deepEqual(m(undefined, { unit: "°", optional: true }), ["—", "", ""]);
+  assert.deepEqual(m(null, { digits: 1 }), ["0.0", "", ""]);
+});
+
+test("valeur sentinelle : « — » sans unité ni alerte", () => {
+  const alt = { unit: "m", sentinel: 1e6, high: { warning: 10 } };
+  assert.deepEqual(m(1e6, alt), ["—", "", ""]);
+  assert.deepEqual(m(-2e6, alt), ["—", "", ""]);
+  assert.deepEqual(m(Infinity, alt), ["—", "", ""]);
+  assert.deepEqual(m(999, { ...alt, digits: 0 }), ["999", "m", "warn"]);
+});
+
+test("seuils : « low » à la valeur ou en dessous, « high » à la valeur ou au-dessus, le plus grave l'emporte", () => {
+  const low = { low: { warning: 50, danger: 25, critical: 10 } };
+  assert.deepEqual([51, 50, 26, 25, 10, 0].map((v) => W.level(v, low)), ["", "warn", "warn", "bad", "bad", "bad"]);
+  const high = { high: { warning: 70, danger: 90 } };
+  assert.deepEqual([69, 70, 90].map((v) => W.level(v, high)), ["", "warn", "bad"]);
+  assert.equal(W.level(0, { low: { warning: 0 } }), "warn", "un seuil à zéro compte");
+  assert.equal(W.level("texte", low), "");
+  assert.equal(W.level(5, {}), "");
+});
+
+test("seuils appliqués à la valeur affichée (après l'échelle)", () => {
+  assert.equal(m(0.2, { scale: 100, low: { warning: 25 } })[2], "warn");
+  assert.equal(m(30, { low: { warning: 25 } })[2], "");
+});
+
+test("jauge : pourcentage borné, niveaux par défaut à 20 et 40 %", () => {
+  assert.deepEqual(W.gauge(0.5, 1, {}), { pct: 50, level: "" });
+  assert.deepEqual(W.gauge(39, 100, {}), { pct: 39, level: "warn" });
+  assert.deepEqual(W.gauge(19, 100, {}), { pct: 19, level: "bad" });
+  assert.equal(W.gauge(250, 100, {}).pct, 100);
+  assert.equal(W.gauge(-3, 100, {}).pct, 0);
+  assert.deepEqual(W.gauge(5, 0, {}), { pct: 0, level: "bad" }, "maximum pas encore reçu");
+  assert.deepEqual(W.gauge(5, undefined, {}), { pct: 0, level: "bad" });
+});
+
+test("jauge absente : vide, ou « — » si elle est facultative", () => {
+  assert.deepEqual(W.gauge(undefined, 1, {}), { pct: 0, level: "bad" });
+  assert.deepEqual(W.gauge(undefined, 1, { optional: true }), { pct: null, level: "" });
+});
+
+test("jauge : les seuils de la page remplacent ceux par défaut", () => {
+  const w = { low: { warning: 50, danger: 25 } };
+  assert.equal(W.gauge(0.45, 1, w).level, "warn");
+  assert.equal(W.gauge(0.55, 1, w).level, "");
+});
+
+test("voyant et bouton à état", () => {
+  assert.equal(W.lampOn(true, {}), true);
+  assert.equal(W.lampOn(undefined, {}), false);
+  assert.equal(W.lampOn(undefined, { on: [false] }), true, "absent vaut faux");
+  assert.equal(W.lampOn("OPENED", { on: ["OPENED"] }), true);
+  assert.equal(W.buttonOn(undefined, {}), false);
+  assert.equal(W.buttonOn(undefined, { on: [false, null] }), true, "Découplé : ifcs_coupled absent ou faux");
+  assert.equal(W.buttonOn(undefined, { on: [null] }), true);
+  assert.equal(W.buttonOn(true, { on: [false, null] }), false);
+  assert.equal(W.buttonOn("DEPLOYING", { on: ["DEPLOYED", "DEPLOYING"] }), true);
+});
+
+test("textes : énumérations, armes, position", () => {
+  assert.equal(W.enumText("SEATED"), "Assis");
+  assert.equal(W.enumText("INCONNU_DU_JEU"), "INCONNU_DU_JEU");
+  assert.equal(W.enumText(undefined), "—");
+  assert.equal(W.weaponName("KLWE_LaserRepeater_S3_12"), "KLWE LaserRepeater S3");
+  assert.equal(W.weaponName(undefined), "");
+  assert.equal(W.place([{ display_name: "Stanton" }, { id: "OOC_Crusader" }]), "Stanton › OOC_Crusader");
+  assert.equal(W.place(undefined), "—");
+  assert.equal(W.place([]), "—");
+});
+
+test("voyage quantique : seulement ce que le jeu donne", () => {
+  assert.deepEqual(W.quantum(from({})), { text: "—", info: "" });
+  assert.deepEqual(W.quantum(from({ state: "TRAVELING", "destination.display_name": "Hurston", eta_seconds: 61.4, remaining_distance_m: 12.34e6 })),
+    { text: "En route", info: "Hurston · 61 s · 12.3 Mm" });
+  assert.deepEqual(W.quantum(from({ state: "ALIGNING" })), { text: "Alignement", info: "calibrage 0 %" });
+  assert.equal(W.quantum(from({ state: "TRAVELING", eta_seconds: 0 })).info, "0 s", "zéro reçu est une mesure");
+});
+
+test("contrat suivi", () => {
+  assert.deepEqual(W.contract(from({})), { title: "Aucun contrat suivi", objective: "", info: "" });
+  const c = W.contract(from({ title: "Livraison", "current_objective.text": "Aller à Orison", objectives_total: 3, giver_name: "Covalex" }));
+  assert.deepEqual(c, { title: "Livraison", objective: "Aller à Orison", info: "0/3 objectifs · Covalex" });
+});
+
+test("réglage { enabled, active } : système installé, et groupe du vaisseau", () => {
+  assert.deepEqual(W.setting("vehicle.flight.settings.ifcs_esp.active"), { enabled: "vehicle.flight.settings.ifcs_esp.enabled", group: "vehicle.flight.settings" });
+  assert.equal(W.setting("vehicle.lights_enabled"), null);
+  assert.equal(W.setting(undefined), null);
+});
+
+test("chemins d'une carte : les siens, ses lignes, ses cartes, et « enabled »", () => {
+  assert.deepEqual(W.paths({ type: "gauge", path: "a.cur", max_path: "a.max" }), ["a.cur", "a.max"]);
+  assert.deepEqual(W.paths({ type: "button", button: "esp", state_path: "v.s.ifcs_esp.active" }), ["v.s.ifcs_esp.active", "v.s.ifcs_esp.enabled"]);
+  assert.deepEqual(W.paths({ type: "stack", widgets: [{ path: "a" }, { type: "panel", widgets: [{ path: "b", items: [{ path: "c" }, { label: "sans chemin" }] }, { path: "a" }] }] }), ["a", "b", "c"]);
+  assert.deepEqual(W.paths({ type: "power_panel", strip: [{ path: "s" }], columns: [{ state_path: "c" }], global: { state_path: "g" } }), ["s", "c", "g"]);
+  assert.deepEqual(W.paths({ type: "events" }), []);
+});
+
+// Les chemins servent à l'abonnement et au dessin : un chemin lu mais pas annoncé ne se mettrait
+// jamais à jour. On note tout ce que lisent les cartes de layout.json, et on le compare.
+test("layout.json : aucun chemin lu sans être annoncé", () => {
+  const each = (ws, f) => { for (const w of ws || []) { f(w); each(w.widgets, f); } };
+  let read = 0;
+  for (const page of layout.pages) each(page.widgets, (w) => {
+    const needs = W.paths(w), used = [];
+    const get = (k) => { used.push(`${w.path}.${k}`); return "x"; };
+    if (w.type === "quantum") W.quantum((k) => (k === "state" ? (get(k), "ALIGNING") : (get(k), 1)));
+    if (w.type === "contract") W.contract((k) => { used.push(`${w.path}.details.${k}`); return 1; });
+    if (w.type === "location") get("hierarchy"), get("jurisdiction.display_name");
+    if (W.setting(w.state_path)) used.push(W.setting(w.state_path).enabled);
+    for (const p of [w.path, w.state_path, w.max_path, w.level, w.name_path]) if (p) used.push(p);
+    for (const p of used) { read++; assert.ok(needs.some((n) => under(p, n)), `${page.id}, ${w.type} « ${w.label || w.button} » lit ${p}`); }
+  });
+  assert.ok(read > 50, `trop peu de lectures vues : ${read}`);
+});

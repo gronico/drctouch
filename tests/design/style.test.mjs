@@ -1,0 +1,107 @@
+// Tests unitaires du design (style.css), sous Node, sans navigateur :
+//   node --test tests/design/
+// Lisibilité des couleurs, couleurs d'état réservées aux états, danger visible sans la couleur.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const DIR = new URL("../../internal/web/static/", import.meta.url);
+const file = (n) => readFileSync(new URL(n, DIR), "utf8");
+const { room } = createRequire(import.meta.url)("../../internal/web/static/layout-core.js");
+const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
+const color = (name) => {
+  const m = root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
+  assert.ok(m, `variable --${name} absente`);
+  return m[1];
+};
+const lum = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+test("textes et valeurs lisibles sur chaque surface", () => {
+  for (const bg of ["bg", "well", "surface", "raised", "raised-hi"]) {
+    assert.ok(contrast(color("text"), color(bg)) >= 7, `valeur sur ${bg}`);
+    assert.ok(contrast(color("soft"), color(bg)) >= 4.5, `nom sur ${bg}`);
+  }
+  for (const bg of ["bg", "well", "surface", "raised"]) assert.ok(contrast(color("muted"), color(bg)) >= 4.5, `note sur ${bg}`);
+  for (const bg of ["bg", "well", "surface", "raised"]) assert.ok(contrast(color("edge"), color(bg)) >= 3, `contour d'un voyant éteint sur ${bg}`);
+  for (const bg of ["bg", "surface"]) assert.ok(contrast(color("brand-text"), color(bg)) >= 4.5, `lien sur ${bg}`);
+});
+
+test("états lisibles : en texte sur le noir, et en fond sous un texte sombre", () => {
+  for (const s of ["ok", "warn", "bad"]) {
+    for (const bg of ["bg", "well", "surface"]) assert.ok(contrast(color(s), color(bg)) >= 4.5, `${s} sur ${bg}`);
+    assert.ok(contrast(color("on-state"), color(s)) >= 4.5, `texte sombre sur ${s}`);
+  }
+});
+
+test("rouge du blason : texte blanc lisible, et bien distinct du rouge d'alerte", () => {
+  for (const b of ["brand", "brand-hi"]) assert.ok(contrast("#ffffff", color(b)) >= 4.5, b);
+  assert.ok(lum(color("bad")) > 3 * lum(color("brand")), "l'alerte est nettement plus vive que le blason");
+});
+
+test("plus de cyan ni de bleu : aucune couleur froide dans la page", () => {
+  for (const f of ["style.css", ...readdirSync(DIR).filter((n) => n.endsWith(".js"))]) {
+    for (const [hex] of file(f).matchAll(/#[0-9a-f]{6}\b/gi)) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      assert.ok(b - r < 40 || g - b > 60, `${f} : ${hex}`);
+    }
+  }
+});
+
+test("aucune ressource distante, aucune police téléchargée", () => {
+  assert.ok(!/@import|@font-face/.test(css));
+  for (const [, url] of css.matchAll(/url\("?([^")]+)/g)) assert.match(url, /^(data:image\/svg\+xml,|\/)/);
+});
+
+test("danger reconnaissable sans la couleur : hachures et panneau ⚠", () => {
+  for (const rule of [".btn.protected::before", ".btn.protected::after", ".dk-key.danger::before", "#confirm .box::before", "#confirm-text::before"]) {
+    const i = css.indexOf(rule + " {");
+    assert.ok(i >= 0, `${rule} absent`);
+    assert.match(css.slice(i, css.indexOf("}", i)), /var\(--(hazard|sign)\)/, rule);
+  }
+  assert.match(file("deck-keys.js"), /if \(danger\) \{ svSign\(/, "panneau sur les touches qui déclenchent");
+  assert.match(file("deck-keys.js"), /if \(danger\) svSign\(/, "panneau sur les touches qui basculent");
+});
+
+test("la mise en page suit la page tournée : attributs et classes posés par screen.js", () => {
+  const screen = file("screen.js");
+  assert.match(screen, /\["nav", "size", "orient"\]/);
+  for (const [, c] of css.matchAll(/html\.([a-z-]+)/g)) {
+    const set = /^rot-/.test(c) || screen.includes(`"${c}"`);
+    assert.ok(set, `html.${c} : classe que screen.js ne pose pas`);
+  }
+  // @media ne voit que l'écran réel : permis seulement pour les pages d'aide et le mouvement réduit.
+  for (const [, cond, body] of css.matchAll(/@media ([^{]+)\{([\s\S]*?)\n?\}\s*(?=\n|$)/g)) {
+    assert.ok(/prefers-reduced-motion/.test(cond) || /^\s*\.docs/.test(body), `@media ${cond}`);
+  }
+});
+
+test("barre du bas : la place prévue par layout-core.js est celle que prend la CSS", () => {
+  const px = (selector, prop) => {
+    const rule = css.split("\n").find((l) => l.startsWith(selector + " {"));
+    assert.ok(rule, selector);
+    const m = rule.match(new RegExp(`${prop}: (\\d+)px`));
+    assert.ok(m, `${selector} : ${prop}`);
+    return Number(m[1]);
+  };
+  const tab = Number(file("nav.js").match(/"--tab-h", rail \? f\.h \+ "px" : "(\d+)px"/)[1]);
+  const around = 2 * px("#bar", "padding") + px('html[data-nav="bar"] #bar', "border-top");
+  assert.equal(390 - room(844, 390).h, tab + around, "téléphone couché : une ligne");
+  const touch = Number(root.match(/--touch: (\d+)px/)[1]);
+  const two = touch + px("html.stacked #bar", "gap") + 2 * tab + px("#tabs", "gap");
+  const phone = 844 - room(390, 844).h;
+  assert.equal(phone, two + around, "téléphone debout : l'état du jeu, puis deux lignes d'onglets");
+});
+
+test("mouvement réduit : tout s'arrête, sauf la barre d'un appui long", () => {
+  const i = css.indexOf("prefers-reduced-motion: reduce");
+  assert.ok(i > 0);
+  const rule = css.slice(i, i + 260);
+  assert.match(rule, /:not\(\.holding\)/);
+  assert.match(rule, /:not\(\.fill\)/);
+});

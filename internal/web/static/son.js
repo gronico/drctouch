@@ -2,7 +2,7 @@
 // sortie (haut-parleurs, casque), du micro et de chaque application, choix
 // de la sortie par défaut et vumètres. Star Citizen, Discord et les
 // navigateurs d'abord (ordre choisi par le PC, réglable dans config.json).
-// Chargé après app.js, dont il reprend les outils (el, send, app…) ; les
+// Chargé après dom.js et app.js, dont il reprend les outils (el, send, app…) ; les
 // calculs sont dans son-core.js. Les noms d'applications passent par
 // textContent, jamais en HTML brut.
 "use strict";
@@ -51,20 +51,25 @@ function sonControl(kind, target, appId) {
   const cmd = (extra) => Object.assign({ target }, target === "app" ? { app: appId } : {}, extra);
   const limiter = SonCore.Limiter((v) => sonSend(cmd({ op: "volume", value: v })), 60);
   const c = { node, name, sub, pic, server: 0, local: undefined, dragging: false, lastTouch: 0, muted: false };
+  // Les réglages arrivent plusieurs fois par seconde : n'écrire que ce qui change (dom.js).
+  const setPct = onChange((n) => { fill.style.width = knob.style.left = n + "%"; track.setAttribute("aria-valuenow", String(n)); });
+  const setMuted = onChange((m) => {
+    node.classList.toggle("muted", m);
+    mute.replaceChildren(sonIcon(kind === "input" ? (m ? "micOff" : "mic") : (m ? "muted" : "speaker")));
+    mute.setAttribute("aria-pressed", String(m));
+    mute.title = m ? "Rétablir le son" : "Couper le son";
+  });
+  const setMeter = onChange((n) => { meter.style.width = n + "%"; });
   const draw = () => {
     const v = SonCore.shownValue(c.local, c.server, c.dragging, c.lastTouch, Date.now());
-    fill.style.width = knob.style.left = Math.round(v * 100) + "%";
-    pctEl.textContent = SonCore.pct(v);
-    track.setAttribute("aria-valuenow", String(Math.round(v * 100)));
-    node.classList.toggle("muted", c.muted);
-    mute.replaceChildren(sonIcon(kind === "input" ? (c.muted ? "micOff" : "mic") : (c.muted ? "muted" : "speaker")));
-    mute.setAttribute("aria-pressed", String(c.muted));
-    mute.title = c.muted ? "Rétablir le son" : "Couper le son";
+    setPct(Math.round(v * 100));
+    setText(pctEl, SonCore.pct(v));
+    setMuted(!!c.muted);
   };
   c.set = (v, muted) => { c.server = v; c.muted = muted; draw(); };
   c.level = (n) => {
-    meter.style.width = (c.muted ? 0 : n) + "%";
-    meter.className = "son-meter " + SonCore.meterLevel(n);
+    setMeter(c.muted ? 0 : n);
+    setClass(meter, "son-meter " + SonCore.meterLevel(n));
   };
   const at = (ev) => {
     const r = track.getBoundingClientRect();
@@ -199,15 +204,15 @@ function sonFill() {
   const st = son.state;
   if (!st || !st.available) return;
   const out = son.items.get("output");
-  if (out && st.output) { out.set(st.output.volume, st.output.muted); out.sub.textContent = st.output.name || ""; }
+  if (out && st.output) { out.set(st.output.volume, st.output.muted); setText(out.sub, st.output.name); }
   const inp = son.items.get("input");
-  if (inp && st.input) { inp.set(st.input.volume, st.input.muted); inp.sub.textContent = st.input.name || ""; }
+  if (inp && st.input) { inp.set(st.input.volume, st.input.muted); setText(inp.sub, st.input.name); }
   for (const a of st.apps || []) {
     const c = son.items.get("app:" + a.id);
     if (!c) continue;
     c.set(a.volume, a.muted);
     c.node.classList.toggle("active", !!a.active);
-    c.sub.textContent = (a.active ? "En lecture" : "En pause") + (a.sessions > 1 ? ` · ${a.sessions} flux` : "");
+    setText(c.sub, (a.active ? "En lecture" : "En pause") + (a.sessions > 1 ? ` · ${a.sessions} flux` : ""));
   }
   sonLevels();
 }

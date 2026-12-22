@@ -2,6 +2,7 @@ package security
 
 import (
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -115,6 +116,29 @@ func TestCheckRequest(t *testing.T) {
 		}
 		if err := CheckRequest(req); (err == nil) != c.ok {
 			t.Errorf("%+v : erreur = %v", c, err)
+		}
+	}
+}
+
+// Nom d'appareil limité à 40 caractères (et non 40 octets) : une lettre
+// accentuée n'est jamais coupée en deux.
+func TestPairNameLength(t *testing.T) {
+	r, err := OpenRegistry(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{
+		"":                            "Appareil",
+		"iPad salon":                  "iPad salon",
+		strings.Repeat("é", 40):       strings.Repeat("é", 40),
+		"a" + strings.Repeat("é", 60): "a" + strings.Repeat("é", 39),
+	} {
+		d, _, err := r.Pair(r.NewPairing(RoleRead).Code, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d.Name != want {
+			t.Errorf("%q : nom %q, attendu %q", name, d.Name, want)
 		}
 	}
 }

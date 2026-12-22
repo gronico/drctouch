@@ -105,19 +105,17 @@ type Engine struct {
 	gameUp    bool
 	lastPress map[string]time.Time
 	pending   map[string]*pendingPress // device/button → appui en cours
+	lanes     map[string]chan struct{} // device/button → fin du dernier appui tenu (touches rendues)
 	confirms  map[string]confirmToken  // jeton → bouton à confirmer
+	lastConn  uint64                   // numéro de la dernière connexion ouverte (Connect)
 }
 
-type pendingPress struct {
-	device, button string
-	start          time.Time
-	timer          *time.Timer
-	keysDown       []Key
-	done           bool
-}
+// confirmKept : temps pendant lequel une demande de confirmation expirée est encore reconnue.
+const confirmKept = time.Minute
 
 type confirmToken struct {
 	device, button string
+	conn           *Conn // connexion qui l'a demandé
 	expires        time.Time
 }
 
@@ -172,6 +170,7 @@ func NewEngine(buttons map[string]*Button, g Game, kb Keyboard, opt Options) (*E
 		holdable:  map[string]bool{},
 		lastPress: map[string]time.Time{},
 		pending:   map[string]*pendingPress{},
+		lanes:     map[string]chan struct{}{},
 		confirms:  map[string]confirmToken{},
 	}, nil
 }
@@ -200,17 +199,16 @@ func (e *Engine) SetGameActions(up bool, acts []game.Action) {
 // MaxNativeHoldMs est la durée maximale d'un appui long natif accepté par le jeu.
 const MaxNativeHoldMs = 10000
 
-func (e *Engine) isHoldable(action string) bool {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	return e.holdable[action]
-}
-
 // route choisit la voie d'un bouton : "native", "keys" ou "".
 func (e *Engine) route(b *Button) string {
 	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.routeLocked(b)
+}
+
+// routeLocked est route, verrou déjà pris.
+func (e *Engine) routeLocked(b *Button) string {
 	nativeOK := b.Native != "" && e.gameUp && e.available[b.Native]
-	e.mu.Unlock()
 	switch {
 	case b.Prefer == "keys" && b.keys != nil:
 		return "keys"
@@ -231,130 +229,6 @@ func (e *Engine) audit(device, button string, r Result) Result {
 	return r
 }
 
-// Press traite l'appui d'un bouton. Pour un bouton protégé ou maintenu, le
-// résultat final arrive par notify (relâchement, fin d'appui long).
-func (e *Engine) Press(ctx context.Context, device, button string, canAct bool, notify func(Result)) Result {
-	b, ok := e.buttons[button]
-	if !ok {
-		return e.audit(device, button, Result{Button: button, Status: StatusUnknownButton})
-	}
-	if !canAct {
-		return e.audit(device, button, Result{Button: button, Status: StatusNotAllowed})
-	}
-	now := time.Now()
-	k := key(device, button)
-	e.mu.Lock()
-	// La limite de 200 ms vient du jeu et ne vaut que pour les actions
-	// natives : un bouton « touches seulement » (plus, moins…) peut être
-	// tapé plus vite, juste assez espacé pour que les frappes ne se mêlent pas.
-	debounce := e.opt.Debounce
-	if b.Native == "" || b.Prefer == "keys" {
-		debounce = min(debounce, time.Duration(b.TapMs+20)*time.Millisecond)
-	}
-	if t, ok := e.lastPress[button]; ok && now.Sub(t) < debounce {
-		e.mu.Unlock()
-		return Result{Button: button, Status: StatusDebounced}
-	}
-	e.lastPress[button] = now
-	if old := e.pending[k]; old != nil && !old.done {
-		e.mu.Unlock()
-		return Result{Button: button, Status: StatusHolding}
-	}
-	e.mu.Unlock()
-
-	switch {
-	case b.Protect != ProtectNone:
-		p := &pendingPress{device: device, button: button, start: now}
-		e.mu.Lock()
-		e.pending[k] = p
-		p.timer = time.AfterFunc(time.Duration(b.HoldMs)*time.Millisecond, func() {
-			e.mu.Lock()
-			if p.done {
-				e.mu.Unlock()
-				return
-			}
-			p.done = true
-			delete(e.pending, k)
-			e.mu.Unlock()
-			if b.Protect == ProtectConfirm {
-				tok := newToken()
-				e.mu.Lock()
-				e.confirms[tok] = confirmToken{device: device, button: button, expires: time.Now().Add(e.opt.ConfirmWindow)}
-				e.mu.Unlock()
-				notify(Result{Button: button, Status: StatusConfirmRequired, Token: tok})
-				return
-			}
-			notify(e.execute(context.Background(), device, button, b))
-		})
-		e.mu.Unlock()
-		return Result{Button: button, Status: StatusHolding}
-
-	case b.Mode == ModeHold:
-		via := e.route(b)
-		if via == "native" && !e.isHoldable(b.Native) {
-			// Le jeu refuse hold_ms sur cette action : touches si possible,
-			// sinon simple appui natif.
-			if b.keys != nil {
-				via = "keys"
-			} else {
-				return e.execute(ctx, device, button, b)
-			}
-		}
-		p := &pendingPress{device: device, button: button, start: now}
-		if via == "keys" {
-			if r, ok := e.checkForeground(button); !ok {
-				return e.audit(device, button, r)
-			}
-			if err := e.kb.Down(b.keys); err != nil {
-				return e.audit(device, button, keyError(button, err))
-			}
-			p.keysDown = b.keys
-			// Sécurité : on ne laisse jamais une touche enfoncée indéfiniment.
-			p.timer = time.AfterFunc(e.opt.MaxKeyHold, func() { e.Release(device, button, notify) })
-		} else if via == "" {
-			return e.audit(device, button, Result{Button: button, Status: StatusUnavailable})
-		}
-		e.mu.Lock()
-		e.pending[k] = p
-		e.mu.Unlock()
-		return Result{Button: button, Status: StatusHolding, Via: via}
-	}
-	return e.execute(ctx, device, button, b)
-}
-
-// Release traite le relâchement d'un bouton.
-func (e *Engine) Release(device, button string, notify func(Result)) {
-	k := key(device, button)
-	e.mu.Lock()
-	p := e.pending[k]
-	if p == nil || p.done {
-		e.mu.Unlock()
-		return
-	}
-	p.done = true
-	delete(e.pending, k)
-	if p.timer != nil {
-		p.timer.Stop()
-	}
-	e.mu.Unlock()
-	b := e.buttons[button]
-	if b.Protect != ProtectNone {
-		notify(e.audit(device, button, Result{Button: button, Status: StatusCancelled}))
-		return
-	}
-	if p.keysDown != nil {
-		if err := e.kb.Up(p.keysDown); err != nil {
-			notify(keyError(button, err))
-			return
-		}
-		notify(Result{Button: button, Status: StatusReleased, Via: "keys"})
-		return
-	}
-	// Action native maintenue : le jeu reçoit la durée réelle d'appui.
-	held := uint32(time.Since(p.start).Milliseconds())
-	notify(e.native(context.Background(), device, button, b, min(max(held, 50), MaxNativeHoldMs)))
-}
-
 // Confirm exécute un bouton protégé après son deuxième appui.
 func (e *Engine) Confirm(ctx context.Context, device, token string) Result {
 	e.mu.Lock()
@@ -368,40 +242,6 @@ func (e *Engine) Confirm(ctx context.Context, device, token string) Result {
 		return e.audit(device, c.button, Result{Button: c.button, Status: StatusConfirmExpired})
 	}
 	return e.execute(ctx, device, c.button, e.buttons[c.button])
-}
-
-// ReleaseAll relâche tout ce qu'un appareil tient encore (déconnexion).
-func (e *Engine) ReleaseAll(device string) {
-	e.mu.Lock()
-	var buttons []string
-	for _, p := range e.pending {
-		if p.device == device {
-			buttons = append(buttons, p.button)
-		}
-	}
-	for tok, c := range e.confirms {
-		if c.device == device {
-			delete(e.confirms, tok)
-		}
-	}
-	e.mu.Unlock()
-	for _, b := range buttons {
-		e.mu.Lock()
-		p := e.pending[key(device, b)]
-		e.mu.Unlock()
-		if p == nil {
-			continue
-		}
-		if p.keysDown != nil || e.buttons[b].Protect != ProtectNone {
-			e.Release(device, b, func(Result) {})
-		} else {
-			// Action native maintenue interrompue : on n'envoie rien.
-			e.mu.Lock()
-			p.done = true
-			delete(e.pending, key(device, b))
-			e.mu.Unlock()
-		}
-	}
 }
 
 func (e *Engine) execute(ctx context.Context, device, button string, b *Button) Result {

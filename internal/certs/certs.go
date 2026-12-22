@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"sync"
 	"time"
 
 	"drctouch/internal/secret"
@@ -47,6 +48,7 @@ type Manager struct {
 	caKey  *ecdsa.PrivateKey
 	caDER  []byte
 
+	mu      sync.Mutex // certificat serveur : chaque connexion TLS le demande
 	server  *tls.Certificate
 	names   []string
 	ips     []net.IP
@@ -83,10 +85,13 @@ func (m *Manager) CAFingerprint() string { return fingerprint(m.caDER) }
 
 // ServerCert renvoie un certificat valable pour ces noms et adresses, en le
 // recréant si la liste a changé (nouvelle adresse IP du PC) ou s'il expire bientôt.
+// Plusieurs connexions peuvent l'appeler en même temps.
 func (m *Manager) ServerCert(names []string, ips []net.IP) (*tls.Certificate, error) {
 	names = slices.Clone(names)
 	sort.Strings(names)
 	ips = sortedIPs(ips)
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	if m.server != nil && slices.Equal(names, m.names) && equalIPs(ips, m.ips) && time.Until(m.expires) > renewBefore {
 		return m.server, nil
 	}

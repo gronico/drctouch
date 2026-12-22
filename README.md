@@ -53,7 +53,7 @@ Pour essayer sans le jeu : `DRCTouch.exe -fake` démarre un faux jeu intégré q
 
 ## Documentation
 
-La documentation est intégrée à `DRCTouch.exe` et consultable dans le navigateur : bouton **?** en haut de la page DRCTouch, ou `https://<adresse du PC>:8443/docs/` (aussi sur `http://localhost:8080/docs/` depuis le PC). Chaque page existe aussi en Markdown brut (`?format=md`) et dans le dossier `docs/`.
+La documentation est intégrée à `DRCTouch.exe` et consultable dans le navigateur : `https://<adresse du PC>:8443/docs/` (aussi sur `http://localhost:8080/docs/` depuis le PC). Chaque page existe aussi en Markdown brut (`?format=md`) et dans le dossier `docs/`.
 
 - [Guide d'utilisation](docs/guide.md)
 - [Pages et boutons](docs/boutons-et-pages.md)
@@ -75,7 +75,7 @@ scripts/build.sh            # écrit dist/DRCTouch.exe, version lue dans VERSION
 
 Sous Windows, `scripts\build.ps1` fait la même chose en PowerShell.
 
-L'icône de l'exe (blason « Dark Red Crew », `assets/icone/logo-dark-red-crew.png`) est liée par `go build` depuis `cmd/drctouch/rsrc_windows_amd64.syso`, committé : rien à installer. Pour la refaire après un changement du logo ou des recadrages : `go run ./scripts/icone` (écrit aussi `assets/icone/drctouch.ico`, deux aperçus et les icônes du site web dans `internal/web/static`). Installation des outils et commandes de test sur le PC : voir [Tests, en local sur le PC Windows](docs/tests.md#en-local-sur-le-pc-windows).
+L'icône de l'exe (blason « Dark Red Crew », `assets/icone/logo-dark-red-crew.png`) est liée par `go build` depuis `cmd/drctouch/rsrc_windows_amd64.syso`, committé : rien à installer. Pour la refaire après un changement du logo, des recadrages ou du contour du blason (`scripts/icone/detourage.go`) : `go run ./scripts/icone` (écrit aussi `assets/icone/drctouch.ico`, deux aperçus et les icônes du site web dans `internal/web/static`, dont le blason sans fond de la page). Installation des outils et commandes de test sur le PC : voir [Tests, en local sur le PC Windows](docs/tests.md#en-local-sur-le-pc-windows).
 
 ## Projet indépendant
 
@@ -101,7 +101,9 @@ L'exe affiche sa version dans le journal (« DRCTouch démarre ») et avec
 
 1. Incrémenter le numéro dans `VERSION` sur develop (commit seul
    « Version X.Y.Z »).
-2. Pousser develop : la CI lance tous les tests puis construit l'exe.
+2. Pousser develop : la CI lance tous les tests puis construit l'exe. Avant
+   de pousser, toujours ajouter les captures non commitées de
+   `docs/captures`.
 3. Fusionner develop dans main (`--no-ff`, « Release X.Y.Z : develop dans
    main ») et pousser main. main ne contient que les releases.
 4. Attendre que le run CI du dernier commit de develop soit vert. La CI ne

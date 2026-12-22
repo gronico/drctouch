@@ -113,6 +113,53 @@ test("seuils et jauges", () => {
   assert.deepEqual(D.annunciator(null), { lamp: "unknown", flash: false });
 });
 
+test("moteur quantique : état et texte", () => {
+  assert.deepEqual(D.quantum("IDLE", true), { state: "idle", text: "PRÊT" });
+  assert.deepEqual(D.quantum("ALIGNING", true), { state: "aligning", text: "ALIGN" });
+  assert.deepEqual(D.quantum("TRAVELING", true), { state: "traveling", text: "EN ROUTE" });
+  assert.deepEqual(D.quantum("COOLDOWN", true), { state: "cooldown", text: "REFROID" });
+  assert.deepEqual(D.quantum("OFF", true), { state: "off", text: "OFF" });
+  for (const absent of [undefined, null, "", "AUTRE", "toString"]) {
+    assert.deepEqual(D.quantum(absent, true), { state: "off", text: "OFF" }, `${absent} dans un vaisseau`);
+    assert.deepEqual(D.quantum(absent, false), { state: "unknown", text: "---" }, `${absent} à pied`);
+  }
+});
+
+// Une couleur accrochée à un texte affiché (« READY », « PRÊT ») se perd à la première traduction :
+// chaque état visé par style.css doit être un code calculé par deck-core.js ou deck.js.
+test("couleurs des touches : style.css ne vise que des états qui existent", () => {
+  const css = readFileSync(new URL("../../internal/web/static/style.css", import.meta.url), "utf8");
+  const states = (sel, attr) => [...new Set([...css.matchAll(new RegExp(`${sel}\\[data-${attr}="([^"]+)"\\]`, "g"))].map((m) => m[1]))];
+  const quantum = ["OFF", "IDLE", "ALIGNING", "TRAVELING", "COOLDOWN", undefined].map((s) => D.quantum(s, false).state);
+  assert.deepEqual(states("\\.dk-qd", "state").sort(), ["aligning", "idle", "traveling"], "prêt, alignement et trajet ont chacun leur couleur");
+  for (const s of states("\\.dk-qd", "state")) assert.ok(quantum.includes(s), `moteur quantique : ${s}`);
+  const toggle = ["on", "off", "deploying", "retracting", "na", "unknown"];
+  for (const s of states("\\.dk-toggle", "state")) assert.ok(toggle.includes(s), `interrupteur : ${s}`);
+  const lamps = ["NOMINAL", "OFF", "MINOR_ON", "MAJOR_ON", "?"].map((v) => D.annunciator({ t: "enum", v }).lamp);
+  for (const s of states("\\.dk-ann", "lamp")) assert.ok(lamps.includes(s), `voyant : ${s}`);
+  const levels = ["ok", "warn", "bad", "warning", "danger", "critical"]; // liaison (deck.js), puis seuils (DeckCore.level)
+  for (const s of [...states("\\.dk-svg", "level"), ...states("\\.dk-status", "level"), ...states("\\.dk-pilot", "level")]) assert.ok(levels.includes(s), `niveau : ${s}`);
+});
+
+test("état de la façade : hors ligne, figée, en direct", () => {
+  const t = 1_000_000;
+  for (const link of ["offline", "no_game", "connecting", "bad_secret", "no_secret", "too_many", "error", "", undefined, null]) {
+    assert.equal(D.faceState(link, t, t, 5), "offline", String(link));
+    assert.equal(D.faceState(link, 0, t, 5), "offline", `${link}, rien reçu`);
+  }
+  assert.equal(D.faceState("stalled", t, t, 5), "stale", "le PC annonce un flux figé");
+  assert.equal(D.faceState("connected", t, t, 5), "live");
+  assert.equal(D.faceState("connected", t, t + 5000, 5), "live", "à la limite : pas encore figée");
+  assert.equal(D.faceState("connected", t, t + 5001, 5), "stale", "le PC ne répond plus");
+  assert.equal(D.faceState("connected", t, t + 9000, 10), "live", "délai de deck.json");
+  assert.equal(D.faceState("connected", t, t + 5001), "stale", "5 s sans délai dans deck.json");
+  assert.equal(D.faceState("connected", t, t + 2100, 1), "live", "délai trop court : le PC répond toutes les 2 s");
+  assert.equal(D.faceState("connected", 0, t, 5), "live", "aucun message encore reçu : la page vient de s'ouvrir");
+  // Retour en ligne : le message qui annonce la liaison suffit à quitter HORS LIGNE sans passer par FIGÉ.
+  assert.equal(D.faceState("offline", t, t + 60_000, 5), "offline");
+  assert.equal(D.faceState("connected", t + 60_100, t + 60_100, 5), "live");
+});
+
 const seat = (role, op, extra = {}) => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": role, ...(op ? { "actor.state.operator_mode": op } : {}), ...extra });
 
 test("place du joueur (context.rs)", () => {
@@ -124,6 +171,18 @@ test("place du joueur (context.rs)", () => {
   assert.equal(D.place(seat("PILOT", null, { "vehicle.type": "GROUND", "vehicle.flight.instruments.speed": 3 })).regime, "vehicle_atmo");
   assert.equal(D.place(seat("PILOT", null), "vehicle_space").regime, "vehicle_space", "sans instruments : dernier régime");
   assert.deepEqual(D.place(seat("UNSPECIFIED", "MINING")), { regime: "vehicle_atmo", seat: null, operator: null });
+});
+
+test("place du joueur : même résultat avec les groupes déjà comptés par la page", () => {
+  const { State } = require("../../internal/web/static/values-core.js");
+  for (const values of [{}, { actor: {} }, { "actor.state.locomotion": "EVA" }, seat("PILOT", "FLIGHT"), seat("PILOT", null, { "vehicle.flight.instruments": {} }),
+    seat("GUNNER", "TURRET", { "vehicle.flight.instruments.speed": 1 }), seat("CREW", "SCANNING", { "vehicle.flight.instruments.altitude": 5 })]) {
+    const s = new State();
+    s.replace(values);
+    for (const last of [null, "vehicle_space"]) {
+      assert.deepEqual(D.place(values, last, (g) => s.hasUnder(g)), D.place(values, last), JSON.stringify(values));
+    }
+  }
 });
 
 test("règles de page (switching.rs) sur chaque modèle", () => {
@@ -162,19 +221,35 @@ test("délais de changement : 1 s, 3 s pour atmosphère ↔ espace", () => {
   assert.equal(t.observe({ "actor.state.locomotion": "ON_FOOT" }, 6000), true, "changement de place : 1 s");
 });
 
+test("texte d'une touche : police réduite, puis coupé avec …", () => {
+  assert.deepEqual(D.fitText("187", 30, 66), { text: "187", size: 30 });
+  assert.deepEqual(D.fitText("DÉCOUPLÉ", 13, 56), { text: "DÉCOUPLÉ", size: 11 }, "police réduite, texte entier");
+  const long = D.fitText("Livraison vers Area18", 10, 66);
+  assert.equal(long.size, 8);
+  assert.equal(long.text, "Livraison ve…");
+  assert.ok(D.fitText("Livraison à New Babbage", 10, 50).text.endsWith("…"));
+  assert.deepEqual(D.fitText("", 12, 66), { text: "", size: 12 });
+  assert.deepEqual(D.fitText(null, 12, 66), { text: "", size: 12 });
+  assert.deepEqual(D.fitText(undefined, 12, 66), { text: "", size: 12 });
+  assert.deepEqual(D.fitText(0, 12, 66), { text: "0", size: 12 }, "zéro s'affiche");
+  for (let n = 1; n < 60; n++) {
+    const f = D.fitText("M".repeat(n), 20, 66);
+    assert.ok([...f.text].length * f.size * 0.62 <= 66 + 1e-9, `${n} caractères : dans la touche`);
+  }
+});
+
 test("molettes : boutons dessinés sauf sur le + XL, dont les bandes prennent la place", () => {
   const model = (id) => deck.decks.find((d) => d.id === id);
   assert.equal(D.dialLayout(model("xl")), null, "XL : pas de molettes");
   assert.equal(D.dialLayout(model("mk2")), null);
   assert.equal(D.dialLayout(null), null);
-  assert.deepEqual(D.dialLayout(model("plus")), { knobs: true, strip: 1.05 });
+  assert.deepEqual(D.dialLayout(model("plus")), { knobs: true, strip: 1.35 }, "Deck + : quatre lignes tiennent dans une bande");
   const pxl = D.dialLayout(model("plus-xl"));
   assert.equal(pxl.knobs, false, "+ XL : ni flèches ni bouton de molette");
-  assert.ok(pxl.strip > 1.05, "+ XL : bandes tactiles plus hautes");
-  // Les bandes du + XL occupent exactement la place des boutons retirés : la façade garde sa taille.
+  assert.ok(pxl.strip > 1.35, "+ XL : bandes tactiles plus hautes");
   const units = (id) => D.faceUnits(model(id));
   assert.ok(Math.abs(units("plus-xl").down - (4 + 3 * 0.12 + 0.44 + 2.1)) < 1e-9);
-  assert.ok(Math.abs(units("plus").down - (2 + 0.12 + 0.44 + 2.1)) < 1e-9);
+  assert.ok(Math.abs(units("plus").down - (2 + 0.12 + 0.44 + 2.4)) < 1e-9);
   assert.ok(Math.abs(units("xl").down - (4 + 3 * 0.12 + 0.44)) < 1e-9);
   assert.ok(Math.abs(units("plus-xl").across - (9 + 8 * 0.12 + 0.44)) < 1e-9);
 });

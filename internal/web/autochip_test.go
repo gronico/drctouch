@@ -15,24 +15,26 @@ func TestLinkChipTogglesAuto(t *testing.T) {
 	if !strings.Contains(page, `<button id="link" class="chip"`) || !strings.Contains(page, `<small id="link-auto">auto coupé</small>`) {
 		t.Error("la pastille d'état doit être un bouton avec la mention « auto coupé »")
 	}
-	app, _ := staticFS.ReadFile("static/app.js")
+	nav := pageFile(t, "nav.js")
 	for _, want := range []string{`$("#link").addEventListener("click", toggleAuto)`, "deckSetAuto(!deck.auto)", "setFollow(!app.follow)",
 		"chip.dataset.auto = on ? \"on\" : \"off\"", "updateAutoChip();"} {
-		if !strings.Contains(string(app), want) {
-			t.Errorf("app.js : %s absent", want)
+		if !strings.Contains(nav, want) {
+			t.Errorf("nav.js : %s absent", want)
 		}
 	}
-	deck, _ := staticFS.ReadFile("static/deck.js")
-	if strings.Contains(string(deck), "dk-auto") {
-		t.Error("deck.js : le bouton Auto du Deck doit avoir disparu")
+	deck := pageFile(t, "deck.js")
+	for _, name := range pageScripts(t) {
+		if strings.Contains(pageFile(t, name), "dk-auto") {
+			t.Errorf("%s : le bouton Auto du Deck doit avoir disparu", name)
+		}
 	}
 	for _, want := range []string{"function deckSetAuto(on)", `localStorage.setItem(DECK_AUTO_KEY, on ? "1" : "0")`} {
-		if !strings.Contains(string(deck), want) {
+		if !strings.Contains(deck, want) {
 			t.Errorf("deck.js : %s absent", want)
 		}
 	}
 	css, _ := staticFS.ReadFile("static/style.css")
-	for _, want := range []string{`#link[data-auto="off"] { border-style: dashed; }`, `#link[data-auto="off"] #link-auto { display: block; }`} {
+	for _, want := range []string{`#link[data-auto="off"] { border-style: dashed;`, `#link[data-auto="off"] #link-auto { display: block; }`} {
 		if !strings.Contains(string(css), want) {
 			t.Errorf("style.css : %s absent", want)
 		}

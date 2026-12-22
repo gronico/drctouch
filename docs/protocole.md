@@ -7,11 +7,11 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `t` | Champs | Rôle |
 | --- | --- | --- |
 | `auth` | `token` | Obligatoire, premier message, dans les 5 s |
-| `subscribe` | `paths` (préfixes), `page` | Choisit les données reçues. Rien n'est envoyé avant. À renvoyer à chaque changement de page. Le préfixe vide `""` veut dire tout l'état (onglet Debug). |
+| `subscribe` | `paths` (préfixes), `page` | Choisit les données reçues. Rien n'est envoyé avant. À renvoyer à chaque changement de page. Le préfixe vide `""` veut dire tout l'état (page Diagnostic). |
 | `press` | `button`, `id` | Appui sur un bouton |
-| `release` | `button` | Doigt levé (boutons `mode: hold` et protections par appui long) |
+| `release` | `button` | Doigt levé, ou appui terminé par la page : page changée ou masquée, liaison perdue (boutons `mode: hold` et protections). Renvoyé à la reconnexion pour les boutons protégés touchés avant la coupure. Sans lui, un appui long va à son terme. Sans effet si aucun appui n'est en cours |
 | `confirm` | `token`, `id` | Second appui d'un bouton `protect: confirm` |
-| `mode` | `name`, `on` | Allume ou éteint un automatisme du PC : `keepalive` (Keep Alive), `autoping` (ping radar toutes les 3 s). Appareils avec boutons seulement |
+| `mode` | `name`, `on` | Allume ou éteint un automatisme du PC : `keepalive` (Keep Alive), `autoping` (ping radar toutes les 3 s). Appareils avec boutons seulement. Demandes rapprochées : la dernière l'emporte |
 | `audio` | `audio`, `id` | Réglage du son du PC (onglet Son), voir [Onglet Son](#onglet-son). Appareils avec boutons seulement |
 | `ping` | `ts` | Mesure de latence, le serveur répond `pong` |
 | `latency` | `ts` | Latence mesurée (ms), affichée dans l'administration |
@@ -35,7 +35,7 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 
 ### Partie `debug` du `hello`
 
-Ce que l'onglet Debug affiche en plus de l'état :
+Ce que la page Diagnostic affiche en plus de l'état :
 
 | Champ | Contenu |
 | --- | --- |
@@ -44,7 +44,7 @@ Ce que l'onglet Debug affiche en plus de l'état :
 | `game_actions` | Actions que le jeu proposait au moment de la connexion (`ListTriggerableActions`), vide si la liste n'était pas encore reçue |
 | `modes` | Noms des automatismes du PC (`keepalive`, `autoping`) |
 
-Les boutons de l'onglet Debug s'appellent `sdk:<action>` (par exemple `sdk:v_lights`) et figurent dans `buttons` comme les autres.
+Les boutons ajoutés pour la page Diagnostic s'appellent `sdk:<action>` (par exemple `sdk:v_lights`) et figurent dans `buttons` comme les autres.
 
 ### Onglet Son
 
@@ -85,7 +85,7 @@ Le PC met les commandes en file et ne garde que la dernière de chaque sorte (vo
 | `CONFIRM_REQUIRED` | Renvoyer `confirm` avec `token` dans les 5 s |
 | `CONFIRM_EXPIRED` | Confirmation trop tardive |
 | `RELEASED` | Touche maintenue relâchée |
-| `DEBOUNCED` | Appui trop rapproché du précédent (100 ms) |
+| `DEBOUNCED` | Appui trop rapproché du précédent : moins de 200 ms, ou la durée de frappe plus 20 ms pour un bouton « touches seulement » |
 | `NOT_ALLOWED` | Appareil en lecture seule |
 | `NOT_FOREGROUND` | Star Citizen n'est pas au premier plan |
 | `UNAVAILABLE` | Ni action native ni touche possible |
@@ -95,7 +95,7 @@ Le PC met les commandes en file et ne garde que la dernière de chaque sorte (vo
 
 ## Profils de l'onglet Deck
 
-`GET /api/deck` renvoie `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)), compressé en gzip quand le navigateur l'accepte. Même contrôle réseau que la page (adresse du PC). La page le demande au premier affichage de l'onglet Deck, puis s'abonne (`subscribe` avec `page: "deck"`) aux seuls préfixes que lisent les touches et les molettes de la page affichée, plus la place du joueur (`actor.state`, `vehicle.type`, altitude) et `game`. Les appuis sont des `press` / `release` ordinaires sur les boutons `sdk:<action>`.
+`GET /api/deck` renvoie `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)), compressé en gzip quand le navigateur l'accepte, avec un `ETag` (`304` si la page a déjà ce contenu). Même contrôle réseau que la page (adresse du PC). La page le demande au premier affichage de l'onglet Deck, puis s'abonne (`subscribe` avec `page: "deck"`) aux seuls préfixes que lisent les touches et les molettes de la page affichée, plus la place du joueur (`actor.state`, `vehicle.type`, altitude) et `game`. Les appuis sont des `press` / `release` ordinaires sur les boutons `sdk:<action>`.
 
 ## Appairage
 
