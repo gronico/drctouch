@@ -299,6 +299,8 @@ function fitDeck(face, m) {
     const { across, down } = DeckCore.faceUnits(m);
     const k = Math.max(40, Math.min(150, Math.floor(Math.min(w / across, h / down))));
     face.style.setProperty("--k", k + "px");
+    // Page étroite : les flèches des molettes se recouvriraient. On tourne alors en glissant sur la bande.
+    face.classList.toggle("tight", !DeckCore.knobsFit(m, w, k));
   };
   // Calculé tout de suite, avant l'insertion dans la page.
   apply();

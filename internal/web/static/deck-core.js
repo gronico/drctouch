@@ -444,6 +444,14 @@
     };
   }
 
+  // Les trois boutons d'une molette (◀ ● ▶) tiennent-ils sous sa bande, à 44 px au moins chacun ?
+  // width : largeur disponible pour la façade, k : taille d'une touche.
+  const KNOBS_MIN_W = 3 * 44 + 2 * 6;
+  function knobsFit(m, width, k) {
+    if (!m.encoders) return true;
+    return (width - k * (0.44 + (m.encoders - 1) * 0.12)) / m.encoders >= KNOBS_MIN_W;
+  }
+
   // Modèle par défaut selon l'écran : le plus grand qui garde des touches d'au moins 64 px.
   function defaultDeck(decks, width, height) {
     // Même calcul que la façade (deck.js fitDeck).
@@ -515,7 +523,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, dialLayout, faceUnits, defaultDeck,
+    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, dialLayout, faceUnits, knobsFit, defaultDeck,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

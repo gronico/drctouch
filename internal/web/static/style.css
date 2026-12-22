@@ -393,10 +393,12 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-line { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; white-space: nowrap; }
 .dk-line-l { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .dk-line-v { color: var(--text); font-size: 1.15em; font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
-.dk-knob-row { display: flex; align-items: center; gap: 8px; }
+.dk-knob-row { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
 .dk-turn, .dk-push { border: 0; border-radius: 50%; background: linear-gradient(180deg, var(--raised-hi), var(--raised)); box-shadow: var(--relief); color: var(--soft); cursor: pointer; }
-.dk-turn { width: calc(var(--k) * .42); height: calc(var(--k) * .42); min-width: var(--touch); min-height: var(--touch); font-size: 14px; }
-.dk-push { width: calc(var(--k) * .7); height: calc(var(--k) * .7); min-width: var(--touch); min-height: var(--touch); }
+/* Ronds, plus petits quand la colonne manque de largeur ; trop étroite pour trois, il reste l'appui (DeckCore.knobsFit). */
+.dk-turn { flex: 0 1 calc(var(--k) * .42); aspect-ratio: 1; min-width: var(--touch); min-height: var(--touch); padding: 0; font-size: 14px; }
+.dk-push { flex: 0 1 calc(var(--k) * .7); aspect-ratio: 1; min-width: var(--touch); min-height: var(--touch); padding: 0; }
+.dk-face.tight .dk-turn { display: none; }
 .dk-push:disabled { opacity: .5; cursor: default; }
 /* + XL : bandes tactiles seules, l'appui de molette passe par le titre. */
 .dk-strip-push { align-self: flex-start; max-width: 100%; margin: -2px 0 0 -4px; padding: 2px 8px; border-radius: 4px; background: var(--raised); cursor: pointer; }
