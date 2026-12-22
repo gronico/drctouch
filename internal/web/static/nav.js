@@ -26,8 +26,8 @@ function pickPage() {
   return hasDeck() ? DECK_PAGE.id : (pages()[0] || {}).id;
 }
 
-// Barre des onglets : les pages du Deck (PILOT … SALV, SCAN selon le modèle),
-// puis Vaisseau, Diagnostic, Debug, et Son tout à droite. Reconstruite quand les profils du Deck
+// Onglets : les pages du Deck (PILOT … SALV, SCAN selon le modèle), puis Vaisseau, Diagnostic, Debug,
+// et Son en dernier. Reconstruite quand les profils du Deck
 // arrivent ou que le modèle change (deck.js appelle buildTabs).
 function buildTabs() {
   const nav = $("#tabs");
@@ -60,21 +60,30 @@ function buildTabs() {
   fitTabs();
 }
 
-// Onglets à la taille de la barre, comme les touches du Deck : ils se partagent la largeur
-// (TabsCore.fit) et rétrécissent avec leur icône et leur nom ; recalculé à chaque
-// changement de taille, d'orientation ou de rotation.
+// Onglets à la taille de l'écran, comme les touches du Deck : ils se partagent la hauteur du rail
+// (TabsCore.column) ou la largeur de la barre (TabsCore.fit), avec leur icône et leur nom ; recalculé
+// à chaque changement de taille, d'orientation ou de rotation.
 function fitTabs() {
-  const nav = $("#tabs");
+  const nav = $("#tabs"), html = document.documentElement;
   const n = nav.querySelectorAll("button").length;
   if (!n) return;
-  const gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
-  const f = TabsCore.fit(nav.clientWidth, n, gap);
-  nav.style.setProperty("--tab-w", f.w + "px");
+  const rail = html.dataset.nav === "rail", style = getComputedStyle(nav);
+  const gap = parseFloat(rail ? style.rowGap : style.columnGap) || 0;
+  // Deux lignes au plus, et seulement quand l'état du jeu a déjà la sienne (page debout).
+  const lines = html.classList.contains("stacked") ? 2 : 1;
+  const f = rail ? TabsCore.column(nav.clientHeight, n, gap, n - nav.querySelectorAll(".tab-deck").length)
+    : TabsCore.fit(nav.clientWidth, n, gap, lines);
+  nav.style.setProperty("--tab-w", rail ? "100%" : f.w + "px");
+  nav.style.setProperty("--tab-h", rail ? f.h + "px" : "48px");
   nav.style.setProperty("--tab-ico", f.icon + "px");
   nav.style.setProperty("--tab-font", f.font + "px");
-  nav.classList.toggle("tabs-compact", f.compact);
+  nav.classList.toggle("tabs-compact", !!f.compact);
+  nav.classList.toggle("tabs-paired", !!f.paired);
+  nav.classList.toggle("tabs-lines", f.lines > 1);
   nav.classList.toggle("tabs-scroll", f.scroll);
 }
+// La place des onglets change aussi avec l'état du jeu affiché à côté (texte plus ou moins long).
+if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => fitTabs()).observe($("#tabs"));
 
 // Onglet actif : pour le Deck, celui de la page affichée (ou de la page d'un dossier ouvert).
 function markTabs() {
@@ -126,7 +135,7 @@ function maybeFollow() {
   if (target && target !== app.page && !held.any()) showPage(target); // un doigt tient un bouton : la page attend
 }
 
-// Garde l'onglet actif visible dans la barre (téléphone debout : les onglets défilent).
+// Garde l'onglet actif visible quand la liste défile.
 function revealTab() {
   const b = document.querySelector('#tabs button[aria-current="page"]');
   if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });

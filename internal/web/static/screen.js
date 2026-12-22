@@ -7,14 +7,16 @@
 function viewSize() {
   return RotationCore.size(app.rotation, window.innerWidth, window.innerHeight);
 }
-// Portrait / paysage : la mise en page est en CSS ; après une rotation on remet l'onglet actif en vue.
+// Disposition (LayoutCore) : rail à gauche ou barre en bas, téléphone ou tablette… d'après la page
+// tournée et non l'écran réel, que les règles @media sont seules à voir. La CSS lit ces attributs et
+// ces classes de <html> ; après une rotation on remet l'onglet actif en vue.
 const portrait = window.matchMedia ? window.matchMedia("(orientation: portrait)") : null;
 function orientationChanged() {
-  const v = viewSize();
-  document.body.dataset.orientation = v.h > v.w ? "portrait" : "paysage";
-  // Page étroite et debout : barre sur deux lignes (état en haut, onglets dessous), d'après la page
-  // tournée et non l'écran réel (les règles @media ne voient pas la rotation par ⟲).
-  document.documentElement.classList.toggle("bar-wrap", v.h > v.w && v.w <= 700);
+  const v = viewSize(), d = LayoutCore.describe(v.w, v.h), html = document.documentElement;
+  document.body.dataset.orientation = d.orient;
+  for (const k of ["nav", "size", "orient"]) html.dataset[k] = d[k];
+  for (const k of ["stacked", "narrow", "short", "brand"]) html.classList.toggle(k, d[k]);
+  html.dataset.cross = LayoutCore.cross(d.nav, app.rotation);
   fitTabs();
   revealTab();
 }
@@ -111,7 +113,8 @@ function updateFullscreenButton() {
   b.hidden = fs.standalone() && !fs.element();
   const on = !!fs.element();
   // Safari sur iPad pose sa croix « quitter le plein écran » en haut à
-  // gauche, par-dessus les onglets : on leur laisse la place.
+  // gauche de l'écran : on lui laisse la place, sur le bord que donne
+  // LayoutCore.cross (data-cross).
   document.documentElement.classList.toggle("fs-ios", on && isIOS());
   b.setAttribute("aria-pressed", String(on));
   b.title = on ? "Quitter le plein écran" : "Plein écran";

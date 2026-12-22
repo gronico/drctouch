@@ -34,7 +34,7 @@ func TestLinkChipTogglesAuto(t *testing.T) {
 		}
 	}
 	css, _ := staticFS.ReadFile("static/style.css")
-	for _, want := range []string{`#link[data-auto="off"] { border-style: dashed; }`, `#link[data-auto="off"] #link-auto { display: block; }`} {
+	for _, want := range []string{`#link[data-auto="off"] { border-style: dashed;`, `#link[data-auto="off"] #link-auto { display: block; }`} {
 		if !strings.Contains(string(css), want) {
 			t.Errorf("style.css : %s absent", want)
 		}

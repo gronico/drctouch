@@ -342,9 +342,10 @@ func TestCheckButtons(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`body:not(.doc) .btn.check { justify-content: space-between;`,
-		`.btn.check .sw { position: relative; flex: none; width: 40px; height: 22px;`,
-		`.btn.check.on .sw::after { left: 20px;`,
+		`.btn.check { justify-content: space-between;`,
+		`.btn.check .sw { position: relative; flex: none; width: 46px; height: 26px;`,
+		`.btn.check.on .sw { border-color: var(--ok); background: var(--ok);`,
+		`.btn.check.on .sw::after { left: 23px;`,
 		`body:not(.doc) .btn.check.on { background: rgba(63, 224, 255, .1);`,
 	} {
 		if !strings.Contains(string(css), want) {
@@ -365,8 +366,8 @@ func TestInlineGroupStyle(t *testing.T) {
 	}
 	for _, want := range []string{
 		`.w[data-type="group"].inline .grp { grid-auto-flow: column;`,
-		`.w[data-type="group"].inline .grp { grid-auto-flow: row; grid-template-columns: 1fr 1fr;`,
-		`.w[data-type="group"].inline .grp-val { font-size: 26px;`,
+		`html.narrow .w[data-type="group"].inline .grp { grid-auto-flow: row; grid-template-columns: 1fr 1fr;`,
+		`.w[data-type="group"].inline .grp-val { font-size: 34px;`,
 	} {
 		if !strings.Contains(string(css), want) {
 			t.Errorf("règle absente de style.css : %s", want)

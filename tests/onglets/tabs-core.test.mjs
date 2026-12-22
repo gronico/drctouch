@@ -5,8 +5,9 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { MIN_W, MAX_W, COMPACT_W, fit } = require("../../internal/web/static/tabs-core.js");
+const { MIN_W, MAX_W, COMPACT_W, TOUCH, MAX_H, fit, column } = require("../../internal/web/static/tabs-core.js");
 const { ANGLES, size } = require("../../internal/web/static/rotation-core.js");
+const { RAIL_W, describe } = require("../../internal/web/static/layout-core.js");
 
 test("les onglets se partagent la largeur de la barre", () => {
   const f = fit(740, 13, 4);
@@ -19,8 +20,8 @@ test("les onglets se partagent la largeur de la barre", () => {
 test("grand écran : taille plafonnée", () => {
   const f = fit(1600, 13, 4);
   assert.equal(f.w, MAX_W);
-  assert.equal(f.icon, 22);
-  assert.equal(f.font, 10);
+  assert.equal(f.icon, 24);
+  assert.equal(f.font, 11);
   assert.equal(f.scroll, false);
 });
 
@@ -28,7 +29,7 @@ test("icône et nom rétrécissent avec l'onglet", () => {
   const big = fit(13 * 70, 13, 0), small = fit(13 * 50, 13, 0);
   assert.ok(small.icon < big.icon, `${small.icon} < ${big.icon}`);
   assert.ok(small.font < big.font, `${small.font} < ${big.font}`);
-  assert.ok(small.icon >= 14 && small.font >= 7);
+  assert.ok(small.icon >= 14 && small.font >= 8);
 });
 
 test("trop étroits pour leur nom : icône seule, un peu plus grande", () => {
@@ -53,28 +54,80 @@ test("valeurs absentes ou bizarres : pas de plantage", () => {
   assert.equal(fit(500, 1, 4).w, MAX_W);
 });
 
-// Barre réelle : marges de la barre (2 × 10 px), espace avant les pastilles d'état (8 px)
-// et pastilles « Jeu connecté », plein écran et ⟲ (≈ 230 px), 4 px entre deux onglets.
-// Page tournée étroite et debout (largeur ≤ 700, classe bar-wrap) : les onglets ont leur propre ligne.
-function navWidth(w, h) {
-  const phonePortrait = h > w && w <= 700;
-  return phonePortrait ? w - 20 : w - 20 - 8 - 230;
+test("deuxième ligne : seulement si elle est permise et si les onglets sont trop petits pour le doigt", () => {
+  const avail = 374; // téléphone debout
+  assert.equal(fit(avail, 11, 4).lines, 1, "une seule ligne par défaut");
+  const f = fit(avail, 11, 4, 2);
+  assert.equal(f.lines, 2);
+  assert.ok(f.w >= TOUCH, "assez larges pour le doigt : " + f.w);
+  assert.equal(f.compact, false, "les noms reviennent");
+  assert.ok(f.w * 6 + 4 * 5 <= avail, "six onglets tiennent sur la première ligne");
+  assert.equal(fit(804, 13, 4, 2).lines, 1, "tablette debout : une ligne suffit");
+  assert.equal(fit(20, 13, 4, 2).scroll, true, "vraiment trop étroit : la liste défile");
+  assert.equal(fit(20, 13, 4, 2).lines, 2, "jamais plus de lignes que permis");
+});
+
+test("rail : les onglets se partagent la hauteur", () => {
+  const f = column(680, 13, 4, 4);
+  assert.equal(f.h, Math.floor((680 - 4 * 12) / 13));
+  assert.equal(f.paired, false);
+  assert.equal(f.scroll, false);
+  const big = column(1400, 13, 4, 4);
+  assert.equal(big.h, MAX_H, "taille plafonnée");
+  assert.ok(big.icon > f.icon && big.font >= f.font, "icône et nom suivent la hauteur");
+});
+
+test("rail trop court : les pages de l'application se rangent deux par deux", () => {
+  const f = column(560, 13, 4, 4);
+  assert.equal(f.paired, true);
+  assert.equal(f.scroll, false);
+  assert.ok(f.h >= TOUCH && f.h * 11 + 4 * 10 <= 560, "9 pages du Deck et 2 rangées de 2");
+  const odd = column(500, 11, 4, 3);
+  assert.equal(odd.paired, true, "nombre impair : la dernière rangée n'en a qu'un");
+  assert.ok(odd.h * 10 + 4 * 9 <= 500);
+  assert.equal(column(300, 13, 4, 0).paired, false, "rien à ranger par deux");
+  assert.equal(column(300, 13, 4, 1).paired, false);
+});
+
+test("rail vraiment trop court : cibles de 44 px, et la liste défile", () => {
+  const f = column(200, 13, 4, 4);
+  assert.equal(f.h, TOUCH);
+  assert.equal(f.scroll, true);
+  assert.equal(column(undefined, 0).h, TOUCH, "valeurs absentes : pas de plantage");
+  assert.equal(column(0, 5, 4, 2).scroll, true);
+});
+
+// Place réelle des onglets (style.css). Rail : hauteur moins les marges, la pastille « Jeu connecté »
+// (72 px avec « auto coupé »), les boutons du bas (44 px) et le blason (94 px). Barre : largeur moins
+// les marges, et moins l'état du jeu (260 px au plus) quand il est sur la même ligne.
+function tabsRoom(v) {
+  const d = describe(v.w, v.h);
+  if (d.nav === "rail") return { d, avail: v.h - 12 - 72 - 44 - 12 - (d.brand ? 94 : 0) };
+  return { d, avail: v.w - 16 - (d.stacked ? 0 : 260) };
 }
 const SCREENS = [
-  ["tablette paysage", 1180, 820, 13], ["tablette portrait", 820, 1180, 13],
-  ["iPad paysage", 1024, 768, 13], ["téléphone paysage", 844, 390, 11], ["téléphone portrait", 390, 844, 11],
+  ["tablette", 1180, 820, 13], ["iPad", 1024, 768, 13], ["iPad mini", 1133, 744, 13], ["iPad Pro", 1366, 1024, 13],
+  ["PC", 1920, 1080, 13], ["téléphone couché", 844, 390, 11], ["téléphone debout", 390, 844, 11], ["petit téléphone", 360, 640, 11],
 ];
 
 for (const [name, W, H, n] of SCREENS) {
   for (const a of ANGLES) {
-    test(`${name} ${W}×${H} tourné à ${a}° : ${n} onglets tiennent sur une ligne`, () => {
+    test(`${name} ${W}×${H} tourné à ${a}° : ${n} onglets tiennent sans défiler`, () => {
       const v = size(a, W, H); // page tournée : largeur et hauteur échangées à 90° et 270°
       if (a % 180) assert.deepEqual(v, { w: H, h: W });
-      const avail = navWidth(v.w, v.h);
-      const f = fit(avail, n, 4);
-      assert.equal(f.scroll, false, `défilement inutile (largeur ${avail})`);
-      assert.ok(f.w * n + 4 * (n - 1) <= avail, `${f.w} × ${n} dans ${avail}`);
-      assert.ok(f.icon <= f.w, "l'icône tient dans l'onglet");
+      const { d, avail } = tabsRoom(v);
+      if (d.nav === "rail") {
+        const f = column(avail, n, 4, 4), rows = f.paired ? n - 2 : n;
+        assert.equal(f.scroll, false, `défilement inutile (hauteur ${avail})`);
+        assert.ok(f.h >= TOUCH && f.h * rows + 4 * (rows - 1) <= avail, `${f.h} × ${rows} dans ${avail}`);
+        assert.ok(f.icon + f.font <= f.h, "icône et nom tiennent dans l'onglet");
+        assert.ok(2 * TOUCH <= RAIL_W, "deux boutons côte à côte dans le rail");
+      } else {
+        const f = fit(avail, n, 4, d.stacked ? 2 : 1), per = Math.ceil(n / f.lines);
+        assert.equal(f.scroll, false, `défilement inutile (largeur ${avail})`);
+        assert.ok(f.w * per + 4 * (per - 1) <= avail, `${f.w} × ${per} dans ${avail}`);
+        assert.ok(f.icon <= f.w, "l'icône tient dans l'onglet");
+      }
     });
   }
 }
