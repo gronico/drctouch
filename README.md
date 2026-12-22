@@ -107,7 +107,18 @@ L'exe affiche sa version dans le journal (« DRCTouch démarre ») et avec
    tourne pas sur main : vérifier que main a le même contenu
    (`git diff <commit develop> main` vide). Si un run échoue : ni tag ni
    release.
-5. Créer le tag annoté `vX.Y.Z` sur main et le pousser, puis créer la release
-   GitHub « DRCTouch X.Y.Z » avec le `DRCTouch.exe` de l'artefact de ce run et
-   des notes générées (`gh release create vX.Y.Z DRCTouch.exe --title
-   "DRCTouch X.Y.Z" --generate-notes --verify-tag`).
+5. Synthétiser les commits depuis la release précédente
+   (`git log --no-merges vA.B.C..main`) et rédiger :
+   - le commentaire de la release : une phrase qui résume la version, utilisée
+     aussi comme message du tag ;
+   - le texte de la release (son « readme ») : la synthèse par thème, en
+     français, du point de vue du joueur, sous les titres Nouveautés /
+     Corrections / Autres, en puces courtes, sans lister les commits
+     techniques un par un, suivie du lien des changements depuis la version
+     précédente (`compare/vA.B.C...vX.Y.Z`).
+
+   Si Nicolas donne un commentaire, c'est le sien qu'on utilise.
+6. Créer le tag annoté `vX.Y.Z` sur main avec ce commentaire et le pousser.
+   Puis créer la release GitHub « DRCTouch X.Y.Z » avec le `DRCTouch.exe` de
+   l'artefact de ce run et le texte rédigé (`gh release create vX.Y.Z
+   DRCTouch.exe --title "DRCTouch X.Y.Z" --notes-file notes.md --verify-tag`).
