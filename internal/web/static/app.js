@@ -19,7 +19,7 @@ const STALE_MS = 1000;
 
 const app = {
   ws: null, hello: null, values: {}, page: null, widgets: [], events: [],
-  lastUpdate: 0, reqId: 0, retry: 500, pingTimer: null, wakeLock: null,
+  lastUpdate: 0, lastMessage: 0, reqId: 0, retry: 500, pingTimer: null, wakeLock: null,
   follow: localStorage.getItem(FOLLOW_KEY) === "1",
   modes: {}, // automatismes du PC : keepalive, autoping
 };
@@ -81,7 +81,7 @@ function connect() {
     app.retry = 500;
     ws.send(JSON.stringify({ t: "auth", token }));
   };
-  ws.onmessage = (m) => onMessage(JSON.parse(m.data));
+  ws.onmessage = (m) => { app.lastMessage = Date.now(); onMessage(JSON.parse(m.data)); };
   ws.onclose = (ev) => {
     clearInterval(app.pingTimer);
     if (ev.code === 4001) {
@@ -163,6 +163,7 @@ function setLink(state, message) {
   app.link = { state, message };
   updateAutoChip();
   document.querySelectorAll('[data-type="link"] .val').forEach((v) => { v.textContent = text; });
+  render(); // le Deck passe à HORS LIGNE tout de suite : aucune valeur n'arrivera pour le redessiner
 }
 
 // ---------- Pages ----------
@@ -957,8 +958,10 @@ function render() {
   });
 }
 
-// Grise les valeurs quand le flux s'arrête plus d'une seconde.
+// Grise les valeurs quand le flux s'arrête plus d'une seconde. Redessine aussi la page : ce qui
+// dépend de l'heure (FIGÉ sur le Deck) doit changer quand plus aucun message n'arrive du PC.
 setInterval(() => {
+  render();
   const stale = Date.now() - app.lastUpdate > STALE_MS && app.link && app.link.state !== "connected";
   document.querySelectorAll(".w").forEach((n) => n.classList.toggle("stale", stale));
 }, 500);

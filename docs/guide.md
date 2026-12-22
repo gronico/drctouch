@@ -143,7 +143,7 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 **Les états du Deck**, comme sur StarDeck :
 
 - **HORS LIGNE** : le jeu n'est pas joignable ; les touches sont grisées.
-- **FIGÉ** : la liaison est là mais le jeu n'a rien envoyé depuis 5 secondes ; les touches gardent leur dernière valeur, grisées.
+- **FIGÉ** : le jeu n'envoie plus rien, ou le PC ne répond plus à la tablette depuis 5 secondes ; les touches sont grisées, sur leur dernière valeur si c'est le PC qui ne répond plus. Un jeu qui ne bouge pas (menu) n'est pas « figé ».
 - **Teinte rouge** : le personnage est mort. Elle disparaît à la réapparition (ou au bout de 30 secondes).
 
 Les commandes dangereuses (éjection, sortie de siège, autodestruction, larguer la cargaison…) demandent un appui long ou une confirmation, comme partout dans DRCTouch. Sur un appareil en **lecture seule**, les touches montrent tout mais n'agissent pas ; les touches de page restent utilisables.

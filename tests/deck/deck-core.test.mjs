@@ -113,6 +113,25 @@ test("seuils et jauges", () => {
   assert.deepEqual(D.annunciator(null), { lamp: "unknown", flash: false });
 });
 
+test("état de la façade : hors ligne, figée, en direct", () => {
+  const t = 1_000_000;
+  for (const link of ["offline", "no_game", "connecting", "bad_secret", "no_secret", "too_many", "error", "", undefined, null]) {
+    assert.equal(D.faceState(link, t, t, 5), "offline", String(link));
+    assert.equal(D.faceState(link, 0, t, 5), "offline", `${link}, rien reçu`);
+  }
+  assert.equal(D.faceState("stalled", t, t, 5), "stale", "le PC annonce un flux figé");
+  assert.equal(D.faceState("connected", t, t, 5), "live");
+  assert.equal(D.faceState("connected", t, t + 5000, 5), "live", "à la limite : pas encore figée");
+  assert.equal(D.faceState("connected", t, t + 5001, 5), "stale", "le PC ne répond plus");
+  assert.equal(D.faceState("connected", t, t + 9000, 10), "live", "délai de deck.json");
+  assert.equal(D.faceState("connected", t, t + 5001), "stale", "5 s sans délai dans deck.json");
+  assert.equal(D.faceState("connected", t, t + 2100, 1), "live", "délai trop court : le PC répond toutes les 2 s");
+  assert.equal(D.faceState("connected", 0, t, 5), "live", "aucun message encore reçu : la page vient de s'ouvrir");
+  // Retour en ligne : le message qui annonce la liaison suffit à quitter HORS LIGNE sans passer par FIGÉ.
+  assert.equal(D.faceState("offline", t, t + 60_000, 5), "offline");
+  assert.equal(D.faceState("connected", t + 60_100, t + 60_100, 5), "live");
+});
+
 const seat = (role, op, extra = {}) => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": role, ...(op ? { "actor.state.operator_mode": op } : {}), ...extra });
 
 test("place du joueur (context.rs)", () => {

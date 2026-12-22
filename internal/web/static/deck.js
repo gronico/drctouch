@@ -336,8 +336,8 @@ const KEY_KINDS = {
           const gs = rc.values["game.state"];
           text = { IN_GAME: "EN JEU", LOADING: "CHARGEMENT", FRONT_END: "MENU" }[gs] || "EN LIGNE";
           cls = gs === "IN_GAME" ? "ok" : "warn";
-          if (deckStale()) { text = "FIGÉ"; cls = "warn"; }
         } else if (link === "connecting") { text = "ATTENTE"; cls = "warn"; }
+        if (deckStale()) { text = "FIGÉ"; cls = "warn"; }
         fitText(val, text, 13, 62);
         svg.dataset.level = cls;
         const fps = rc.values["game.debug.fps"];
@@ -781,11 +781,12 @@ function deckLife(now) {
   return deck.deadSince > 0;
 }
 
-// STALE : liaison établie mais aucune donnée fraîche depuis stale_s (5 s).
-function deckStale() {
-  const s = ((deck.data && deck.data.switch && deck.data.switch.stale_s) || 5) * 1000;
-  return app.link && app.link.state === "connected" && app.lastUpdate > 0 && Date.now() - app.lastUpdate > s;
+// État de la façade : « offline », « stale » (figée) ou « live » (DeckCore.faceState).
+function deckFaceState() {
+  const rules = (deck.data && deck.data.switch) || {};
+  return DeckCore.faceState(app.link && app.link.state, app.lastMessage, Date.now(), rules.stale_s);
 }
+const deckStale = () => deckFaceState() === "stale";
 
 // ---------- Page ----------
 
@@ -895,8 +896,7 @@ function makeDeckPage() {
       }
       for (const x of keys) x.r.update(rc);
       for (const d of dials) d.update(rc);
-      const offline = !app.link || app.link.state !== "connected";
-      const stale = !offline && deckStale();
+      const state = deckFaceState(), offline = state === "offline", stale = state === "stale";
       face.classList.toggle("offline", offline);
       face.classList.toggle("stale", stale);
       face.classList.toggle("dead", deckLife(now));

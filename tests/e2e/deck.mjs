@@ -181,8 +181,8 @@ try {
   await page.mouse.up();
   if (await exit.evaluate((b) => b.classList.contains("holding"))) fail("relâcher doit arrêter l'appui long");
 
-  // États : OFFLINE (gris), mort (teinte rouge).
-  await page.evaluate(() => { setLink("no_game", ""); render(); });
+  // États : OFFLINE (gris), mort (teinte rouge). Rien ne force le dessin : la page doit le faire seule.
+  await page.evaluate(() => setLink("no_game", ""));
   await waitFor(() => page.evaluate(() => document.querySelector(".dk-face").classList.contains("offline")), "OFFLINE");
   await page.evaluate(() => { setLink("connected", ""); app.events.unshift({ type: "ACTOR_DEAD", time_ms: Date.now() }); render(); });
   await waitFor(() => page.evaluate(() => document.querySelector(".dk-face").classList.contains("dead") && !document.querySelector(".dk-face").classList.contains("offline")), "teinte rouge à la mort");

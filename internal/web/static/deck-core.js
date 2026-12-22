@@ -357,6 +357,19 @@
     }
   }
 
+  // ---------- État de la façade ----------
+
+  // « offline » sans liaison avec le jeu (ou avec le PC) ; « stale » (FIGÉ) quand le PC annonce un
+  // flux figé (« stalled »), ou quand la liaison est là mais que le PC n'a rien envoyé depuis staleS
+  // secondes ; « live » sinon. lastMessage est l'heure du dernier message du PC, quel qu'il soit : il
+  // n'envoie aucune valeur quand rien ne change (menu du jeu), mais répond à la page toutes les
+  // 2 secondes (« pong »). D'où 3 secondes au moins, quel que soit le réglage de deck.json.
+  function faceState(link, lastMessage, now, staleS) {
+    if (link === "stalled") return "stale";
+    if (link !== "connected") return "offline";
+    return lastMessage > 0 && now - lastMessage > Math.max(3, staleS || 5) * 1000 ? "stale" : "live";
+  }
+
   // ---------- Règles de page (switching.rs) ----------
 
   const named = (x) => (x && x !== "same" && x !== "none" ? x : null);
@@ -483,7 +496,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, place, Tracker, resolve, pickPage, dialLayout, faceUnits, defaultDeck,
+    toggleState, annunciator, place, Tracker, faceState, resolve, pickPage, dialLayout, faceUnits, defaultDeck,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;
