@@ -31,6 +31,7 @@ function makePC() {
   return {
     got, done,
     receive(m) {
+      if (this.deaf) return; // messages perdus en route
       if (m.t === "mode") done.push(`mode ${m.name} ${m.on}`);
       const def = BUTTONS[m.button];
       if (!def) return;
@@ -99,16 +100,16 @@ ${["bindPress", "deckOpenPage", "deckAutoSwitch"].map((n) => fn(deckJs, n)).join
     PressCore, WebSocket, Node, root, document, navigator: {}, location: { host: "pc" }, localStorage: { getItem: () => "jeton", setItem() {}, removeItem() {} },
     setTimeout: (f, ms) => { timers.set(++timerId, { f, left: ms }); return timerId; }, clearTimeout: (id) => timers.delete(id), setInterval: () => 0, clearInterval() {},
   }));
+  const opened = () => { const ws = sockets.at(-1); ws.readyState = 1; ws.onopen(); };
   const connected = () => {
     const ws = sockets.at(-1);
-    ws.readyState = 1;
-    ws.onopen();
+    if (ws.readyState !== 1) opened();
     ws.onmessage({ data: JSON.stringify({ t: "hello", device: { role: "control" }, buttons: BUTTONS, layout: {} }) });
   };
   page.connect();
   connected();
   return {
-    ...page, pc, connected, timers,
+    ...page, pc, opened, connected, timers,
     // Touches affichées en ce moment. Comme dans la page : les touches sont sur la page tant que leur façade y est.
     keys() { const n = page.app.widgets[0].node; for (const k of Object.values(n.keys)) Object.defineProperty(k, "isConnected", { get: () => n.isConnected, configurable: true }); return n.keys; },
     button(w) { const { node } = page.makeButton(w); node.isConnected = true; return node; },
@@ -250,6 +251,36 @@ test("liaison perdue, PC au courant : il a déjà tout rendu, le relâchement en
   p.wait(5000);
   assert.equal(result(p), "");
   assert.equal(count(p, "release sdk:brake"), 0);
+});
+
+test("même bouton touché avant la fin de la reconnexion : la durée repart de zéro", () => {
+  const p = open(), { eject } = p.keys();
+  eject.down();
+  p.cut();
+  eject.up();
+  p.wait(500);
+  p.opened(); // liaison rouverte, page pas encore refaite par le PC
+  eject.down();
+  assert.equal(result(p), "annulé sdk:eject", "l'ancien appui ne sert pas au nouveau");
+  p.wait(1400);
+  assert.equal(result(p), "", "1,9 s depuis le premier appui, 1,4 s depuis le second");
+  p.wait(100);
+  assert.equal(result(p), "fait sdk:eject");
+});
+
+test("relâchement perdu dans la coupure : l'appui est annulé à la reconnexion", () => {
+  const p = open(), { eject } = p.keys();
+  eject.down();
+  p.pc.deaf = true; // le Wi-Fi est tombé, la page ne le sait pas encore
+  p.wait(200);
+  eject.up();
+  p.cut();
+  p.pc.deaf = false;
+  p.wait(500);
+  p.connected();
+  assert.equal(result(p), "annulé sdk:eject");
+  p.wait(5000);
+  assert.equal(result(p), "");
 });
 
 test("appui pendant la coupure : jamais parti, donc jamais relâché", () => {

@@ -220,6 +220,63 @@ func TestHoldProtectionFires(t *testing.T) {
 	}
 }
 
+// Après une coupure, la page envoie le relâchement en retard puis le nouvel
+// appui : la durée repart de zéro, l'action ne part jamais plus tôt.
+func TestNewPressAfterLateReleaseCountsFromZero(t *testing.T) {
+	const hold = 500 * time.Millisecond
+	e, g, _ := newEngine(t, map[string]*Button{"eject": {Native: "v_eject", Protect: ProtectHold, HoldMs: int(hold / time.Millisecond)}})
+	fired := make(chan time.Time, 2)
+	notify := func(r Result) {
+		if r.Status == "OK" {
+			fired <- time.Now()
+		}
+	}
+	e.Press(context.Background(), "tab", "eject", true, notify)
+	time.Sleep(100 * time.Millisecond)
+	if r := e.Press(context.Background(), "tab", "eject", true, notify); r.Status != StatusHolding {
+		t.Fatalf("appui déjà en cours : %+v", r)
+	}
+	time.Sleep(50 * time.Millisecond)
+	e.Release("tab", "eject", notify)
+	start := time.Now()
+	if r := e.Press(context.Background(), "tab", "eject", true, notify); r.Status != StatusHolding {
+		t.Fatalf("nouvel appui : %+v", r)
+	}
+	select {
+	case at := <-fired:
+		if d := at.Sub(start); d < hold {
+			t.Errorf("action partie %v après le nouvel appui, au moins %v attendues", d, hold)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("le nouvel appui n'a rien donné")
+	}
+	if len(g.calls) != 1 {
+		t.Errorf("appels au jeu : %v", g.calls)
+	}
+}
+
+// Trop proche du précédent, le nouvel appui est refusé, jamais raccourci.
+func TestNewPressWithinDebounceDoesNothing(t *testing.T) {
+	g := &fakeGame{}
+	e, err := NewEngine(map[string]*Button{"eject": {Native: "v_eject", Protect: ProtectHold, HoldMs: 200}}, g, &fakeKB{foreground: true}, Options{Debounce: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.SetGameActions(true, []game.Action{{Name: "v_eject"}})
+	out, _ := collect()
+	e.Press(context.Background(), "tab", "eject", true, out)
+	e.Release("tab", "eject", out)
+	if r := e.Press(context.Background(), "tab", "eject", true, out); r.Status != StatusDebounced {
+		t.Fatalf("nouvel appui : %+v", r)
+	}
+	time.Sleep(300 * time.Millisecond)
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if len(g.calls) != 0 {
+		t.Errorf("action partie : %v", g.calls)
+	}
+}
+
 func TestConfirmProtection(t *testing.T) {
 	e, g, _ := newEngine(t, map[string]*Button{"sd": {Native: "v_self_destruct", Protect: ProtectConfirm, HoldMs: 30}})
 	notify, results := collect()
