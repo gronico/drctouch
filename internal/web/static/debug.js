@@ -3,7 +3,7 @@
 //   - toutes les valeurs de télémétrie du schéma du jeu, reçues ou non ;
 //   - tous les boutons d'actions.json (natifs et raccourcis clavier simulés) ;
 //   - toutes les actions natives du jeu (SDK), une par bouton ;
-//   - les automatismes du PC, la liaison et le journal.
+//   - les automatismes du PC, les réglages de cet appareil, la liaison et le journal.
 // Chargé après dom.js, widgets.js et buttons.js, dont il reprend les outils (el, get, makeWidget…).
 // Les textes venant du jeu passent par textContent, jamais en HTML brut.
 "use strict";
@@ -196,6 +196,22 @@ function makeDebugSections(shown) {
       setText(m.st, modeText(s));
     }
   } });
+
+  // --- Réglages de cet appareil seulement ---
+  if (typeof fingers !== "undefined") {
+    const local = debugSection("Cet appareil", "dbg-local");
+    zones = [local.node];
+    const grid = el("div", "dbg-grid"), cell = el("div", "dbg-cell"), b = el("button", "btn check", "Afficher les appuis"), sw = el("span", "sw");
+    sw.setAttribute("aria-hidden", "true");
+    b.append(sw);
+    const update = () => { b.classList.toggle("on", fingers.on); setAttr(b, "aria-pressed", fingers.on); };
+    b.addEventListener("click", () => { setFingers(!fingers.on); update(); });
+    cell.append(b, el("div", "dbg-meta", "un rond sous chaque doigt, pour filmer l'écran"));
+    grid.append(cell);
+    local.node.append(grid);
+    filterable({ node: cell, text: "afficher les appuis doigt rond filmer vidéo cet appareil" });
+    widgets.push({ node: local.node, needs: [], update });
+  }
 
   // --- Télémétrie : toutes les valeurs du schéma, puis celles reçues en plus ---
   const tel = dbg.telemetry || [];

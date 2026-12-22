@@ -192,6 +192,7 @@ En dessous, la page montre en vrac tout ce que DRCTouch sait afficher ou déclen
 
 - **Liaison et appareil** : latence, version, nombre de valeurs reçues, d'actions proposées par le jeu, de boutons.
 - **Automatismes du PC** : Keep Alive et ping radar automatique, avec leur état.
+- **Cet appareil** : l'interrupteur **Afficher les appuis** (voir plus bas).
 - **Télémétrie** : les 173 valeurs que le jeu peut envoyer, reçues ou non. Pour chacune : son chemin (par exemple `vehicle.flight.instruments.speed`), sa valeur brute, son type, les valeurs possibles, les **pages qui l'affichent déjà** et l'explication de CIG (en anglais). « absent » veut dire que le jeu n'envoie pas la valeur parce qu'elle vaut zéro ou faux ; « inconnu », qu'une valeur facultative n'est pas encore connue. Un point orange suit les chemins qui ne sont sur aucune page. Une ligne s'éclaire brièvement quand sa valeur change.
 - **Boutons DRCTouch** : tous les boutons de `actions.json`, en deux listes : ceux qui ont une action du jeu, et les **raccourcis clavier simulés** (touches seulement). Sous chaque bouton : son identifiant, son action, ses touches, sa protection et les pages où il est placé.
 - **Actions du jeu (SDK officiel)** : un bouton par action native connue (193 dans la liste de CIG), rangées par catégorie. Sous chacune : si le jeu la propose en ce moment, si elle est maintenable, et si un bouton DRCTouch la fait déjà. Une action en pointillés n'est pas proposée par le jeu en ce moment (pas de vaisseau, mauvais siège, menu…) : elle répondra « Action indisponible ». **Relire la liste du jeu** reconnecte l'appareil pour mettre cette liste à jour une fois le jeu lancé.
@@ -201,6 +202,12 @@ Sous le journal, le champ **Filtrer** garde seulement ce qui contient le texte t
 Les boutons de la page Diagnostic agissent vraiment dans le jeu. Les commandes dangereuses (autodestruction, éjection, larguer la cargaison, tout éteindre, ouvrir ou déverrouiller les portes…) gardent leur appui long ou leur confirmation. Les actions du jeu de cette page passent seulement par le jeu, jamais par le clavier.
 
 Quand un patch ajoute des actions, elles apparaissent dans la page Diagnostic au démarrage suivant de DRCTouch (il garde la dernière liste du jeu dans `actions-du-jeu.json`).
+
+## Afficher les appuis
+
+Pour filmer DRCTouch (carte d'acquisition, enregistrement de l'écran), allume **Afficher les appuis**, dans la zone **Cet appareil** de la page Diagnostic. Un rond clair apparaît sous chaque doigt posé sur l'écran, le suit quand il glisse, puis s'efface quand il se lève. Il se voit partout dans l'application, y compris en plein écran et tournée avec ⟲, et ne gêne pas les boutons.
+
+Le mode est éteint par défaut et ne concerne que l'appareil où tu l'allumes, même en lecture seule. Le réglage est gardé après un rechargement : pense à l'éteindre après le tournage. Il montre les doigts sur un écran tactile, pas les clics de la souris.
 
 ## Ping radar automatique
 
