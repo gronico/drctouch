@@ -75,11 +75,16 @@ func TestDeckRequestChecked(t *testing.T) {
 func TestDeckTabServed(t *testing.T) {
 	s, _ := newServer(t)
 	page := req(s.HTTPSHandler(), "GET", "/", "192.168.1.20:5000", "192.168.1.10:8443", "", "").Body.String()
-	a, core, dk, dbg := strings.Index(page, `src="/app.js"`), strings.Index(page, `src="/deck-core.js"`), strings.Index(page, `src="/deck.js"`), strings.Index(page, `src="/debug.js"`)
-	if !(a >= 0 && a < core && core < dk && dk < dbg) {
-		t.Fatalf("ordre des scripts : app %d, deck-core %d, deck %d, debug %d", a, core, dk, dbg)
+	deckFiles := []string{"/deck-core.js", "/deck-svg.js", "/deck-keys.js", "/deck-dials.js", "/deck.js"}
+	last := -1
+	for _, f := range append(append([]string{"/app.js"}, deckFiles...), "/debug.js") {
+		at := strings.Index(page, `src="`+f+`"`)
+		if at < 0 || at < last {
+			t.Fatalf("ordre des scripts : %s à %d, après %d", f, at, last)
+		}
+		last = at
 	}
-	for _, f := range []string{"/deck.js", "/deck-core.js"} {
+	for _, f := range deckFiles {
 		w := req(s.HTTPSHandler(), "GET", f, "192.168.1.20:5000", "192.168.1.10:8443", "", "")
 		if w.Code != 200 || !strings.Contains(w.Header().Get("Content-Type"), "javascript") {
 			t.Fatalf("%s : %d", f, w.Code)
@@ -92,11 +97,16 @@ func TestDeckTabServed(t *testing.T) {
 			t.Errorf("%s : aucun appui de touche libre", f)
 		}
 	}
-	js, _ := staticFS.ReadFile("static/deck.js")
-	for _, want := range []string{`fetch("/api/deck"`, `"sdk:" + name`, "startPress(node, r.button, def)",
-		`role !== "control"`, `"ACTOR_DEAD"`, "deckStale()"} {
-		if !strings.Contains(string(js), want) {
-			t.Errorf("deck.js : %s absent", want)
+	js := pageFile(t, "deck.js")
+	for file, wants := range map[string][]string{
+		"deck.js":      {`fetch("/api/deck"`, `"sdk:" + name`, `"ACTOR_DEAD"`, "const deckStale = "},
+		"deck-svg.js":  {"startPress(node, r.button, def)", `role !== "control"`},
+		"deck-keys.js": {"deckStale()"},
+	} {
+		for _, want := range wants {
+			if !strings.Contains(pageFile(t, file), want) {
+				t.Errorf("%s : %s absent", file, want)
+			}
 		}
 	}
 	nav := pageFile(t, "nav.js")
@@ -109,11 +119,11 @@ func TestDeckTabServed(t *testing.T) {
 		}
 	}
 	for _, want := range []string{"function deckPageTabs()", "function deckCurrentTab()", "buildTabs();"} {
-		if !strings.Contains(string(js), want) {
+		if !strings.Contains(js, want) {
 			t.Errorf("deck.js : %s absent", want)
 		}
 	}
-	if strings.Contains(string(js), "dk-pg") {
+	if strings.Contains(js, "dk-pg") {
 		t.Error("deck.js : les pages du Deck ne sont plus dans la barre du Deck mais dans les onglets")
 	}
 	css, _ := staticFS.ReadFile("static/style.css")
@@ -201,14 +211,19 @@ func TestDeckIconsServed(t *testing.T) {
 		}
 	}
 
-	// deck.js teinte les icônes par un masque (pas de HTML brut), et garde
-	// le dessin d'avant pour une action sans icône (deck.json modifié à la main).
-	js, _ := staticFS.ReadFile("static/deck.js")
-	for _, want := range []string{"function svIcon(", `"mask-type": "alpha"`, "DeckCore.actionGlyph(deck.data.actions, name)",
-		"DeckCore.toggleGlyph(f, deck.data.actions)", "DeckCore.iconHref(target && target.icon)", "DeckCore.CRIME_SEAL", "DeckCore.EMBLEM",
-		"DeckCore.makerLogo(", `class: "dk-glyph"`, `class: "dk-track"`} {
-		if !strings.Contains(string(js), want) {
-			t.Errorf("deck.js : %s absent", want)
+	// deck-svg.js teinte les icônes par un masque (pas de HTML brut), et les
+	// touches gardent le dessin d'avant pour une action sans icône (deck.json
+	// modifié à la main).
+	for file, wants := range map[string][]string{
+		"deck-svg.js": {"function svIcon(", `"mask-type": "alpha"`},
+		"deck-keys.js": {"DeckCore.actionGlyph(deck.data.actions, name)", "DeckCore.toggleGlyph(f, deck.data.actions)",
+			"DeckCore.iconHref(target && target.icon)", "DeckCore.CRIME_SEAL", "DeckCore.EMBLEM", `class: "dk-glyph"`, `class: "dk-track"`},
+		"deck-dials.js": {"DeckCore.makerLogo("},
+	} {
+		for _, want := range wants {
+			if !strings.Contains(pageFile(t, file), want) {
+				t.Errorf("%s : %s absent", file, want)
+			}
 		}
 	}
 	css, _ := staticFS.ReadFile("static/style.css")
@@ -236,9 +251,8 @@ func BenchmarkDeckServe(b *testing.B) {
 // cadre, le trait épais de l'anneau passait à tout le texte de la touche et
 // le titre OXYGÈNE devenait une grosse barre bleue illisible.
 func TestDeckGaugeFrameClass(t *testing.T) {
-	js, _ := staticFS.ReadFile("static/deck.js")
-	if !strings.Contains(string(js), `keyFrame("dk-gauge dk-vis-" + visual)`) {
-		t.Fatal(`deck.js : le cadre d'une jauge doit avoir la classe « dk-vis-<visuel> »`)
+	if !strings.Contains(pageFile(t, "deck-keys.js"), `keyFrame("dk-gauge dk-vis-" + visual)`) {
+		t.Fatal(`deck-keys.js : le cadre d'une jauge doit avoir la classe « dk-vis-<visuel> »`)
 	}
 	css, _ := staticFS.ReadFile("static/style.css")
 	b, err := os.ReadFile("../config/defaults/deck.json")

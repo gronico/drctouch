@@ -430,7 +430,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-seg { fill: #13232e; } .dk-seg.lit { fill: var(--dk-accent); }
 .dk-mm.spooling .dk-seg.lit { animation: dk-pulse .6s steps(2) infinite; }
 
-/* Icônes de CIG (sc-icons/, deck.js svIcon) : silhouette teintée par .dk-icon-ink */
+/* Icônes de CIG (sc-icons/, deck-svg.js svIcon) : silhouette teintée par .dk-icon-ink */
 .dk-icon mask { mask-type: alpha; }
 .dk-icon-ink { fill: var(--dk-accent); }
 .dk-icon.danger .dk-icon-ink { fill: var(--bad); }

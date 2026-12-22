@@ -75,3 +75,20 @@ func TestNoOrphanScript(t *testing.T) {
 		}
 	}
 }
+
+// Du HTML brut seulement pour les icônes fixes, jamais pour un texte : deux
+// lignes connues dans toute la page.
+func TestInnerHTMLOnlyForIcons(t *testing.T) {
+	allowed := map[string]string{"icons.js": "s.innerHTML = PP_ICONS[name]", "son.js": "s.innerHTML = SON_ICONS[name]"}
+	for _, name := range pageScripts(t) {
+		for i, line := range strings.Split(pageFile(t, name), "\n") {
+			code, _, _ := strings.Cut(line, "//")
+			if !strings.Contains(code, "innerHTML") && !strings.Contains(code, "insertAdjacentHTML") && !strings.Contains(code, "outerHTML") {
+				continue
+			}
+			if want := allowed[name]; want == "" || !strings.Contains(code, want) {
+				t.Errorf("%s:%d : HTML brut interdit : %s", name, i+1, strings.TrimSpace(line))
+			}
+		}
+	}
+}

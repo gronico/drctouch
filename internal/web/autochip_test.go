@@ -22,12 +22,14 @@ func TestLinkChipTogglesAuto(t *testing.T) {
 			t.Errorf("nav.js : %s absent", want)
 		}
 	}
-	deck, _ := staticFS.ReadFile("static/deck.js")
-	if strings.Contains(string(deck), "dk-auto") {
-		t.Error("deck.js : le bouton Auto du Deck doit avoir disparu")
+	deck := pageFile(t, "deck.js")
+	for _, name := range pageScripts(t) {
+		if strings.Contains(pageFile(t, name), "dk-auto") {
+			t.Errorf("%s : le bouton Auto du Deck doit avoir disparu", name)
+		}
 	}
 	for _, want := range []string{"function deckSetAuto(on)", `localStorage.setItem(DECK_AUTO_KEY, on ? "1" : "0")`} {
-		if !strings.Contains(string(deck), want) {
+		if !strings.Contains(deck, want) {
 			t.Errorf("deck.js : %s absent", want)
 		}
 	}

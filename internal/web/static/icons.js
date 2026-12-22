@@ -17,5 +17,14 @@ const PP_ICONS = {
   engines: '<svg viewBox="0 0 24 24"><path d="M3 6l5 6-5 6h3l5-6-5-6zM9 6l5 6-5 6h3l5-6-5-6zM15 6l5 6-5 6h3l5-6-5-6z" opacity=".95"/></svg>',
   shields: '<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5zm0 3L7 7v4c0 3.5 2.2 6.3 5 7.8 2.8-1.5 5-4.3 5-7.8V7z"/></svg>',
   bolt: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>',
+  // Pages du Deck (DECK_TAB_ICONS), et grille de touches pour le Deck lui-même.
+  "deck-pilote": '<svg viewBox="0 0 24 24"><path d="M9 2h6a2 2 0 012 2v5a2 2 0 01-2 2h-2v6h-2v-6H9a2 2 0 01-2-2V4a2 2 0 012-2zm1 3v2h4V5zM4 18h16v4H4z"/></svg>',
+  "deck-bord": '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M12 3a10 10 0 0110 10v6H2v-6A10 10 0 0112 3zm0 2a8 8 0 00-8 8v4h16v-4a8 8 0 00-8-8zM11 14.3l4.6-5.4 1.4 1.2-4.6 5.5a1.6 1.6 0 11-1.4-1.3zM5 12h2v1.5H5zM17 12h2v1.5h-2zM11.2 6h1.6v2h-1.6z"/></svg>',
+  "deck-armes": '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M12 4a8 8 0 110 16 8 8 0 010-16zm0 2a6 6 0 100 12 6 6 0 000-12zM11 1h2v6h-2zM11 17h2v6h-2zM1 11h6v2H1zM17 11h6v2h-6zM12 10.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3z"/></svg>',
+  "deck-ifcs": '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M6 6h12v12H6zm3 3v6h6V9zM8 2h2v3H8zM14 2h2v3h-2zM8 19h2v3H8zM14 19h2v3h-2zM2 8h3v2H2zM2 14h3v2H2zM19 8h3v2h-3zM19 14h3v2h-3z"/></svg>',
+  "deck-a-pied": '<svg viewBox="0 0 24 24"><path d="M13.5 2a2.2 2.2 0 110 4.4 2.2 2.2 0 010-4.4zM10.8 7.4l3.2.6 1.5 3.4 3 1.4-.8 1.8-3.6-1.6-.8-1.6-.9 3.6 2.6 2.6V23h-2v-4.7l-2.6-2.4L9 23H7l2.3-9.3-1.6.8V18h-2v-4.8z"/></svg>',
+  "deck-social": '<svg viewBox="0 0 24 24"><path d="M2 3h13a1 1 0 011 1v8a1 1 0 01-1 1H7l-4 3.5V13H2a1 1 0 01-1-1V4a1 1 0 011-1zM18 7h4a1 1 0 011 1v8a1 1 0 01-1 1h-1v3.5L17 17h-7a1 1 0 01-1-1v-1h8a2 2 0 002-2V7z"/></svg>',
+  "deck-scan": '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm0 2a8 8 0 100 16 8 8 0 000-16zm0 3a5 5 0 110 10 5 5 0 010-10zm0 2a3 3 0 100 6 3 3 0 000-6zM12 11l7.1-7.1 1.4 1.4L13.4 12.4A1.5 1.5 0 1112 11z"/></svg>',
+  deck: '<svg viewBox="0 0 24 24"><path d="M3 5h5v5H3zM9.5 5h5v5h-5zM16 5h5v5h-5zM3 11.5h5v5H3zM9.5 11.5h5v5h-5zM16 11.5h5v5h-5zM5 19a2 2 0 104 0 2 2 0 00-4 0zM15 19a2 2 0 104 0 2 2 0 00-4 0z"/></svg>',
 };
 const svgIcon = (name) => { const s = el("span", "pp-ico"); s.innerHTML = PP_ICONS[name] || ""; return s; };
