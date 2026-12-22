@@ -200,20 +200,26 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.mu.Lock()
 	h.clients[c] = struct{}{}
 	h.mu.Unlock()
+	readDone := make(chan struct{})
 	defer func() {
 		h.mu.Lock()
 		delete(h.clients, c)
 		h.mu.Unlock()
-		if h.engine != nil {
-			h.engine.ReleaseAll(dev.ID)
-		}
 	}()
 
 	go func() {
+		defer close(readDone)
 		defer cancel()
 		c.readLoop(ctx)
 	}()
 	err = c.writeLoop(ctx)
+	// Touches rendues seulement quand la lecture est finie : un appui lu au
+	// dernier moment resterait sinon enfoncé.
+	cancel()
+	<-readDone
+	if h.engine != nil {
+		h.engine.ReleaseAll(dev.ID)
+	}
 	if err != nil && !errors.Is(err, context.Canceled) {
 		h.opt.Logger.Debug("appareil déconnecté", "appareil", dev.Name, "raison", err)
 	}
@@ -271,15 +277,15 @@ func (c *client) readLoop(ctx context.Context) {
 			if c.h.engine == nil {
 				continue
 			}
-			// Chaque appui a sa propre tâche : un appel lent au jeu ne
-			// bloque ni la lecture des messages ni les autres boutons.
-			go func(m inMsg) {
-				r := c.h.engine.Press(ctx, c.dev.ID, m.Button, c.dev.CanAct(), c.notify)
-				c.send(resultMsg(r, m.ID))
-			}(m)
+			// L'appui est enregistré ici, dans l'ordre des messages, puis
+			// s'exécute dans sa propre tâche : un appel lent au jeu ne bloque
+			// ni la lecture des messages ni les autres boutons, et un
+			// relâchement trouve toujours l'appui qu'il termine.
+			c.h.engine.PressAsync(ctx, c.dev.ID, m.Button, c.dev.CanAct(),
+				func(r actions.Result) { c.send(resultMsg(r, m.ID)) }, c.notify)
 		case "release":
 			if c.h.engine != nil {
-				go c.h.engine.Release(c.dev.ID, m.Button, c.notify)
+				c.h.engine.ReleaseAsync(c.dev.ID, m.Button, c.notify)
 			}
 		case "confirm":
 			if c.h.engine != nil {

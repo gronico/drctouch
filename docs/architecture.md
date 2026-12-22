@@ -74,6 +74,8 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 
 **Actions.** La page n'envoie qu'un identifiant de bouton. Le serveur décide : action native si le jeu tourne et accepte l'action, sinon touches. Si l'action native échoue, il retombe sur les touches quand elles sont définies. Toutes les actions sont journalisées dans `journal-actions.jsonl`.
 
+**Ordre des appuis.** Un appui et son relâchement peuvent arriver à quelques millisecondes d'écart. `internal/actions/press.go` fait donc chaque appui en deux temps : il est enregistré tout de suite, dans l'ordre des messages et sous un seul verrou (`PressAsync`), puis exécuté dans sa propre tâche (premier plan, touches, appel au jeu). Un relâchement (`ReleaseAsync`) trouve toujours l'appui qu'il termine : si les touches ne sont pas encore enfoncées, il attend qu'elles le soient puis les lève. Sans cela, une tape rapide sur un bouton maintenu pouvait laisser la touche enfoncée jusqu'à la sécurité de 10 s. Un nouvel appui sur le même bouton attend que l'ancien ait levé ses touches ; un appel lent au jeu ne bloque ni les autres boutons ni la lecture des messages. À la déconnexion, les touches sont rendues une fois la lecture terminée.
+
 ## Règles du service officiel appliquées
 
 D'après la documentation du SDK 5.0.4 de CIG :
