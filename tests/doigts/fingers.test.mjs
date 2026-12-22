@@ -16,12 +16,18 @@ function open(saved = null) {
     localStorage: { getItem: (k) => (k === "drctouch.fingers" ? store.value : null), setItem(k, v) { assert.equal(k, "drctouch.fingers"); store.value = v; } },
   }, "({ fingers, setFingers });");
   const html = document.documentElement;
+  // Événement pointer vu par le document. Le navigateur l'envoie avant l'événement touch.
+  const pointer = (type, target, t, more) => { for (const f of listeners[type] || []) f({ target, pointerId: 100 + t.identifier, pointerType: "touch", isPrimary: false, clientX: t.clientX, clientY: t.clientY, ...more }); };
   return {
     ...p, store, document,
     dots: () => html.all("finger"),
     down: () => html.all("finger").filter((d) => !d.classList.contains("up")),
-    // Le doigt se pose sur target ; touches : tous les doigts posés à cet instant.
-    start(target, ...touches) { for (const f of listeners.touchstart) f({ target, touches }); },
+    pointer,
+    // Le doigt touches.at(-1) se pose sur target ; touches : tous les doigts posés à cet instant.
+    start(target, ...touches) {
+      pointer("pointerdown", target, touches.at(-1), { isPrimary: touches.length === 1 });
+      target.fire("touchstart", { touches });
+    },
     hide() { document.visibilityState = "hidden"; for (const f of listeners.visibilitychange) f({}); },
     later() { for (const f of timers.splice(0)) f(); },
   };
@@ -50,6 +56,7 @@ test("réglage gardé par l'appareil", () => {
 test("le rond se pose sous le doigt, le suit, puis s'efface", () => {
   const p = open("1"), button = new Node("button");
   p.start(button, at(1, 10, 20));
+  assert.equal(p.dots().length, 1, "un seul rond pour pointerdown et touchstart");
   assert.equal(place(p.dots()[0]), "translate(10px, 20px)");
   button.fire("touchmove", { touches: [at(1, 30, 45)] });
   assert.equal(p.dots().length, 1, "le même rond");
@@ -71,13 +78,38 @@ test("deux doigts : deux ronds, chacun levé à son tour", () => {
   assert.equal(place(p.down()[0]), "translate(90px, 90px)");
 });
 
-test("bouton retiré de la page sous le doigt : le rond part quand le doigt se lève", () => {
-  const p = open("1"), page = new Node("main"), button = new Node("button");
-  page.append(button);
-  p.start(button, at(1, 10, 10));
-  page.replaceChildren();
-  button.fire("touchend", { touches: [] });
+test("la page défile : le navigateur arrête les événements pointer, le rond suit toujours le doigt", () => {
+  const p = open("1"), row = new Node("div");
+  p.start(row, at(1, 10, 200));
+  p.pointer("pointercancel", row, at(1, 10, 190));
+  assert.equal(p.down().length, 1);
+  row.fire("touchmove", { touches: [at(1, 10, 120)] });
+  assert.equal(place(p.down()[0]), "translate(10px, 120px)");
+});
+
+// Touches PILOTE, BORD, À PIED, SOCIAL dans le Deck : la page est refaite dès pointerdown, avant touchstart.
+test("touche de page du Deck, retirée avant touchstart : le rond est là, suit le doigt et s'efface", () => {
+  const p = open("1"), key = new Node("button"), page = new Node("main");
+  p.pointer("pointerdown", key, at(1, 40, 60), { isPrimary: true });
+  assert.equal(p.down().length, 1, "aucun événement touch reçu");
+  p.pointer("pointermove", page, at(1, 44, 66));
+  assert.equal(place(p.down()[0]), "translate(44px, 66px)");
+  p.pointer("pointerup", page, at(1, 44, 66));
   assert.equal(p.down().length, 0);
+  p.later();
+  assert.equal(p.dots().length, 0);
+  // Même chose si le navigateur prévient quand même la touche retirée : toujours un seul rond.
+  p.start(key, at(2, 40, 60));
+  assert.equal(p.dots().length, 1);
+  p.pointer("pointerup", page, at(2, 40, 60));
+  key.fire("touchend", { touches: [] });
+  assert.equal(p.down().length, 0);
+});
+
+test("la souris ne montre rien", () => {
+  const p = open("1");
+  p.pointer("pointerdown", new Node("button"), at(1, 10, 10), { pointerType: "mouse", isPrimary: true });
+  assert.equal(p.dots().length, 0);
 });
 
 test("relâchement perdu, geste repris par le système, page masquée ou mode coupé : aucun rond ne reste", () => {
@@ -87,13 +119,15 @@ test("relâchement perdu, geste repris par le système, page masquée ou mode co
   assert.equal(p.down().length, 1);
   button.fire("touchcancel", { touches: [] });
   assert.equal(p.down().length, 0);
-  p.start(button, at(3, 10, 10));
+  p.pointer("pointerdown", button, at(3, 10, 10), { isPrimary: true });
+  p.pointer("pointerdown", button, at(4, 80, 80), { isPrimary: true }); // nouveau premier doigt : le 3 s'est levé sans prévenir
+  assert.equal(p.down().length, 1);
   p.hide();
   assert.equal(p.down().length, 0);
-  p.start(button, at(4, 10, 10));
+  p.start(button, at(5, 10, 10));
   p.setFingers(false);
   assert.equal(p.down().length, 0);
-  button.fire("touchmove", { touches: [at(4, 20, 20)] });
+  button.fire("touchmove", { touches: [at(5, 20, 20)] });
   assert.equal(p.down().length, 0, "mode coupé pendant l'appui : le doigt n'est plus suivi");
 });
 
