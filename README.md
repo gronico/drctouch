@@ -53,7 +53,7 @@ Pour essayer sans le jeu : `DRCTouch.exe -fake` démarre un faux jeu intégré q
 
 ## Documentation
 
-La documentation est intégrée à `DRCTouch.exe` et consultable dans le navigateur : bouton **?** en haut de la page DRCTouch, ou `https://<adresse du PC>:8443/docs/` (aussi sur `http://localhost:8080/docs/` depuis le PC). Chaque page existe aussi en Markdown brut (`?format=md`) et dans le dossier `docs/`.
+La documentation est intégrée à `DRCTouch.exe` et consultable dans le navigateur : `https://<adresse du PC>:8443/docs/` (aussi sur `http://localhost:8080/docs/` depuis le PC). Chaque page existe aussi en Markdown brut (`?format=md`) et dans le dossier `docs/`.
 
 - [Guide d'utilisation](docs/guide.md)
 - [Pages et boutons](docs/boutons-et-pages.md)
