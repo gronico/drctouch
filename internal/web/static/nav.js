@@ -134,6 +134,8 @@ function revealTab() {
 function showPage(id) {
   const p = tabs().find((x) => x.id === id);
   if (!p) return;
+  held.endAll(); // un bouton retiré sous le doigt ne verrait pas le relâchement (press-core.js)
+  pending.clear(); // réponses à venir : plus de bouton à faire clignoter
   app.page = id;
   localStorage.setItem(PAGE_KEY, id);
   markTabs();

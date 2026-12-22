@@ -2,6 +2,26 @@
 "use strict";
 
 const pending = new Map(); // id de requête → nœud du bouton
+const held = new PressCore.Held(); // boutons tenus par un doigt (press-core.js)
+
+// Envoie l'appui d'un bouton du PC et le dessine enfoncé. Renvoie la fonction qui le relâche.
+function startPress(node, button, def) {
+  node.classList.add("pressed");
+  if (def.protect) { node.classList.add("holding"); node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms"); }
+  if (navigator.vibrate) navigator.vibrate(15);
+  const id = ++app.reqId;
+  pending.set(id, node);
+  pending.set(button, node);
+  send({ t: "press", button, id });
+  return held.begin(() => {
+    node.classList.remove("pressed", "holding");
+    if (PressCore.needsRelease(def)) send({ t: "release", button });
+  });
+}
+// Le doigt se lève, le système reprend le toucher ou la capture se perd : même fin.
+function onPointerEnd(node, f) {
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) node.addEventListener(type, f);
+}
 
 const LONG_MS = 700; // appui long des boutons à automatisme
 
@@ -22,29 +42,8 @@ function makeButton(w) {
     sw.setAttribute("aria-hidden", "true");
     node.append(sw);
   }
-  const protectedBtn = !!def.protect;
-  if (protectedBtn) { node.classList.add("protected"); node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms"); }
+  if (def.protect) node.classList.add("protected");
   if (app.hello.device.role !== "control") node.disabled = true;
-  let down = false;
-
-  const press = (ev) => {
-    ev.preventDefault();
-    if (down) return;
-    down = true;
-    node.classList.add("pressed");
-    if (protectedBtn) node.classList.add("holding");
-    if (navigator.vibrate) navigator.vibrate(15);
-    const id = ++app.reqId;
-    pending.set(id, node);
-    pending.set(w.button, node);
-    send({ t: "press", button: w.button, id });
-  };
-  const release = () => {
-    if (!down) return;
-    down = false;
-    node.classList.remove("pressed", "holding");
-    if (protectedBtn || def.mode === "hold") send({ t: "release", button: w.button });
-  };
   if (w.long) {
     // Appui court : le bouton normal. Appui long : allume ou éteint un
     // automatisme du PC (ex. ping radar toutes les 3 s).
@@ -59,6 +58,7 @@ function makeButton(w) {
       node.classList.add("pressed", "holding");
       timer = setTimeout(() => {
         timer = null; fired = true;
+        if (!node.isConnected) return; // page changée sous le doigt
         node.classList.remove("pressed", "holding");
         if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
         const on = !(app.modes[w.long] && app.modes[w.long].on);
@@ -71,19 +71,18 @@ function makeButton(w) {
       if (!timer) return; // appui long déjà traité, ou rien en cours
       clearTimeout(timer); timer = null;
       if (fired || ev.type !== "pointerup") return;
-      down = false; press(ev); release();
+      ev.preventDefault();
+      startPress(node, w.button, def)();
     };
-    node.addEventListener("pointerup", up);
-    node.addEventListener("pointercancel", up);
-    node.addEventListener("lostpointercapture", up);
+    onPointerEnd(node, up);
   } else {
+    let end = null;
     node.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
       try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }
-      press(ev);
+      if (!end) end = startPress(node, w.button, def);
     });
-    node.addEventListener("pointerup", release);
-    node.addEventListener("pointercancel", release);
-    node.addEventListener("lostpointercapture", release);
+    onPointerEnd(node, () => { if (end) { end(); end = null; } });
   }
   node.addEventListener("contextmenu", (ev) => ev.preventDefault());
 

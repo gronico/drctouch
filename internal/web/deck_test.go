@@ -93,7 +93,7 @@ func TestDeckTabServed(t *testing.T) {
 		}
 	}
 	js, _ := staticFS.ReadFile("static/deck.js")
-	for _, want := range []string{`fetch("/api/deck"`, `"sdk:" + name`, `send({ t: "press", button: r.button, id })`, `send({ t: "release", button: d.button })`,
+	for _, want := range []string{`fetch("/api/deck"`, `"sdk:" + name`, "startPress(node, r.button, def)",
 		`role !== "control"`, `"ACTOR_DEAD"`, "deckStale()"} {
 		if !strings.Contains(string(js), want) {
 			t.Errorf("deck.js : %s absent", want)
