@@ -1,4 +1,4 @@
-// Faux document pour tester sous Node les scripts qui dessinent la page (cartes, Deck, Debug, Son) :
+// Faux document pour tester sous Node les scripts qui dessinent la page (cartes, Deck, Diagnostic, Son) :
 // juste ce qu'ils utilisent, sans mise en page. Il compte les écritures, pour vérifier que redessiner
 // les mêmes valeurs ne touche pas à la page. Le vrai navigateur reste testé par tests/e2e.
 import { readFileSync } from "node:fs";
@@ -122,7 +122,7 @@ export function runPage(files, hello, tail) {
 function pages() { return (app.hello.layout && app.hello.layout.pages) || []; }
 function buildTabs() {} function showPage() {} function pickPage() {} function maybeFollow() {} function updateAutoChip() {}
 app.hello = testHello; app.ws = testSocket;
-({ app, onMessage, render, renderChanges, updateWidgets, held, pending, ${tail} });`);
+({ app, document, onMessage, render, renderChanges, updateWidgets, held, pending, ${tail} });`);
   const later = () => { const due = [...timers.values()]; timers.clear(); for (const f of due) f(); };
   return { ...page, sent, frames, frame: () => { for (const f of frames.splice(0)) f(); }, later };
 }

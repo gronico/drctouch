@@ -6,27 +6,29 @@
 
 function pages() { return (app.hello && app.hello.layout && app.hello.layout.pages) || []; }
 // Avec l'onglet Deck (deck.js), le Deck est l'affichage principal : de layout.json
-// ne restent que les pages Vaisseau et Diagnostic, puis les onglets Son (son.js)
-// et Debug (debug.js).
+// ne restent que les pages Vaisseau et Diagnostic, puis l'onglet Son (son.js).
 // Sans deck.js, toutes les pages de layout.json sont affichées comme avant.
+// Diagnostic est toujours là, même retirée de layout.json : elle montre aussi tout ce que
+// DRCTouch reçoit et sait faire (debug.js).
 const DECK_APP_PAGES = ["vaisseau", "diag"];
 const hasDeck = () => typeof DECK_PAGE !== "undefined";
 function tabs() {
   const kept = hasDeck() ? pages().filter((p) => DECK_APP_PAGES.includes(p.id)) : pages();
   const out = hasDeck() ? [DECK_PAGE, ...kept] : [...kept];
-  if (typeof DEBUG_PAGE !== "undefined") out.push(DEBUG_PAGE);
+  if (typeof DIAG_PAGE !== "undefined" && !out.some((p) => p.id === DIAG_PAGE.id)) out.push(DIAG_PAGE);
   // Son en dernier : la CSS le pousse tout à droite, contre l'état du jeu.
   if (typeof SON_PAGE !== "undefined") out.push(SON_PAGE);
   return out;
 }
 
 function pickPage() {
-  const saved = localStorage.getItem(PAGE_KEY);
-  if (tabs().find((p) => p.id === saved)) return saved;
+  const saved = localStorage.getItem(PAGE_KEY), known = (id) => tabs().some((p) => p.id === id);
+  if (known(saved)) return saved;
+  if (saved === "debug" && known("diag")) return "diag"; // ancien onglet Debug, réuni à Diagnostic
   return hasDeck() ? DECK_PAGE.id : (pages()[0] || {}).id;
 }
 
-// Onglets : les pages du Deck (PILOT … SALV, SCAN selon le modèle), puis Vaisseau, Diagnostic, Debug,
+// Onglets : les pages du Deck (PILOT … SALV, SCAN selon le modèle), puis Vaisseau, Diagnostic
 // et Son en dernier. Reconstruite quand les profils du Deck
 // arrivent ou que le modèle change (deck.js appelle buildTabs).
 function buildTabs() {
@@ -145,6 +147,7 @@ function showPage(id) {
   if (!p) return;
   held.endAll(); // un bouton retiré sous le doigt ne verrait jamais le relâchement (press-core.js)
   pending.clear(); // réponses à venir : plus de bouton à faire clignoter
+  const again = app.page === id; // même page redessinée après une reconnexion
   app.page = id;
   localStorage.setItem(PAGE_KEY, id);
   markTabs();
@@ -152,8 +155,7 @@ function showPage(id) {
   const root = $("#page");
   root.replaceChildren();
   root.dataset.page = id;
-  const special = (typeof DEBUG_PAGE !== "undefined" && p === DEBUG_PAGE) ? makeDebugPage
-    : (typeof DECK_PAGE !== "undefined" && p === DECK_PAGE) ? makeDeckPage
+  const special = (typeof DECK_PAGE !== "undefined" && p === DECK_PAGE) ? makeDeckPage
     : (typeof SON_PAGE !== "undefined" && p === SON_PAGE) ? makeSonPage : null;
   if (special) {
     const d = special();
@@ -173,11 +175,14 @@ function showPage(id) {
     if (z.cmds) root.append(box);
   }
 
-  // Abonnement : uniquement les chemins utilisés par cette page.
+  // Abonnement : uniquement les chemins utilisés par cette page. Diagnostic montre tout l'état :
+  // préfixe vide.
+  const everything = typeof DIAG_PAGE !== "undefined" && id === DIAG_PAGE.id;
   const paths = new Set(p.widgets.flatMap((w) => WidgetsCore.paths(w)));
   const follow = app.hello.layout.follow;
   if (follow) paths.add(follow.path);
-  send({ t: "subscribe", page: id, paths: [...paths] });
+  send({ t: "subscribe", page: id, paths: everything ? [""] : [...paths] });
   render();
   renderEvents();
+  if (everything) addDebugSections(root, made.map((m) => m.type), !again);
 }

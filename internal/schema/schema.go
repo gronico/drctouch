@@ -80,7 +80,7 @@ func MustEmbedded() *Schema {
 
 func compile(ctx context.Context, fsys fs.FS) (*Schema, error) {
 	comp := protocompile.Compiler{
-		// Les commentaires du schéma sont gardés : l'onglet Debug les affiche
+		// Les commentaires du schéma sont gardés : la page Diagnostic les affiche
 		// sous chaque valeur de télémétrie.
 		SourceInfoMode: protocompile.SourceInfoStandard,
 		Resolver: protocompile.WithStandardImports(&protocompile.SourceResolver{

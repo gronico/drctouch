@@ -7,7 +7,7 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `t` | Champs | Rôle |
 | --- | --- | --- |
 | `auth` | `token` | Obligatoire, premier message, dans les 5 s |
-| `subscribe` | `paths` (préfixes), `page` | Choisit les données reçues. Rien n'est envoyé avant. À renvoyer à chaque changement de page. Le préfixe vide `""` veut dire tout l'état (onglet Debug). |
+| `subscribe` | `paths` (préfixes), `page` | Choisit les données reçues. Rien n'est envoyé avant. À renvoyer à chaque changement de page. Le préfixe vide `""` veut dire tout l'état (page Diagnostic). |
 | `press` | `button`, `id` | Appui sur un bouton |
 | `release` | `button` | Doigt levé, ou appui terminé par la page : page changée ou masquée, liaison perdue (boutons `mode: hold` et protections). Renvoyé à la reconnexion pour les boutons protégés touchés avant la coupure. Sans lui, un appui long va à son terme. Sans effet si aucun appui n'est en cours |
 | `confirm` | `token`, `id` | Second appui d'un bouton `protect: confirm` |
@@ -35,7 +35,7 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 
 ### Partie `debug` du `hello`
 
-Ce que l'onglet Debug affiche en plus de l'état :
+Ce que la page Diagnostic affiche en plus de l'état :
 
 | Champ | Contenu |
 | --- | --- |
@@ -44,7 +44,7 @@ Ce que l'onglet Debug affiche en plus de l'état :
 | `game_actions` | Actions que le jeu proposait au moment de la connexion (`ListTriggerableActions`), vide si la liste n'était pas encore reçue |
 | `modes` | Noms des automatismes du PC (`keepalive`, `autoping`) |
 
-Les boutons de l'onglet Debug s'appellent `sdk:<action>` (par exemple `sdk:v_lights`) et figurent dans `buttons` comme les autres.
+Les boutons ajoutés pour la page Diagnostic s'appellent `sdk:<action>` (par exemple `sdk:v_lights`) et figurent dans `buttons` comme les autres.
 
 ### Onglet Son
 

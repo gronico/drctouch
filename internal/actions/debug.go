@@ -10,17 +10,17 @@ type NativeAction struct {
 	Holdable bool   `json:"holdable"`
 }
 
-// DebugPrefix préfixe les boutons ajoutés pour l'onglet Debug : un bouton
+// DebugPrefix préfixe les boutons ajoutés pour la page Diagnostic : un bouton
 // par action native, en plus de ceux d'actions.json.
 const DebugPrefix = "sdk:"
 
 // DebugButtonID renvoie l'identifiant du bouton Debug d'une action native.
 func DebugButtonID(action string) string { return DebugPrefix + action }
 
-// IsDebugButton dit si un identifiant est un bouton ajouté pour l'onglet Debug.
+// IsDebugButton dit si un identifiant est un bouton ajouté pour la page Diagnostic.
 func IsDebugButton(id string) bool { return strings.HasPrefix(id, DebugPrefix) }
 
-// riskyActions sont protégées dans l'onglet Debug même si actions.json ne
+// riskyActions sont protégées dans la page Diagnostic même si actions.json ne
 // les déclare pas (ou les déclare sans protection) : on ne déclenche pas une
 // autodestruction d'un appui distrait en parcourant une longue liste.
 var riskyActions = map[string]string{

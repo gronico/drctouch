@@ -97,7 +97,7 @@ func TestOpenPort(t *testing.T) {
 	}
 }
 
-// L'onglet Debug connaît la liste officielle et les actions ajoutées par un
+// La page Diagnostic connaît la liste officielle et les actions ajoutées par un
 // patch, vues à la dernière connexion.
 func TestDebugActionsFromLastGameList(t *testing.T) {
 	dir := t.TempDir()
@@ -122,7 +122,7 @@ func TestDebugActionsFromLastGameList(t *testing.T) {
 	}
 }
 
-// Les automatismes annoncés à l'onglet Debug sont ceux du hub, éteints au
+// Les automatismes annoncés à la page Diagnostic sont ceux du hub, éteints au
 // démarrage.
 func TestModesMatchDebugTab(t *testing.T) {
 	a := &App{log: slog.New(slog.DiscardHandler)}
@@ -132,7 +132,7 @@ func TestModesMatchDebugTab(t *testing.T) {
 	listed := slices.Clone(a.debugHello(nil, []state.PathInfo{})["modes"].([]string))
 	slices.Sort(listed)
 	if !slices.Equal(names, listed) {
-		t.Errorf("hub %v, onglet Debug %v", names, listed)
+		t.Errorf("hub %v, page Diagnostic %v", names, listed)
 	}
 	for name, m := range modes {
 		b, _ := json.Marshal(m.Status())

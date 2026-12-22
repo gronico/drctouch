@@ -3,7 +3,7 @@
    Principes, variables et composants : docs/architecture.md, « Design ».
 
    Sommaire : 1 variables · 2 base · 3 ossature, rail et barre · 4 cartes · 5 boutons · 6 page Vaisseau
-   et énergie · 7 Deck · 8 Son · 9 Debug · 10 appairage, confirmation, message · 11 pages d'aide ·
+   et énergie · 7 Deck · 8 Son · 9 suite de Diagnostic · 10 appairage, confirmation, message · 11 pages d'aide ·
    12 rotation, plein écran, mouvement réduit */
 
 /* ---------- 1. Variables ---------- */
@@ -105,6 +105,8 @@ html[data-nav="rail"] #tabs { grid-area: 2 / 1 / 3 / 3; display: grid; column-ga
 html[data-nav="rail"] #tabs button { grid-column: 1 / -1; }
 html[data-nav="rail"] #tabs button.tab-son { margin-left: 0; }
 html[data-nav="rail"] #bar #tabs.tabs-paired button:not(.tab-deck) { grid-column: auto; font-size: 0; gap: 0; }
+/* En nombre impair, Son, le dernier, garde sa ligne et son nom. */
+html[data-nav="rail"] #bar #tabs.tabs-paired .tab-deck + button:nth-last-child(odd) ~ .tab-son { grid-column: 1 / -1; font-size: var(--tab-font, 9.5px); gap: 3px; }
 html[data-nav="rail"] #fullscreen, html[data-nav="rail"] #rotate { width: auto; }
 html[data-nav="rail"] #fullscreen { grid-area: 3 / 1; } html[data-nav="rail"] #rotate { grid-area: 3 / 2; }
 html[data-nav="rail"] #fullscreen[hidden] + #rotate { grid-area: 3 / 1 / 4 / 3; }
@@ -195,7 +197,7 @@ html.narrow .w[data-type="group"].inline .grp { grid-auto-flow: row; grid-templa
 html.narrow .w[data-type="group"].inline .grp-row:nth-child(odd) { border-left: 0; padding-left: 0; }
 html.narrow .w[data-type="group"].inline .grp-val { font-size: 28px; }
 /* Diagnostic : des chiffres à lire de loin, sans cadres. */
-#page[data-page="diag"] > .w { padding: 12px 4px 6px; border-top: 2px solid var(--line); border-radius: 0; background: none; }
+#page[data-page="diag"] > .w:not(.dbg) { padding: 12px 4px 6px; border-top: 2px solid var(--line); border-radius: 0; background: none; }
 html[data-size="tablet"] #page[data-page="diag"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 28px; padding: 14px 22px; }
 html[data-size="tablet"] #page[data-page="diag"] .val { font-size: 60px; } html[data-size="tablet"] #page[data-page="diag"] .val.text { font-size: 30px; }
 html[data-size="tablet"][data-orient="portrait"] #page[data-page="diag"] .val { font-size: 48px; } html[data-size="tablet"][data-orient="portrait"] #page[data-page="diag"] .val.text { font-size: 26px; }
@@ -252,7 +254,7 @@ html.narrow .cmds { grid-template-columns: repeat(2, minmax(0, 1fr)); } html.nar
 #page:has(> .w[data-type="ship"]) > .w[data-type="ship_stats"] { order: 2; grid-column: 1 / -1; }
 html.narrow .w[data-type="ship"] { grid-column: 1 / -1; }
 html:not(.narrow) #page:has(> .w[data-type="ship"]) { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-html:not(.narrow) #page:has(> .w[data-type="ship"]) > .w:not([data-type="power"], [data-type="ship_stats"]) { grid-column-end: span 4; }
+html:not(.narrow) #page:has(> .w[data-type="ship"]) > .w:not([data-type="power"], [data-type="ship_stats"], .dbg) { grid-column-end: span 4; }
 html:not(.narrow) #page:has(> .w[data-type="ship"]) > .w[data-type="ship"]:nth-child(n) { display: flex; flex-direction: column; grid-column: 1 / span 5; grid-row-end: span 2; }
 html:not(.narrow) #page:has(> .w[data-type="ship"]) > .cmds { grid-column: 6 / -1; }
 html:not(.narrow) .w[data-type="ship"] canvas.holo, html:not(.narrow) .w[data-type="ship"] img { flex: 1 1 0; min-height: 260px; max-height: none; }
@@ -447,7 +449,7 @@ html.narrow .son-devs, html.narrow .son-apps { grid-template-columns: minmax(0, 
 .son-empty { display: flex; gap: 14px; align-items: center; padding: 24px; border-radius: var(--radius); background: var(--surface); color: var(--soft); }
 .son-empty .son-ico { width: 36px; height: 36px; }
 
-/* ---------- 9. Debug : tout en vrac, en listes compactes ---------- */
+/* ---------- 9. Suite de Diagnostic (debug.js) : tout en vrac, en listes compactes ---------- */
 .dbg .dbg-version { margin: 0 0 6px; font: 700 20px/1.2 var(--font-num); }
 .dbg .dbg-note { margin: 6px 0 8px; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .dbg-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

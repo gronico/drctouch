@@ -58,7 +58,7 @@ func TestRotationButton(t *testing.T) {
 	}
 	dbg, _ := staticFS.ReadFile("static/debug.js")
 	if !strings.Contains(string(dbg), `el("p", "dbg-version", "DRCTouch "`) || !strings.Contains(string(dbg), "bar.node.prepend(version)") {
-		t.Error("debug.js : la version doit être affichée en haut de l'onglet Debug")
+		t.Error("debug.js : la version doit être affichée en haut de la suite de Diagnostic")
 	}
 	core, _ := staticFS.ReadFile("static/rotation-core.js")
 	if !strings.Contains(string(core), "(normalize(a) + 270) % 360") {
@@ -69,9 +69,9 @@ func TestRotationButton(t *testing.T) {
 // Onglet Son en dernier, poussé tout à droite des onglets, contre l'état du jeu.
 func TestSonTabLast(t *testing.T) {
 	a := pageFile(t, "nav.js")
-	dbg, son := strings.Index(a, "out.push(DEBUG_PAGE)"), strings.Index(a, "out.push(SON_PAGE)")
-	if dbg < 0 || son < dbg {
-		t.Errorf("Son doit être le dernier onglet, après Debug : %d, %d", dbg, son)
+	diag, son := strings.Index(a, "out.push(DIAG_PAGE)"), strings.Index(a, "out.push(SON_PAGE)")
+	if diag < 0 || son < diag {
+		t.Errorf("Son doit être le dernier onglet, après Diagnostic : %d, %d", diag, son)
 	}
 	if !strings.Contains(a, `p.id === "son" ? "tab-son"`) {
 		t.Error("nav.js : classe tab-son absente")

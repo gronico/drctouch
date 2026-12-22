@@ -57,7 +57,7 @@ func TestMappingLongestPrefixWins(t *testing.T) {
 	if ws, _ := v["weapons.weapons"].([]any); len(ws) != 1 || ws[0].(map[string]any)["name"] != "gun_1" {
 		t.Errorf("weapons = %#v", v["weapons.weapons"])
 	}
-	// La liste des chemins de l'onglet Debug suit le même renommage.
+	// La liste des chemins de la page Diagnostic suit le même renommage.
 	known := map[string]bool{}
 	for _, p := range SchemaPaths(sch.StreamResponse, mapping) {
 		known[p.Path] = true
@@ -141,6 +141,6 @@ func TestUnder(t *testing.T) {
 		}
 	}
 	if f := PrefixFilter([]string{""}); !f("vehicle.speed") || !f("") {
-		t.Error("le préfixe vide accepte tout (onglet Debug)")
+		t.Error("le préfixe vide accepte tout (page Diagnostic)")
 	}
 }

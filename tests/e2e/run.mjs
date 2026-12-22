@@ -1,7 +1,7 @@
 // Test de bout en bout de la page web dans un vrai navigateur (Playwright).
 // Usage : node tests/e2e/run.mjs <chemin de l'exécutable drctouch> [dossier des captures]
 // Lance DRCTouch avec le faux jeu, appaire un appareil, puis vérifie la barre
-// des onglets (Deck, Vaisseau, Diagnostic, Debug, Son), ces pages, les boutons et deux
+// des onglets (Deck, Vaisseau, Diagnostic, Son), ces pages, les boutons et deux
 // appareils en parallèle. L'onglet Deck lui-même est vérifié par deck.mjs.
 import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
@@ -52,7 +52,7 @@ const LIMITE_PAGE = 1000;
 
 // Captures reprises dans la documentation (docs/captures), avec DOC_CAPTURES.
 // Les pages Vol, Énergie et Personnage ne sont plus affichées (le Deck les remplace).
-const DOC_SHOTS = ["vaisseau-tablette.png", "rotation-tablette.png", "onglets-paysage-0.png", "onglets-paysage-90.png", "onglets-telephone-paysage-0.png", "onglets-telephone-paysage-90.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "debug-tablette.png"];
+const DOC_SHOTS = ["vaisseau-tablette.png", "rotation-tablette.png", "onglets-paysage-0.png", "onglets-paysage-90.png", "onglets-telephone-paysage-0.png", "onglets-telephone-paysage-90.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "diag-suite-tablette.png"];
 
 // Capture d'écran sans le message temporaire (toast) qui cacherait la page.
 async function shot(p, name, opts = {}) {
@@ -150,12 +150,12 @@ try {
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); else if (m.type() === "warning") console.log("console :", m.text()); });
   await page.goto(await pairing("control"));
   // Le Deck est l'affichage principal : ses pages d'abord, puis seulement
-  // Vaisseau, Diagnostic, Debug et Son ; les autres pages de layout.json ne sont plus montrées.
+  // Vaisseau, Diagnostic et Son ; les autres pages de layout.json ne sont plus montrées.
   await page.waitForSelector("#tabs button.tab-deck", { timeout: 10000 });
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => (b.dataset.deck ? "deck:" : "") + b.textContent));
   const appTabs = tabs.filter((t) => !t.startsWith("deck:"));
-  if (JSON.stringify(appTabs) !== JSON.stringify(["Vaisseau", "Diagnostic", "Debug", "Son"]) || tabs.length < 7 || tabs.slice(-4).some((t) => t.startsWith("deck:")))
-    fail("pages du Deck puis Vaisseau, Diagnostic, Debug et Son attendus, obtenu " + tabs.join(", "));
+  if (JSON.stringify(appTabs) !== JSON.stringify(["Vaisseau", "Diagnostic", "Son"]) || tabs.length < 6 || tabs.slice(-3).some((t) => t.startsWith("deck:")))
+    fail("pages du Deck puis Vaisseau, Diagnostic et Son attendus, obtenu " + tabs.join(", "));
   // Tablette en paysage : rail à gauche. Son en bas des onglets, contre plein écran et rotation.
   const rail = await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect(), bar = r("#bar");
@@ -282,14 +282,14 @@ try {
   await waitFor(() => page.evaluate(() => document.querySelector("#toast").textContent.includes("Annulé")), "annulation de l'éjection : " + (await page.textContent("#toast")));
   await shot(page, "vaisseau-tablette.png");
 
-  // Page Diagnostic : liaison, état du jeu, mesures et journal.
+  // Page Diagnostic : liaison, état du jeu, mesures et journal, puis la suite (debug.js), vérifiée plus bas.
   await page.click("#tabs button[data-page='diag']");
-  await waitFor(() => page.evaluate(() => document.querySelector('[data-type="link"] .val')?.textContent === "Jeu connecté" && document.querySelectorAll("#page > .w").length >= 10), "page Diagnostic");
+  await waitFor(() => page.evaluate(() => document.querySelector('[data-type="link"] .val')?.textContent === "Jeu connecté" && document.querySelectorAll("#page > .w:not(.dbg)").length >= 10 && !!document.querySelector(".dbg-sdk .dbg-cell")), "page Diagnostic");
   await shot(page, "diag-tablette.png");
   // Performance : aller-retour Vaisseau → Diagnostic, page dessinée en moins de LIMITE_PAGE.
   const dtd = await bestOf(3, async () => {
     await page.click("#tabs button[data-page='vaisseau']");
-    return pageTime(page, "diag", [["#page > .w", 12, true]]);
+    return pageTime(page, "diag", [["#page > .w:not(.dbg)", 12, true]]);
   });
   if (dtd > LIMITE_PAGE) fail("page Diagnostic trop lente à s'afficher : " + dtd + " ms");
   console.log("page Diagnostic affichée en", dtd, "ms");
@@ -347,13 +347,14 @@ try {
   await phone.setViewportSize({ width: 390, height: 844 });
   await waitFor(async () => (await layout()).o === "portrait", "retour en portrait");
   if (!(await tabVisible())) fail("onglet actif hors de vue après rotation");
-  // Onglet Debug sur le téléphone en lecture seule : tout est là, rien ne déborde, aucun bouton actif.
-  await phone.click("#tabs button[data-page='debug']");
+  // Suite de Diagnostic sur le téléphone en lecture seule : tout est là, rien ne déborde, aucun bouton actif.
+  await phone.click("#tabs button[data-page='diag']");
   await phone.waitForSelector(".dbg-sdk .dbg-cell");
   const PD = { overflow: await overflows(phone),
     active: await phone.evaluate(() => [...document.querySelectorAll(".dbg .btn:not(.dbg-refresh)")].filter((b) => !b.disabled).length) };
-  if (PD.overflow || PD.active) fail("onglet Debug sur le téléphone : " + JSON.stringify(PD));
-  await shot(phone, "debug-telephone.png");
+  if (PD.overflow || PD.active) fail("suite de Diagnostic sur le téléphone : " + JSON.stringify(PD));
+  await phone.evaluate(() => document.querySelector(".dbg-bar").scrollIntoView());
+  await shot(phone, "diag-suite-telephone.png");
   // Onglet Son sur le téléphone en lecture seule : visible, rien de réglable.
   await phone.click("#tabs button[data-page='son']");
   await phone.waitForSelector(".son-apps .son-row");
@@ -362,13 +363,13 @@ try {
   if (PS.overflow || PS.active) fail("onglet Son sur le téléphone : " + JSON.stringify(PS));
   await shot(phone, "son-telephone.png");
 
-  // Onglet Debug : toutes les valeurs, tous les boutons, toutes les actions du jeu.
+  // Suite de Diagnostic : toutes les valeurs, tous les boutons, toutes les actions du jeu.
   const d0 = Date.now();
-  await page.click("#tabs button[data-page='debug']");
+  await page.click("#tabs button[data-page='diag']");
   await page.waitForSelector(".dbg-sdk .dbg-cell");
   const dbgMs = Date.now() - d0;
-  console.log("onglet Debug affiché en", dbgMs, "ms");
-  if (dbgMs > 800) fail("onglet Debug trop lent à s'afficher : " + dbgMs + " ms");
+  console.log("suite de Diagnostic affichée en", dbgMs, "ms");
+  if (dbgMs > 800) fail("suite de Diagnostic trop lente à s'afficher : " + dbgMs + " ms");
   const D = await page.evaluate(() => {
     const d = app.hello.debug, b = app.hello.buttons;
     return {
@@ -376,35 +377,37 @@ try {
       sdk: document.querySelectorAll(".dbg-sdk .dbg-cell").length, acts: d.actions.length,
       cfg: document.querySelectorAll(".dbg-btns .dbg-cell").length, cfgWant: Object.keys(b).filter((k) => !k.startsWith("sdk:")).length,
       keysOnly: document.querySelectorAll(".dbg-btns")[1].querySelectorAll(".dbg-cell").length,
-      modes: document.querySelectorAll(".dbg-modes .dbg-cell").length,
+      modes: document.querySelectorAll(".dbg-modes .dbg-cell").length, journals: document.querySelectorAll("#page .events").length,
       speed: [...document.querySelectorAll(".dbg-row")].find((r) => r.querySelector(".dbg-path").textContent === "vehicle.flight.instruments.speed")?.querySelector(".dbg-val").textContent,
     };
   });
-  if (D.tel < 150 || D.rows !== D.tel) fail("valeurs de télémétrie dans l'onglet Debug : " + JSON.stringify(D));
-  if (D.acts < 190 || D.sdk !== D.acts) fail("actions du jeu dans l'onglet Debug : " + JSON.stringify(D));
-  if (D.cfg !== D.cfgWant || D.keysOnly < 5) fail("boutons d'actions.json dans l'onglet Debug : " + JSON.stringify(D));
-  if (D.modes !== 2) fail("automatismes dans l'onglet Debug : " + JSON.stringify(D));
-  await waitFor(async () => (await page.evaluate(() => [...document.querySelectorAll(".dbg-row")].find((r) => r.querySelector(".dbg-path").textContent === "vehicle.flight.instruments.speed").querySelector(".dbg-val").textContent)) !== D.speed, "vitesse qui bouge dans l'onglet Debug");
-  // Performance : une mise à jour de tout l'onglet (≈ 500 éléments) reste très en dessous des 100 ms entre deux envois.
+  if (D.tel < 150 || D.rows !== D.tel) fail("valeurs de télémétrie dans la page Diagnostic : " + JSON.stringify(D));
+  if (D.acts < 190 || D.sdk !== D.acts) fail("actions du jeu dans la page Diagnostic : " + JSON.stringify(D));
+  if (D.cfg !== D.cfgWant || D.keysOnly < 5) fail("boutons d'actions.json dans la page Diagnostic : " + JSON.stringify(D));
+  if (D.modes !== 2) fail("automatismes dans la page Diagnostic : " + JSON.stringify(D));
+  if (D.journals !== 1) fail("un seul journal attendu sur la page Diagnostic : " + JSON.stringify(D));
+  await waitFor(async () => (await page.evaluate(() => [...document.querySelectorAll(".dbg-row")].find((r) => r.querySelector(".dbg-path").textContent === "vehicle.flight.instruments.speed").querySelector(".dbg-val").textContent)) !== D.speed, "vitesse qui bouge dans la page Diagnostic");
+  // Performance : une mise à jour de toute la page (≈ 500 éléments) reste très en dessous des 100 ms entre deux envois.
   const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 20; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 20; });
-  console.log("mise à jour de l'onglet Debug :", upd.toFixed(2), "ms");
-  if (upd > 25) fail("mise à jour de l'onglet Debug trop lente : " + upd + " ms");
-  await shot(page, "debug-tablette.png");
+  console.log("mise à jour de la page Diagnostic :", upd.toFixed(2), "ms");
+  if (upd > 25) fail("mise à jour de la page Diagnostic trop lente : " + upd + " ms");
+  await page.evaluate(() => document.querySelector(".dbg-bar").scrollIntoView());
+  await shot(page, "diag-suite-tablette.png");
   // Filtre.
   await page.fill(".dbg-search", "lights_enabled");
   const shownRows = await page.$$eval(".dbg-row", (rs) => rs.filter((r) => !r.hidden).map((r) => r.querySelector(".dbg-path").textContent));
-  if (JSON.stringify(shownRows) !== JSON.stringify(["vehicle.lights_enabled"])) fail("filtre de l'onglet Debug : " + shownRows);
+  if (JSON.stringify(shownRows) !== JSON.stringify(["vehicle.lights_enabled"])) fail("filtre de la page Diagnostic : " + shownRows);
   if (!(await page.evaluate(() => document.querySelector(".dbg-modes").hidden))) fail("une zone vide doit disparaître pendant le filtre");
   await page.fill(".dbg-search", "");
-  // Une action du jeu, appuyée depuis l'onglet Debug, agit vraiment.
+  // Une action du jeu, appuyée depuis la page Diagnostic, agit vraiment.
   const lightsVal = () => page.evaluate(() => [...document.querySelectorAll(".dbg-row")].find((r) => r.querySelector(".dbg-path").textContent === "vehicle.lights_enabled").querySelector(".dbg-val").textContent);
   const lightsBefore = await lightsVal();
   await page.locator(".dbg-sdk .btn", { hasText: /^v_lights$/ }).click();
   await waitFor(async () => (await lightsVal()) !== lightsBefore, "feux basculés par sdk:v_lights");
-  // Commande dangereuse : protégée même dans l'onglet Debug.
-  if (!(await page.locator(".dbg-sdk .btn", { hasText: /^v_self_destruct$/ }).evaluate((b) => b.classList.contains("protected")))) fail("v_self_destruct non protégée dans l'onglet Debug");
+  // Commande dangereuse : protégée même dans la page Diagnostic.
+  if (!(await page.locator(".dbg-sdk .btn", { hasText: /^v_self_destruct$/ }).evaluate((b) => b.classList.contains("protected")))) fail("v_self_destruct non protégée dans la page Diagnostic");
   await page.click("#tabs button[data-page='vaisseau']");
-  if (await page.locator(".dbg").count()) fail("l'onglet Debug ne doit rien laisser sur les autres pages");
+  if (await page.locator(".dbg").count()) fail("la page Diagnostic ne doit rien laisser sur les autres pages");
 
   // De retour sur le Deck, la tablette continue d'être mise à jour.
   await page.click("#tabs button.tab-deck");

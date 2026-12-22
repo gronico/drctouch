@@ -3,7 +3,7 @@
 // needs a changé (updateWidgets, app.js). Les calculs sont dans widgets-core.js.
 "use strict";
 
-const { ENUM_FR, EVENT_FR } = WidgetsCore; // aussi pour le Deck, l'onglet Debug et le journal
+const { ENUM_FR, EVENT_FR } = WidgetsCore; // aussi pour le Deck, la suite de Diagnostic et le journal
 
 function card(w, type) {
   const node = el("div", "w" + (w.w > 1 ? " span" + w.w : ""));

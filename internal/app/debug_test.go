@@ -12,7 +12,7 @@ import (
 	"drctouch/internal/state"
 )
 
-// Onglet Debug, de bout en bout avec le faux jeu : le hello porte tous les
+// Page Diagnostic, de bout en bout avec le faux jeu : le hello porte tous les
 // chemins du schéma et toutes les actions natives, chacune avec son bouton ;
 // l'abonnement à tout reçoit toutes les parties de l'état ; un bouton
 // « sdk: » déclenche l'action native et une action dangereuse reste protégée.
@@ -43,7 +43,7 @@ func TestDebugTab(t *testing.T) {
 	}
 	for _, p := range []string{"vehicle.flight.instruments.speed", "actor.vitals.health.current", "game.debug.fps", "weapons.weapons", "force_feedback.gunfire"} {
 		if !paths[p] {
-			t.Errorf("chemin %q absent de l'onglet Debug", p)
+			t.Errorf("chemin %q absent de la page Diagnostic", p)
 		}
 	}
 
@@ -69,7 +69,7 @@ func TestDebugTab(t *testing.T) {
 		t.Error("l'action de la dernière liste du jeu n'est pas proposée")
 	}
 	if sd := buttons["sdk:v_self_destruct"].(map[string]any); sd["protect"] != "confirm" {
-		t.Errorf("autodestruction non protégée dans l'onglet Debug : %v", sd)
+		t.Errorf("autodestruction non protégée dans la page Diagnostic : %v", sd)
 	}
 	if m, _ := dbg["modes"].([]any); len(m) != 2 {
 		t.Errorf("automatismes : %v", dbg["modes"])
@@ -77,7 +77,7 @@ func TestDebugTab(t *testing.T) {
 
 	// Abonnement à tout : vaisseau, personnage, jeu et armes arrivent.
 	c.until("jeu connecté", func(m map[string]any) bool { return m["t"] == "link" && m["game"] == "connected" })
-	c.send(map[string]any{"t": "subscribe", "page": "debug", "paths": []string{""}})
+	c.send(map[string]any{"t": "subscribe", "page": "diag", "paths": []string{""}})
 	got := map[string]bool{}
 	c.until("toutes les parties de l'état", func(m map[string]any) bool {
 		v, _ := m["values"].(map[string]any)
@@ -90,7 +90,7 @@ func TestDebugTab(t *testing.T) {
 	// Le compteur de l'administration ne compte que les boutons d'actions.json.
 	_, st := h.do("GET", h.setup+"/admin/api/status", nil, h.app.AdminKey)
 	if n := st["status"].(map[string]any)["buttons"].(float64); int(n) != h.app.configButtons || int(n) >= len(buttons) {
-		t.Errorf("boutons comptés : %v (actions.json : %d, avec Debug : %d)", n, h.app.configButtons, len(buttons))
+		t.Errorf("boutons comptés : %v (actions.json : %d, avec ceux de Diagnostic : %d)", n, h.app.configButtons, len(buttons))
 	}
 
 	// Bouton « sdk: » : action native, l'état suit.

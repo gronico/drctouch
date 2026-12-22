@@ -105,7 +105,7 @@ test("une carte se redessine pour ses chemins, pas pour ceux des autres", () => 
   assert.equal(touches(c, ["vehicle"]), true);
   assert.equal(touches(c, ["game", "vehicle.power"]), false);
   assert.equal(touches(c, []), false);
-  assert.equal(touches(c, [""]), true, "l'onglet Debug lit tout");
+  assert.equal(touches(c, [""]), true, "la page Diagnostic lit tout");
 });
 
 test("un groupe qui apparaît ou un état remplacé redessine toutes les cartes", () => {

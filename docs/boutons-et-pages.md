@@ -8,7 +8,7 @@ Les touches indiquées sont les raccourcis par défaut du jeu. Si tu as changé 
 
 Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.
 
-Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **Vaisseau**, **Diagnostic** et **Debug**, et **Son** en dernier.
+Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **Vaisseau** et **Diagnostic**, et **Son** en dernier.
 
 ## Vaisseau
 
@@ -36,9 +36,11 @@ Affiche : Vaisseau, Modèle, Alimentation.
 
 Affiche : Liaison, État du jeu, Mode de jeu, FPS, Trame, GPU, VRAM, Ping, Pertes, FPS serveur, Shard, Journal.
 
-## Autres boutons (onglet Debug)
+En dessous, ajouté par DRCTouch et toujours présent même si `layout.json` change : en vrac, toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG) et les automatismes du PC. Voir le [guide](guide.md#page-diagnostic).
 
-Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page affichée : on les trouve dans l'onglet Debug. Ajoute-les dans `layout.json` si tu en as besoin.
+## Autres boutons (page Diagnostic)
+
+Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page affichée : on les trouve en bas de la page Diagnostic. Ajoute-les dans `layout.json` si tu en as besoin.
 
 | Identifiant | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- | --- |
@@ -147,15 +149,11 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 
 ## Deck
 
-Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Vaisseau, Diagnostic, Debug et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 9 modèles, pages PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL, MINAGE, RÉCUP, SCAN et dossiers d'émotes, libellés traduits en français (`scripts/stardeck-fr.json`), 1 129 touches en tout. Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
+Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Vaisseau, Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 9 modèles, pages PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL, MINAGE, RÉCUP, SCAN et dossiers d'émotes, libellés traduits en français (`scripts/stardeck-fr.json`), 1 129 touches en tout. Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
 
 ## Son
 
 Mélangeur de volume du PC, sans le jeu : sortie par défaut (volume, muet et choix parmi les sorties branchées), micro (volume, muet) et une ligne par application qui joue du son (icône, volume, muet, vumètre). Star Citizen, Discord et les navigateurs en premier (`audio_priority` dans `config.json`). Ces réglages ne passent pas par `actions.json` : ce sont des commandes `audio` du [protocole](protocole.md#onglet-son), refusées aux appareils en lecture seule. Voir le [guide](guide.md#onglet-son).
-
-## Debug
-
-Dernier onglet, ajouté par DRCTouch, toujours présent. Il affiche en vrac toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG), les automatismes du PC et le journal. Voir le [guide](guide.md#onglet-debug).
 
 ## Protections
 

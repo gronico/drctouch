@@ -8,7 +8,7 @@ import (
 )
 
 // Chaque valeur envoyée par le jeu (ici le faux jeu, état complet) doit
-// correspondre à un chemin listé par SchemaPaths : sinon l'onglet Debug ne
+// correspondre à un chemin listé par SchemaPaths : sinon la page Diagnostic ne
 // montrerait pas tout.
 func TestSchemaPathsCoverFlatten(t *testing.T) {
 	paths := SchemaPaths(sch.StreamResponse, DefaultMapping)
@@ -94,7 +94,7 @@ func contains(l []string, s string) bool {
 	return false
 }
 
-// L'onglet Debug demande la liste à chaque connexion d'appareil : elle doit
+// La page Diagnostic demande la liste à chaque connexion d'appareil : elle doit
 // rester bon marché.
 func BenchmarkSchemaPaths(b *testing.B) {
 	for i := 0; i < b.N; i++ {

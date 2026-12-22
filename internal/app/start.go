@@ -82,7 +82,7 @@ func (a *App) openEngine(ctx context.Context) error {
 		return err
 	}
 	a.configButtons = len(buttons)
-	// Onglet Debug : un bouton de plus par action native connue.
+	// Page Diagnostic : un bouton de plus par action native connue.
 	a.nativeActions = debugActions(a.Config.Dir)
 	if a.Engine, err = actions.NewEngine(actions.WithDebugButtons(buttons, a.nativeActions), a.Game, a.opt.Keyboard, actions.Options{
 		RequireForeground: a.Config.Settings().RequireForeground && !a.opt.Fake,

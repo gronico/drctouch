@@ -111,7 +111,7 @@ func TestDeckTabServed(t *testing.T) {
 	}
 	nav := pageFile(t, "nav.js")
 	// Le Deck est l'affichage principal : ses pages dans la barre des onglets,
-	// puis seulement Vaisseau, Diagnostic et Debug ; plus de suivi des pages de layout.json.
+	// puis seulement Vaisseau et Diagnostic ; plus de suivi des pages de layout.json.
 	for _, want := range []string{"DECK_PAGE", `const DECK_APP_PAGES = ["vaisseau", "diag"];`, "deckPageTabs()", "deckOpenPage(t.name, true)",
 		`if (hasDeck() || !app.follow || !f) return;`, `$("#follow").hidden = hasDeck();`, `return hasDeck() ? DECK_PAGE.id`} {
 		if !strings.Contains(nav, want) {

@@ -82,7 +82,7 @@ function deckCurrentTab() {
 }
 
 // Ouvre une page du Deck. Choisie à la main (onglet ou touche), elle fait aussi
-// revenir au Deck depuis Vaisseau, Diagnostic ou Debug.
+// revenir au Deck depuis Vaisseau ou Diagnostic.
 function deckOpenPage(name, byHand) {
   const m = deckModel();
   if (!m || !m.pages.some((p) => p.name === name)) return;

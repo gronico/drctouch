@@ -1,5 +1,5 @@
-// DRCTouch : onglet Debug. Il montre en vrac tout ce que DRCTouch sait
-// afficher ou déclencher, pour choisir ensuite où ranger chaque élément :
+// DRCTouch : la suite de la page Diagnostic, sous les cartes de layout.json. Elle montre en vrac
+// tout ce que DRCTouch sait afficher ou déclencher, pour choisir ensuite où ranger chaque élément :
 //   - toutes les valeurs de télémétrie du schéma du jeu, reçues ou non ;
 //   - tous les boutons d'actions.json (natifs et raccourcis clavier simulés) ;
 //   - toutes les actions natives du jeu (SDK), une par bouton ;
@@ -8,7 +8,8 @@
 // Les textes venant du jeu passent par textContent, jamais en HTML brut.
 "use strict";
 
-const DEBUG_PAGE = { id: "debug", title: "Debug", icon: "debug" };
+// La page Diagnostic quand layout.json n'en a pas : cette suite reste toujours accessible.
+const DIAG_PAGE = { id: "diag", title: "Diagnostic", widgets: [] };
 
 const CATEGORY_FR = {
   spaceship_movement: "Vol", spaceship_power: "Énergie", spaceship_weapons: "Armes", spaceship_salvage: "Salvage",
@@ -87,7 +88,24 @@ function modeText(s) {
   return parts.join(" · ");
 }
 
-function makeDebugPage() {
+// Ajoute la suite à la page Diagnostic (root). shown : types des cartes déjà au-dessus. Ce sont des
+// centaines d'éléments : à l'ouverture (later), ils arrivent après la première image des cartes.
+function addDebugSections(root, shown, later) {
+  const widgets = app.widgets; // showPage en met une autre à chaque changement de page
+  const add = () => {
+    if (app.widgets !== widgets) return; // page quittée entre-temps
+    const more = makeDebugSections(shown);
+    root.append(...more.map((w) => w.node));
+    widgets.push(...more);
+    render();
+    renderEvents();
+  };
+  if (later) requestAnimationFrame(() => setTimeout(add));
+  else add();
+}
+
+// Les sections, dans l'ordre, sans répéter la liaison ni le journal s'ils sont dans shown.
+function makeDebugSections(shown) {
   const dbg = (app.hello && app.hello.debug) || {};
   const buttons = app.hello.buttons || {};
   const use = layoutUsage();
@@ -113,7 +131,7 @@ function makeDebugPage() {
   };
 
   // --- Barre de recherche ---
-  const bar = debugSection("Debug : tout ce que DRCTouch peut afficher ou déclencher", "dbg-bar");
+  const bar = debugSection("Tout ce que DRCTouch peut afficher ou déclencher", "dbg-bar");
   const intro = el("p", "dbg-note", "Tout est ici en vrac. Repère ce que tu veux garder et dis où le ranger. " +
     "Les boutons agissent vraiment dans le jeu (les commandes dangereuses demandent un appui long).");
   const search = el("input", "dbg-search");
@@ -149,7 +167,7 @@ function makeDebugPage() {
     ["Actions proposées par le jeu", () => (liveActs.length ? String(liveActs.length) : "liste pas encore reçue")],
     ["Boutons d'actions.json", () => String(Object.keys(buttons).filter((b) => !b.startsWith("sdk:")).length)],
     ["Événements reçus", () => String(app.events.length)],
-  ].map(([label, f]) => {
+  ].filter(([label]) => label !== "Liaison" || !shown.includes("link")).map(([label, f]) => {
     const row = el("div", "grp-row"), val = el("span", "grp-val");
     row.append(el("span", "grp-name", label), val); infoRows.append(row);
     return { f, val };
@@ -325,12 +343,13 @@ function makeDebugPage() {
   widgets.push({ node: sdk.node, update(changes) { updateWidgets(sdkParts, changes); } });
 
   // --- Journal ---
-  const evSec = debugSection("Journal des événements", "dbg-events");
-  const evList = el("ul", "list events");
-  evSec.node.append(evList);
-  widgets.push({ node: evSec.node, events: evList, update() {} });
+  if (!shown.includes("events")) {
+    const evSec = debugSection("Journal des événements", "dbg-events");
+    const evList = el("ul", "list events");
+    evSec.node.append(evList);
+    widgets.push({ node: evSec.node, events: evList, update() {} });
+  }
 
   applyFilter();
-  // Abonnement à tout l'état : préfixe vide.
-  return { widgets, paths: [""] };
+  return widgets;
 }

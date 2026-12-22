@@ -193,7 +193,7 @@ function renderChanges() {
     finally { if (!done) renderAll = true; } // une carte en erreur : tout redessiner la fois d'après
   });
 }
-// changes absent : tout redessiner. Une carte sans « needs » (Deck, Debug) trie elle-même.
+// changes absent : tout redessiner. Une carte sans « needs » (Deck, suite de Diagnostic) trie elle-même.
 function updateWidgets(widgets, changes) {
   for (const w of widgets) if (!changes || !w.needs || ValuesCore.touches(changes, w.needs)) w.update(changes);
 }

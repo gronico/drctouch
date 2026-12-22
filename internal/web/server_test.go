@@ -298,7 +298,7 @@ func TestKeepAliveExplanation(t *testing.T) {
 	}
 }
 
-// Onglet Debug : script servi par la page des tablettes, chargé après
+// Suite de la page Diagnostic : script servi par la page des tablettes, chargé après
 // app.js, sans innerHTML pour les textes du jeu ni nom d'action libre.
 func TestDebugTabServed(t *testing.T) {
 	s, _ := newServer(t)
@@ -319,11 +319,12 @@ func TestDebugTabServed(t *testing.T) {
 	if strings.Contains(js, `t: "press"`) {
 		t.Error("debug.js doit passer par un bouton de la page (makeWidget, identifiant de bouton), pas envoyer d'appui lui-même")
 	}
-	if !strings.Contains(js, `paths: [""]`) {
-		t.Error("l'onglet Debug doit s'abonner à tout l'état")
+	nav := pageFile(t, "nav.js")
+	if !strings.Contains(nav, `paths: everything ? [""] : [...paths]`) || !strings.Contains(nav, "if (everything) addDebugSections(root, ") {
+		t.Error("nav.js : la page Diagnostic doit s'abonner à tout l'état et montrer la suite")
 	}
-	if nav := pageFile(t, "nav.js"); !strings.Contains(nav, "function tabs()") || !strings.Contains(nav, "DEBUG_PAGE") {
-		t.Error("nav.js doit ajouter l'onglet Debug après les pages de layout.json")
+	if !strings.Contains(js, `const DIAG_PAGE = { id: "diag"`) || strings.Contains(js+nav, "DEBUG_PAGE") {
+		t.Error("un seul onglet Diagnostic attendu, sans onglet Debug à part")
 	}
 }
 

@@ -1,5 +1,5 @@
 // DRCTouch : taille des onglets, sans DOM (testé sous Node : tests/onglets).
-// Dans la barre du bas, les onglets (pages du Deck, Vaisseau, Diagnostic, Debug,
+// Dans la barre du bas, les onglets (pages du Deck, Vaisseau, Diagnostic et
 // Son) se partagent la largeur : ils rétrécissent avec leur icône et leur nom,
 // puis passent sur une deuxième ligne si l'écran le permet, pour rester faciles
 // à toucher. Dans le rail de gauche, ils se partagent la hauteur ; quand elle

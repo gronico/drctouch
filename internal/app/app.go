@@ -92,9 +92,9 @@ type App struct {
 	log     *slog.Logger
 	started time.Time
 	journal *journal
-	// configButtons compte les boutons d'actions.json (sans ceux de l'onglet Debug).
+	// configButtons compte les boutons d'actions.json (sans ceux de la page Diagnostic).
 	configButtons int
-	nativeActions []actions.NativeAction // boutons de l'onglet Debug
+	nativeActions []actions.NativeAction // boutons de la page Diagnostic
 	httpsLn       net.Listener
 	setupLn       net.Listener
 	stops         []func() // voir onStop

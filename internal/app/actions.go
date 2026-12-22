@@ -40,7 +40,7 @@ func (a *App) refreshActions(ctx context.Context) {
 // debugActions renvoie les actions natives connues sans le jeu : la liste
 // officielle de CIG, plus celles de la dernière liste reçue du jeu
 // (actions-du-jeu.json) qui n'y figurent pas. Un patch qui ajoute des
-// actions les fait donc apparaître dans l'onglet Debug au démarrage suivant.
+// actions les fait donc apparaître dans la page Diagnostic au démarrage suivant.
 func debugActions(dir string) []actions.NativeAction {
 	var out []actions.NativeAction
 	seen := map[string]bool{}

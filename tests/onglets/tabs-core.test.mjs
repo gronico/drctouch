@@ -89,6 +89,13 @@ test("rail trop court : les pages de l'application se rangent deux par deux", ()
   assert.equal(column(300, 13, 4, 1).paired, false);
 });
 
+test("nombre impair d'onglets à ranger par deux : le dernier garde sa ligne", () => {
+  const f = column(560, 12, 4, 3); // 9 pages du Deck, puis Vaisseau et Diagnostic côte à côte, et Son
+  assert.equal(f.paired, true);
+  assert.equal(f.h, 47, "onze lignes");
+  assert.equal(f.scroll, false);
+});
+
 test("rail vraiment trop court : cibles de 44 px, et la liste défile", () => {
   const f = column(200, 13, 4, 4);
   assert.equal(f.h, TOUCH);
@@ -98,16 +105,16 @@ test("rail vraiment trop court : cibles de 44 px, et la liste défile", () => {
 });
 
 // Place réelle des onglets (style.css). Rail : hauteur moins les marges, la pastille « Jeu connecté »
-// (72 px avec « auto coupé »), les boutons du bas (44 px) et le blason (94 px). Barre : largeur moins
+// (72 px avec « auto coupé »), les boutons du bas (44 px) et le blason (122 px). Barre : largeur moins
 // les marges, et moins l'état du jeu (260 px au plus) quand il est sur la même ligne.
 function tabsRoom(v) {
   const d = describe(v.w, v.h);
-  if (d.nav === "rail") return { d, avail: v.h - 12 - 72 - 44 - 12 - (d.brand ? 94 : 0) };
+  if (d.nav === "rail") return { d, avail: v.h - 12 - 72 - 44 - 12 - (d.brand ? 122 : 0) };
   return { d, avail: v.w - 16 - (d.stacked ? 0 : 260) };
 }
 const SCREENS = [
-  ["tablette", 1180, 820, 13], ["iPad", 1024, 768, 13], ["iPad mini", 1133, 744, 13], ["iPad Pro", 1366, 1024, 13],
-  ["PC", 1920, 1080, 13], ["téléphone couché", 844, 390, 11], ["téléphone debout", 390, 844, 11], ["petit téléphone", 360, 640, 11],
+  ["tablette", 1180, 820, 12], ["iPad", 1024, 768, 12], ["iPad mini", 1133, 744, 12], ["iPad Pro", 1366, 1024, 12],
+  ["PC", 1920, 1080, 12], ["téléphone couché", 844, 390, 10], ["téléphone debout", 390, 844, 10], ["petit téléphone", 360, 640, 10],
 ];
 
 for (const [name, W, H, n] of SCREENS) {
@@ -117,7 +124,7 @@ for (const [name, W, H, n] of SCREENS) {
       if (a % 180) assert.deepEqual(v, { w: H, h: W });
       const { d, avail } = tabsRoom(v);
       if (d.nav === "rail") {
-        const f = column(avail, n, 4, 4), rows = f.paired ? n - 2 : n;
+        const f = column(avail, n, 4, 3), rows = f.paired ? n - 1 : n;
         assert.equal(f.scroll, false, `défilement inutile (hauteur ${avail})`);
         assert.ok(f.h >= TOUCH && f.h * rows + 4 * (rows - 1) <= avail, `${f.h} × ${rows} dans ${avail}`);
         assert.ok(f.icon + f.font <= f.h, "icône et nom tiennent dans l'onglet");

@@ -1,4 +1,4 @@
-// Onglet Debug (debug.js), sous Node avec un faux document : node --test tests/debug/
+// Suite de la page Diagnostic (debug.js), sous Node avec un faux document : node --test tests/debug/
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { runPage, writes } from "../aide/faux-dom.mjs";
@@ -14,11 +14,11 @@ const HELLO = {
   },
 };
 
-// Onglet ouvert sur un état : rows() donne le texte de chaque ligne de télémétrie.
+// Suite de la page ouverte sur un état : rows() donne le texte de chaque ligne de télémétrie.
 function open(values) {
-  const p = runPage(["ship.js", "power.js", "widgets.js", "debug.js"], HELLO, "makeDebugPage");
+  const p = runPage(["ship.js", "power.js", "widgets.js", "debug.js"], HELLO, "makeDebugSections");
   p.app.state.replace(values);
-  const debug = p.makeDebugPage();
+  const debug = { widgets: p.makeDebugSections(["link", "events"]) };
   p.app.widgets = debug.widgets;
   p.updateWidgets(debug.widgets);
   p.app.state.take();
@@ -29,10 +29,8 @@ function open(values) {
   return { ...p, debug, all, row, text, delta };
 }
 
-test("abonnement à tout, et chaque valeur du schéma a sa ligne, reçue ou non", () => {
+test("chaque valeur du schéma a sa ligne, reçue ou non", () => {
   const d = open({ "vehicle.speed": 12.5, "vehicle.gear": "DEPLOYED" });
-  assert.equal(d.debug.paths.join("|"), "");
-  assert.equal(d.debug.paths.length, 1, "préfixe vide : tout l'état");
   assert.equal(d.text("vehicle.speed"), "12.5");
   assert.match(d.text("vehicle.gear"), /^DEPLOYED/);
   assert.equal(d.text("vehicle.name"), "« » (absent)");
