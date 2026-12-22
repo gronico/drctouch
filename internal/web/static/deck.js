@@ -463,9 +463,9 @@ const KEY_KINDS = {
       press: () => ({ button: sdkButton("v_toggle_qdrive_engagement") }),
       update(rc) {
         const s = rc.values["vehicle.quantum_travel.state"];
-        const text = { OFF: "OFF", IDLE: "PRÊT", ALIGNING: "ALIGN", TRAVELING: "EN ROUTE", COOLDOWN: "REFROID" }[s] || (rc.present.has("vehicle") ? "OFF" : "---");
-        setText(val, text);
-        svg.dataset.state = text;
+        const q = DeckCore.quantum(s, rc.present.has("vehicle"));
+        setText(val, q.text);
+        svg.dataset.state = q.state; // la couleur suit l'état, pas le texte affiché
         const r = s === "ALIGNING" ? Number(rc.values["vehicle.quantum_travel.spool_ratio"] || 0) : s === "TRAVELING" ? 1 : 0;
         setAttr(arc, "d", r > 0 ? arcPath(36, 40, 17, 0, 360 * Math.min(1, r)) : "");
         const dest = rc.values["vehicle.quantum_travel.destination.display_name"];

@@ -357,6 +357,14 @@
     }
   }
 
+  // Moteur quantique : état pour la couleur (data-state) et texte de la touche. Le jeu omet l'état
+  // éteint : dans un vaisseau, « absent » veut dire « off » ; hors d'un vaisseau, on ne sait pas.
+  const QUANTUM = { OFF: "OFF", IDLE: "PRÊT", ALIGNING: "ALIGN", TRAVELING: "EN ROUTE", COOLDOWN: "REFROID" };
+  function quantum(state, inVehicle) {
+    if (Object.prototype.hasOwnProperty.call(QUANTUM, state)) return { state: state.toLowerCase(), text: QUANTUM[state] };
+    return inVehicle ? { state: "off", text: "OFF" } : { state: "unknown", text: "---" };
+  }
+
   // ---------- État de la façade ----------
 
   // « offline » sans liaison avec le jeu (ou avec le PC) ; « stale » (FIGÉ) quand le PC annonce un
@@ -496,7 +504,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, place, Tracker, faceState, resolve, pickPage, dialLayout, faceUnits, defaultDeck,
+    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, dialLayout, faceUnits, defaultDeck,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

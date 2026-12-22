@@ -113,6 +113,34 @@ test("seuils et jauges", () => {
   assert.deepEqual(D.annunciator(null), { lamp: "unknown", flash: false });
 });
 
+test("moteur quantique : état et texte", () => {
+  assert.deepEqual(D.quantum("IDLE", true), { state: "idle", text: "PRÊT" });
+  assert.deepEqual(D.quantum("ALIGNING", true), { state: "aligning", text: "ALIGN" });
+  assert.deepEqual(D.quantum("TRAVELING", true), { state: "traveling", text: "EN ROUTE" });
+  assert.deepEqual(D.quantum("COOLDOWN", true), { state: "cooldown", text: "REFROID" });
+  assert.deepEqual(D.quantum("OFF", true), { state: "off", text: "OFF" });
+  for (const absent of [undefined, null, "", "AUTRE", "toString"]) {
+    assert.deepEqual(D.quantum(absent, true), { state: "off", text: "OFF" }, `${absent} dans un vaisseau`);
+    assert.deepEqual(D.quantum(absent, false), { state: "unknown", text: "---" }, `${absent} à pied`);
+  }
+});
+
+// Une couleur accrochée à un texte affiché (« READY », « PRÊT ») se perd à la première traduction :
+// chaque état visé par style.css doit être un code calculé par deck-core.js ou deck.js.
+test("couleurs des touches : style.css ne vise que des états qui existent", () => {
+  const css = readFileSync(new URL("../../internal/web/static/style.css", import.meta.url), "utf8");
+  const states = (sel, attr) => [...new Set([...css.matchAll(new RegExp(`${sel}\\[data-${attr}="([^"]+)"\\]`, "g"))].map((m) => m[1]))];
+  const quantum = ["OFF", "IDLE", "ALIGNING", "TRAVELING", "COOLDOWN", undefined].map((s) => D.quantum(s, false).state);
+  assert.deepEqual(states("\\.dk-qd", "state").sort(), ["aligning", "idle", "traveling"], "prêt, alignement et trajet ont chacun leur couleur");
+  for (const s of states("\\.dk-qd", "state")) assert.ok(quantum.includes(s), `moteur quantique : ${s}`);
+  const toggle = ["on", "off", "deploying", "retracting", "na", "unknown"];
+  for (const s of states("\\.dk-toggle", "state")) assert.ok(toggle.includes(s), `interrupteur : ${s}`);
+  const lamps = ["NOMINAL", "OFF", "MINOR_ON", "MAJOR_ON", "?"].map((v) => D.annunciator({ t: "enum", v }).lamp);
+  for (const s of states("\\.dk-ann", "lamp")) assert.ok(lamps.includes(s), `voyant : ${s}`);
+  const levels = ["ok", "warn", "bad", "warning", "danger", "critical"]; // liaison (deck.js), puis seuils (DeckCore.level)
+  for (const s of [...states("\\.dk-svg", "level"), ...states("\\.dk-status", "level"), ...states("\\.dk-pilot", "level")]) assert.ok(levels.includes(s), `niveau : ${s}`);
+});
+
 test("état de la façade : hors ligne, figée, en direct", () => {
   const t = 1_000_000;
   for (const link of ["offline", "no_game", "connecting", "bad_secret", "no_secret", "too_many", "error", "", undefined, null]) {

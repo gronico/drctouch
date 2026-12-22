@@ -468,7 +468,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-page-label { fill: #9fb8c8 !important; font-weight: 800 !important; }
 .dk-pagekey.current .dk-page-label { fill: var(--dk-accent) !important; }
 .dk-pagekey.current { box-shadow: inset 0 -4px 0 var(--dk-accent); }
-.dk-qd[data-state="READY"] .dk-value { fill: var(--ok); } .dk-qd[data-state="ALIGN"] .dk-value { fill: var(--warn); } .dk-qd[data-state="TRAVEL"] .dk-value { fill: var(--dk-accent); }
+.dk-qd[data-state="idle"] .dk-value { fill: var(--ok); } .dk-qd[data-state="aligning"] .dk-value { fill: var(--warn); } .dk-qd[data-state="traveling"] .dk-value { fill: var(--dk-accent); }
 
 /* Molettes et bande tactile (Stream Deck + et + XL) */
 .dk-dials { display: grid; grid-template-columns: repeat(var(--dials), 1fr); gap: calc(var(--k) * .12); }
