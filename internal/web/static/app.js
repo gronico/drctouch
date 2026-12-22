@@ -1287,19 +1287,6 @@ document.addEventListener("visibilitychange", keepAwake);
 document.addEventListener("touchend", keepAwake, { capture: true, passive: true });
 document.addEventListener("click", keepAwake, { capture: true, passive: true });
 
-// ---------- Démarrage ----------
-
-(async function boot() {
-  const frag = new URLSearchParams(location.hash.slice(1));
-  const secret = frag.get("pair");
-  if (secret) {
-    history.replaceState(null, "", location.pathname);
-    try { await pair(secret, guessName()); } catch (e) { return showPairing(e.message); }
-  }
-  keepAwake();
-  if (localStorage.getItem(TOKEN_KEY)) start(); else showPairing();
-})();
-
 // ---------- Plein écran ----------
 // API Fullscreen (préfixée webkit sur iPad). Sur iPhone, elle n'existe pas
 // pour une page : on explique l'ajout à l'écran d'accueil, qui ouvre
