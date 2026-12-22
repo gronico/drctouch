@@ -178,3 +178,52 @@ func TestShipRoutesWithoutFinder(t *testing.T) {
 		}
 	}
 }
+
+// La documentation est rendue une fois, puis servie comme les fichiers de la
+// page : 304 si le navigateur l'a déjà, compressée s'il l'accepte.
+func TestDocsPreparedOnce(t *testing.T) {
+	s, _ := newServer(t)
+	s.d.SkipRequestCheck = true
+	h := s.HTTPSHandler()
+	for _, target := range []string{"/docs/", "/docs/guide.md", "/docs/guide.md?format=md"} {
+		plain := ask(h, target)
+		if plain.Code != 200 || plain.Header().Get("ETag") == "" {
+			t.Fatalf("%s : %d, ETag %q", target, plain.Code, plain.Header().Get("ETag"))
+		}
+		gz := ask(h, target, "Accept-Encoding", "gzip")
+		if gz.Header().Get("Content-Encoding") != "gzip" || string(gunzip(t, gz.Body.Bytes())) != plain.Body.String() {
+			t.Errorf("%s : version compressée différente", target)
+		}
+		if w := ask(h, target, "If-None-Match", plain.Header().Get("ETag")); w.Code != http.StatusNotModified || w.Body.Len() != 0 {
+			t.Errorf("%s déjà connue : %d, %d octets", target, w.Code, w.Body.Len())
+		}
+	}
+	capture := ask(h, "/docs/captures/deck-xl-tablette.png", "Accept-Encoding", "gzip")
+	if capture.Code != 200 || capture.Header().Get("Content-Encoding") != "" || capture.Header().Get("ETag") == "" {
+		t.Errorf("capture : %d, encodage %q, ETag %q", capture.Code, capture.Header().Get("Content-Encoding"), capture.Header().Get("ETag"))
+	}
+	if docAsset("clé de test", func() *asset { return nil }) != nil {
+		t.Error("page illisible : rien à servir")
+	}
+	if a := docAsset("clé de test", func() *asset { return newAsset("a.txt", []byte("a")) }); a == nil || string(a.body) != "a" {
+		t.Error("un échec ne doit pas être gardé")
+	}
+	docAssets.Delete("clé de test")
+}
+
+// Les deux serveurs partagent les pages gardées : le lien « Retour » n'existe
+// que sur celui des tablettes, quel que soit le premier à les demander.
+func TestDocsBackLinkPerServer(t *testing.T) {
+	s, _ := newServer(t)
+	s.d.SkipRequestCheck = true
+	page, setup := s.HTTPSHandler(), s.SetupHandler()
+	link := `href="/"`
+	for range 2 {
+		if w := ask(page, "/docs/guide.md"); !strings.Contains(w.Body.String(), link) {
+			t.Error("page des tablettes : lien « Retour » absent")
+		}
+		if w := ask(setup, "/docs/guide.md"); strings.Contains(w.Body.String(), link) {
+			t.Error("page d'installation : pas de page à laquelle revenir")
+		}
+	}
+}
