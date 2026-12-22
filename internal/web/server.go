@@ -146,9 +146,9 @@ func (s *Server) SetupHandler() http.Handler {
 	mux.HandleFunc("GET /admin", s.adminOnly(s.adminPage))
 	mux.HandleFunc("GET /admin.js", s.adminOnly(staticFile("admin.js", "")))
 	mux.HandleFunc("GET /style.css", staticFile("style.css", ""))
-	// Icône du site (blason Dark Red Crew, scripts/icone) : onglet du navigateur
-	// pour l'installation, l'administration et la documentation.
-	for _, name := range []string{"icon-32.png", "favicon.ico"} {
+	// Icône du site (blason Dark Red Crew, scripts/icone) et blason sans fond : onglet
+	// du navigateur et titre de l'installation, de l'administration et de la documentation.
+	for _, name := range []string{"icon-32.png", "favicon.ico", "blason.png"} {
 		mux.HandleFunc("GET /"+name, staticFile(name, "max-age=86400"))
 	}
 	s.docRoutes(mux, "")

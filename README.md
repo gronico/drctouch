@@ -75,7 +75,7 @@ scripts/build.sh            # écrit dist/DRCTouch.exe, version lue dans VERSION
 
 Sous Windows, `scripts\build.ps1` fait la même chose en PowerShell.
 
-L'icône de l'exe (blason « Dark Red Crew », `assets/icone/logo-dark-red-crew.png`) est liée par `go build` depuis `cmd/drctouch/rsrc_windows_amd64.syso`, committé : rien à installer. Pour la refaire après un changement du logo ou des recadrages : `go run ./scripts/icone` (écrit aussi `assets/icone/drctouch.ico`, deux aperçus et les icônes du site web dans `internal/web/static`). Installation des outils et commandes de test sur le PC : voir [Tests, en local sur le PC Windows](docs/tests.md#en-local-sur-le-pc-windows).
+L'icône de l'exe (blason « Dark Red Crew », `assets/icone/logo-dark-red-crew.png`) est liée par `go build` depuis `cmd/drctouch/rsrc_windows_amd64.syso`, committé : rien à installer. Pour la refaire après un changement du logo, des recadrages ou du contour du blason (`scripts/icone/detourage.go`) : `go run ./scripts/icone` (écrit aussi `assets/icone/drctouch.ico`, deux aperçus et les icônes du site web dans `internal/web/static`, dont le blason sans fond de la page). Installation des outils et commandes de test sur le PC : voir [Tests, en local sur le PC Windows](docs/tests.md#en-local-sur-le-pc-windows).
 
 ## Projet indépendant
 

@@ -251,7 +251,7 @@ Quand un bouton bascule existe (portes, verrous des portes, feux, vision nocturn
 
 La mise en page suit toute seule la rotation du téléphone ou de la tablette, sans réglage :
 
-- **Tablette couchée, PC** : le rail à gauche, sur toute la hauteur ; la page prend le reste. Avec assez de hauteur, le blason est en tête du rail.
+- **Tablette couchée, PC** : le rail à gauche, sur toute la hauteur ; la page prend le reste. Avec assez de hauteur, le blason, sans fond, est en tête du rail.
 - **Tablette debout** : la barre en bas, l'état du jeu au-dessus des onglets.
 - **Téléphone debout** : la même barre, les onglets sur deux lignes pour rester faciles à toucher. Le Deck prend un modèle plus petit (MK.2, Neo ou Mini) pour garder des touches lisibles.
 - **Téléphone couché** : la barre en bas tient sur une ligne et les cartes sont plus compactes, pour laisser la place au contenu.

@@ -9,13 +9,14 @@
 //     petit), images PNG redimensionnées en Lanczos ;
 //   - assets/icone/apercu-256.png et apercu-32.png : aperçus ;
 //   - internal/web/static : favicon.ico (16, 32, 48), icon-32.png,
-//     apple-touch-icon.png (180) et icon-192.png, icon-512.png (manifeste) ;
+//     apple-touch-icon.png (180) et icon-192.png, icon-512.png (manifeste),
+//     et blason.png : le blason détouré, sans fond (detourage.go), pour la page ;
 //   - cmd/drctouch/rsrc_windows_amd64.syso : la même icône en ressource
 //     Windows (objet COFF), que go build lie tout seul à l'exe pour
 //     windows/amd64 (scripts/build.ps1, scripts/build.sh, CI).
 //
 // Ces fichiers sont committés : la construction n'a pas besoin de ce programme.
-// Le relancer seulement si le logo ou les recadrages changent.
+// Le relancer seulement si le logo, les recadrages ou le contour changent.
 package main
 
 import (
@@ -36,7 +37,12 @@ var (
 	cropFull = image.Rect(57, 30, 957, 930)
 	// Tête de mort et pieuvre, pour les petites tailles.
 	cropSmall = image.Rect(250, 130, 790, 670)
+	// Blason détouré, au plus près du contour.
+	cropCutout = image.Rect(155, 28, 872, 976)
 )
+
+// Hauteur de blason.png : trois fois celle du blason en tête du rail (style.css).
+const cutoutHeight = 3 * 116
 
 // Tailles de l'icône, de la plus grande à la plus petite.
 var sizes = []int{256, 128, 64, 48, 32, 24, 16}
@@ -65,6 +71,8 @@ func main() {
 	for name, s := range webIcons {
 		writes[filepath.Join(static, name)] = iconPNG(src, s)
 	}
+	cutoutWidth := int(math.Round(cutoutHeight * float64(cropCutout.Dx()) / float64(cropCutout.Dy())))
+	writes[filepath.Join(static, "blason.png")] = encode(resize(cutout(src, outline), cropCutout, cutoutWidth, cutoutHeight))
 	for p, b := range writes {
 		if err := os.WriteFile(p, b, 0o644); err != nil {
 			fail(err)
@@ -88,8 +96,12 @@ func iconPNG(src image.Image, s int) []byte {
 	if s <= 32 {
 		crop = cropSmall
 	}
+	return encode(resize(src, crop, s, s))
+}
+
+func encode(img image.Image) []byte {
 	var b bytes.Buffer
-	if err := png.Encode(&b, resize(src, crop, s)); err != nil {
+	if err := png.Encode(&b, img); err != nil {
 		fail(err)
 	}
 	return b.Bytes()
@@ -124,8 +136,8 @@ func lanczos(x float64) float64 {
 	return a * math.Sin(px) * math.Sin(px/a) / (px * px)
 }
 
-// resize redimensionne la zone crop de src en une image carrée size × size.
-func resize(src image.Image, crop image.Rectangle, size int) *image.NRGBA {
+// resize redimensionne la zone crop de src en une image de nw × nh.
+func resize(src image.Image, crop image.Rectangle, nw, nh int) *image.NRGBA {
 	w, h := crop.Dx(), crop.Dy()
 	// Pixels source en RGBA flottant (prémultiplié).
 	in := make([][4]float64, w*h)
@@ -135,9 +147,9 @@ func resize(src image.Image, crop image.Rectangle, size int) *image.NRGBA {
 			in[y*w+x] = [4]float64{float64(r), float64(g), float64(b), float64(a)}
 		}
 	}
-	tmp := pass(in, w, h, size, true)      // largeur : w → size
-	out := pass(tmp, size, h, size, false) // hauteur : h → size
-	img := image.NewNRGBA(image.Rect(0, 0, size, size))
+	tmp := pass(in, w, h, nw, true)    // largeur : w → nw
+	out := pass(tmp, nw, h, nh, false) // hauteur : h → nh
+	img := image.NewNRGBA(image.Rect(0, 0, nw, nh))
 	for i, p := range out {
 		a := clamp(p[3], 0, 65535)
 		c := color.NRGBA64{A: uint16(a)}
@@ -146,7 +158,7 @@ func resize(src image.Image, crop image.Rectangle, size int) *image.NRGBA {
 			c.G = uint16(clamp(p[1]*65535/a, 0, 65535))
 			c.B = uint16(clamp(p[2]*65535/a, 0, 65535))
 		}
-		img.Set(i%size, i/size, c)
+		img.Set(i%nw, i/nw, c)
 	}
 	return img
 }
