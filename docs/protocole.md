@@ -95,7 +95,7 @@ Le PC met les commandes en file et ne garde que la dernière de chaque sorte (vo
 
 ## Profils de l'onglet Deck
 
-`GET /api/deck` renvoie `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)), compressé en gzip quand le navigateur l'accepte. Même contrôle réseau que la page (adresse du PC). La page le demande au premier affichage de l'onglet Deck, puis s'abonne (`subscribe` avec `page: "deck"`) aux seuls préfixes que lisent les touches et les molettes de la page affichée, plus la place du joueur (`actor.state`, `vehicle.type`, altitude) et `game`. Les appuis sont des `press` / `release` ordinaires sur les boutons `sdk:<action>`.
+`GET /api/deck` renvoie `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)), compressé en gzip quand le navigateur l'accepte, avec un `ETag` (`304` si la page a déjà ce contenu). Même contrôle réseau que la page (adresse du PC). La page le demande au premier affichage de l'onglet Deck, puis s'abonne (`subscribe` avec `page: "deck"`) aux seuls préfixes que lisent les touches et les molettes de la page affichée, plus la place du joueur (`actor.state`, `vehicle.type`, altitude) et `game`. Les appuis sont des `press` / `release` ordinaires sur les boutons `sdk:<action>`.
 
 ## Appairage
 

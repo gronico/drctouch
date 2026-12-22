@@ -4,8 +4,6 @@
 package web
 
 import (
-	"bytes"
-	"compress/gzip"
 	"crypto/subtle"
 	"drctouch/internal/ships"
 	"embed"
@@ -14,7 +12,6 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
-	"io/fs"
 	"net"
 	"net/http"
 	"strings"
@@ -25,9 +22,6 @@ import (
 
 	qrcode "github.com/skip2/go-qrcode"
 )
-
-//go:embed static
-var staticFS embed.FS
 
 //go:embed templates/*.html
 var templatesFS embed.FS
@@ -86,19 +80,16 @@ type Deps struct {
 // Server regroupe les gestionnaires HTTP.
 type Server struct {
 	d Deps
-	// deckGz est deck.json compressé une fois pour toutes (≈ 120 Ko → 12 Ko).
-	deckGz []byte
+	// deck est deck.json, compressé une fois pour toutes (≈ 120 Ko → 12 Ko) ;
+	// nil sans mode Deck.
+	deck *asset
 }
 
 // New crée les gestionnaires.
 func New(d Deps) *Server {
 	s := &Server{d: d}
 	if len(d.Deck) > 0 {
-		var b bytes.Buffer
-		zw, _ := gzip.NewWriterLevel(&b, gzip.BestCompression)
-		zw.Write(d.Deck)
-		zw.Close()
-		s.deckGz = b.Bytes()
+		s.deck = newAsset("deck.json", d.Deck)
 	}
 	return s
 }
@@ -125,28 +116,25 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
+// checked ajoute le contrôle réseau (check) à un gestionnaire.
+func (s *Server) checked(f http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if s.check(w, r) {
+			f(w, r)
+		}
+	}
+}
+
 // HTTPSHandler sert la page des appareils, le WebSocket et l'appairage.
 func (s *Server) HTTPSHandler() http.Handler {
 	mux := http.NewServeMux()
-	static, _ := fs.Sub(staticFS, "static")
-	files := http.FileServer(http.FS(static))
-	mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !s.check(w, r) {
-			return
-		}
-		// Vidéo muette de l'écran toujours allumé (wake-core.js) : Go ne connaît
-		// pas .mp4 de lui-même, et Windows ne l'a pas toujours dans le registre.
-		if strings.HasSuffix(r.URL.Path, ".mp4") {
-			w.Header().Set("Content-Type", "video/mp4")
-		}
-		files.ServeHTTP(w, r)
-	}))
+	mux.HandleFunc("GET /", s.staticFiles())
 	mux.HandleFunc("GET /docs/{$}", s.docs("/"))
 	mux.HandleFunc("GET /docs/{name}", s.docs("/"))
 	mux.HandleFunc("GET /docs/captures/{name}", s.docCapture)
 	mux.Handle("GET /ws", s.d.WS)
 	mux.HandleFunc("POST /api/pair", s.pair)
-	mux.HandleFunc("GET /api/deck", s.deck)
+	mux.HandleFunc("GET /api/deck", s.checked(s.apiDeck))
 	mux.HandleFunc("GET /api/son/icone/{id}", s.audioIcon)
 	mux.HandleFunc("GET /api/vaisseau/image", s.shipImage)
 	mux.HandleFunc("GET /api/vaisseau/info", s.shipInfo)
@@ -164,25 +152,12 @@ func (s *Server) SetupHandler() http.Handler {
 	mux.HandleFunc("GET /{$}", s.setupPage)
 	mux.HandleFunc("GET /ca.crt", s.caCert)
 	mux.HandleFunc("GET /admin", s.adminOnly(s.adminPage))
-	mux.HandleFunc("GET /admin.js", s.adminOnly(func(w http.ResponseWriter, r *http.Request) {
-		b, _ := staticFS.ReadFile("static/admin.js")
-		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-		w.Write(b)
-	}))
-	mux.HandleFunc("GET /style.css", func(w http.ResponseWriter, r *http.Request) {
-		b, _ := staticFS.ReadFile("static/style.css")
-		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-		w.Write(b)
-	})
+	mux.HandleFunc("GET /admin.js", s.adminOnly(staticFile("admin.js", "")))
+	mux.HandleFunc("GET /style.css", staticFile("style.css", ""))
 	// Icône du site (blason Dark Red Crew, scripts/icone) : onglet du navigateur
 	// pour l'installation, l'administration et la documentation.
 	for _, name := range []string{"icon-32.png", "favicon.ico"} {
-		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, r *http.Request) {
-			b, _ := staticFS.ReadFile("static/" + name)
-			w.Header().Set("Content-Type", iconType(name))
-			w.Header().Set("Cache-Control", "max-age=86400")
-			w.Write(b)
-		})
+		mux.HandleFunc("GET /"+name, staticFile(name, "max-age=86400"))
 	}
 	mux.HandleFunc("GET /docs/{$}", s.docs(""))
 	mux.HandleFunc("GET /docs/{name}", s.docs(""))
@@ -529,26 +504,15 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	}
 }
 
-// deck sert deck.json, les profils du mode Deck (touches et molettes façon
+// apiDeck sert deck.json, les profils du mode Deck (touches et molettes façon
 // Stream Deck). Rien de secret : ce sont les profils publics de StarDeck,
-// adaptés. Compressé si le navigateur l'accepte (toujours le cas en pratique).
-func (s *Server) deck(w http.ResponseWriter, r *http.Request) {
-	if !s.check(w, r) {
-		return
-	}
-	if len(s.d.Deck) == 0 {
+// adaptés.
+func (s *Server) apiDeck(w http.ResponseWriter, r *http.Request) {
+	if s.deck == nil {
 		http.NotFound(w, r)
 		return
 	}
-	h := w.Header()
-	h.Set("Content-Type", "application/json; charset=utf-8")
-	h.Set("Vary", "Accept-Encoding")
-	if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
-		h.Set("Content-Encoding", "gzip")
-		w.Write(s.deckGz)
-		return
-	}
-	w.Write(s.d.Deck)
+	s.deck.serve(w, r)
 }
 
 // audioIcon sert l'icône d'une application de l'onglet Son (PNG tiré de son
@@ -666,12 +630,4 @@ func (s *Server) shipCombat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, c)
-}
-
-// iconType : type MIME des icônes du site.
-func iconType(name string) string {
-	if strings.HasSuffix(name, ".ico") {
-		return "image/x-icon"
-	}
-	return "image/png"
 }
