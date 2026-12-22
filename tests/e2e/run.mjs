@@ -61,9 +61,12 @@ async function shot(p, name, opts = {}) {
   await p.evaluate(() => { const t = document.getElementById("toast"); if (t) t.style.visibility = ""; });
 }
 
+// Largeur dépassée ? <body> ne défile plus : c'est #page qui montrerait un débordement.
+const overflows = (p) => p.evaluate(() => { const g = document.querySelector("#page"); return document.documentElement.scrollWidth > innerWidth || g.scrollWidth > g.clientWidth + 1; });
+
 // Onglets à la taille de l'écran (tabs-core.js) : quatre appuis sur ⟲ (0°, 270°, 180°, 90°, puis
 // retour à 0°). À chaque angle : la page tournée remplit l'écran (largeur et hauteur échangées à
-// 90° et 270°), la barre ne défile pas, chaque onglet est entier dans la barre, son icône aussi.
+// 90° et 270°), ni le rail ni la barre ne défilent, chaque onglet y est entier, son icône aussi.
 // Captures <prefix>-0.png (droit) et <prefix>-90.png (tourné) pour la documentation.
 async function tabsFitEachAngle(p, what, prefix) {
   const measure = () => p.evaluate(() => {
@@ -71,10 +74,12 @@ async function tabsFitEachAngle(p, what, prefix) {
     return {
       angle: Number(localStorage.getItem("drctouch.rotation") || 0), iw: innerWidth, ih: innerHeight,
       bw: document.body.offsetWidth, bh: document.body.offsetHeight,
-      scroll: nav.scrollWidth > nav.clientWidth + 1 || nav.classList.contains("tabs-scroll"),
-      n: bs.length, cut: bs.filter((b) => b.offsetLeft < nav.offsetLeft - 1 || b.offsetLeft + b.offsetWidth > nav.offsetLeft + nav.clientWidth + 1).map((b) => b.textContent),
+      nav: document.documentElement.dataset.nav,
+      scroll: nav.scrollWidth > nav.clientWidth + 1 || nav.scrollHeight > nav.clientHeight + 1 || nav.classList.contains("tabs-scroll"),
+      n: bs.length, cut: bs.filter((b) => b.offsetLeft < nav.offsetLeft - 1 || b.offsetLeft + b.offsetWidth > nav.offsetLeft + nav.clientWidth + 1
+        || b.offsetTop < nav.offsetTop - 1 || b.offsetTop + b.offsetHeight > nav.offsetTop + nav.clientHeight + 1).map((b) => b.textContent),
       icons: bs.filter((b) => { const s = b.querySelector(".pp-ico svg"); return s && parseFloat(getComputedStyle(s).width) > b.clientWidth + 1; }).map((b) => b.textContent),
-      tabW: bs.length ? bs[0].offsetWidth : 0, compact: nav.classList.contains("tabs-compact"),
+      tabW: bs.length ? bs[0].offsetWidth : 0, tabH: bs.length ? bs[0].offsetHeight : 0, compact: nav.classList.contains("tabs-compact"),
     };
   });
   for (let i = 0; i <= 4; i++) {
@@ -82,10 +87,10 @@ async function tabsFitEachAngle(p, what, prefix) {
     await p.waitForTimeout(150);
     const m = await measure();
     const turned = m.angle % 180 !== 0;
-    const fills = turned ? Math.abs(m.bw - m.ih) <= 2 && Math.abs(m.bh - m.iw) <= 2 : Math.abs(m.bw - m.iw) <= 2;
+    const fills = turned ? Math.abs(m.bw - m.ih) <= 2 && Math.abs(m.bh - m.iw) <= 2 : Math.abs(m.bw - m.iw) <= 2 && Math.abs(m.bh - m.ih) <= 2;
     if (!fills || m.scroll || m.cut.length || m.icons.length || m.n < 5)
       fail(`${what} à ${m.angle}° : onglets ou page mal ajustés ` + JSON.stringify(m));
-    console.log(`${what} à ${m.angle}° : ${m.n} onglets de ${m.tabW} px${m.compact ? " (icônes seules)" : ""}`);
+    console.log(`${what} à ${m.angle}° : ${m.nav === "rail" ? "rail" : "barre"}, ${m.n} onglets de ${m.tabW} × ${m.tabH} px${m.compact ? " (icônes seules)" : ""}`);
     if (i === 0) await shot(p, prefix + "-0.png");
     if (i === 1) await shot(p, prefix + "-90.png");
   }
@@ -151,25 +156,27 @@ try {
   const appTabs = tabs.filter((t) => !t.startsWith("deck:"));
   if (JSON.stringify(appTabs) !== JSON.stringify(["Vaisseau", "Diagnostic", "Debug", "Son"]) || tabs.length < 7 || tabs.slice(-4).some((t) => t.startsWith("deck:")))
     fail("pages du Deck puis Vaisseau, Diagnostic, Debug et Son attendus, obtenu " + tabs.join(", "));
-  // Son tout à droite des onglets, contre l'état du jeu.
-  const sonGap = await page.evaluate(() => {
-    const s = document.querySelector("#tabs button.tab-son").getBoundingClientRect(), st = document.querySelector("#status").getBoundingClientRect();
-    return st.left - s.right;
+  // Tablette en paysage : rail à gauche. Son en bas des onglets, contre plein écran et rotation.
+  const rail = await page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect(), bar = r("#bar");
+    return { nav: document.documentElement.dataset.nav, left: bar.left, height: bar.height, ih: innerHeight, page: r("#page").left - bar.right,
+      sonGap: r("#rotate").top - r("#tabs button.tab-son").bottom };
   });
-  if (sonGap < 0 || sonGap > 20) fail("onglet Son collé contre l'état du jeu attendu, écart " + sonGap);
+  if (rail.nav !== "rail" || Math.abs(rail.left) > 1 || Math.abs(rail.height - rail.ih) > 2 || Math.abs(rail.page) > 1) fail("rail à gauche attendu : " + JSON.stringify(rail));
+  if (rail.sonGap < 0 || rail.sonGap > 20) fail("onglet Son collé contre la rotation attendu, écart " + rail.sonGap);
   if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
   await page.waitForSelector(".dk-key[data-kind]");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
 
-  // Bouton ⟲ de rotation en haut à droite, à la place de l'ancien numéro de version.
+  // Bouton ⟲ de rotation en bas du rail, dernier de tous ; plus de numéro de version.
   if (await page.locator("#version").count()) fail("le numéro de version doit avoir laissé la place au bouton de rotation");
   const rot = await page.evaluate(() => {
     const v = document.querySelector("#rotate"), r = v.getBoundingClientRect();
-    const others = [...document.querySelectorAll("#status > :not(#rotate)")].filter((e) => e.offsetParent);
-    return { right: r.right, last: others.every((e) => e.getBoundingClientRect().right <= r.left + 1), width: innerWidth };
+    const others = [...document.querySelectorAll("#status > :not(#rotate), #tabs button")].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
+    return { bottom: r.bottom, n: others.length, last: others.every((o) => o.right <= r.left + 1 || o.bottom <= r.top + 1), height: innerHeight };
   });
-  if (!rot.last || rot.width - rot.right > 40) fail("bouton de rotation en haut à droite : " + JSON.stringify(rot));
+  if (!rot.last || rot.n < 9 || rot.height - rot.bottom > 40) fail("bouton de rotation en bas du rail : " + JSON.stringify(rot));
   // Chaque appui tourne de -90° : à 270°, <body> prend la hauteur de l'écran en largeur ; quatre appuis reviennent à 0°.
   const turned = [];
   for (let i = 0; i < 4; i++) {
@@ -183,7 +190,7 @@ try {
     fail("rotation de -90° (270°) : " + JSON.stringify(t90));
   if (turned[1].saved !== "180" || turned[2].saved !== "90") fail("rotation de -90° à chaque appui : " + turned.map((t) => t.saved).join(", "));
   if (/rot-/.test(turned[3].cls) || turned[3].saved !== "0") fail("quatre appuis doivent revenir à 0° : " + JSON.stringify(turned[3]));
-  // Tablette paysage : à chaque angle, tous les onglets tiennent dans la barre et la page remplit l'écran.
+  // Tablette paysage : à chaque angle, tous les onglets tiennent dans le rail (la barre, page debout) et la page remplit l'écran.
   await tabsFitEachAngle(page, "tablette paysage", "onglets-paysage");
   if (await page.locator('#status a:has-text("?")').count()) fail("le bouton ? doit avoir disparu");
   await waitFor(() => page.evaluate(() => /^\d+ ms$/.test(document.querySelector("#link #latency").textContent)), "latence sous « Jeu connecté »");
@@ -213,14 +220,14 @@ try {
   });
   await ip.click("#fullscreen");
   await waitFor(() => ip.evaluate(() => /Safari/.test(document.querySelector("#toast").textContent)), "conseil Safari sur iPad");
-  // En plein écran sur iPad, les onglets laissent la place à la croix de Safari.
+  // En plein écran sur iPad, le haut du rail laisse la place à la croix de Safari.
   // Les onglets arrivent avec les pages du Deck (/api/deck) : on les attend.
   await ip.waitForSelector("#tabs button");
-  const left = await ip.evaluate(() => {
+  const top = await ip.evaluate(() => {
     document.documentElement.classList.add("fs-ios");
-    return document.querySelector("#tabs button").getBoundingClientRect().left;
+    return Math.min(...[...document.querySelectorAll("#link, #tabs button")].map((e) => e.getBoundingClientRect().top));
   });
-  if (left < 60) fail("onglets sous la croix de Safari : " + left);
+  if (top < 60) fail("rail sous la croix de Safari : " + top);
   await ipadChrome.close();
 
   // Appui long annulé sur l'éjection : rien ne part, message d'annulation.
@@ -319,21 +326,22 @@ try {
   if (!disabled) fail("les boutons doivent être désactivés en lecture seule");
 
   // Portrait / paysage : on tourne le téléphone, la mise en page suit toute seule.
-  const layout = () => phone.evaluate(() => {
+  // La barre est en bas dans les deux sens ; debout, les onglets passent sous l'état du jeu.
+  const layout = async () => ({ ...await phone.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     return { o: document.body.dataset.orientation, tabsBelow: r("#tabs").top >= r("#status").bottom - 1, bar: r("#bar").height,
-      overflow: document.documentElement.scrollWidth > innerWidth };
-  });
+      atBottom: Math.abs(r("#bar").bottom - innerHeight) <= 2 && r("#page").bottom <= r("#bar").top + 1 };
+  }), overflow: await overflows(phone) });
   await phone.click("#tabs button[data-page='diag']");
   await phone.waitForSelector('[data-type="events"]');
   let L = await layout();
-  if (L.o !== "portrait" || !L.tabsBelow || L.overflow) fail("téléphone debout mal mis en page : " + JSON.stringify(L));
-  const tabVisible = () => phone.evaluate(() => { const b = document.querySelector('#tabs button[aria-current="page"]').getBoundingClientRect(), t = document.querySelector("#tabs").getBoundingClientRect(); return b.left >= t.left - 1 && b.right <= t.right + 1; });
+  if (L.o !== "portrait" || !L.tabsBelow || !L.atBottom || L.overflow) fail("téléphone debout mal mis en page : " + JSON.stringify(L));
+  const tabVisible = () => phone.evaluate(() => { const b = document.querySelector('#tabs button[aria-current="page"]').getBoundingClientRect(), t = document.querySelector("#tabs").getBoundingClientRect(); return b.left >= t.left - 1 && b.right <= t.right + 1 && b.top >= t.top - 1 && b.bottom <= t.bottom + 1; });
   if (!(await tabVisible())) fail("onglet actif hors de vue sur le téléphone debout");
   await phone.setViewportSize({ width: 844, height: 390 });
   await waitFor(async () => (await layout()).o === "paysage", "passage en paysage");
   L = await layout();
-  if (L.tabsBelow || L.overflow || L.bar > 56) fail("téléphone couché mal mis en page : " + JSON.stringify(L));
+  if (L.tabsBelow || !L.atBottom || L.overflow || L.bar > 56) fail("téléphone couché mal mis en page : " + JSON.stringify(L));
   // Téléphone couché : à chaque angle, tous les onglets tiennent dans la barre et la page remplit l'écran.
   await tabsFitEachAngle(phone, "téléphone paysage", "onglets-telephone-paysage");
   await phone.setViewportSize({ width: 390, height: 844 });
@@ -342,15 +350,15 @@ try {
   // Onglet Debug sur le téléphone en lecture seule : tout est là, rien ne déborde, aucun bouton actif.
   await phone.click("#tabs button[data-page='debug']");
   await phone.waitForSelector(".dbg-sdk .dbg-cell");
-  const PD = await phone.evaluate(() => ({ overflow: document.documentElement.scrollWidth > innerWidth,
-    active: [...document.querySelectorAll(".dbg .btn:not(.dbg-refresh)")].filter((b) => !b.disabled).length }));
+  const PD = { overflow: await overflows(phone),
+    active: await phone.evaluate(() => [...document.querySelectorAll(".dbg .btn:not(.dbg-refresh)")].filter((b) => !b.disabled).length) };
   if (PD.overflow || PD.active) fail("onglet Debug sur le téléphone : " + JSON.stringify(PD));
   await shot(phone, "debug-telephone.png");
   // Onglet Son sur le téléphone en lecture seule : visible, rien de réglable.
   await phone.click("#tabs button[data-page='son']");
   await phone.waitForSelector(".son-apps .son-row");
-  const PS = await phone.evaluate(() => ({ overflow: document.documentElement.scrollWidth > innerWidth,
-    active: [...document.querySelectorAll(".son button")].filter((b) => !b.disabled).length }));
+  const PS = { overflow: await overflows(phone),
+    active: await phone.evaluate(() => [...document.querySelectorAll(".son button")].filter((b) => !b.disabled).length) };
   if (PS.overflow || PS.active) fail("onglet Son sur le téléphone : " + JSON.stringify(PS));
   await shot(phone, "son-telephone.png");
 
