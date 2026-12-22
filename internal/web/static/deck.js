@@ -5,7 +5,7 @@
 // tactile des Stream Deck + et + XL, pages PILOT, SHIP, WEP, IFCS, SELF,
 // SOCIAL, MINE, SALV, SCAN choisies toutes seules selon la place du joueur,
 // états OFFLINE et STALE, teinte rouge à la mort du personnage.
-// Chargé après app.js (el, send, app, toast, pending…) et deck-core.js.
+// Chargé après dom.js, app.js et buttons.js (el, send, app, toast, pending…) et deck-core.js.
 // Les textes venant du jeu passent par textContent, jamais en HTML brut.
 "use strict";
 
@@ -729,7 +729,7 @@ function deckOpenPage(name, byHand) {
 }
 
 // Coupe ou rallume le changement de page automatique, depuis la pastille d'état du jeu
-// (app.js, toggleAuto). Gardé par appareil.
+// (nav.js, toggleAuto). Gardé par appareil.
 function deckSetAuto(on) {
   deck.auto = on;
   localStorage.setItem(DECK_AUTO_KEY, on ? "1" : "0");
@@ -820,7 +820,7 @@ function makeDeckPage() {
     buildTabs(); // les pages changent avec le modèle
     showPage("deck");
   });
-  // Les pages du Deck sont dans la barre principale (buildTabs dans app.js). Le changement
+  // Les pages du Deck sont dans la barre principale (buildTabs dans nav.js). Le changement
   // de page automatique se coupe et se rallume par la pastille d'état du jeu (toggleAuto).
   const info = el("span", "dk-info");
   bar.append(sel, info);

@@ -110,7 +110,7 @@ python3 scripts/import-stardeck.py /tmp/sc-stardeck-plugin
 }
 ```
 
-Seules les pages **Vaisseau** (`vaisseau`) et **Diagnostic** (`diag`) de `layout.json` sont affichées, après celles du Deck (liste `DECK_APP_PAGES` dans `app.js`). Chaque page peut avoir une `icon` pour son onglet : `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
+Seules les pages **Vaisseau** (`vaisseau`) et **Diagnostic** (`diag`) de `layout.json` sont affichées, après celles du Deck (liste `DECK_APP_PAGES` dans `nav.js`). Chaque page peut avoir une `icon` pour son onglet : `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
 
 Types de widgets :
 

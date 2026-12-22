@@ -254,17 +254,12 @@ func TestShipModel(t *testing.T) {
 // Le jeu ne donne que l'état allumé ou éteint des systèmes, pas leur niveau :
 // la page Énergie ne doit plus dessiner de jauges dans ses colonnes.
 func TestEnergyPanelHasNoGauges(t *testing.T) {
-	for _, f := range []string{"static/app.js", "static/style.css"} {
-		b, err := staticFS.ReadFile(f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if strings.Contains(string(b), "pp-gauge") {
+	for _, f := range append(pageScripts(t), "style.css") {
+		if strings.Contains(pageFile(t, f), "pp-gauge") {
 			t.Errorf("%s : les jauges du panneau d'énergie doivent avoir disparu", f)
 		}
 	}
-	b, _ := staticFS.ReadFile("static/app.js")
-	if !strings.Contains(string(b), `cls: "pp-toggle"`) {
+	if !strings.Contains(pageFile(t, "power.js"), `cls: "pp-toggle"`) {
 		t.Error("le bouton ON / OFF de chaque colonne doit rester")
 	}
 }
@@ -292,16 +287,14 @@ func TestKeepAliveButtonIsSmall(t *testing.T) {
 
 // L'explication sous le bouton Keep Alive dit ce qu'il fait, en une phrase.
 func TestKeepAliveExplanation(t *testing.T) {
-	b, err := staticFS.ReadFile("static/app.js")
-	if err != nil {
-		t.Fatal(err)
-	}
 	const want = "Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes."
-	if !strings.Contains(string(b), want) {
+	if !strings.Contains(pageFile(t, "widgets.js"), want) {
 		t.Errorf("l'explication du Keep Alive doit dire : %s", want)
 	}
-	if strings.Contains(string(b), "lampe et/ou accroupi") {
-		t.Error("l'ancienne explication du Keep Alive doit avoir disparu")
+	for _, name := range pageScripts(t) {
+		if strings.Contains(pageFile(t, name), "lampe et/ou accroupi") {
+			t.Errorf("%s : l'ancienne explication du Keep Alive doit avoir disparu", name)
+		}
 	}
 }
 
@@ -329,9 +322,8 @@ func TestDebugTabServed(t *testing.T) {
 	if !strings.Contains(js, `paths: [""]`) {
 		t.Error("l'onglet Debug doit s'abonner à tout l'état")
 	}
-	b, _ := staticFS.ReadFile("static/app.js")
-	if !strings.Contains(string(b), "function tabs()") || !strings.Contains(string(b), "DEBUG_PAGE") {
-		t.Error("app.js doit ajouter l'onglet Debug après les pages de layout.json")
+	if nav := pageFile(t, "nav.js"); !strings.Contains(nav, "function tabs()") || !strings.Contains(nav, "DEBUG_PAGE") {
+		t.Error("nav.js doit ajouter l'onglet Debug après les pages de layout.json")
 	}
 }
 
@@ -339,13 +331,10 @@ func TestDebugTabServed(t *testing.T) {
 // un interrupteur, et la feuille de style le dessine (curseur à droite quand
 // il est allumé, bouton qui reste sombre).
 func TestCheckButtons(t *testing.T) {
-	js, err := staticFS.ReadFile("static/app.js")
-	if err != nil {
-		t.Fatal(err)
-	}
+	js := pageFile(t, "buttons.js")
 	for _, want := range []string{`if (w.state_path && !w.cls) {`, `node.classList.add("check")`, `el("span", "sw")`, `setAttribute("aria-pressed", String(on))`} {
-		if !strings.Contains(string(js), want) {
-			t.Errorf("app.js : %s absent", want)
+		if !strings.Contains(js, want) {
+			t.Errorf("buttons.js : %s absent", want)
 		}
 	}
 	css, err := staticFS.ReadFile("static/style.css")
@@ -364,15 +353,11 @@ func TestCheckButtons(t *testing.T) {
 	}
 }
 
-// Carte groupée « inline » (Instruments de vol) : app.js la reconnaît, et la
+// Carte groupée « inline » (Instruments de vol) : widgets.js la reconnaît, et la
 // feuille de style met les mesures côte à côte, deux par ligne sur téléphone.
 func TestInlineGroupStyle(t *testing.T) {
-	js, err := staticFS.ReadFile("static/app.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(js), `w.style === "inline"`) {
-		t.Error("app.js doit reconnaître le style inline des cartes groupées")
+	if !strings.Contains(pageFile(t, "widgets.js"), `w.style === "inline"`) {
+		t.Error("widgets.js doit reconnaître le style inline des cartes groupées")
 	}
 	css, err := staticFS.ReadFile("static/style.css")
 	if err != nil {

@@ -22,13 +22,18 @@ func TestTabsFitBar(t *testing.T) {
 	if w.Code != 200 || strings.Contains(w.Body.String(), "document.") {
 		t.Fatalf("tabs-core.js : %d, doit rester sans DOM", w.Code)
 	}
-	app, _ := staticFS.ReadFile("static/app.js")
+	nav, screen := pageFile(t, "nav.js"), pageFile(t, "screen.js")
 	for _, want := range []string{"TabsCore.fit(nav.clientWidth, n, gap)", `"--tab-w"`, `"--tab-ico"`, `"--tab-font"`,
-		"  markTabs();\n  fitTabs();", `window.addEventListener("resize", screenChanged)`, `function screenChanged() { measureScreen(); orientationChanged(); }`,
-		`portrait.addEventListener("change", screenChanged)`, "  fitTabs();\n  revealTab();", `nav.classList.toggle("tabs-compact", f.compact)`,
+		"  markTabs();\n  fitTabs();", `nav.classList.toggle("tabs-compact", f.compact)`} {
+		if !strings.Contains(nav, want) {
+			t.Errorf("nav.js : %q absent", want)
+		}
+	}
+	for _, want := range []string{`window.addEventListener("resize", screenChanged)`, `function screenChanged() { measureScreen(); orientationChanged(); }`,
+		`portrait.addEventListener("change", screenChanged)`, "  fitTabs();\n  revealTab();",
 		`classList.toggle("bar-wrap", v.h > v.w && v.w <= 700)`} {
-		if !strings.Contains(string(app), want) {
-			t.Errorf("app.js : %q absent", want)
+		if !strings.Contains(screen, want) {
+			t.Errorf("screen.js : %q absent", want)
 		}
 	}
 	css, _ := staticFS.ReadFile("static/style.css")

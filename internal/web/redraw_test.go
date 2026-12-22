@@ -11,11 +11,7 @@ import (
 // affichées comme fraîches. L'état est calculé par DeckCore.faceState
 // (tests/deck).
 func TestLinkChangeRedraws(t *testing.T) {
-	b, err := staticFS.ReadFile("static/app.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	app := string(b)
+	app := pageFile(t, "app.js")
 	between := func(from, to string) string {
 		_, s, ok := strings.Cut(app, from)
 		if !ok {
@@ -35,11 +31,7 @@ func TestLinkChangeRedraws(t *testing.T) {
 	if !strings.Contains(between("ws.onmessage = ", "\n"), "app.lastMessage = Date.now()") {
 		t.Error("app.js : l'heure de chaque message du PC doit être notée")
 	}
-	deck, err := staticFS.ReadFile("static/deck.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(deck), "DeckCore.faceState(app.link && app.link.state, app.lastMessage, Date.now(), rules.stale_s)") {
+	if !strings.Contains(pageFile(t, "deck.js"), "DeckCore.faceState(app.link && app.link.state, app.lastMessage, Date.now(), rules.stale_s)") {
 		t.Error("deck.js : l'état de la façade doit venir de DeckCore.faceState")
 	}
 }

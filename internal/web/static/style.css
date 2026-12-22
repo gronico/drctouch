@@ -229,7 +229,7 @@ body:not(.doc) #tabs button { flex-direction: column; justify-content: center; g
 body:not(.doc) #tabs button .pp-ico svg { width: 20px; height: 20px; }
 @media (max-width: 1100px) { body:not(.doc) #tabs button .pp-ico { display: block; } }
 @media (max-width: 700px) { body:not(.doc) #tabs button { min-width: 48px; font-size: 8.5px; } }
-/* Taille calculée par app.js (fitTabs, tabs-core.js) : les onglets se partagent la largeur de la barre
+/* Taille calculée par nav.js (fitTabs, tabs-core.js) : les onglets se partagent la largeur de la barre
    et rétrécissent avec leur icône et leur nom, comme les touches du Deck.
    Sélecteur renforcé (#bar) : ces tailles passent avant celles des règles @media plus bas. */
 body:not(.doc) #bar #tabs button { flex: 0 1 var(--tab-w, 62px); width: var(--tab-w, 62px); min-width: 0; max-width: var(--tab-w, 62px);
@@ -248,7 +248,7 @@ body:not(.doc) #bar #tabs.tabs-compact button { font-size: 0; gap: 0; padding-le
 #link[data-auto="off"] { border-style: dashed; }
 #link[data-auto="off"] #link-auto { display: block; }
 /* Bouton ⟲ : rotation de toute l'application par pas de -90° (rotation-core.js). <body> devient une
-   zone fixe à la taille de l'écran (--rot-w × --rot-h, mesurés par app.js), échangée à 90° et 270°,
+   zone fixe à la taille de l'écran (--rot-w × --rot-h, mesurés par screen.js), échangée à 90° et 270°,
    qui défile elle-même ; les éléments fixes (#confirm, #toast) tournent avec elle. */
 #rotate { font-size: 15px; line-height: 1; padding: 4px 8px; }
 html.rot-90, html.rot-180, html.rot-270 { overflow: hidden; }
@@ -279,7 +279,7 @@ html.rot-270 body { transform: rotate(-90deg) translateX(-100%); }
   .pp .btn.pp-small, .pp .btn.pp-toggle { font-size: 10px; letter-spacing: .04em; }
 }
 /* Page étroite et debout (téléphone debout, ou page tournée par ⟲ qui l'est devenue) : l'état
-   en haut, les onglets sur toute la largeur en dessous. Classe posée par app.js d'après la page
+   en haut, les onglets sur toute la largeur en dessous. Classe posée par screen.js d'après la page
    tournée (orientationChanged), là où @media ne voit que l'écran réel. */
 html.bar-wrap body:not(.doc) #bar { flex-wrap: wrap; row-gap: 6px; }
 html.bar-wrap body:not(.doc) #status { order: 1; width: 100%; justify-content: flex-end; }

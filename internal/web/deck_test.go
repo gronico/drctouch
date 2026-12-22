@@ -99,13 +99,13 @@ func TestDeckTabServed(t *testing.T) {
 			t.Errorf("deck.js : %s absent", want)
 		}
 	}
-	app, _ := staticFS.ReadFile("static/app.js")
+	nav := pageFile(t, "nav.js")
 	// Le Deck est l'affichage principal : ses pages dans la barre des onglets,
 	// puis seulement Vaisseau, Diagnostic et Debug ; plus de suivi des pages de layout.json.
 	for _, want := range []string{"DECK_PAGE", `const DECK_APP_PAGES = ["vaisseau", "diag"];`, "deckPageTabs()", "deckOpenPage(t.name, true)",
 		`if (hasDeck() || !app.follow || !f) return;`, `$("#follow").hidden = hasDeck();`, `return hasDeck() ? DECK_PAGE.id`} {
-		if !strings.Contains(string(app), want) {
-			t.Errorf("app.js : %s absent", want)
+		if !strings.Contains(nav, want) {
+			t.Errorf("nav.js : %s absent", want)
 		}
 	}
 	for _, want := range []string{"function deckPageTabs()", "function deckCurrentTab()", "buildTabs();"} {

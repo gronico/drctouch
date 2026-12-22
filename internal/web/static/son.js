@@ -2,7 +2,7 @@
 // sortie (haut-parleurs, casque), du micro et de chaque application, choix
 // de la sortie par défaut et vumètres. Star Citizen, Discord et les
 // navigateurs d'abord (ordre choisi par le PC, réglable dans config.json).
-// Chargé après app.js, dont il reprend les outils (el, send, app…) ; les
+// Chargé après dom.js et app.js, dont il reprend les outils (el, send, app…) ; les
 // calculs sont dans son-core.js. Les noms d'applications passent par
 // textContent, jamais en HTML brut.
 "use strict";

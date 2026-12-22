@@ -1,4 +1,4 @@
-// Vue 3D du vaisseau (holoView, app.js), sous Node avec un faux canvas et un faux WebGL :
+// Vue 3D du vaisseau (holo.js), sous Node avec un faux canvas et un faux WebGL :
 //   node --test tests/vaisseau/
 // Le canvas ressert d'un vaisseau à l'autre : chaque vue doit rendre tout ce qu'elle a pris.
 import { test } from "node:test";
@@ -6,9 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const app = readFileSync(new URL("../../internal/web/static/app.js", import.meta.url), "utf8");
-const from = app.indexOf("const HOLO_VS"), to = app.indexOf("function card(");
-assert.ok(from > 0 && to > from, "holoView introuvable dans app.js");
+const source = readFileSync(new URL("../../internal/web/static/holo.js", import.meta.url), "utf8");
 
 // Faux navigateur : images demandées, écouteurs du canvas, ressources WebGL en vie.
 function setup({ link = true } = {}) {
@@ -39,7 +37,7 @@ function setup({ link = true } = {}) {
     window: { devicePixelRatio: 1 }, performance: { now: () => 0 }, Math, Float32Array, Uint16Array,
     requestAnimationFrame: (f) => { frames.set(++frameId, f); return frameId; }, cancelAnimationFrame: (id) => frames.delete(id),
   });
-  const holoView = vm.runInContext(app.slice(from, to) + "\nholoView;", ctx);
+  const holoView = vm.runInContext(source + "\nholoView;", ctx);
   return {
     canvas, live, attribs, draws, holoView, frames,
     contexts: () => contexts,

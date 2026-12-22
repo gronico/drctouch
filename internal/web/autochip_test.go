@@ -15,11 +15,11 @@ func TestLinkChipTogglesAuto(t *testing.T) {
 	if !strings.Contains(page, `<button id="link" class="chip"`) || !strings.Contains(page, `<small id="link-auto">auto coupé</small>`) {
 		t.Error("la pastille d'état doit être un bouton avec la mention « auto coupé »")
 	}
-	app, _ := staticFS.ReadFile("static/app.js")
+	nav := pageFile(t, "nav.js")
 	for _, want := range []string{`$("#link").addEventListener("click", toggleAuto)`, "deckSetAuto(!deck.auto)", "setFollow(!app.follow)",
 		"chip.dataset.auto = on ? \"on\" : \"off\"", "updateAutoChip();"} {
-		if !strings.Contains(string(app), want) {
-			t.Errorf("app.js : %s absent", want)
+		if !strings.Contains(nav, want) {
+			t.Errorf("nav.js : %s absent", want)
 		}
 	}
 	deck, _ := staticFS.ReadFile("static/deck.js")

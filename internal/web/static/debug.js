@@ -4,7 +4,7 @@
 //   - tous les boutons d'actions.json (natifs et raccourcis clavier simulés) ;
 //   - toutes les actions natives du jeu (SDK), une par bouton ;
 //   - les automatismes du PC, la liaison et le journal.
-// Chargé après app.js, dont il reprend les outils (el, get, makeButton…).
+// Chargé après dom.js, widgets.js et buttons.js, dont il reprend les outils (el, get, makeButton…).
 // Les textes venant du jeu passent par textContent, jamais en HTML brut.
 "use strict";
 
