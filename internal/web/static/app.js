@@ -81,6 +81,7 @@ function connect() {
   ws.onmessage = (m) => { app.lastMessage = Date.now(); onMessage(JSON.parse(m.data)); };
   ws.onclose = (ev) => {
     clearInterval(app.pingTimer);
+    held.endAll(); // la liaison est perdue : l'appui en cours aussi
     if (ev.code === 4001) {
       localStorage.removeItem(TOKEN_KEY);
       return showPairing("Cet appareil n'est plus appairé.");
@@ -91,8 +92,11 @@ function connect() {
   };
 }
 
+// Renvoie faux si la liaison est coupée : le message est perdu.
 function send(msg) {
-  if (app.ws && app.ws.readyState === WebSocket.OPEN) app.ws.send(JSON.stringify(msg));
+  if (!app.ws || app.ws.readyState !== WebSocket.OPEN) return false;
+  app.ws.send(JSON.stringify(msg));
+  return true;
 }
 
 function onMessage(m) {
@@ -100,6 +104,7 @@ function onMessage(m) {
     case "hello":
       app.hello = m;
       app.pingTimer = setInterval(() => send({ t: "ping", ts: Date.now() }), 2000);
+      held.reconnected();
       buildTabs();
       showPage(pickPage());
       break;

@@ -123,7 +123,7 @@ function maybeFollow() {
   // (Vol, Minage…) n'existent plus quand il est là.
   if (hasDeck() || !app.follow || !f) return;
   const target = f.pages[app.values[f.path]];
-  if (target && target !== app.page) showPage(target);
+  if (target && target !== app.page && !held.any()) showPage(target); // un doigt tient un bouton : la page attend
 }
 
 // Garde l'onglet actif visible dans la barre (téléphone debout : les onglets défilent).
@@ -134,7 +134,7 @@ function revealTab() {
 function showPage(id) {
   const p = tabs().find((x) => x.id === id);
   if (!p) return;
-  held.endAll(); // un bouton retiré sous le doigt ne verrait pas le relâchement (press-core.js)
+  held.endAll(); // un bouton retiré sous le doigt ne verrait jamais le relâchement (press-core.js)
   pending.clear(); // réponses à venir : plus de bouton à faire clignoter
   app.page = id;
   localStorage.setItem(PAGE_KEY, id);

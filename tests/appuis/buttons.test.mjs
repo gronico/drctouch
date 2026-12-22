@@ -61,7 +61,6 @@ test("la page change pendant un appui : le PC reçoit le relâchement tout de su
 
 test("bouton à automatisme : un appui court agit, un appui long allume ou éteint l'automatisme", () => {
   const p = open(), { node } = p.makeButton({ button: "ping", long: "autoping" });
-  node.isConnected = true;
   node.fire("pointerdown", { pointerId: 1 });
   assert.equal(p.log(), "", "rien avant de savoir si l'appui est long");
   lift(node);
@@ -79,8 +78,8 @@ test("bouton à automatisme : un appui court agit, un appui long allume ou étei
 
 test("bouton à automatisme : page changée sous le doigt, rien ne part", () => {
   const p = open(), { node } = p.makeButton({ button: "ping", long: "autoping" });
-  node.isConnected = false;
   node.fire("pointerdown", { pointerId: 1 });
+  p.held.endAll(); // showPage
   p.later();
   assert.equal(p.log(), "");
 });

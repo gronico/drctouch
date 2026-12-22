@@ -89,6 +89,7 @@ export class Node {
 export function makeDocument() {
   const fixed = new Map();
   return {
+    visibilityState: "visible", addEventListener() {},
     createElement: (tag) => new Node(tag),
     createElementNS: (_, tag) => new Node(tag),
     createTextNode: (t) => Object.assign(new Node("#text"), { data: String(t) }),

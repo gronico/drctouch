@@ -53,7 +53,7 @@ function arcPath(cx, cy, r, a0, a1) {
 function bindPress(node, which, navOnly) {
   const ro = !app.hello || app.hello.device.role !== "control";
   if (ro && !navOnly) node.classList.add("ro");
-  let end = null;
+  let end = null; // appui en cours : la fonction qui le termine
   node.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
     try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }
@@ -63,8 +63,9 @@ function bindPress(node, which, navOnly) {
     if (ro || end) return;
     const def = (app.hello.buttons || {})[r.button];
     if (!def) { toast("Action indisponible : " + r.button.replace(/^sdk:/, "")); return; }
-    end = startPress(node, r.button, def);
+    if (def.protect) node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms");
+    end = startPress(node, r.button, def, () => { end = null; });
   });
-  onPointerEnd(node, () => { if (end) { end(); end = null; } });
+  onPointerEnd(node, () => { if (end) end(); });
   node.addEventListener("contextmenu", (ev) => ev.preventDefault());
 }
