@@ -85,7 +85,7 @@ Le PC met les commandes en file et ne garde que la dernière de chaque sorte (vo
 | `CONFIRM_REQUIRED` | Renvoyer `confirm` avec `token` dans les 5 s |
 | `CONFIRM_EXPIRED` | Confirmation trop tardive |
 | `RELEASED` | Touche maintenue relâchée |
-| `DEBOUNCED` | Appui trop rapproché du précédent (100 ms) |
+| `DEBOUNCED` | Appui trop rapproché du précédent : moins de 200 ms, ou la durée de frappe plus 20 ms pour un bouton « touches seulement » |
 | `NOT_ALLOWED` | Appareil en lecture seule |
 | `NOT_FOREGROUND` | Star Citizen n'est pas au premier plan |
 | `UNAVAILABLE` | Ni action native ni touche possible |
