@@ -81,7 +81,7 @@ function connect() {
   ws.onmessage = (m) => { app.lastMessage = Date.now(); onMessage(JSON.parse(m.data)); };
   ws.onclose = (ev) => {
     clearInterval(app.pingTimer);
-    held.endAll(); // la liaison est perdue : l'appui en cours aussi
+    held.lost(); // la liaison est perdue : l'appui en cours aussi
     if (ev.code === 4001) {
       localStorage.removeItem(TOKEN_KEY);
       return showPairing("Cet appareil n'est plus appairé.");

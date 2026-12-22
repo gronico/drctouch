@@ -23,7 +23,7 @@ func TestHeldButtonReleasedOnPageChange(t *testing.T) {
 		}
 	}
 	before("nav.js", "function showPage(id) {", "held.endAll();", "root.replaceChildren();")
-	before("app.js", "function connect() {", "held.endAll();", "setTimeout(connect, app.retry);")
+	before("app.js", "function connect() {", "held.lost();", "setTimeout(connect, app.retry);")
 	before("app.js", "function onMessage(m) {", "held.reconnected();", "showPage(pickPage());")
 	before("nav.js", "function maybeFollow() {", "!held.any()", "showPage(target);")
 	before("deck.js", "function deckAutoSwitch(now) {", "held.any()) return;", "deck.tracker.observe(")

@@ -79,10 +79,12 @@ test("liaison coupée pendant l'appui : le relâchement d'un bouton protégé pa
   const end = held.press("eject", 1, EJECT, nothing);
   sent();
   link.up = false;
+  held.lost();
+  assert.equal(held.any(), false, "l'appui est terminé pour la page");
   end();
-  assert.equal(sent(), "");
   held.reconnected();
   assert.equal(sent(), "", "toujours coupée : gardé");
+  held.lost(); // nouvelle tentative ratée
   link.up = true;
   held.reconnected();
   assert.equal(sent(), "release eject");
@@ -92,9 +94,9 @@ test("liaison coupée pendant l'appui : le relâchement d'un bouton protégé pa
 
 test("liaison coupée : un bouton maintenu n'est pas relâché en retard, ce qui agirait après coup", () => {
   const { held, link, sent } = open();
-  const end = held.press("brake", 1, BRAKE, nothing);
+  held.press("brake", 1, BRAKE, nothing); held.press("gear", 2, GEAR, nothing);
   sent();
-  link.up = false; end(); link.up = true;
+  link.up = false; held.lost(); link.up = true;
   held.reconnected();
   assert.equal(sent(), "");
 });
@@ -103,20 +105,53 @@ test("appui qui n'est jamais parti : aucun relâchement, même au retour de la l
   const { held, link, sent } = open();
   link.up = false;
   const eject = held.press("eject", 1, EJECT, nothing), brake = held.press("brake", 2, BRAKE, nothing);
+  held.lost();
   link.up = true;
   eject(); brake();
   held.reconnected();
   assert.equal(sent(), "");
 });
 
-test("nouvel appui avant l'envoi du retard : un seul relâchement, le sien", () => {
+test("nouvel appui avant l'envoi du retard : l'ancien est relâché d'abord", () => {
   const { held, link, sent } = open();
-  const first = held.press("eject", 1, EJECT, nothing);
-  link.up = false; first(); link.up = true;
+  held.press("eject", 1, EJECT, nothing);
+  link.up = false; held.lost(); link.up = true;
   sent();
   const second = held.press("eject", 2, EJECT, nothing);
   held.reconnected();
-  assert.equal(sent(), "press eject", "le nouvel appui n'est pas annulé par l'ancien relâchement");
+  assert.equal(sent(), "release eject, press eject", "et le nouvel appui n'est pas annulé ensuite");
   second();
   assert.equal(sent(), "release eject");
+});
+
+test("nouvel appui sur un autre bouton : le retard attend le retour de la liaison", () => {
+  const { held, link, sent } = open();
+  held.press("eject", 1, EJECT, nothing);
+  link.up = false; held.lost(); link.up = true;
+  sent();
+  held.press("brake", 2, BRAKE, nothing);
+  assert.equal(sent(), "press brake");
+  held.reconnected();
+  assert.equal(sent(), "release eject");
+});
+
+test("relâchement parti juste avant la coupure : renvoyé, il a pu se perdre", () => {
+  const { held, link, sent } = open();
+  held.press("eject", 1, EJECT, nothing)();
+  held.press("confirm", 2, CONFIRM, nothing)();
+  held.press("brake", 3, BRAKE, nothing)();
+  assert.equal(sent(), "press eject, release eject, press confirm, release confirm, press brake, release brake");
+  link.up = false; held.lost(); link.up = true;
+  held.reconnected();
+  assert.equal(sent(), "release eject, release confirm");
+  held.lost();
+  held.reconnected();
+  assert.equal(sent(), "", "rien touché depuis : rien à renvoyer");
+});
+
+test("sans coupure, un nouvel appui n'est précédé d'aucun relâchement", () => {
+  const { held, sent } = open();
+  held.press("eject", 1, EJECT, nothing)();
+  held.press("eject", 2, EJECT, nothing)();
+  assert.equal(sent(), "press eject, release eject, press eject, release eject");
 });
