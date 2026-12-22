@@ -303,16 +303,23 @@ func BenchmarkDeckLoad(b *testing.B) {
 }
 
 // Chaque page du Deck (hors dossiers) a une icône d'onglet dans deck.js
-// (DECK_TAB_ICONS), et cette icône est dessinée : dans deck.js pour les
-// nouvelles, dans PP_ICONS d'app.js pour MINAGE et RÉCUP.
+// (DECK_TAB_ICONS), et cette icône est dessinée dans icons.js (PP_ICONS).
 func TestDeckTabIcons(t *testing.T) {
 	deckJS, err := os.ReadFile(filepath.Join("..", "web", "static", "deck.js"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	appJS, err := os.ReadFile(filepath.Join("..", "web", "static", "app.js"))
+	iconsJS, err := os.ReadFile(filepath.Join("..", "web", "static", "icons.js"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	drawings := regexp.MustCompile(`(?s)const PP_ICONS = \{(.*?)\n\};`).FindSubmatch(iconsJS)
+	if drawings == nil {
+		t.Fatal("PP_ICONS absent de icons.js")
+	}
+	drawn := map[string]bool{}
+	for _, m := range regexp.MustCompile(`(?m)^  "?([\w-]+)"?: '<svg`).FindAllSubmatch(drawings[1], -1) {
+		drawn[string(m[1])] = true
 	}
 	block := regexp.MustCompile(`(?s)const DECK_TAB_ICONS = \{(.*?)\n\};`).FindSubmatch(deckJS)
 	if block == nil {
@@ -333,8 +340,7 @@ func TestDeckTabIcons(t *testing.T) {
 				t.Errorf("%s : page %q sans icône d'onglet", m.ID, p.Name)
 				continue
 			}
-			drawn := strings.Contains(string(deckJS), `"`+icon+`": '<svg`) || strings.Contains(string(appJS), "  "+icon+": '<svg")
-			if !drawn {
+			if !drawn[icon] {
 				t.Errorf("icône %q de la page %q introuvable", icon, p.Name)
 			}
 		}
