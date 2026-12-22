@@ -347,12 +347,14 @@ try {
   await phone.setViewportSize({ width: 390, height: 844 });
   await waitFor(async () => (await layout()).o === "portrait", "retour en portrait");
   if (!(await tabVisible())) fail("onglet actif hors de vue après rotation");
-  // Suite de Diagnostic sur le téléphone en lecture seule : tout est là, rien ne déborde, aucun bouton actif.
+  // Suite de Diagnostic sur le téléphone en lecture seule : tout est là, rien ne déborde, aucun bouton actif
+  // sauf « Afficher les appuis », réglage de l'appareil qui n'envoie rien au PC.
   await phone.click("#tabs button[data-page='diag']");
   await phone.waitForSelector(".dbg-sdk .dbg-cell");
   const PD = { overflow: await overflows(phone),
-    active: await phone.evaluate(() => [...document.querySelectorAll(".dbg .btn:not(.dbg-refresh)")].filter((b) => !b.disabled).length) };
-  if (PD.overflow || PD.active) fail("suite de Diagnostic sur le téléphone : " + JSON.stringify(PD));
+    active: await phone.evaluate(() => [...document.querySelectorAll(".dbg:not(.dbg-local) .btn:not(.dbg-refresh)")].filter((b) => !b.disabled).length),
+    fingers: await phone.evaluate(() => [...document.querySelectorAll(".dbg-local .btn")].filter((b) => !b.disabled).length) };
+  if (PD.overflow || PD.active || PD.fingers !== 1) fail("suite de Diagnostic sur le téléphone : " + JSON.stringify(PD));
   await phone.evaluate(() => document.querySelector(".dbg-bar").scrollIntoView());
   await shot(phone, "diag-suite-telephone.png");
   // Onglet Son sur le téléphone en lecture seule : visible, rien de réglable.
