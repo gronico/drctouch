@@ -35,7 +35,7 @@ const KEY_KINDS = {
       sv("circle", { cx: 36, cy: danger ? 20 : 25, r: 12, class: "dk-glyph" }, svg);
       sv("circle", { cx: 36, cy: danger ? 20 : 25, r: 4, class: "dk-glyph-dot" }, svg);
     }
-    fitText(svText(svg, 36, danger ? 49 : 60, 13, "dk-name"), label, 13, 66);
+    fitText(svText(svg, 36, danger ? 49 : 60, 13, "dk-name"), label, 13, 63);
     if (danger) { svSign(svg, 54, 4, 14); setText(svText(svg, 36, 61, 9, "dk-sub"), "MAINTENIR"); }
     return { svg, title: label, danger, press: () => ({ button: sdkButton(name) }), update() {} };
   },

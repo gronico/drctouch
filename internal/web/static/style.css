@@ -49,7 +49,7 @@ body:not(.doc) { display: grid; overflow: hidden; padding: var(--safe-t) var(--s
   grid-template: "page" minmax(0, 1fr) "bar" auto / minmax(0, 1fr); }
 html[data-nav="rail"] body:not(.doc) { grid-template: "bar page" minmax(0, 1fr) / var(--rail) minmax(0, 1fr); }
 
-#page { grid-area: page; overflow: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: var(--gap); padding: var(--gap);
+#page { grid-area: page; overflow: auto; overscroll-behavior: contain; display: grid; align-content: start; grid-auto-rows: max-content; gap: var(--gap); padding: var(--gap);
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 html.narrow #page { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
@@ -83,23 +83,23 @@ html[data-nav="bar"] #bar { border-top: 2px solid var(--brand); }
 #follow[aria-pressed="true"], #fullscreen[aria-pressed="true"] { background: var(--brand); color: #fff; }
 /* « Jeu connecté » : voyant de couleur, texte, latence. Un appui coupe ou rallume le changement
    automatique d'interface ; coupé, le bord passe en pointillé avec « auto coupé ». */
-#link { position: relative; display: inline-flex; flex-direction: column; gap: 1px; min-width: 104px; max-width: 220px; padding: 4px 10px 4px 26px; border: 2px solid transparent;
+#bar #link { position: relative; display: inline-flex; flex-direction: column; gap: 1px; min-width: 104px; max-width: 220px; padding: 4px 10px 4px 26px; border: 2px solid transparent;
   background: var(--well); color: var(--text); font: 700 13px/1.1 var(--font-num); }
-#link::before { content: ""; position: absolute; left: 9px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--muted); }
-#link.ok::before { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-#link.warn::before { background: var(--warn); border-radius: 2px; } #link.warn { color: var(--warn); }
-#link.bad::before { background: var(--bad); border-radius: 0; transform: rotate(45deg); } #link.bad { color: var(--bad); }
-#link small { font: 11px/1.1 var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
-#link small:empty { display: none; }
-#link #link-auto { display: none; color: var(--warn); }
-#link[data-auto="off"] { border-style: dashed; border-color: var(--warn); }
-#link[data-auto="off"] #link-auto { display: block; }
+#bar #link::before { content: ""; position: absolute; left: 9px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--muted); }
+#bar #link.ok::before { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+#bar #link.warn::before { background: var(--warn); border-radius: 2px; } #bar #link.warn { color: var(--warn); }
+#bar #link.bad::before { background: var(--bad); border-radius: 0; transform: rotate(45deg); } #bar #link.bad { color: var(--bad); }
+#bar #link small { font: 11px/1.1 var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
+#bar #link small:empty { display: none; }
+#bar #link #link-auto { display: none; color: var(--warn); }
+#bar #link[data-auto="off"] { border-style: dashed; border-color: var(--warn); }
+#bar #link[data-auto="off"] #link-auto { display: block; }
 
 /* Rail à gauche (tablette ou PC en paysage) : état du jeu, onglets, plein écran et rotation. */
 html[data-nav="rail"] #bar { display: grid; align-items: stretch; grid-template: auto minmax(0, 1fr) auto / 1fr 1fr; gap: 6px 2px; padding: 6px 4px; border-right: 2px solid var(--brand); }
 html[data-nav="rail"] #status { display: contents; }
-html[data-nav="rail"] #link { grid-area: 1 / 1 / 2 / 3; min-width: 0; min-height: 56px; padding: 18px 4px 4px; }
-html[data-nav="rail"] #link::before { left: 50%; top: 5px; margin: 0 0 0 -5px; }
+html[data-nav="rail"] #bar #link { grid-area: 1 / 1 / 2 / 3; min-width: 0; min-height: 56px; padding: 18px 4px 4px; }
+html[data-nav="rail"] #bar #link::before { left: 50%; top: 5px; margin: 0 0 0 -5px; }
 html[data-nav="rail"] #follow { grid-area: 1 / 1 / 2 / 3; }
 html[data-nav="rail"] #tabs { grid-area: 2 / 1 / 3 / 3; display: grid; column-gap: 2px; grid-template-columns: 1fr 1fr; grid-auto-rows: var(--tab-h, 48px); align-content: start; }
 html[data-nav="rail"] #tabs button { grid-column: 1 / -1; }
@@ -111,18 +111,18 @@ html[data-nav="rail"] #fullscreen[hidden] + #rotate { grid-area: 3 / 1 / 4 / 3; 
 /* Assez de hauteur : le blason en tête du rail. */
 html.brand[data-nav="rail"] #bar { grid-template-rows: 88px auto minmax(0, 1fr) auto; }
 html.brand[data-nav="rail"] #bar::before { content: ""; grid-area: 1 / 1 / 2 / 3; border-radius: 8px; background: url("/icon-192.png") center / cover; }
-html.brand[data-nav="rail"] #link { grid-area: 2 / 1 / 3 / 3; } html.brand[data-nav="rail"] #tabs { grid-area: 3 / 1 / 4 / 3; }
+html.brand[data-nav="rail"] #bar #link { grid-area: 2 / 1 / 3 / 3; } html.brand[data-nav="rail"] #tabs { grid-area: 3 / 1 / 4 / 3; }
 html.brand[data-nav="rail"] #fullscreen { grid-area: 4 / 1; } html.brand[data-nav="rail"] #rotate { grid-area: 4 / 2; }
 html.brand[data-nav="rail"] #fullscreen[hidden] + #rotate { grid-area: 4 / 1 / 5 / 3; }
 
 /* Page debout : l'état du jeu sur sa ligne, les onglets dessous, sur toute la largeur. */
 html.stacked #bar { flex-direction: column; align-items: stretch; gap: 4px; }
 html.stacked #status { order: -1; }
-html.stacked #link { flex: 1 1 auto; max-width: none; flex-direction: row; gap: 10px; }
-html.stacked #link small { font-size: 12px; }
+html.stacked #bar #link { flex: 1 1 auto; max-width: none; flex-direction: row; gap: 10px; }
+html.stacked #bar #link small { font-size: 12px; }
 html.stacked #fullscreen, html.stacked #rotate { width: 52px; }
 /* Téléphone couché : peu de place, l'état du jeu se resserre. */
-html.short #link { min-width: 0; max-width: 104px; font-size: 11px; }
+html.short #bar #link { min-width: 0; max-width: 104px; font-size: 11px; }
 
 /* ---------- 4. Cartes ---------- */
 .w { min-width: 0; min-height: 76px; padding: 10px 14px; border-radius: var(--radius); background: var(--surface); }
@@ -163,6 +163,7 @@ html.narrow .w .val.text, html.short .w .val.text { font-size: 21px; }
 .list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 30px; padding: 3px 0; border-bottom: 1px solid var(--line); }
 .list li:last-child { border: 0; }
 .events { max-height: 220px; overflow-y: auto; }
+.events:empty::after { content: "Rien pour l'instant"; color: var(--muted); }
 
 /* Jauges rondes. */
 .ring { position: relative; width: min(100%, 120px); aspect-ratio: 1; margin: 6px auto 0; }
@@ -193,6 +194,11 @@ html.short .w[data-type="group"].inline .grp-val { font-size: 26px; }
 html.narrow .w[data-type="group"].inline .grp { grid-auto-flow: row; grid-template-columns: 1fr 1fr; row-gap: 8px; }
 html.narrow .w[data-type="group"].inline .grp-row:nth-child(odd) { border-left: 0; padding-left: 0; }
 html.narrow .w[data-type="group"].inline .grp-val { font-size: 28px; }
+/* Diagnostic : des chiffres à lire de loin, sans cadres. */
+#page[data-page="diag"] > .w { padding: 12px 4px 6px; border-top: 2px solid var(--line); border-radius: 0; background: none; }
+html[data-size="tablet"] #page[data-page="diag"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 28px; padding: 14px 22px; }
+html[data-size="tablet"] #page[data-page="diag"] .val { font-size: 60px; } html[data-size="tablet"] #page[data-page="diag"] .val.text { font-size: 30px; }
+html[data-size="tablet"][data-orient="portrait"] #page[data-page="diag"] .val { font-size: 48px; } html[data-size="tablet"][data-orient="portrait"] #page[data-page="diag"] .val.text { font-size: 26px; }
 /* Zone de boutons ou de cartes regroupés. */
 .panel-grid { display: grid; gap: 8px; margin-top: 8px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 .panel-grid > .w { min-height: 64px; padding: 0; background: none; }
@@ -220,8 +226,8 @@ html.narrow .panel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .btn.check.on .sw { border-color: var(--ok); background: var(--ok); }
 .btn.check.on .sw::after { left: 23px; background: var(--on-state); }
 /* Commande protégée ou dangereuse. */
-.btn.protected { padding-left: 44px; background: var(--hazard-dim), linear-gradient(180deg, var(--raised-hi), var(--raised)); }
-.btn.protected::before { content: ""; position: absolute; left: 11px; top: 50%; width: 24px; height: 24px; margin-top: -12px; background: var(--sign) center / contain no-repeat; }
+.btn.protected { padding-left: 38px; padding-right: 6px; background: var(--hazard-dim), linear-gradient(180deg, var(--raised-hi), var(--raised)); }
+.btn.protected::before { content: ""; position: absolute; left: 9px; top: 50%; width: 24px; height: 24px; margin-top: -12px; background: var(--sign) center / contain no-repeat; }
 .btn.protected::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--hazard); }
 .btn.protected .fill { z-index: 1; height: 8px; }
 .btn.protected[disabled] { background: var(--hazard-dim), var(--surface); }
@@ -233,14 +239,33 @@ html.narrow .panel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .w[data-type="keepalive"] .ka-info { margin-top: 8px; color: var(--muted); font-size: 13px; }
 .w[data-type="keepalive"] .ka-info.warn { color: var(--warn); }
 
-/* ---------- 6. Page Vaisseau, panneau d'énergie ---------- */
+/* Zone de commandes (LayoutCore.zones) : des boutons qui se suivent, sous leur titre. */
+.cmds { grid-column: 1 / -1; display: grid; align-content: start; gap: var(--gap); min-width: 0; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+html[data-size="tablet"] .cmds .btn { min-height: 76px; font-size: 16px; }
+html.narrow .cmds { grid-template-columns: repeat(2, minmax(0, 1fr)); } html.narrow .cmds .btn { font-size: 14px; }
+.cmds .heading:first-child { margin-top: 4px; }
+
+/* ---------- 6. Page Vaisseau, panneau d'énergie ----------
+   Le vaisseau à gauche, ses commandes à droite sous le doigt ; l'alimentation et la fiche, qui se
+   lisent seulement, passent dessous. Sans :has() (Safari avant 15.4), les cartes restent dans l'ordre. */
+#page:has(> .w[data-type="ship"]) > .w[data-type="power"] { order: 1; grid-column: 1 / -1; }
+#page:has(> .w[data-type="ship"]) > .w[data-type="ship_stats"] { order: 2; grid-column: 1 / -1; }
+html.narrow .w[data-type="ship"] { grid-column: 1 / -1; }
+html:not(.narrow) #page:has(> .w[data-type="ship"]) { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+html:not(.narrow) #page:has(> .w[data-type="ship"]) > .w:not([data-type="power"], [data-type="ship_stats"]) { grid-column-end: span 4; }
+html:not(.narrow) #page:has(> .w[data-type="ship"]) > .w[data-type="ship"]:nth-child(n) { display: flex; flex-direction: column; grid-column: 1 / span 5; grid-row-end: span 2; }
+html:not(.narrow) #page:has(> .w[data-type="ship"]) > .cmds { grid-column: 6 / -1; }
+html:not(.narrow) .w[data-type="ship"] canvas.holo, html:not(.narrow) .w[data-type="ship"] img { flex: 1 1 0; min-height: 260px; max-height: none; }
+.w[data-type="power"] .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 28px; }
+.w[data-type="power"] .list li:last-child { border-bottom: 1px solid var(--line); }
+.fiche { margin-top: 6px; columns: 4 240px; column-gap: 28px; } .fiche .grp { margin: 0 0 12px; break-inside: avoid; }
 .w[data-type="ship"] img { display: block; width: 100%; max-height: 260px; margin-top: 4px; object-fit: contain; border-radius: 8px; }
 .w[data-type="ship"] canvas.holo { display: block; width: 100%; height: 300px; margin-top: 4px; border-radius: 8px; touch-action: none; cursor: grab;
   background: radial-gradient(ellipse at 50% 60%, rgba(151, 24, 30, .28), transparent 65%); }
 html.short .w[data-type="ship"] canvas.holo { height: 62vh; }
 .w[data-type="ship_stats"] .grp-val { font-size: 17px; text-align: right; }
 .w[data-type="ship_stats"] .grp-row { padding: 4px 0; }
-.w[data-type="ship_stats"] .grp-title { margin-top: 10px; padding-bottom: 2px; border-bottom: 2px solid var(--brand); color: var(--soft); font: 700 13px/1.3 var(--font-num); letter-spacing: .07em; text-transform: uppercase; }
+.w[data-type="ship_stats"] .grp-title { padding-bottom: 2px; border-bottom: 2px solid var(--brand); color: var(--soft); font: 700 13px/1.3 var(--font-num); letter-spacing: .07em; text-transform: uppercase; }
 .pp-ico svg { display: block; width: 24px; height: 24px; fill: currentColor; }
 .pp-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .pp-pill { padding: 6px 10px; border-radius: 4px; background: var(--well); color: var(--edge); font: 700 12px/1 var(--font-num); letter-spacing: .06em; }
@@ -270,7 +295,7 @@ html.short .pp .btn.pp-bolt { min-height: 90px; } html.short .pp .btn.pp-bolt .p
      lire         à plat, la valeur en grand (.passive, et les touches en lecture seule) ;
      basculer     en relief, avec un voyant plein ou creux (.dk-toggle) ;
      déclencher   en relief, avec une icône (.dk-trigger) ; hachures et ⚠ si c'est dangereux (.danger). */
-#page[data-page="deck"] { grid-template-columns: minmax(0, 1fr); align-content: stretch; padding: 4px; }
+#page[data-page="deck"] { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; align-content: stretch; padding: 4px; }
 body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 0; }
 .dk-wrap { display: flex; flex-direction: column; align-items: center; padding: 0; }
 .dk-loading { color: var(--muted); }
@@ -437,7 +462,7 @@ html.narrow .son-devs, html.narrow .son-apps { grid-template-columns: minmax(0, 
 .dbg-meta { grid-column: 1 / -1; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; } .dbg-doc { grid-column: 1 / -1; color: var(--muted); font-size: 12px; font-style: italic; }
 .dbg-grid { display: grid; gap: 10px; margin-top: 6px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 .dbg-cell { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.dbg-cell .btn { min-height: 56px; font-size: 13px; }
+.dbg-cell .btn { min-height: 56px; font-size: 12.5px; letter-spacing: 0; } .dbg-cell .btn.check { gap: 6px; padding: 6px 8px; }
 .dbg-cell.absent .btn { background: none; box-shadow: inset 0 0 0 1px var(--edge); color: var(--muted); } .dbg-cell.absent .btn.protected { background: var(--hazard-dim); }
 .dbg-sdk .dbg-cell .btn { font: 12px/1.25 var(--mono); letter-spacing: 0; text-transform: none; }
 .dbg-refresh { min-height: var(--touch); padding: 0 16px; margin-bottom: 4px; }
@@ -448,6 +473,7 @@ html.narrow .dbg-row { grid-template-columns: minmax(0, 1fr); } html.narrow .dbg
 /* ---------- 10. Appairage, confirmation, message bref ---------- */
 #pair { grid-area: 1 / 1 / -1 / -1; width: 100%; max-width: 460px; margin: auto; max-height: 100%; padding: 20px; overflow: auto; }
 #pair::before { content: ""; display: block; width: 132px; height: 132px; margin: 0 auto 12px; border-radius: 16px; background: url("/icon-192.png") center / cover; }
+html.short #pair { padding: 12px 20px; } html.short #pair::before { width: 64px; height: 64px; margin-bottom: 6px; } html.short #pair p, html.short #pair label { margin: 8px 0; }
 #pair h1 { margin: 0; font: 700 28px/1.2 var(--font-num); text-align: center; } #pair p { color: var(--soft); }
 #pair label { display: block; margin: 14px 0; color: var(--soft); font-size: 15px; }
 #pair input { display: block; width: 100%; min-height: 56px; margin-top: 6px; padding: 8px 14px; border: 2px solid var(--edge); border-radius: 8px; background: var(--well); color: var(--text); font-size: 20px; }

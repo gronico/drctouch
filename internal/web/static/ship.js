@@ -70,13 +70,14 @@ function makeShip(w) {
 const SIZE_FR = { Vehicle: "Véhicule", Snub: "Très petit", Small: "Petit", Medium: "Moyen", Large: "Grand", Capital: "Capital" };
 const STATUS_FR = { "flight-ready": "En service", "in-concept": "Concept", "in-production": "En production" };
 function makeShipStats(w) {
-  const node = card(w, "ship_stats"), val = el("div", "val text"), rows = el("div"), credit = el("div", "credit");
+  const node = card(w, "ship_stats"), val = el("div", "val text"), rows = el("div", "fiche"), credit = el("div", "credit");
   node.append(val, rows, credit);
   let shown = null;
   const nf = (v, d = 0) => v.toLocaleString("fr-FR", { maximumFractionDigits: d });
   const mounts = (list, what) => (list || []).map((m) => `${m.count} × S${m.size}`).join(", ") + (list && list.length ? what : "");
   const row = ([k, v]) => { const r = el("div", "grp-row"); r.append(el("span", "grp-name", k), el("span", "grp-val", v)); return r; };
-  const fiche = el("div", "grp"), jeu = el("div", "grp");
+  const section = (...nodes) => { const s = el("div", "grp"); s.append(...nodes); return s; }; // ne se coupe pas entre deux colonnes
+  const fiche = section(), jeu = el("div");
   rows.append(fiche, jeu);
   let credits = { rsi: "", wiki: null };
   const showCredit = () => {
@@ -125,7 +126,7 @@ function makeShipStats(w) {
     const out = [];
     for (const [title, lines] of sections) {
       const ok = lines.filter((l) => l[1]);
-      if (ok.length) out.push(el("div", "grp-title", title), ...ok.map(row));
+      if (ok.length) out.push(section(el("div", "grp-title", title), ...ok.map(row)));
     }
     jeu.replaceChildren(...out);
     credits.wiki = c.page || ""; showCredit();

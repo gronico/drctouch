@@ -3,9 +3,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
-const { TABLET_MIN, RAIL_W, BRAND_MIN_H, describe, room, cross } = require("../../internal/web/static/layout-core.js");
+const { TABLET_MIN, RAIL_W, BRAND_MIN_H, CMDS_MIN, describe, room, cross, zones } = require("../../internal/web/static/layout-core.js");
 const { ANGLES, size } = require("../../internal/web/static/rotation-core.js");
 
 test("tablette ou PC en paysage : rail à gauche", () => {
@@ -71,4 +72,32 @@ test("croix de Safari en plein écran : le bord dégagé suit l'angle", () => {
   assert.deepEqual([0, 90, 180, 270].map((a) => cross("bar", a)), ["page-top", "bar-left", "bar-right", "page-top"]);
   assert.equal(cross("rail", undefined), "bar-top", "angle inconnu : comme à 0°");
   assert.equal(cross("bar", 45), "page-top");
+});
+
+test("boutons à la suite : une zone de commandes, avec son titre", () => {
+  const b = "button", z = (types) => zones(types).map((x) => (x.cmds ? "C" : "") + x.from + "-" + x.to).join(" ");
+  assert.equal(z(["value", b, b, b, "gauge"]), "0-1 C1-4 4-5");
+  assert.equal(z(["value", "heading", b, b, b]), "0-1 C1-5", "le titre entre dans la zone");
+  assert.equal(z([b, b, b, "heading", b, b, b, b]), "C0-3 C3-8", "deux zones, une par titre");
+  assert.equal(z([b, b, "value", b]), "0-1 1-2 2-3 3-4", "un ou deux boutons restent parmi les cartes");
+  assert.equal(z(["heading", b, b]), "0-1 1-2 2-3");
+  assert.equal(z(["heading", "heading", b, b, b]), "0-1 C1-5", "seul le titre juste au-dessus");
+  assert.equal(z(["heading"]), "0-1");
+  assert.equal(z([]), "");
+  assert.equal(CMDS_MIN, 3);
+});
+
+test("layout.json livré : chaque carte est posée une seule fois, dans l'ordre", () => {
+  const layout = JSON.parse(readFileSync(new URL("../../internal/config/defaults/layout.json", import.meta.url), "utf8"));
+  for (const p of layout.pages) {
+    let next = 0;
+    for (const z of zones(p.widgets.map((w) => w.type))) {
+      assert.equal(z.from, next, p.id);
+      assert.ok(z.to > z.from, p.id);
+      next = z.to;
+    }
+    assert.equal(next, p.widgets.length, p.id);
+  }
+  const ship = layout.pages.find((p) => p.id === "vaisseau").widgets.map((w) => w.type);
+  assert.equal(zones(ship).filter((z) => z.cmds).length, 2, "Vaisseau : commandes, puis commandes protégées");
 });

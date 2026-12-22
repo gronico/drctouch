@@ -99,7 +99,7 @@ ${["showPage", "maybeFollow"].map((n) => fn("nav.js", n)).join("")}
 ${fn("buttons.js", "makeButton")}${fn("deck-svg.js", "bindPress")}
 ${["deckOpenPage", "deckAutoSwitch"].map((n) => fn("deck.js", n)).join("")}
 ({ app, deck, place, held, connect, showPage, makeButton, deckOpenPage, deckAutoSwitch });`, vm.createContext({
-    PressCore: core("press-core.js"), WidgetsCore: core("widgets-core.js"), WebSocket, Node, root, document, navigator: {}, location: { host: "pc" }, localStorage: { getItem: () => "jeton", setItem() {}, removeItem() {} },
+    PressCore: core("press-core.js"), LayoutCore: core("layout-core.js"), WidgetsCore: core("widgets-core.js"), WebSocket, Node, root, document, navigator: {}, location: { host: "pc" }, localStorage: { getItem: () => "jeton", setItem() {}, removeItem() {} },
     setTimeout: (f, ms) => { timers.set(++timerId, { f, left: ms }); return timerId; }, clearTimeout: (id) => timers.delete(id), setInterval: () => 0, clearInterval() {},
   }));
   const opened = () => { const ws = sockets.at(-1); ws.readyState = 1; ws.onopen(); };

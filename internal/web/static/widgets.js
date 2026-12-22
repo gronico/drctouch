@@ -29,7 +29,8 @@ const WIDGETS = {
     return { node: c.node, update() {
       const m = WidgetsCore.measure(get(w.path), w);
       c.set(m.text, m.unit);
-      setClass(c.val, "val " + m.level);
+      // Un long texte (nom du shard…) s'écrit plus petit, pour rester sur une ou deux lignes.
+      setClass(c.val, "val " + m.level + (m.text.length > 9 ? " text" : ""));
     } };
   },
 

@@ -164,9 +164,14 @@ function showPage(id) {
     renderEvents();
     return;
   }
-  app.widgets = p.widgets.map((w) => makeWidget(w)).filter(Boolean);
+  const made = p.widgets.map((w) => ({ type: w.type, widget: makeWidget(w) })).filter((m) => m.widget);
+  app.widgets = made.map((m) => m.widget);
   if (p.note) root.append(el("p", "page-note", p.note));
-  for (const w of app.widgets) root.append(w.node);
+  for (const z of LayoutCore.zones(made.map((m) => m.type))) {
+    const box = z.cmds ? el("div", "cmds") : root;
+    for (const w of app.widgets.slice(z.from, z.to)) box.append(w.node);
+    if (z.cmds) root.append(box);
+  }
 
   // Abonnement : uniquement les chemins utilisés par cette page.
   const paths = new Set(p.widgets.flatMap((w) => WidgetsCore.paths(w)));

@@ -52,7 +52,24 @@
     return { "bas-gauche": "bar-left", "bas-droite": "bar-right" }[corner] || "page-top";
   }
 
-  const api = { TABLET_MIN, RAIL_W, BRAND_MIN_H, describe, room, cross };
+  // Cartes d'une page, dans l'ordre de layout.json (types) : au moins CMDS_MIN boutons à la suite, avec
+  // le titre qui les annonce, forment une zone de commandes (cmds) ; le reste est posé carte par carte.
+  // Rend [{ from, to, cmds }], to exclu : toutes les cartes y sont, une fois chacune.
+  const CMDS_MIN = 3;
+  function zones(types) {
+    const out = [];
+    for (let i = 0; i < types.length;) {
+      const first = types[i] === "heading" ? i + 1 : i;
+      let end = first;
+      while (types[end] === "button") end++;
+      const cmds = end - first >= CMDS_MIN;
+      out.push({ from: i, to: cmds ? end : i + 1, cmds });
+      i = out[out.length - 1].to;
+    }
+    return out;
+  }
+
+  const api = { TABLET_MIN, RAIL_W, BRAND_MIN_H, CMDS_MIN, describe, room, cross, zones };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.LayoutCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
