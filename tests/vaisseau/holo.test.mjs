@@ -14,14 +14,14 @@ function setup({ link = true } = {}) {
   let frameId = 0;
   const live = { program: new Set(), shader: new Set(), buffer: new Set() };
   const attribs = new Set(), draws = [];
-  let current = null;
+  let current = null, lookups = 0;
   const make = (kind) => () => { const o = { kind }; live[kind].add(o); return o; };
   const gl = new Proxy({
     createProgram: make("program"), createShader: make("shader"), createBuffer: make("buffer"),
     deleteProgram: (o) => { assert.notEqual(current, o, "programme effacé alors qu'il sert encore"); live.program.delete(o); },
     deleteShader: (o) => live.shader.delete(o), deleteBuffer: (o) => live.buffer.delete(o),
     getProgramParameter: () => link, getExtension: () => ({}),
-    getAttribLocation: (_, name) => ["p", "n"].indexOf(name), getUniformLocation: (_, name) => name,
+    getAttribLocation: (_, name) => ["p", "n"].indexOf(name), getUniformLocation: (_, name) => { lookups++; return name; },
     enableVertexAttribArray: (l) => attribs.add(l), disableVertexAttribArray: (l) => attribs.delete(l),
     useProgram: (o) => { current = o; }, drawElements: () => { assert.ok(current && live.program.has(current)); draws.push(current); },
   }, { get: (o, k) => (k in o ? o[k] : /^[A-Z_0-9]+$/.test(String(k)) ? k : () => {}) });
@@ -40,7 +40,7 @@ function setup({ link = true } = {}) {
   const holoView = vm.runInContext(source + "\nholoView;", ctx);
   return {
     canvas, live, attribs, draws, holoView, frames,
-    contexts: () => contexts,
+    contexts: () => contexts, lookups: () => lookups,
     listening: () => [...listeners.values()].reduce((n, s) => n + s.size, 0),
     // Une image à l'écran : toutes les animations demandées jusque-là.
     tick(now) { const fs = [...frames.values()]; frames.clear(); draws.length = 0; for (const f of fs) f(now); return draws.length; },
@@ -55,6 +55,15 @@ test("une vue dessine à chaque image et ne garde pas ses shaders à part", () =
   for (let i = 1; i <= 5; i++) assert.equal(e.tick(i * 16), 1, `image ${i}`);
   assert.deepEqual(count(e), { program: 1, shader: 0, buffer: 3 });
   assert.equal(e.listening(), 4);
+});
+
+test("les variables du programme sont cherchées une fois, pas à chaque image", () => {
+  const e = setup();
+  e.holoView(e.canvas, mesh());
+  const before = e.lookups();
+  assert.equal(before, 5);
+  for (let i = 1; i <= 10; i++) e.tick(i * 16);
+  assert.equal(e.lookups(), before);
 });
 
 test("arrêt : plus d'image, plus d'écouteur, tout est rendu", () => {

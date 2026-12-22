@@ -68,8 +68,9 @@ function holoView(canvas, mesh) {
   attr("p", pos); attr("n", mesh.normals);
   const idx = big ? mesh.indices : new Uint16Array(mesh.indices);
   buf(gl.ELEMENT_ARRAY_BUFFER, idx);
-  const U = (n) => gl.getUniformLocation(prog, n);
-  gl.uniform1f(U("s"), 1 / (r || 1)); gl.uniform1f(U("dist"), 2.6);
+  // Cherchés une fois : getUniformLocation interroge le pilote graphique.
+  const [uScale, uDist, uRot, uAspect, uTime] = ["s", "dist", "R", "asp", "t"].map((n) => gl.getUniformLocation(prog, n));
+  gl.uniform1f(uScale, 1 / (r || 1)); gl.uniform1f(uDist, 2.6);
   gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.clearColor(0, 0, 0, 0);
 
   let yaw = 0.7, pitch = 0.55, last = performance.now(), idleUntil = 0, drag = null;
@@ -94,8 +95,8 @@ function holoView(canvas, mesh) {
     gl.viewport(0, 0, canvas.width, canvas.height);
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     // Rotation : lacet autour de Y puis tangage autour de X (colonnes).
-    gl.uniformMatrix3fv(U("R"), false, [cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy]);
-    gl.uniform1f(U("asp"), canvas.width / (canvas.height || 1)); gl.uniform1f(U("t"), now / 1000);
+    gl.uniformMatrix3fv(uRot, false, [cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy]);
+    gl.uniform1f(uAspect, canvas.width / (canvas.height || 1)); gl.uniform1f(uTime, now / 1000);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawElements(gl.TRIANGLES, idx.length, big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
     raf = requestAnimationFrame(frame);
