@@ -56,7 +56,7 @@ Le menu et la fenêtre Logs suivent le **mode sombre ou clair** de Windows (Para
 
 ![Fenêtre Logs : journal de DRCTouch en direct](captures/logs-fenetre.png)
 
-Si DRCTouch ne peut pas démarrer (port déjà pris, autorité de certification illisible…), une boîte de message Windows affiche l'erreur et le chemin du journal.
+Si DRCTouch ne peut pas démarrer (port déjà pris, autorité de certification illisible…), une boîte de message Windows affiche l'erreur et le chemin du journal. S'il s'arrête tout seul, la cause est écrite à la fin de `drctouch.log` (ligne « panic: » ou « plantage rattrapé »).
 
 **Rouvrir l'administration** : double-clic sur l'icône, ou **Admin** dans son menu. Sur le PC, la page d'accueil `http://localhost:8080` a aussi un bouton **Ouvrir l'administration** (il n'apparaît que sur le PC). Tu peux aussi double-cliquer à nouveau sur `DRCTouch.exe`. S'il tourne déjà, il ne se lance pas une deuxième fois, il rouvre juste l'administration dans le navigateur. Le message « clé d'administration absente » veut dire que l'onglet n'a pas la bonne clé : rouvre l'administration de cette façon.
 

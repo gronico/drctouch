@@ -10,6 +10,8 @@ package tray
 import (
 	"errors"
 	"fmt"
+	"log/slog"
+	"runtime/debug"
 	"strings"
 
 	"drctouch/internal/logbuf"
@@ -201,4 +203,16 @@ func truncateUTF16(s string, n int) string {
 		used += w
 	}
 	return s
+}
+
+// Recover, en defer, rattrape une panique d'une goroutine de l'icône
+// (commande du menu) et l'écrit dans le journal au lieu d'arrêter DRCTouch.
+func Recover(where string) {
+	if r := recover(); r != nil {
+		logPanic(where, r)
+	}
+}
+
+func logPanic(where string, r any) {
+	slog.Error("plantage rattrapé", "où", where, "erreur", fmt.Sprint(r), "pile", string(debug.Stack()))
 }

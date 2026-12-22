@@ -19,6 +19,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -151,6 +152,9 @@ func run(args []string) int {
 	if f, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
 		defer f.Close()
 		out = append(out, f)
+		// Sans console, un plantage de Go ne s'écrirait nulle part : sa cause et
+		// sa pile vont à la fin de drctouch.log.
+		crashToLog(f)
 	}
 	logger := slog.New(slog.NewTextHandler(out, &slog.HandlerOptions{Level: &level}))
 	slog.SetDefault(logger)
@@ -402,3 +406,7 @@ func checkUpdate(logger *slog.Logger, ic *tray.Tray) {
 		ic.Notify("Mise à jour", "DRCTouch est à jour ("+app.Version+").")
 	}
 }
+
+// crashToLog envoie le message et la pile d'un plantage de Go (panique non
+// rattrapée, erreur fatale) dans le journal : sans console, ils seraient perdus.
+func crashToLog(f *os.File) { _ = debug.SetCrashOutput(f, debug.CrashOptions{}) }

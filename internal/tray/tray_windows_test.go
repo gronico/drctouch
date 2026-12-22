@@ -213,3 +213,13 @@ func printWindow(hwnd uintptr) (image.Image, error) {
 	}
 	return img, nil
 }
+
+// Une panique dans une procédure de fenêtre est rattrapée : le message suit
+// son traitement par défaut et DRCTouch continue.
+func TestRecoverProc(t *testing.T) {
+	ret := func() (ret uintptr) {
+		defer recoverProc("test", &ret, 0, wmNull, 0, 0)
+		panic("boum dans la fenêtre")
+	}()
+	_ = ret // DefWindowProc d'une fenêtre nulle : 0, sans planter
+}

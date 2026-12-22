@@ -1,6 +1,8 @@
 package tray
 
 import (
+	"bytes"
+	"log/slog"
 	"reflect"
 	"strings"
 	"testing"
@@ -193,5 +195,24 @@ func TestTruncateUTF16(t *testing.T) {
 	}
 	if got := truncateUTF16(strings.Repeat("x", 200), 128); len(got) != 127 {
 		t.Fatalf("longueur %d", len(got))
+	}
+}
+
+// Une panique d'une commande du menu est écrite dans le journal, avec sa
+// pile, au lieu d'arrêter DRCTouch.
+func TestRecoverLogsPanic(t *testing.T) {
+	var buf bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	defer slog.SetDefault(old)
+	func() {
+		defer Recover("commande du menu")
+		panic("boum")
+	}()
+	s := buf.String()
+	for _, want := range []string{"plantage rattrapé", "commande du menu", "boum", "tray_test.go"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("journal sans %q : %s", want, s)
+		}
 	}
 }

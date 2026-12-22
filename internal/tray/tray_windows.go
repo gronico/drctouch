@@ -371,7 +371,8 @@ func (t *Tray) addIcon() bool {
 	return call(pShellNotifyIcon, nimAdd, uintptr(unsafe.Pointer(&nid))) != 0
 }
 
-func mainProc(hwnd, m, wp, lp uintptr) uintptr {
+func mainProc(hwnd, m, wp, lp uintptr) (ret uintptr) {
+	defer recoverProc("icône", &ret, hwnd, m, wp, lp)
 	t := current.Load()
 	if t == nil || hwnd != t.hwnd {
 		return call(pDefWindowProc, hwnd, m, wp, lp)
@@ -481,7 +482,10 @@ func (t *Tray) command(id int) {
 	case id == CmdLogs:
 		t.showLogs()
 	case t.opt.OnCommand != nil:
-		go t.opt.OnCommand(id)
+		go func() {
+			defer Recover("commande du menu")
+			t.opt.OnCommand(id)
+		}()
 	}
 }
 
@@ -528,7 +532,8 @@ func (t *Tray) showLogs() {
 	call(pSetForegroundWnd, w)
 }
 
-func logsProc(hwnd, m, wp, lp uintptr) uintptr {
+func logsProc(hwnd, m, wp, lp uintptr) (ret uintptr) {
+	defer recoverProc("fenêtre Logs", &ret, hwnd, m, wp, lp)
 	t := current.Load()
 	if t == nil || hwnd != t.logWnd.Load() {
 		return call(pDefWindowProc, hwnd, m, wp, lp)
@@ -660,6 +665,16 @@ func utf16At(p uintptr) string {
 	buf := make([]uint16, n)
 	call(pMoveMemory, uintptr(unsafe.Pointer(&buf[0])), p, n*2)
 	return windows.UTF16ToString(buf)
+}
+
+// recoverProc rattrape une panique dans une procédure de fenêtre : sans
+// console, elle arrêterait DRCTouch sans laisser de trace. Elle est écrite
+// dans le journal et le message suit son traitement par défaut.
+func recoverProc(where string, ret *uintptr, hwnd, m, wp, lp uintptr) {
+	if r := recover(); r != nil {
+		logPanic(where, r)
+		*ret = call(pDefWindowProc, hwnd, m, wp, lp)
+	}
 }
 
 func copyUTF16(dst []uint16, s string) {
