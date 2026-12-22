@@ -18,6 +18,7 @@ go test -bench . -run '^$' ./internal/state/ ./internal/actions/ ./internal/app/
 | Intégration | `internal/hub` `press_test.go` | Tape rapide envoyée par une tablette sur un bouton maintenu : touche enfoncée puis levée, `HOLDING` avant `RELEASED`, dans l'ordre à chaque fois ; déconnexion juste après un appui : touche levée |
 | Unitaires | `internal/security`, `internal/certs` | Appairage, blocage après 5 échecs, jetons, révocation, contrôle Host/Origin, contraintes de noms du certificat |
 | Unitaires | `internal/certs` `TestServerCertConcurrent` | Connexions TLS simultanées : un seul certificat serveur créé, le même pour toutes |
+| Unitaires | `internal/security` `TestPairNameLength` | Nom d'appareil limité à 40 caractères sans couper une lettre accentuée |
 | Unitaires | `internal/secret` | DPAPI : aller-retour, seule la clé « DRCTouch v1 » sert (un secret scellé avec l'ancienne « GroTouch v1 » ne s'ouvre plus), autre entropie refusée |
 | Unitaires | `internal/web` `TestWebIcons` | Icônes du site : `favicon.ico` (3 tailles), `icon-32.png`, `apple-touch-icon.png` (180), `icon-192.png` et `icon-512.png` servies en PNG à la bonne taille, référencées par la page et le manifeste, servies aussi par la page d'installation (installation, administration, documentation), plus d'`icon.svg` |
 | Unitaires | `internal/web` `TestCrestHasNoBackground` | Blason sans fond (`blason.png`) : servi en PNG, coins et hangar transparents, blason opaque, affiché dans le rail, l'appairage et les pages d'aide |

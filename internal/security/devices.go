@@ -25,6 +25,9 @@ const (
 	RoleRead    = "read"    // affichage seulement
 )
 
+// maxName : longueur du nom d'un appareil, la même que sur la page (index.html).
+const maxName = 40
+
 // Device est un appareil appairé.
 type Device struct {
 	ID        string    `json:"id"`
@@ -137,8 +140,8 @@ func (r *Registry) Pair(code, name string) (Device, string, error) {
 	if name == "" {
 		name = "Appareil"
 	}
-	if len(name) > 40 {
-		name = name[:40]
+	if letters := []rune(name); len(letters) > maxName {
+		name = string(letters[:maxName]) // en caractères, pour ne pas couper une lettre accentuée
 	}
 	token := randomString(32)
 	d := &Device{ID: randomHex(8), Name: name, Role: p.Role, TokenHash: hash(token), Created: now, LastSeen: now}
