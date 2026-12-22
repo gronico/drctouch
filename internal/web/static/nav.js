@@ -154,6 +154,7 @@ function showPage(id) {
   revealTab();
   const root = $("#page");
   root.replaceChildren();
+  if (!again) root.scrollTop = 0; // sinon la page s'ouvre là où la précédente avait défilé
   root.dataset.page = id;
   const special = (typeof DECK_PAGE !== "undefined" && p === DECK_PAGE) ? makeDeckPage
     : (typeof SON_PAGE !== "undefined" && p === SON_PAGE) ? makeSonPage : null;

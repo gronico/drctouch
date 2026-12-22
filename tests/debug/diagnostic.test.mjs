@@ -100,12 +100,23 @@ test("page quittée avant la suite : rien ne s'ajoute à la suivante, ni en doub
   assert.equal(p.shown(), "link value events " + ALL);
 });
 
-test("reconnexion sur Diagnostic : tout revient d'un coup, la page garde sa hauteur", () => {
+test("reconnexion sur Diagnostic : tout revient d'un coup, à la même place", () => {
   const p = open();
   p.show("diag");
   p.settle();
+  p.root.scrollTop = 4000;
   p.show("diag");
   assert.equal(p.shown(), "link value events " + ALL);
+  assert.equal(p.root.scrollTop, 4000);
+});
+
+test("une autre page s'ouvre en haut, même si la précédente avait défilé", () => {
+  const p = open();
+  p.show("diag");
+  p.settle();
+  p.root.scrollTop = 4000;
+  p.show("vaisseau");
+  assert.equal(p.root.scrollTop, 0);
 });
 
 test("layout.json sans page Diagnostic, ou réduite : la suite reste là, avec liaison et journal", () => {
