@@ -25,7 +25,7 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 | `internal/update` | « Rechercher une mise à jour » : dernière release GitHub de `gronico/drctouch` et comparaison des numéros de version, seulement au clic |
 | `internal/logbuf` | Tampon circulaire des 2 000 dernières lignes du journal, avec abonnement, pour la fenêtre Logs |
 | `internal/autostart` | « Démarrer avec Windows » : valeur `DRCTouch` de `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` |
-| `internal/app` | Assemble tout : configuration, certificats, jeu, hub, serveurs HTTP |
+| `internal/app` | Assemble tout : `app.go` donne le déroulé (`Run`), `start.go` les étapes du démarrage (dossier de données, jeu, boutons, son, hub), `serve.go` les ports et les serveurs HTTP, `actions.go` la liste des actions du jeu et le journal ; l'arrêt défait les étapes en commençant par la fin |
 | `internal/schema` | Schéma `.proto` du jeu, embarqué, compilé au démarrage (pas de génération de code) |
 | `internal/game` | Client gRPC : flux de télémétrie, déclenchement d'actions, liste des actions |
 | `internal/fakegame` | Faux serveur de jeu, pour les tests et l'option `-fake` |
