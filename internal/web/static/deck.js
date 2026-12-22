@@ -40,14 +40,16 @@ function loadDeckData() {
   return deck.loading;
 }
 
-// Hauteur prise sur la page du Deck par le choix du modèle et les marges.
-const DECK_HEAD_H = 64;
+// Hauteur prise sur la page du Deck par le choix du modèle et l'espace dessous.
+const DECK_HEAD_H = 56;
+// Marges de la page du Deck, en haut et en bas (style.css) : pour l'estimation, avant tout dessin.
+const DECK_PAD = 8;
 const deckModel = () => {
   const ds = (deck.data && deck.data.decks) || [];
   const chosen = ds.find((d) => d.id === deck.model);
   if (chosen) return chosen;
   const v = viewSize(), room = LayoutCore.room(v.w, v.h);
-  return ds.find((d) => d.id === DeckCore.defaultDeck(ds, room.w, room.h - DECK_HEAD_H)) || ds[0];
+  return ds.find((d) => d.id === DeckCore.defaultDeck(ds, room.w, room.h - DECK_HEAD_H - DECK_PAD)) || ds[0];
 };
 const deckPage = (m) => m.pages.find((p) => p.name === deck.page) || m.pages[0];
 const fieldOf = (id) => (deck.data.fields || {})[id];
@@ -289,8 +291,10 @@ function makeDeckPage() {
 // Taille des touches : la façade tient dans la largeur et la hauteur disponibles.
 function fitDeck(face, m) {
   const apply = () => {
-    // #page a déjà sa taille : tout l'écran moins le rail ou la barre des onglets.
-    const w = $("#page").clientWidth - 8, h = $("#page").clientHeight - DECK_HEAD_H;
+    // #page a déjà sa taille : tout l'écran moins le rail ou la barre des onglets. Ses marges ne sont pas
+    // à prendre : en plein écran sur iPad, l'une d'elles laisse la place de la croix de Safari.
+    const page = $("#page"), s = getComputedStyle(page), px = (side) => parseFloat(s["padding" + side]) || 0;
+    const w = page.clientWidth - px("Left") - px("Right"), h = page.clientHeight - px("Top") - px("Bottom") - DECK_HEAD_H;
     // En unités de touche (DeckCore.faceUnits) : touches, espaces, bord, molettes.
     const { across, down } = DeckCore.faceUnits(m);
     const k = Math.max(40, Math.min(150, Math.floor(Math.min(w / across, h / down))));

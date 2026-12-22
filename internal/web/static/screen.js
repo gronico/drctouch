@@ -114,8 +114,13 @@ function updateFullscreenButton() {
   const on = !!fs.element();
   // Safari sur iPad pose sa croix « quitter le plein écran » en haut à
   // gauche de l'écran : on lui laisse la place, sur le bord que donne
-  // LayoutCore.cross (data-cross).
-  document.documentElement.classList.toggle("fs-ios", on && isIOS());
+  // LayoutCore.cross (data-cross). Le Deck refait alors ses touches : cette
+  // place change parfois après l'événement resize.
+  const html = document.documentElement, cross = on && isIOS();
+  if (html.classList.contains("fs-ios") !== cross) {
+    html.classList.toggle("fs-ios", cross);
+    window.dispatchEvent(new Event("drctouch-rotation"));
+  }
   b.setAttribute("aria-pressed", String(on));
   b.title = on ? "Quitter le plein écran" : "Plein écran";
 }
