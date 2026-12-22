@@ -160,7 +160,7 @@ node tests/e2e/run.mjs dist\drctouch-test.exe captures
 
 Pour régénérer les captures de la documentation, définir `$env:DOC_CAPTURES = 'docs/captures'` avant la dernière commande.
 
-**Tout en une commande** : `scripts\verifier-et-lancer.ps1` construit l'exe, lance tous les tests ci-dessus (gofmt, go vet, go test, capture de la fenêtre Logs (`TestTrayAndLogsWindow` avec `DOC_CAPTURES`), `node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs tests/son/son-core.test.mjs tests/rotation/rotation-core.test.mjs tests/onglets/tabs-core.test.mjs tests/vaisseau/holo.test.mjs`, puis `run.mjs` et `deck.mjs` avec les captures de la documentation régénérées dans `docs\captures`) et, si tout passe, lance l'application. On l'ouvre dans sa propre fenêtre PowerShell, qui reste ouverte à la fin :
+**Tout en une commande** : `scripts\verifier-et-lancer.ps1` construit l'exe, lance tous les tests ci-dessus (gofmt, go vet, go test, capture de la fenêtre Logs (`TestTrayAndLogsWindow` avec `DOC_CAPTURES`), `node --test 'tests/*/*.test.mjs'`, puis `run.mjs` et `deck.mjs` avec les captures de la documentation régénérées dans `docs\captures`) et, si tout passe, lance l'application. On l'ouvre dans sa propre fenêtre PowerShell, qui reste ouverte à la fin :
 
 ```powershell
 cd C:\Users\groni\Documents\grotouch-dev
