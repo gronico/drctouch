@@ -416,13 +416,22 @@
     return null;
   }
 
+  // Texte d'une touche : la police baisse jusqu'à 8 pour tenir dans la largeur ; plus long encore,
+  // le texte est coupé avec « … » au lieu de déborder. Un caractère gras fait 0,62 fois la police.
+  function fitText(t, base, width) {
+    const text = String(t === null || t === undefined ? "" : t), chars = [...text], CHAR = 0.62, MIN = 8;
+    if (chars.length * base * CHAR <= width) return { text, size: base };
+    const size = Math.max(MIN, Math.floor(width / (chars.length * CHAR))), room = Math.floor(width / (size * CHAR));
+    return { text: chars.length > room ? chars.slice(0, Math.max(1, room - 1)).join("").trimEnd() + "…" : text, size };
+  }
+
   // Molettes d'un modèle : null sans molettes ; knobs = boutons de molette (◀ ● ▶)
   // dessinés sous les bandes tactiles ; strip = hauteur des bandes, en touches.
   // Le + XL n'a que ses bandes tactiles : elles prennent la place des boutons.
   function dialLayout(m) {
     if (!m || !m.encoders) return null;
     const knobs = m.id !== "plus-xl";
-    return { knobs, strip: knobs ? 1.05 : 1.92 };
+    return { knobs, strip: knobs ? 1.35 : 1.92 };
   }
 
   // Taille de la façade en unités de touche : touches, espaces de 0,12, bord de
@@ -506,7 +515,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, dialLayout, faceUnits, defaultDeck,
+    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, dialLayout, faceUnits, defaultDeck,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

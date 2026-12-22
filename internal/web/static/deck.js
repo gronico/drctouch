@@ -40,9 +40,14 @@ function loadDeckData() {
   return deck.loading;
 }
 
+// Hauteur prise sur la page du Deck par le choix du modèle et les marges.
+const DECK_HEAD_H = 64;
 const deckModel = () => {
   const ds = (deck.data && deck.data.decks) || [];
-  return ds.find((d) => d.id === deck.model) || ds.find((d) => d.id === DeckCore.defaultDeck(ds, viewSize().w, viewSize().h - 120)) || ds[0];
+  const chosen = ds.find((d) => d.id === deck.model);
+  if (chosen) return chosen;
+  const v = viewSize(), room = LayoutCore.room(v.w, v.h);
+  return ds.find((d) => d.id === DeckCore.defaultDeck(ds, room.w, room.h - DECK_HEAD_H)) || ds[0];
 };
 const deckPage = (m) => m.pages.find((p) => p.name === deck.page) || m.pages[0];
 const fieldOf = (id) => (deck.data.fields || {})[id];
@@ -202,6 +207,7 @@ function makeDeckPage() {
     if (!make) { b.classList.add("empty"); b.disabled = true; b.setAttribute("aria-label", "Touche vide"); grid.append(b); continue; }
     const r = make(k, ctx);
     b.dataset.kind = k.kind;
+    if (r.danger) b.classList.add("danger");
     b.append(r.svg);
     b.title = r.title || "";
     b.setAttribute("aria-label", r.title || k.kind);
@@ -277,15 +283,14 @@ function makeDeckPage() {
 // Taille des touches : la façade tient dans la largeur et la hauteur disponibles.
 function fitDeck(face, m) {
   const apply = () => {
-    const page = $("#page");
-    const w = (page ? page.clientWidth : viewSize().w) - 24;
-    const h = viewSize().h - (($("#bar") || {}).offsetHeight || 60) - 90;
+    // #page a déjà sa taille : tout l'écran moins le rail ou la barre des onglets.
+    const w = $("#page").clientWidth - 8, h = $("#page").clientHeight - DECK_HEAD_H;
     // En unités de touche (DeckCore.faceUnits) : touches, espaces, bord, molettes.
     const { across, down } = DeckCore.faceUnits(m);
     const k = Math.max(40, Math.min(150, Math.floor(Math.min(w / across, h / down))));
     face.style.setProperty("--k", k + "px");
   };
-  // Avant l'insertion dans la page, #page a déjà sa largeur : on calcule tout de suite.
+  // Calculé tout de suite, avant l'insertion dans la page.
   apply();
   fitDeck.apply = apply;
   if (!fitDeck.bound) {

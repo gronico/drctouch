@@ -1,49 +1,63 @@
 // DRCTouch : touches du Deck, une fabrique par type (profils de StarDeck, deck.json).
-// Chacune renvoie { svg, title, update(rc), press? } ; rc = contexte de lecture (readCtx, deck.js).
+// Chacune renvoie { svg, title, update(rc), press?, danger? } ; rc = contexte de lecture (readCtx, deck.js).
+// Dessin dans un carré de 72 : le nom en haut, la valeur en grand au milieu, le niveau ou l'unité en bas.
 "use strict";
 
 function keyFrame(cls) {
   const svg = sv("svg", { viewBox: "0 0 72 72", class: "dk-svg " + (cls || ""), "aria-hidden": "true" });
   return svg;
 }
+// Nom de la touche, en haut.
+function keyLabel(svg, text, x = 36) {
+  const t = svText(svg, x, 14, 11, "dk-label");
+  fitText(t, text, 11, 2 * x - 6);
+  return t;
+}
+// Action dangereuse pour le jeu (deck.json), ou protégée par un appui long ou une confirmation
+// (actions.json) : hachures et panneau ⚠.
+function keyDanger(name) {
+  const act = (deck.data.actions || {})[name] || {}, def = ((app.hello && app.hello.buttons) || {})[sdkButton(name)] || {};
+  return !!(act.danger || def.protect);
+}
 
 const KEY_KINDS = {
+  // Déclencher : une icône et le nom de l'action.
   trigger(k) {
     const svg = keyFrame("dk-trigger");
     const name = k.game_action;
     const label = k.label || actionLabel(name);
-    const act = (deck.data.actions || {})[name] || {};
-    const cat = (act.category || "").toUpperCase();
+    const danger = keyDanger(name);
     // Icône de l'action (assets.toml de StarDeck), en rouge pour les dangereuses ;
-    // sans icône, le rond bleu.
+    // sans icône, un rond.
     const glyph = DeckCore.actionGlyph(deck.data.actions, name);
-    if (glyph) svIcon(svg, glyph, 20, 6, 32, act.danger ? "danger" : "");
+    if (glyph) svIcon(svg, glyph, danger ? 21 : 18, danger ? 5 : 7, danger ? 30 : 36, danger ? "danger" : "");
     else {
-      sv("circle", { cx: 36, cy: 26, r: 11, class: "dk-glyph" }, svg);
-      sv("circle", { cx: 36, cy: 26, r: 4, class: "dk-glyph-dot" }, svg);
+      sv("circle", { cx: 36, cy: danger ? 20 : 25, r: 12, class: "dk-glyph" }, svg);
+      sv("circle", { cx: 36, cy: danger ? 20 : 25, r: 4, class: "dk-glyph-dot" }, svg);
     }
-    const t = svText(svg, 36, 52, 12, "dk-label");
-    fitText(t, label, 12, 64);
-    const c = svText(svg, 36, 65, 7, "dk-sub");
-    setText(c, cat);
-    return { svg, title: label, press: () => ({ button: sdkButton(name) }), update() {} };
+    fitText(svText(svg, 36, danger ? 49 : 60, 13, "dk-name"), label, 13, 66);
+    if (danger) { svSign(svg, 54, 4, 14); setText(svText(svg, 36, 61, 9, "dk-sub"), "MAINTENIR"); }
+    return { svg, title: label, danger, press: () => ({ button: sdkButton(name) }), update() {} };
   },
 
+  // Basculer : le nom, l'icône, et en bas un voyant qui dit l'état.
   "state-toggle"(k) {
     const f = fieldOf(k.field) || {};
     const svg = keyFrame("dk-toggle");
-    const lbl = svText(svg, 36, 14, 10, "dk-label");
-    fitText(lbl, k.label || f.label || k.field, 10, 64);
+    keyLabel(svg, k.label || f.label || k.field);
+    const danger = keyDanger(f.toggle || (f.cycle && f.cycle.forward));
     // Icône de l'action liée (comme les images d'état de StarDeck), teinte selon
     // l'état ; sans icône, l'interrupteur à glissière.
     const glyph = DeckCore.toggleGlyph(f, deck.data.actions);
-    if (!glyph) sv("rect", { x: 14, y: 26, width: 44, height: 20, rx: 10, class: "dk-track" }, svg);
-    const knob = glyph ? null : sv("circle", { cx: 24, cy: 36, r: 7, class: "dk-knob" }, svg);
-    if (glyph) svIcon(svg, glyph, 22, 20, 28, "dk-toggle-icon");
-    const st = svText(svg, 36, 63, 10, "dk-state");
+    if (!glyph) sv("rect", { x: 16, y: 22, width: 40, height: 20, rx: 10, class: "dk-track" }, svg);
+    const knob = glyph ? null : sv("circle", { cx: 26, cy: 32, r: 7, class: "dk-knob" }, svg);
+    if (glyph) svIcon(svg, glyph, 23, 18, 27, "dk-toggle-icon");
+    if (danger) svSign(svg, 4, 22, 13);
+    sv("rect", { x: 7, y: 48, width: 58, height: 17, rx: 3, class: "dk-lamp-box" }, svg);
+    const st = svText(svg, 36, 61, 13, "dk-state");
     let state = "unknown";
     return {
-      svg, title: f.long || f.label,
+      svg, title: f.long || f.label, danger,
       // Bascule : une seule action. Cycle (transformation) : sortir si rentré, rentrer sinon.
       press: () => (f.toggle ? { button: sdkButton(f.toggle) }
         : f.cycle ? { button: sdkButton(state === "on" || state === "deploying" ? f.cycle.back : f.cycle.forward) } : null),
@@ -51,69 +65,61 @@ const KEY_KINDS = {
         const s = DeckCore.toggleState(f, DeckCore.read(f, rc));
         state = s;
         svg.dataset.state = s;
-        if (knob) setAttr(knob, "cx", s === "on" ? 48 : s === "deploying" || s === "retracting" ? 36 : 24);
-        setText(st, { on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---" }[s]);
+        if (knob) setAttr(knob, "cx", s === "on" ? 46 : s === "deploying" || s === "retracting" ? 36 : 26);
+        fitText(st, { on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---" }[s], 13, 56);
       },
     };
   },
 
+  // Lire : la valeur en grand, et son niveau quand elle a une échelle.
   gauge(k) {
     const f = fieldOf(k.field) || {};
     const st = k.settings || {};
     const visual = st.visual || "number";
     const svg = keyFrame("dk-gauge dk-vis-" + visual);
-    const lbl = svText(svg, 36, 13, 10, "dk-label");
-    fitText(lbl, st.label_text || f.label || k.field, 10, 64);
-    let draw = () => {};
-    if (visual === "progress") {
-      const segs = st.progress_style === "segments";
-      const side = st.progress_layout === "side";
-      const box = side ? { x: 56, y: 18, w: 10, h: 48 } : { x: 6, y: 18, w: 60, h: 48 };
-      sv("rect", { x: box.x, y: box.y, width: box.w, height: box.h, rx: 3, class: "dk-bar-bg" }, svg);
-      const parts = [];
-      const n = segs ? 10 : 1;
-      for (let i = 0; i < n; i++) {
-        const h = box.h / n;
-        parts.push(sv("rect", { x: box.x + 1, y: box.y + box.h - (i + 1) * h + (segs ? 1 : 0), width: box.w - 2, height: segs ? h - 2 : 0, rx: 2, class: "dk-bar" }, svg));
-      }
-      draw = (r, color) => {
-        if (segs) parts.forEach((p, i) => { setAttr(p, "opacity", r !== null && (i + 0.5) / n <= r ? 1 : 0.12); setAttr(p, "fill", color); });
-        else { const h = Math.max(0, (r || 0) * (box.h - 2)); setAttr(parts[0], "y", box.y + box.h - 1 - h); setAttr(parts[0], "height", h); setAttr(parts[0], "fill", color); }
-      };
-    } else if (visual === "ring" || visual === "led_arc") {
-      sv("path", { d: arcPath(36, 41, 22, -135, 135), class: "dk-ring-bg" }, svg);
+    const round = visual === "ring" || visual === "led_arc";
+    const side = visual === "progress" && st.progress_layout === "side";
+    const x = side ? 29 : 36;
+    keyLabel(svg, st.label_text || f.label || k.field, x);
+    // Couleur choisie dans deck.json (accent_color) : un filet en haut. Le niveau, lui, garde les
+    // couleurs d'état : le rouge de la santé dans StarDeck passerait pour une alerte.
+    if (st.accent_color) sv("rect", { x: x - 11, y: 0, width: 22, height: 2.5, fill: st.accent_color, class: "dk-accent" }, svg);
+    let draw;
+    if (side) draw = svLevel(svg, 10, { x: 56, y: 6, w: 10, h: 60, up: true });
+    else if (visual === "progress") draw = svLevel(svg, st.progress_style === "segments" ? 10 : 1, { h: 10 });
+    else if (visual === "ring") {
+      sv("path", { d: arcPath(36, 44, 23, -135, 135), class: "dk-ring-bg" }, svg);
       const arc = sv("path", { d: "", class: "dk-ring" }, svg);
+      // En style : la règle .dk-ring passerait devant l'attribut stroke.
+      const paint = onChange((c) => { arc.style.stroke = c; });
+      draw = (r, color) => { setAttr(arc, "d", r > 0 ? arcPath(36, 44, 23, -135, -135 + 270 * r) : ""); paint(color); };
+    } else if (visual === "led_arc") {
       const leds = [];
-      if (visual === "led_arc") for (let i = 0; i < 12; i++) {
-        const a = -135 + (i + 0.5) * (270 / 12);
-        leds.push(sv("circle", { cx: 36 + 22 * Math.sin((a * Math.PI) / 180), cy: 41 - 22 * Math.cos((a * Math.PI) / 180), r: 3, class: "dk-led" }, svg));
+      for (let i = 0; i < 12; i++) {
+        const a = ((-135 + (i + 0.5) * (270 / 12)) * Math.PI) / 180;
+        leds.push(sv("circle", { cx: 36 + 24 * Math.sin(a), cy: 44 - 24 * Math.cos(a), r: 3.2 }, svg));
       }
-      draw = (r, color) => {
-        if (leds.length) { leds.forEach((l, i) => { setAttr(l, "opacity", r !== null && (i + 0.5) / 12 <= r ? 1 : 0.15); setAttr(l, "fill", color); }); return; }
-        setAttr(arc, "d", r > 0 ? arcPath(36, 41, 22, -135, -135 + 270 * r) : "");
-        setAttr(arc, "stroke", color);
-      };
+      draw = (r, color) => leds.forEach((l, i) => { setAttr(l, "fill", r !== null && (i + 0.5) / 12 <= r ? color : "var(--raised-hi)"); });
     } else if (visual === "graph") {
       const line = sv("polyline", { points: "", class: "dk-graph" }, svg);
       draw = (r, color) => {
         const h = deck.history.get(k.field) || [];
-        const pts = h.map((v, i) => `${(6 + (i * 60) / Math.max(1, h.length - 1)).toFixed(1)},${(66 - v * 44).toFixed(1)}`);
+        const pts = h.map((v, i) => `${(6 + (i * 60) / Math.max(1, h.length - 1)).toFixed(1)},${(68 - v * 18).toFixed(1)}`);
         setAttr(line, "points", pts.join(" "));
         setAttr(line, "stroke", color);
       };
-    }
-    const big = visual === "number" || visual === "graph";
-    const val = svText(svg, visual === "progress" && st.progress_layout === "side" ? 30 : 36, big ? 45 : visual === "progress" ? 48 : 47, big ? 20 : 14, "dk-value");
+    } else draw = svLevel(svg, 1);
+    const size = round ? 19 : side ? 24 : 30, width = round ? 34 : side ? 50 : 66;
+    const val = svText(svg, x, round ? 50 : 47, size, "dk-value");
     return {
       svg, title: f.long || f.label,
-      press: () => (st.press_kind === "game" && st.press_action ? { button: sdkButton(st.press_action) } : null),
+      press: st.press_kind === "game" && st.press_action ? () => ({ button: sdkButton(st.press_action) }) : null, // sans action, la touche se lit seulement
       update(rc) {
         const raw = DeckCore.read(f, rc);
         const lv = DeckCore.level(f, raw, st);
-        const color = st.accent_color && !lv ? st.accent_color : LEVEL_COLOR[lv];
-        fitText(val, DeckCore.format(f, raw, "key"), big ? 20 : 14, visual === "progress" && st.progress_layout === "side" ? 46 : 64);
+        fitText(val, DeckCore.format(f, raw, "key"), size, width);
         svg.dataset.level = lv;
-        draw(DeckCore.ratio(f, raw, st), color);
+        draw(DeckCore.ratio(f, raw, st), LEVEL_COLOR[lv]);
       },
     };
   },
@@ -121,9 +127,11 @@ const KEY_KINDS = {
   annunciator(k) {
     const f = fieldOf(k.field) || {};
     const svg = keyFrame("dk-ann");
-    sv("rect", { x: 5, y: 5, width: 62, height: 62, rx: 6, class: "dk-lamp" }, svg);
-    const t = svText(svg, 36, 44, 18, "dk-lamp-text");
-    fitText(t, k.label || f.label || k.field, 18, 56);
+    // Voyant : discret quand tout va bien, toute la touche s'allume sinon.
+    sv("rect", { x: 0, y: 0, width: 72, height: 72, class: "dk-lamp" }, svg);
+    const t = svText(svg, 36, 41, 19, "dk-lamp-text");
+    fitText(t, k.label || f.label || k.field, 19, 64);
+    sv("circle", { cx: 36, cy: 56, r: 4.5, class: "dk-lamp-led" }, svg);
     return {
       svg, title: f.long,
       update(rc) {
@@ -138,9 +146,9 @@ const KEY_KINDS = {
     const svg = keyFrame("dk-pagekey");
     const target = ctx.model.pages.find((p) => p.name === k.target);
     const arrow = !!(k.settings && k.settings.nav_arrow);
-    const t = svText(svg, arrow ? 32 : 36, 42, 15, "dk-page-label");
-    fitText(t, k.label || (target ? target.label : k.target), 15, arrow ? 52 : 62);
-    if (arrow) sv("path", { d: "M61 30l6 6-6 6", class: "dk-arrow" }, svg);
+    const t = svText(svg, arrow ? 31 : 36, 41, 16, "dk-page-label");
+    fitText(t, k.label || (target ? target.label : k.target), 16, arrow ? 52 : 64);
+    if (arrow) sv("path", { d: "M61 30l5 6-5 6", class: "dk-arrow" }, svg);
     const pages = [k.target, ...(k.also || [])];
     return {
       svg, title: "Page " + (target ? target.label : k.target),
@@ -156,19 +164,19 @@ const KEY_KINDS = {
     // dossier au-dessus du nom, l'étiquette DOSSIER en haut à droite.
     const icon = DeckCore.iconHref(target && target.icon);
     if (icon) {
-      sv("path", { d: "M8 5h3l1 1h4v5H8z", class: "dk-folder-tag" }, svg);
-      setText(svText(svg, 44, 11, 7, "dk-sub"), "DOSSIER");
-      svIcon(svg, icon, 22, 17, 28, "");
+      sv("path", { d: "M8 5h4l1.5 1.5h5V12H8z", class: "dk-folder-tag" }, svg);
+      setText(svText(svg, 44, 12, 8, "dk-sub"), "DOSSIER");
+      svIcon(svg, icon, 21, 17, 30, "");
     } else sv("path", { d: "M20 22h12l4 5h16v20H20z", class: "dk-glyph" }, svg);
-    const t = svText(svg, 36, 62, 11, "dk-label");
-    fitText(t, target ? target.label : k.target, 11, 64);
+    const t = svText(svg, 36, 62, 13, "dk-name");
+    fitText(t, target ? target.label : k.target, 13, 66);
     return { svg, title: "Dossier " + k.target, press: () => ({ local: () => deckOpenPage(k.target, true) }), update() {} };
   },
 
   back(k, ctx) {
     const svg = keyFrame("dk-folder dk-back");
-    sv("path", { d: "M42 22l-14 14 14 14", class: "dk-arrow big" }, svg);
-    const t = svText(svg, 36, 64, 9, "dk-sub");
+    sv("path", { d: "M42 16l-14 14 14 14", class: "dk-arrow big" }, svg);
+    const t = svText(svg, 36, 62, 12, "dk-name");
     setText(t, "RETOUR");
     return { svg, title: "Retour", press: () => ({ local: () => deckOpenPage(ctx.page.parent, true) }), update() {} };
   },
@@ -177,10 +185,9 @@ const KEY_KINDS = {
     const svg = keyFrame("dk-status");
     // Emblème de StarDeck en filigrane (touche Game de StarDeck), de la couleur de l'état.
     svIcon(svg, DeckCore.iconHref(DeckCore.EMBLEM), 14, 18, 44, "dk-emblem");
-    const top = svText(svg, 36, 14, 9, "dk-label");
-    setText(top, "JEU");
-    const val = svText(svg, 36, 42, 13, "dk-value");
-    const sub = svText(svg, 36, 62, 9, "dk-sub");
+    keyLabel(svg, "JEU");
+    const val = svText(svg, 36, 43, 20, "dk-value");
+    const sub = svText(svg, 36, 62, 10, "dk-sub");
     return {
       svg, title: "Liaison et état du jeu",
       update(rc) {
@@ -192,7 +199,7 @@ const KEY_KINDS = {
           cls = gs === "IN_GAME" ? "ok" : "warn";
         } else if (link === "connecting") { text = "ATTENTE"; cls = "warn"; }
         if (deckStale()) { text = "FIGÉ"; cls = "warn"; }
-        fitText(val, text, 13, 62);
+        fitText(val, text, 20, 66);
         svg.dataset.level = cls;
         const fps = rc.values["game.debug.fps"];
         setText(sub, typeof fps === "number" ? `${Math.round(fps)} FPS` : ($("#latency").textContent || ""));
@@ -203,23 +210,19 @@ const KEY_KINDS = {
   boost(k) {
     const f = fieldOf("boost_reserves") || {}, fo = fieldOf("boost_output") || {}, fe = fieldOf("boost_engaged") || {}, fc = fieldOf("boost_critical") || {};
     const svg = keyFrame("dk-boost");
-    const lbl = svText(svg, 30, 14, 10, "dk-label");
-    setText(lbl, "BOOST");
-    sv("rect", { x: 56, y: 6, width: 10, height: 60, rx: 3, class: "dk-bar-bg" }, svg);
-    const segs = [];
-    for (let i = 0; i < 10; i++) segs.push(sv("rect", { x: 57, y: 6 + 60 - (i + 1) * 6 + 1, width: 8, height: 4, rx: 1, class: "dk-bar" }, svg));
-    const val = svText(svg, 30, 45, 18, "dk-value");
-    const sub = svText(svg, 30, 63, 8, "dk-sub");
+    keyLabel(svg, "BOOST", 29);
+    const draw = svLevel(svg, 10, { x: 56, y: 6, w: 10, h: 60, up: true });
+    const val = svText(svg, 29, 46, 24, "dk-value");
+    const sub = svText(svg, 29, 63, 9, "dk-sub");
     return {
       svg, title: "Boost",
       update(rc) {
         const engaged = (DeckCore.read(fe, rc) || {}).v === true, crit = (DeckCore.read(fc, rc) || {}).v === true;
         const raw = DeckCore.read(engaged ? fo : f, rc);
         const r = DeckCore.ratio(f, raw) ?? 0;
-        setText(val, raw ? Math.round(r * 100) + "%" : DeckCore.NO_DATA);
+        fitText(val, raw ? Math.round(r * 100) + "%" : DeckCore.NO_DATA, 24, 50);
         setText(sub, engaged ? "SORTIE" : "RÉSERVE");
-        const color = crit ? "var(--bad)" : engaged ? "var(--warn)" : "var(--dk-accent)";
-        segs.forEach((p, i) => { setAttr(p, "opacity", (i + 0.5) / 10 <= r ? 1 : 0.12); setAttr(p, "fill", color); });
+        draw(r, crit ? LEVEL_COLOR.critical : engaged ? LEVEL_COLOR.warning : LEVEL_COLOR[""]);
         svg.classList.toggle("pulse", crit);
       },
     };
@@ -230,26 +233,21 @@ const KEY_KINDS = {
     const id = { speed: "speed", heading: "heading", alt: "alt", altitude: "alt", radar_alt: "radar_alt", vsi: "vsi", density: "atmo_density", atmo: "atmo_density", g: "g_current" }[metric] || metric;
     const f = fieldOf(id) || {};
     const svg = keyFrame("dk-fi");
-    const lbl = svText(svg, 36, 13, 10, "dk-label");
-    setText(lbl, f.label || metric.toUpperCase());
+    keyLabel(svg, f.label || metric.toUpperCase());
     const graphic = k.settings && k.settings.fi_display === "graphic";
-    let tape = null;
-    if (metric === "heading" || graphic) {
-      sv("rect", { x: 6, y: 52, width: 60, height: 12, rx: 2, class: "dk-bar-bg" }, svg);
-      tape = sv("rect", { x: 7, y: 53, width: 0, height: 10, rx: 2, class: "dk-bar" }, svg);
-    }
-    const val = svText(svg, 36, tape ? 40 : 44, 20, "dk-value");
-    const unit = svText(svg, 36, 64, 9, "dk-sub");
+    const tape = metric === "heading" || graphic ? svLevel(svg, 1) : null;
+    const val = svText(svg, 36, 47, 30, "dk-value");
+    const unit = svText(svg, 36, 64, 11, "dk-sub");
     if (!tape) setText(unit, f.unit || "");
     return {
       svg, title: f.long,
       update(rc) {
         const raw = DeckCore.read(f, rc);
-        fitText(val, DeckCore.format(f, raw, "key"), 20, 64);
+        fitText(val, DeckCore.format(f, raw, "key"), 30, 66);
         if (tape) {
           const v = raw && raw.t === "num" ? raw.v : 0;
           const r = metric === "heading" ? (((v % 360) + 360) % 360) / 360 : metric === "density" || metric === "atmo" ? Math.min(1, v / 1.3) : DeckCore.ratio(f, raw) ?? 0;
-          setAttr(tape, "width", (58 * r).toFixed(1));
+          tape(r, LEVEL_COLOR[""]);
         }
       },
     };
@@ -259,11 +257,10 @@ const KEY_KINDS = {
     const f = fieldOf("master_mode") || {};
     const press = (k.settings && k.settings.mm_press) || "cycle";
     const svg = keyFrame("dk-mm");
-    const lbl = svText(svg, 36, 13, 10, "dk-label");
-    setText(lbl, "MODE");
-    const val = svText(svg, 36, 44, 20, "dk-value");
-    const nav = sv("rect", { x: 10, y: 54, width: 24, height: 8, rx: 2, class: "dk-seg" }, svg);
-    const scm = sv("rect", { x: 38, y: 54, width: 24, height: 8, rx: 2, class: "dk-seg" }, svg);
+    keyLabel(svg, "MODE");
+    const val = svText(svg, 36, 47, 30, "dk-value");
+    const nav = sv("rect", { x: 7, y: 57, width: 27, height: 8, rx: 2, class: "dk-seg" }, svg);
+    const scm = sv("rect", { x: 38, y: 57, width: 27, height: 8, rx: 2, class: "dk-seg" }, svg);
     let mode = "";
     return {
       svg, title: "Mode maître",
@@ -275,7 +272,7 @@ const KEY_KINDS = {
       update(rc) {
         const raw = DeckCore.read(f, rc);
         mode = raw && raw.t === "enum" ? raw.v : "";
-        fitText(val, raw ? DeckCore.format(f, raw, "key") : "---", 20, 62);
+        fitText(val, raw ? DeckCore.format(f, raw, "key") : "---", 30, 66);
         nav.classList.toggle("lit", mode === "NAVIGATION");
         scm.classList.toggle("lit", mode === "SCM");
         svg.classList.toggle("spooling", rc.values["vehicle.master_mode.spooled"] === false && !!raw);
@@ -288,29 +285,27 @@ const KEY_KINDS = {
     const SET = { flight: "v_set_flight_mode", guns: "v_set_guns_mode", scan: "v_set_scan_mode", mining: "v_set_mining_mode", quantum: "v_set_quantum_mode", salvage: "v_set_salvage_mode", refuel: "v_set_refuel_mode" };
     const p = (k.settings && k.settings.om_press) || "forward";
     const svg = keyFrame("dk-om");
-    const lbl = svText(svg, 36, 13, 10, "dk-label");
-    setText(lbl, "MODE OP");
-    const val = svText(svg, 36, 44, 18, "dk-value");
-    const sub = svText(svg, 36, 63, 8, "dk-sub");
+    keyLabel(svg, "MODE OP");
+    const val = svText(svg, 36, 46, 28, "dk-value");
+    const sub = svText(svg, 36, 63, 10, "dk-sub");
     return {
       svg, title: "Mode opérateur",
       press: () => ({ button: sdkButton(SET[p] || (p === "back" ? "v_operator_mode_cycle_back" : "v_operator_mode_cycle_forward")) }),
       update(rc) {
         const v = rc.values["actor.state.operator_mode"];
-        fitText(val, v ? SHORT[v] || v : "---", 18, 62);
-        setText(sub, v ? (ENUM_FR[v] || v).toUpperCase() : "");
+        const short = v ? SHORT[v] || v : "---", full = v ? (ENUM_FR[v] || v).toUpperCase() : "";
+        fitText(val, short, 28, 66);
+        fitText(sub, full !== short ? full : "", 10, 66); // le nom entier, seulement s'il en dit plus
       },
     };
   },
 
   "quantum-drive"() {
     const svg = keyFrame("dk-qd");
-    const lbl = svText(svg, 36, 13, 10, "dk-label");
-    setText(lbl, "QUANTIQUE");
-    sv("path", { d: arcPath(36, 40, 17, 0, 360), class: "dk-ring-bg" }, svg);
-    const arc = sv("path", { d: "", class: "dk-ring" }, svg);
-    const val = svText(svg, 36, 44, 11, "dk-value");
-    const sub = svText(svg, 36, 68, 8, "dk-sub");
+    keyLabel(svg, "QUANTIQUE");
+    const val = svText(svg, 36, 44, 25, "dk-value");
+    const level = svLevel(svg, 1, { y: 50, h: 7 });
+    const sub = svText(svg, 36, 67, 10, "dk-sub");
     const eta = fieldOf("qt_eta") || {};
     return {
       svg, title: "Moteur quantique",
@@ -318,68 +313,66 @@ const KEY_KINDS = {
       update(rc) {
         const s = rc.values["vehicle.quantum_travel.state"];
         const q = DeckCore.quantum(s, rc.present.has("vehicle"));
-        setText(val, q.text);
+        fitText(val, q.text, 25, 66);
         svg.dataset.state = q.state; // la couleur suit l'état, pas le texte affiché
-        const r = s === "ALIGNING" ? Number(rc.values["vehicle.quantum_travel.spool_ratio"] || 0) : s === "TRAVELING" ? 1 : 0;
-        setAttr(arc, "d", r > 0 ? arcPath(36, 40, 17, 0, 360 * Math.min(1, r)) : "");
+        // Préparation du saut : la barre se remplit, puis reste pleine en route.
+        const spool = Math.min(1, Number(rc.values["vehicle.quantum_travel.spool_ratio"] || 0));
+        level(s === "ALIGNING" ? spool : s === "TRAVELING" ? 1 : null, s === "ALIGNING" ? LEVEL_COLOR.warning : "var(--ok)");
         const dest = rc.values["vehicle.quantum_travel.destination.display_name"];
         const left = DeckCore.read(eta, rc);
-        fitText(sub, s === "TRAVELING" && left && left.v ? DeckCore.format(eta, left, "key") : dest || "", 8, 66);
+        fitText(sub, s === "TRAVELING" && left && left.v ? DeckCore.format(eta, left, "key") : dest || "", 10, 66);
       },
     };
   },
 
   pilot() {
     const svg = keyFrame("dk-pilot");
-    const lbl = svText(svg, 36, 13, 10, "dk-label");
-    setText(lbl, "CRIMESTAT");
+    keyLabel(svg, "CRIMESTAT");
     // Sceau CrimeStat du jeu (StarDeck keys/pilot.rs), le niveau dans son disque.
-    svIcon(svg, DeckCore.iconHref(DeckCore.CRIME_SEAL), 19, 17, 34, "dk-seal");
-    const lvl = svText(svg, 36, 42, 12, "dk-seal-level");
-    const name = svText(svg, 36, 64, 10, "dk-sub");
+    svIcon(svg, DeckCore.iconHref(DeckCore.CRIME_SEAL), 18, 17, 36, "dk-seal");
+    const lvl = svText(svg, 36, 41, 16, "dk-seal-level");
+    const name = svText(svg, 36, 65, 11, "dk-sub");
     return {
       svg, title: "Pilote",
       update(rc) {
         const cs = Number(rc.values["actor.state.crime_stat"] || 0);
         setText(lvl, cs > 0 ? String(cs) : "");
         svg.dataset.level = cs >= 3 ? "danger" : cs >= 1 ? "warning" : "";
-        fitText(name, rc.values["actor.state.player_name"] || "---", 10, 66);
+        fitText(name, rc.values["actor.state.player_name"] || "---", 11, 66);
       },
     };
   },
 
   mission() {
     const svg = keyFrame("dk-mission");
-    const lbl = svText(svg, 36, 13, 10, "dk-label");
-    setText(lbl, "MISSION");
-    const val = svText(svg, 36, 42, 18, "dk-value");
-    const sub = svText(svg, 36, 62, 9, "dk-sub");
+    keyLabel(svg, "MISSION");
+    const val = svText(svg, 36, 46, 28, "dk-value");
+    const sub = svText(svg, 36, 63, 10, "dk-sub");
     return {
       svg, title: "Contrat suivi",
       update(rc) {
         const p = "actor.state.tracked_contract.details.";
         const title = rc.values[p + "title"];
-        if (!title) { setText(val, "---"); setText(sub, "AUCUN"); return; }
+        if (!title) { fitText(val, "---", 28, 66); fitText(sub, "AUCUN", 10, 66); return; }
         const done = Number(rc.values[p + "objectives_completed"] || 0), total = Number(rc.values[p + "objectives_total"] || 0);
-        setText(val, total ? `${done}/${total}` : String(done));
+        fitText(val, total ? `${done}/${total}` : String(done), 28, 66);
         const end = Number(rc.values[p + "ends_at_unix_ms"] || 0);
-        fitText(sub, end ? DeckCore.duration((end - Date.now()) / 1000) : title, 9, 66);
+        fitText(sub, end ? DeckCore.duration((end - Date.now()) / 1000) : title, 10, 66);
       },
     };
   },
 
   navigation() {
     const svg = keyFrame("dk-nav");
-    const lbl = svText(svg, 36, 13, 10, "dk-label");
-    setText(lbl, "LIEU");
-    const val = svText(svg, 36, 40, 12, "dk-value");
-    const sub = svText(svg, 36, 60, 9, "dk-sub");
+    keyLabel(svg, "LIEU");
+    const val = svText(svg, 36, 42, 20, "dk-value");
+    const sub = svText(svg, 36, 60, 11, "dk-sub");
     return {
       svg, title: "Position",
       update(rc) {
         const loc = DeckCore.extract("LocationLocal", rc), sys = DeckCore.extract("LocationSystem", rc);
-        fitText(val, loc ? loc.v : "---", 12, 64);
-        fitText(sub, sys && loc && sys.v !== loc.v ? sys.v : "", 9, 64);
+        fitText(val, loc ? loc.v : "---", 20, 66);
+        fitText(sub, sys && loc && sys.v !== loc.v ? sys.v : "", 11, 66);
       },
     };
   },
