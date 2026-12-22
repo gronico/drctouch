@@ -107,10 +107,12 @@ type Engine struct {
 	pending   map[string]*pendingPress // device/button → appui en cours
 	lanes     map[string]chan struct{} // device/button → fin du dernier appui tenu (touches rendues)
 	confirms  map[string]confirmToken  // jeton → bouton à confirmer
+	lastConn  uint64                   // numéro de la dernière connexion ouverte (Connect)
 }
 
 type confirmToken struct {
 	device, button string
+	conn           *Conn // connexion qui l'a demandé
 	expires        time.Time
 }
 

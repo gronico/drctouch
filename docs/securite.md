@@ -48,6 +48,6 @@ DRCTouch ne contacte que deux sites sur Internet : le site de RSI (`robertsspace
 
 - Liste blanche : seuls les boutons de `actions.json` existent, plus un bouton `sdk:<action>` par action native connue pour l'onglet Debug (liste officielle de CIG et dernière liste reçue du jeu). La page envoie toujours un identifiant de bouton, jamais un nom d'action libre ni une touche. Les boutons `sdk:` ne font que l'action native, sans touches de secours. Ils reprennent la protection la plus forte d'un bouton d'`actions.json` qui fait la même action, et l'autodestruction, l'éjection, la sortie d'urgence, le largage de la cargaison, l'extinction et l'ouverture ou le déverrouillage des portes et des sas restent protégés même si `actions.json` ne le dit pas.
 - Les protections (appui long, confirmation) sont vérifiées par le serveur, pas seulement par la page. Le jeton de confirmation est lié à l'appareil et expire en 5 s.
-- Une touche maintenue est relâchée au bout de 10 s, et toutes les touches d'un appareil sont relâchées s'il se déconnecte.
+- Une touche maintenue est relâchée au bout de 10 s. Une connexion qui se ferme relâche les touches qu'elle tient ; un appareil révoqué, ou dont le rôle change, relâche toutes les siennes. Si l'appareil s'est reconnecté et tient de nouveau le même bouton, la touche reste enfoncée et les 10 s repartent de ce nouvel appui.
 - Par défaut, les touches ne partent que si Star Citizen est au premier plan.
 - La phrase secrète du jeu saisie à la main est chiffrée avec DPAPI (liée à ta session Windows).

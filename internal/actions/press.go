@@ -18,6 +18,8 @@ import (
 // enregistrement à son relâchement.
 type pendingPress struct {
 	device, button string
+	conn           *Conn        // connexion qui tient l'appui
+	notify         func(Result) // suite de l'appui, envoyée à cette connexion
 	start          time.Time
 	timer          *time.Timer // fin d'appui long, ou relâchement de sécurité
 	done           bool        // relâché, annulé, déclenché ou refusé
@@ -38,13 +40,9 @@ func (e *Engine) Press(ctx context.Context, device, button string, canAct bool, 
 	return res
 }
 
-// PressAsync enregistre l'appui tout de suite, puis l'exécute dans sa propre
-// tâche : un appel lent au jeu ne bloque pas l'appelant. Un ReleaseAsync
-// appelé après PressAsync agit toujours sur cet appui. reply reçoit la
-// réponse, avant tout appel à notify.
+// PressAsync est Conn.PressAsync, sans connexion.
 func (e *Engine) PressAsync(ctx context.Context, device, button string, canAct bool, reply, notify func(Result)) {
-	run := e.begin(device, button, canAct, notify)
-	go run(ctx, reply)
+	e.direct(device).PressAsync(ctx, button, canAct, reply, notify)
 }
 
 // Release traite le relâchement d'un bouton et attend qu'il soit fait.
@@ -54,19 +52,30 @@ func (e *Engine) Release(device, button string, notify func(Result)) {
 	}
 }
 
-// ReleaseAsync note le relâchement tout de suite, puis le termine dans sa
-// propre tâche (touches levées, durée envoyée au jeu).
+// ReleaseAsync est Conn.ReleaseAsync, sans connexion.
 func (e *Engine) ReleaseAsync(device, button string, notify func(Result)) {
-	if finish := e.end(device, button, notify); finish != nil {
-		go finish()
-	}
+	e.direct(device).ReleaseAsync(button, notify)
 }
 
 // pressRun est la partie d'un appui qui peut être lente.
 type pressRun func(ctx context.Context, reply func(Result))
 
-// begin décide du sort d'un appui et l'enregistre, sous un seul verrou.
 func (e *Engine) begin(device, button string, canAct bool, notify func(Result)) pressRun {
+	return e.direct(device).begin(button, canAct, notify)
+}
+
+func (e *Engine) end(device, button string, notify func(Result)) func() {
+	return e.direct(device).end(button, notify)
+}
+
+// begin décide du sort d'un appui et l'enregistre, sous un seul verrou.
+//
+// Un appareil n'a qu'un appui en cours par bouton. S'il appuie depuis une autre
+// connexion, le dernier appui l'emporte : un appui protégé repart de zéro et
+// l'ancien est annulé ; une touche encore enfoncée passe au nouvel appui sans
+// être levée (takeKeys), avec un nouveau délai de sécurité.
+func (c *Conn) begin(button string, canAct bool, notify func(Result)) pressRun {
+	e, device := c.e, c.device
 	refuse := func(st string) pressRun {
 		return func(_ context.Context, reply func(Result)) {
 			reply(e.audit(device, button, Result{Button: button, Status: st}))
@@ -86,20 +95,28 @@ func (e *Engine) begin(device, button string, canAct bool, notify func(Result)) 
 
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	c.pressed[button] = true
 	now := time.Now()
 	if t, ok := e.lastPress[button]; ok && now.Sub(t) < e.debounce(b) {
 		return ignore(StatusDebounced)
 	}
 	e.lastPress[button] = now
-	if e.pending[key(device, button)] != nil {
+	old := e.pending[key(device, button)] // tenu par une autre connexion du même appareil
+	if old != nil && old.conn.id == c.id {
 		return ignore(StatusHolding)
 	}
 
 	switch {
 	case b.Protect != ProtectNone:
-		p := e.registerLocked(device, button, now)
+		if old != nil {
+			e.claimLocked(old)
+		}
+		p := e.registerLocked(c, button, notify, now)
 		p.timer = time.AfterFunc(time.Duration(b.HoldMs)*time.Millisecond, func() { e.longPressDone(p, b, notify) })
 		return func(_ context.Context, reply func(Result)) {
+			if old != nil {
+				e.finish(old, old.notify)
+			}
 			reply(Result{Button: button, Status: StatusHolding})
 			close(p.ready)
 		}
@@ -117,10 +134,16 @@ func (e *Engine) begin(device, button string, canAct bool, notify func(Result)) 
 		if via == "" {
 			return refuse(StatusUnavailable)
 		}
-		p := e.registerLocked(device, button, now)
+		if old != nil {
+			e.claimLocked(old)
+		}
+		p := e.registerLocked(c, button, notify, now)
 		return func(_ context.Context, reply func(Result)) {
 			defer close(p.ready)
-			if via == "keys" {
+			if old != nil && e.takeKeys(p, old) {
+				via = "keys"
+				e.armSafety(p, notify)
+			} else if via == "keys" {
 				if r, ok := e.holdKeys(p, b, notify); !ok {
 					reply(e.audit(device, button, r))
 					return
@@ -144,10 +167,10 @@ func (e *Engine) debounce(b *Button) time.Duration {
 }
 
 // registerLocked crée un appui tenu, verrou déjà pris.
-func (e *Engine) registerLocked(device, button string, now time.Time) *pendingPress {
-	k := key(device, button)
+func (e *Engine) registerLocked(c *Conn, button string, notify func(Result), now time.Time) *pendingPress {
+	k := key(c.device, button)
 	p := &pendingPress{
-		device: device, button: button, start: now,
+		device: c.device, button: button, conn: c, notify: notify, start: now,
 		prev: e.lanes[k], ready: make(chan struct{}), ended: make(chan struct{}),
 	}
 	e.pending[k] = p
@@ -206,17 +229,23 @@ func (e *Engine) holdKeys(p *pendingPress, b *Button, notify func(Result)) (Resu
 		return r, false
 	}
 	p.keysDown = b.keys
-	e.mu.Lock()
-	if !p.done {
-		// Sécurité : on ne laisse jamais une touche enfoncée indéfiniment.
-		p.timer = time.AfterFunc(e.opt.MaxKeyHold, func() {
-			if e.claim(p) {
-				e.finish(p, notify)
-			}
-		})
-	}
-	e.mu.Unlock()
+	e.armSafety(p, notify)
 	return Result{}, true
+}
+
+// armSafety lance le relâchement de sécurité d'un appui dont les touches sont
+// enfoncées : on ne laisse jamais une touche enfoncée indéfiniment.
+func (e *Engine) armSafety(p *pendingPress, notify func(Result)) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if p.done {
+		return
+	}
+	p.timer = time.AfterFunc(e.opt.MaxKeyHold, func() {
+		if e.claim(p) {
+			e.finish(p, notify)
+		}
+	})
 }
 
 // longPressDone est appelé quand un bouton protégé a été tenu assez longtemps.
@@ -227,28 +256,31 @@ func (e *Engine) longPressDone(p *pendingPress, b *Button, notify func(Result)) 
 	<-p.ready // HOLDING part toujours avant la suite
 	e.closeLane(p)
 	if b.Protect == ProtectConfirm {
-		notify(Result{Button: p.button, Status: StatusConfirmRequired, Token: e.newConfirm(p.device, p.button)})
+		notify(Result{Button: p.button, Status: StatusConfirmRequired, Token: p.conn.newConfirm(p.button)})
 		return
 	}
 	notify(e.execute(context.Background(), p.device, p.button, b))
 }
 
-// newConfirm crée le jeton du deuxième appui.
-func (e *Engine) newConfirm(device, button string) string {
+// newConfirm crée le jeton du deuxième appui, demandé par cette connexion.
+func (c *Conn) newConfirm(button string) string {
+	e := c.e
 	tok := newToken()
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.confirms[tok] = confirmToken{device: device, button: button, expires: time.Now().Add(e.opt.ConfirmWindow)}
+	e.confirms[tok] = confirmToken{device: c.device, conn: c, button: button, expires: time.Now().Add(e.opt.ConfirmWindow)}
 	return tok
 }
 
 // end retire l'appui en cours et renvoie de quoi le terminer ; nil s'il n'y
-// en a pas (déjà terminé, ou bouton jamais tenu).
-func (e *Engine) end(device, button string, notify func(Result)) func() {
+// en a pas (déjà terminé, bouton jamais tenu, ou tenu par une autre connexion :
+// voir canEndLocked).
+func (c *Conn) end(button string, notify func(Result)) func() {
+	e, device := c.e, c.device
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	p := e.pending[key(device, button)]
-	if p == nil || !e.claimLocked(p) {
+	if p == nil || !c.canEndLocked(p) || !e.claimLocked(p) {
 		return nil
 	}
 	// La durée est celle du doigt : mesurée ici, pas quand la suite s'exécute.
@@ -294,18 +326,24 @@ func (e *Engine) finish(p *pendingPress, notify func(Result)) {
 	// interrompue par une déconnexion : on n'envoie rien.
 }
 
-// ReleaseAll relâche tout ce qu'un appareil tient encore (déconnexion). À
-// appeler quand plus aucun appui de cet appareil ne peut arriver.
+// ReleaseAll relâche tout ce qu'un appareil tient encore, sur toutes ses
+// connexions (révocation, changement de rôle).
 func (e *Engine) ReleaseAll(device string) {
+	e.releaseWhere(func(c *Conn) bool { return c.device == device })
+}
+
+// releaseWhere relâche les appuis et oublie les demandes de confirmation des
+// connexions choisies.
+func (e *Engine) releaseWhere(match func(*Conn) bool) {
 	e.mu.Lock()
 	var held []*pendingPress
 	for _, p := range e.pending {
-		if p.device == device && e.claimLocked(p) {
+		if match(p.conn) && e.claimLocked(p) {
 			held = append(held, p)
 		}
 	}
 	for tok, c := range e.confirms {
-		if c.device == device {
+		if match(c.conn) {
 			delete(e.confirms, tok)
 		}
 	}

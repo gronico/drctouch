@@ -153,6 +153,9 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Aucune donnée n'est envoyée avant le premier abonnement : la page
 	// annonce d'abord les chemins dont elle a besoin.
 	c := &client{h: h, conn: conn, dev: dev, since: time.Now(), out: make(chan any, 64), cancel: cancel}
+	if h.engine != nil {
+		c.act = h.engine.Connect(dev.ID)
+	}
 	h.mu.Lock()
 	h.clients[c] = struct{}{}
 	h.mu.Unlock()
@@ -173,9 +176,7 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// dernier moment resterait sinon enfoncé.
 	cancel()
 	<-readDone
-	if h.engine != nil {
-		h.engine.ReleaseAll(dev.ID)
-	}
+	c.release()
 	if err != nil && !errors.Is(err, context.Canceled) {
 		h.opt.Logger.Debug("appareil déconnecté", "appareil", dev.Name, "raison", err)
 	}
@@ -183,17 +184,23 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // Disconnect ferme toutes les connexions d'un appareil (révocation ou
-// changement de rôle). L'appareil se reconnecte avec son jeton : il est
-// refusé s'il a été révoqué, ou reprend avec son nouveau rôle.
+// changement de rôle) et rend tout ce qu'il tient. L'appareil se reconnecte
+// avec son jeton : il est refusé s'il a été révoqué, ou reprend avec son
+// nouveau rôle.
 func (h *Hub) Disconnect(deviceID string) int {
 	h.mu.Lock()
-	defer h.mu.Unlock()
 	n := 0
 	for c := range h.clients {
 		if c.dev.ID == deviceID {
 			c.cancel()
 			n++
 		}
+	}
+	h.mu.Unlock()
+	// Hors du verrou : lever une touche peut attendre la fin de son appui.
+	// Un appui lu juste après est rendu à la fermeture de sa connexion.
+	if h.engine != nil {
+		h.engine.ReleaseAll(deviceID)
 	}
 	return n
 }

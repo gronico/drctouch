@@ -36,6 +36,7 @@ type client struct {
 	h     *Hub
 	conn  *websocket.Conn
 	dev   security.Device
+	act   *actions.Conn // appuis de cette connexion ; nil sans moteur
 	since time.Time
 	// sub est remplacé d'un bloc à chaque « subscribe » : filtre, page et
 	// numéro changent ensemble, sans fenêtre où l'écrivain verrait l'un sans l'autre.
@@ -71,63 +72,76 @@ func (c *client) readLoop(ctx context.Context) {
 		if json.Unmarshal(b, &m) != nil {
 			continue
 		}
-		switch m.T {
-		case "subscribe":
-			f := state.PrefixFilter(m.Paths)
-			if f == nil {
-				f = func(string) bool { return true }
-			}
-			c.sub.Store(&subscription{filter: f, page: m.Page, gen: c.subGen.Add(1)})
-		case "press":
-			if c.h.engine == nil {
-				continue
-			}
-			// L'appui est enregistré ici, dans l'ordre des messages, puis
-			// s'exécute dans sa propre tâche : un appel lent au jeu ne bloque
-			// ni la lecture des messages ni les autres boutons, et un
-			// relâchement trouve toujours l'appui qu'il termine.
-			c.h.engine.PressAsync(ctx, c.dev.ID, m.Button, c.dev.CanAct(),
-				func(r actions.Result) { c.send(resultMsg(r, m.ID)) }, c.notify)
-		case "release":
-			if c.h.engine != nil {
-				c.h.engine.ReleaseAsync(c.dev.ID, m.Button, c.notify)
-			}
-		case "confirm":
-			if c.h.engine != nil {
-				go func(m inMsg) {
-					r := c.h.engine.Confirm(ctx, c.dev.ID, m.Token)
-					c.send(resultMsg(r, m.ID))
-				}(m)
-			}
-		case "mode":
-			md, ok := c.h.opt.Modes[m.Name]
-			if !ok {
-				continue
-			}
-			if !c.dev.CanAct() {
-				c.send(map[string]any{"t": "result", "id": m.ID, "button": m.Name, "status": actions.StatusNotAllowed})
-				continue
-			}
-			go md.Set(m.On)
-		case "audio":
-			a := c.h.opt.Audio
-			if a == nil {
-				continue
-			}
-			if !c.dev.CanAct() {
-				c.send(map[string]any{"t": "result", "id": m.ID, "button": "son", "status": actions.StatusNotAllowed})
-				continue
-			}
-			// Apply ne bloque pas et garde l'ordre d'arrivée : en faisant
-			// glisser un curseur, la dernière valeur l'emporte.
-			if err := a.Apply(m.Audio); err != nil {
-				c.send(map[string]any{"t": "result", "id": m.ID, "button": "son", "status": actions.StatusError, "message": err.Error()})
-			}
-		case "ping":
-			c.send(map[string]any{"t": "pong", "ts": m.TS})
-		case "latency":
-			c.lat.Store(m.TS)
+		c.receive(ctx, m)
+	}
+}
+
+// receive traite un message de la page. Appelé dans l'ordre d'arrivée, il ne bloque pas.
+func (c *client) receive(ctx context.Context, m inMsg) {
+	switch m.T {
+	case "subscribe":
+		f := state.PrefixFilter(m.Paths)
+		if f == nil {
+			f = func(string) bool { return true }
 		}
+		c.sub.Store(&subscription{filter: f, page: m.Page, gen: c.subGen.Add(1)})
+	case "press":
+		if c.act == nil {
+			return
+		}
+		// L'appui est enregistré ici, dans l'ordre des messages, puis
+		// s'exécute dans sa propre tâche : un appel lent au jeu ne bloque
+		// ni la lecture des messages ni les autres boutons, et un
+		// relâchement trouve toujours l'appui qu'il termine.
+		c.act.PressAsync(ctx, m.Button, c.dev.CanAct(),
+			func(r actions.Result) { c.send(resultMsg(r, m.ID)) }, c.notify)
+	case "release":
+		if c.act != nil {
+			c.act.ReleaseAsync(m.Button, c.notify)
+		}
+	case "confirm":
+		if c.h.engine != nil {
+			go func(m inMsg) {
+				r := c.h.engine.Confirm(ctx, c.dev.ID, m.Token)
+				c.send(resultMsg(r, m.ID))
+			}(m)
+		}
+	case "mode":
+		md, ok := c.h.opt.Modes[m.Name]
+		if !ok {
+			return
+		}
+		if !c.dev.CanAct() {
+			c.send(map[string]any{"t": "result", "id": m.ID, "button": m.Name, "status": actions.StatusNotAllowed})
+			return
+		}
+		go md.Set(m.On)
+	case "audio":
+		a := c.h.opt.Audio
+		if a == nil {
+			return
+		}
+		if !c.dev.CanAct() {
+			c.send(map[string]any{"t": "result", "id": m.ID, "button": "son", "status": actions.StatusNotAllowed})
+			return
+		}
+		// Apply ne bloque pas et garde l'ordre d'arrivée : en faisant
+		// glisser un curseur, la dernière valeur l'emporte.
+		if err := a.Apply(m.Audio); err != nil {
+			c.send(map[string]any{"t": "result", "id": m.ID, "button": "son", "status": actions.StatusError, "message": err.Error()})
+		}
+	case "ping":
+		c.send(map[string]any{"t": "pong", "ts": m.TS})
+	case "latency":
+		c.lat.Store(m.TS)
+	}
+}
+
+// release rend ce que cette connexion tient encore, et rien de ce que le même
+// appareil tient sur une autre.
+func (c *client) release() {
+	if c.act != nil {
+		c.act.Close()
 	}
 }
 
