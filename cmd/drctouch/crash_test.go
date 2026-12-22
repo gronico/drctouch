@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Un plantage (panique dans une goroutine) arrête le programme mais laisse sa
@@ -19,12 +20,10 @@ func TestCrashGoesToLog(t *testing.T) {
 		}
 		f.WriteString("time=… level=INFO msg=\"DRCTouch démarre\"\n")
 		crashToLog(f)
-		done := make(chan struct{})
-		go func() {
-			defer close(done)
-			panic("plantage de test dans l'icône")
-		}()
-		<-done
+		go func() { panic("plantage de test dans l'icône") }()
+		// Une simple attente, sans rien que la goroutine puisse réveiller : ses defer s'exécutent pendant la
+		// panique, et un canal fermé par l'un d'eux laisserait os.Exit(0) passer avant le plantage.
+		time.Sleep(10 * time.Second)
 		os.Exit(0) // jamais atteint
 	}
 	log := filepath.Join(t.TempDir(), "drctouch.log")
