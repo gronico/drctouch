@@ -306,22 +306,24 @@
   // ---------- Place du joueur (context.rs) ----------
 
   // Régime : on_foot, eva, vehicle_atmo, vehicle_space, unknown ; siège : pilot, gunner, crew, null.
-  function place(values, lastVehicle) {
-    if (!Object.keys(values).some((k) => k.startsWith("actor."))) return { regime: "unknown", seat: null, operator: null };
+  // hasUnder(groupe) dit si le groupe contient au moins une valeur ; la page le sait déjà
+  // (values-core.js), sinon on parcourt toutes les valeurs.
+  function place(values, lastVehicle, hasUnder) {
+    hasUnder = hasUnder || ((group) => Object.keys(values).some((k) => k.startsWith(group + ".")));
+    if (!hasUnder("actor")) return { regime: "unknown", seat: null, operator: null };
     const loco = values["actor.state.locomotion"];
     if (loco === "ON_FOOT") return { regime: "on_foot", seat: null, operator: null };
     if (loco === "EVA") return { regime: "eva", seat: null, operator: null };
     if (loco !== "SEATED") return { regime: "unknown", seat: null, operator: null };
     const role = { PILOT: "pilot", GUNNER: "gunner", CREW: "crew" }[values["actor.state.crew_role"]] || null;
     const op = values["actor.state.operator_mode"] || null;
-    return { regime: vehicleRegime(values, lastVehicle), seat: role, operator: role ? op : null };
+    return { regime: vehicleRegime(values, lastVehicle, hasUnder), seat: role, operator: role ? op : null };
   }
 
-  function vehicleRegime(values, lastVehicle) {
+  function vehicleRegime(values, lastVehicle, hasUnder) {
     const type = values["vehicle.type"];
     if (type === "GROUND" || type === "GRAVLEV" || type === "BOAT") return "vehicle_atmo";
-    const hasInstruments = Object.keys(values).some((k) => k.startsWith("vehicle.flight.instruments."));
-    if (!hasInstruments) return lastVehicle && lastVehicle.startsWith("vehicle_") ? lastVehicle : "vehicle_atmo";
+    if (!hasUnder("vehicle.flight.instruments")) return lastVehicle && lastVehicle.startsWith("vehicle_") ? lastVehicle : "vehicle_atmo";
     const alt = values["vehicle.flight.instruments.altitude"];
     return typeof alt === "number" && Math.abs(alt) < 1e6 ? "vehicle_atmo" : "vehicle_space";
   }
@@ -338,8 +340,8 @@
       this.first = true;
     }
     // Renvoie true quand la place retenue change.
-    observe(values, now) {
-      const p = place(values, this.lastVehicle);
+    observe(values, now, hasUnder) {
+      const p = place(values, this.lastVehicle, hasUnder);
       if (p.regime.startsWith("vehicle_")) this.lastVehicle = p.regime;
       else if (p.regime === "on_foot" || p.regime === "eva") this.lastVehicle = null;
       const same = (a, b) => a.regime === b.regime && a.seat === b.seat && a.operator === b.operator;

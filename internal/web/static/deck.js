@@ -49,13 +49,13 @@ const fieldOf = (id) => (deck.data.fields || {})[id];
 const actionLabel = (name) => ((deck.data.actions || {})[name] || {}).label || String(name || "").toUpperCase();
 const sdkButton = (name) => (name ? "sdk:" + name : "");
 
-// Contexte de lecture : valeurs, préfixes présents, champs facultatifs du schéma.
+// Contexte de lecture : valeurs, groupes présents (values-core.js), champs facultatifs du schéma.
 let deckOptional = null;
 function readCtx() {
   if (!deckOptional) {
     deckOptional = new Set(((app.hello && app.hello.debug && app.hello.debug.telemetry) || []).filter((x) => x.optional).map((x) => x.path));
   }
-  return { values: app.values, present: DeckCore.presence(app.values), optional: deckOptional };
+  return { values: app.values, present: app.state, optional: deckOptional };
 }
 
 // ---------- Pages et changement automatique ----------
@@ -105,7 +105,7 @@ function deckResolved() {
 function deckAutoSwitch(now) {
   // Un doigt tient une touche : elle reste sous lui, la page changera au relâchement.
   if (!deck.tracker || held.any()) return;
-  const changed = deck.tracker.observe(app.values, now);
+  const changed = deck.tracker.observe(app.values, now, (group) => app.state.hasUnder(group));
   if (!deck.auto) return;
   const want = deckResolved();
   const rules = deck.data.switch || {};
@@ -206,8 +206,9 @@ function makeDeckPage() {
     b.title = r.title || "";
     b.setAttribute("aria-label", r.title || k.kind);
     if (r.press) bindPress(b, r.press, ["page", "folder", "back"].includes(k.kind)); else b.classList.add("passive");
-    for (const p of keyNeeds(k)) needs.add(p);
-    keys.push({ node: b, r, k });
+    const reads = keyNeeds(k);
+    for (const p of reads) needs.add(p);
+    keys.push({ r, k, needs: reads, clock: keyRunsOnClock(k) });
     grid.append(b);
   }
   face.append(grid);
@@ -236,7 +237,9 @@ function makeDeckPage() {
   let lastHist = 0;
   widgets.push({
     node,
-    update() {
+    // Une touche se redessine si l'un de ses chemins a changé (updateWidgets, app.js) ; sans
+    // changes, toutes.
+    update(changes) {
       const now = Date.now();
       deckAutoSwitch(now);
       if (app.page !== "deck" || deck.page !== page.name) return; // page remplacée
@@ -252,8 +255,9 @@ function makeDeckPage() {
           deck.history.set(x.k.field, h);
         }
       }
-      for (const x of keys) x.r.update(rc);
-      for (const d of dials) d.update(rc);
+      const due = (x) => !changes || x.clock || ValuesCore.touches(changes, x.needs);
+      for (const x of keys) if (due(x)) x.r.update(rc);
+      for (const d of dials) if (due(d)) d.update(rc);
       const state = deckFaceState(), offline = state === "offline", stale = state === "stale";
       face.classList.toggle("offline", offline);
       face.classList.toggle("stale", stale);

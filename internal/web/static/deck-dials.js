@@ -33,7 +33,7 @@ const DIALS = {
         ["Reste", end ? DeckCore.duration((end - Date.now()) / 1000) : "—"]];
     },
     OBJ: (rc) => [["Objectif", rc.values["actor.state.tracked_contract.details.current_objective.text"] || "---"]],
-  }, needs: ["actor.state.tracked_contract"] },
+  }, needs: ["actor.state.tracked_contract"], clock: true }, // compte à rebours
   "encoder-instruments": { title: "INSTRUMENTS", tabs: {
     ALL: (rc) => ["heading", "speed", "alt", "g_current"].map((id) => [fieldOf(id).label, fmtField(id, rc)]),
     HDG: (rc) => [["Cap", fmtField("heading", rc)]],
@@ -77,7 +77,7 @@ function makeDial(d, key, knobs = true) {
   const def = DIALS[d.dial];
   const node = el("div", "dk-dial");
   node.dataset.dial = d.dial;
-  if (!def) { node.append(el("div", "dk-strip", d.dial)); return { node, update() {} }; }
+  if (!def) { node.append(el("div", "dk-strip", d.dial)); return { node, needs: [], update() {} }; }
   const tabNames = Object.keys(def.tabs);
   const start = (d.settings && d.settings.fd_start && tabNames.find((t) => t.toLowerCase() === d.settings.fd_start)) || tabNames[0];
   if (!deck.dialTabs[key]) deck.dialTabs[key] = start;
@@ -134,19 +134,15 @@ function makeDial(d, key, knobs = true) {
     title.setAttribute("aria-label", def.title + " : appuyer sur la molette");
     bindPress(title, def.push);
   }
-  let rows = [];
+  const line = () => { const node = el("div", "dk-line"), l = el("span", "dk-line-l"), v = el("span", "dk-line-v"); node.append(l, v); return { node, l, v }; };
+  const drawLines = keepRows(body, line, (r, [l, v]) => { setText(r.l, l); setText(r.v, v); });
   return {
-    node, needs: def.needs,
+    node, needs: def.needs, clock: def.clock,
     update(rc) {
       const tab = deck.dialTabs[key];
       if (def.head) setHead(def.head(rc));
-      tabBtns.forEach((b, i) => b.setAttribute("aria-current", tabNames[i] === tab ? "true" : "false"));
-      const lines = def.tabs[tab](rc);
-      if (rows.length !== lines.length) {
-        rows = lines.map(() => { const r = el("div", "dk-line"), a = el("span", "dk-line-l"), b = el("span", "dk-line-v"); r.append(a, b); return { r, a, b }; });
-        body.replaceChildren(...rows.map((x) => x.r));
-      }
-      lines.forEach(([l, v], i) => { setText(rows[i].a, l); setText(rows[i].b, v); });
+      tabBtns.forEach((b, i) => setAttr(b, "aria-current", tabNames[i] === tab));
+      drawLines(def.tabs[tab](rc));
     },
   };
 }

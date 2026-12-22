@@ -173,6 +173,18 @@ test("place du joueur (context.rs)", () => {
   assert.deepEqual(D.place(seat("UNSPECIFIED", "MINING")), { regime: "vehicle_atmo", seat: null, operator: null });
 });
 
+test("place du joueur : même résultat avec les groupes déjà comptés par la page", () => {
+  const { State } = require("../../internal/web/static/values-core.js");
+  for (const values of [{}, { actor: {} }, { "actor.state.locomotion": "EVA" }, seat("PILOT", "FLIGHT"), seat("PILOT", null, { "vehicle.flight.instruments": {} }),
+    seat("GUNNER", "TURRET", { "vehicle.flight.instruments.speed": 1 }), seat("CREW", "SCANNING", { "vehicle.flight.instruments.altitude": 5 })]) {
+    const s = new State();
+    s.replace(values);
+    for (const last of [null, "vehicle_space"]) {
+      assert.deepEqual(D.place(values, last, (g) => s.hasUnder(g)), D.place(values, last), JSON.stringify(values));
+    }
+  }
+});
+
 test("règles de page (switching.rs) sur chaque modèle", () => {
   const R = deck.switch, xl = deck.decks.find((d) => d.id === "xl"), plus = deck.decks.find((d) => d.id === "plus");
   const page = (m, values) => D.pickPage(m, D.resolve(R, D.place(values)));

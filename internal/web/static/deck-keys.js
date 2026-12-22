@@ -403,3 +403,9 @@ function keyNeeds(k) {
   }
   return [];
 }
+
+// Touche qui change aussi sans nouvelle valeur du jeu : liaison et latence, compte à rebours du
+// contrat, courbe qui avance.
+function keyRunsOnClock(k) {
+  return ["status", "game", "mission"].includes(k.kind) || (k.kind === "gauge" && !!k.settings && k.settings.visual === "graph");
+}
