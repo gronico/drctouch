@@ -414,6 +414,8 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .son-apps { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 html.narrow .son-devs, html.narrow .son-apps { grid-template-columns: minmax(0, 1fr); }
 .son-row { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 14px; border-radius: var(--radius); background: var(--surface); }
+/* Applications prioritaires (audio_priority) : un liseré. */
+.son-row.pinned { box-shadow: inset 3px 0 0 var(--edge); }
 .son-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .son-pic { display: grid; flex: 0 0 40px; height: 40px; place-items: center; border-radius: 8px; background: var(--well); color: var(--soft); overflow: hidden; }
 .son-pic img { width: 32px; height: 32px; object-fit: contain; }
