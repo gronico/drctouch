@@ -44,7 +44,7 @@ func SchemaPaths(md protoreflect.MessageDescriptor, mapping Mapping) []PathInfo 
 func mapPath(k string, mapping Mapping) string {
 	best := ""
 	for p := range mapping {
-		if (k == p || strings.HasPrefix(k, p+".")) && len(p) > len(best) {
+		if under(k, p) && len(p) > len(best) {
 			best = p
 		}
 	}

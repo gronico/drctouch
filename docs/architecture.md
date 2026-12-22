@@ -29,7 +29,7 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 | `internal/schema` | Schéma `.proto` du jeu, embarqué, compilé au démarrage (pas de génération de code) |
 | `internal/game` | Client gRPC : flux de télémétrie, déclenchement d'actions, liste des actions |
 | `internal/fakegame` | Faux serveur de jeu, pour les tests et l'option `-fake` |
-| `internal/state` | Aplatissement, différences, filtrage par préfixe, événements (TAKEOFF, LANDING...), liste de tous les chemins du schéma (onglet Debug) |
+| `internal/state` | Aplatissement (`Flattener` : les chemins d'un flux, calculés une fois), différences, filtrage par préfixe, événements (TAKEOFF, LANDING...), liste de tous les chemins du schéma (onglet Debug) |
 | `internal/hub` | Serveur WebSocket multi-appareils |
 | `internal/audio` | Onglet Son : mélangeur de volume du PC (sortie, micro, applications, sortie par défaut, vumètres) ; API audio de Windows (Core Audio, COM) sans cgo dans `backend_windows.go` et `icon_windows.go`, faux son pour les tests et `-fake` |
 | `internal/actions` | Liste blanche des boutons, routage natif ou touches, protections, simulation clavier Windows |
@@ -48,7 +48,7 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 
 **Champs absents.** Le jeu n'envoie pas les valeurs fausses ou nulles. Un champ absent vaut donc `false` ou `0`, sauf les champs `optional` du schéma, pour lesquels absent veut dire « inconnu » (la page affiche alors un tiret).
 
-**Rien ne bloque.** Le Store publie un instantané immuable (pointeur atomique). Chaque appareil a sa propre goroutine d'écriture qui compare ce qu'elle a déjà envoyé à l'instantané courant. Un appareil figé ne ralentit ni le jeu ni les autres appareils ; au bout de 5 s d'écriture bloquée il est déconnecté. Les événements passent par des files bornées : si une file est pleine, l'événement est abandonné pour cet appareil seulement.
+**Rien ne bloque.** Le Store publie un instantané immuable (pointeur atomique). Chaque appareil a sa propre goroutine d'écriture qui compare ce qu'elle a déjà envoyé à l'instantané courant. Le client du jeu garde un `Flattener` par flux : les chemins d'une trame sont ceux de la précédente, seules les valeurs sont relues. Un appareil figé ne ralentit ni le jeu ni les autres appareils ; au bout de 5 s d'écriture bloquée il est déconnecté. Les événements passent par des files bornées : si une file est pleine, l'événement est abandonné pour cet appareil seulement.
 
 **Une page, ses données.** Chaque page annonce les préfixes de chemins dont elle a besoin (`subscribe`). Le serveur n'envoie que ceux-là : une tablette sur la page Diagnostic ne reçoit pas les données du vaisseau.
 

@@ -11,7 +11,7 @@ go test -bench . -run '^$' ./internal/state/ ./internal/actions/ ./internal/app/
 
 | Type | Où | Quoi |
 | --- | --- | --- |
-| Unitaires | `internal/state` | Aplatissement, champs absents, différences, filtres, événements dérivés |
+| Unitaires | `internal/state` | Aplatissement, champs absents, différences, filtres, événements dérivés ; `flattener_test.go` : une trame ne laisse rien dans la suivante, un état publié n'est jamais modifié, renommage le plus long (même liste que `SchemaPaths`), messages vides, différence appliquée à l'état d'avant = état d'après, filtre non appelé quand rien ne change |
 | Unitaires | `internal/actions` | Routage natif ou touches, repli, anti-rebond, appui long, confirmation, touches maintenues, premier plan, lecture seule |
 | Unitaires | `internal/actions` `press_test.go` | Ordre des appuis, avec un clavier et un jeu retenus par le test : tape rapide dont le relâchement arrive avant la touche enfoncée, deux appuis simultanés (une seule frappe), nouvel appui qui attend les touches levées, bouton lent qui ne bloque pas les autres, durée du doigt envoyée au jeu, appui protégé annulé aussitôt (`HOLDING` avant `CANCELLED`), touche refusée sans rien laisser en mémoire, déconnexion pendant un appui, ancienne minuterie sans effet sur l'appui suivant, plusieurs appareils en parallèle |
 | Intégration | `internal/hub` `press_test.go` | Tape rapide envoyée par une tablette sur un bouton maintenu : touche enfoncée puis levée, `HOLDING` avant `RELEASED`, dans l'ordre à chaque fois ; déconnexion juste après un appui : touche levée |

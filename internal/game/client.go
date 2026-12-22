@@ -237,6 +237,7 @@ func (c *Client) streamOnce(ctx context.Context) (bool, error) {
 
 	var prev state.Values
 	var keep contractKeeper
+	flat := state.NewFlattener(c.opt.Mapping)
 	received := false
 	for {
 		m := dynamicpb.NewMessage(c.schema.StreamResponse)
@@ -252,7 +253,7 @@ func (c *Client) streamOnce(ctx context.Context) (bool, error) {
 			c.setLink(LinkConnected, "")
 		}
 		timeMs := gameTime(m)
-		v := state.Flatten(m, c.opt.Mapping)
+		v := flat.Flatten(m)
 		keep.apply(v)
 		c.store.Publish(v, timeMs)
 		for _, ev := range state.GameEvents(m, timeMs) {
