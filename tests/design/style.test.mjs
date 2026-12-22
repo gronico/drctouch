@@ -4,9 +4,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 
 const DIR = new URL("../../internal/web/static/", import.meta.url);
 const file = (n) => readFileSync(new URL(n, DIR), "utf8");
+const { room } = createRequire(import.meta.url)("../../internal/web/static/layout-core.js");
 const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const color = (name) => {
@@ -77,6 +79,23 @@ test("la mise en page suit la page tournée : attributs et classes posés par sc
   for (const [, cond, body] of css.matchAll(/@media ([^{]+)\{([\s\S]*?)\n?\}\s*(?=\n|$)/g)) {
     assert.ok(/prefers-reduced-motion/.test(cond) || /^\s*\.docs/.test(body), `@media ${cond}`);
   }
+});
+
+test("barre du bas : la place prévue par layout-core.js est celle que prend la CSS", () => {
+  const px = (selector, prop) => {
+    const rule = css.split("\n").find((l) => l.startsWith(selector + " {"));
+    assert.ok(rule, selector);
+    const m = rule.match(new RegExp(`${prop}: (\\d+)px`));
+    assert.ok(m, `${selector} : ${prop}`);
+    return Number(m[1]);
+  };
+  const tab = Number(file("nav.js").match(/"--tab-h", rail \? f\.h \+ "px" : "(\d+)px"/)[1]);
+  const around = 2 * px("#bar", "padding") + px('html[data-nav="bar"] #bar', "border-top");
+  assert.equal(390 - room(844, 390).h, tab + around, "téléphone couché : une ligne");
+  const touch = Number(root.match(/--touch: (\d+)px/)[1]);
+  const two = touch + px("html.stacked #bar", "gap") + 2 * tab + px("#tabs", "gap");
+  const phone = 844 - room(390, 844).h;
+  assert.equal(phone, two + around, "téléphone debout : l'état du jeu, puis deux lignes d'onglets");
 });
 
 test("mouvement réduit : tout s'arrête, sauf la barre d'un appui long", () => {
