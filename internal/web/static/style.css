@@ -261,7 +261,7 @@ html:not(.narrow) .w[data-type="ship"] canvas.holo, html:not(.narrow) .w[data-ty
 .fiche { margin-top: 6px; columns: 4 240px; column-gap: 28px; } .fiche .grp { margin: 0 0 12px; break-inside: avoid; }
 .w[data-type="ship"] img { display: block; width: 100%; max-height: 260px; margin-top: 4px; object-fit: contain; border-radius: 8px; }
 .w[data-type="ship"] canvas.holo { display: block; width: 100%; height: 300px; margin-top: 4px; border-radius: 8px; touch-action: none; cursor: grab;
-  background: radial-gradient(ellipse at 50% 60%, rgba(151, 24, 30, .28), transparent 65%); }
+  background: radial-gradient(ellipse at 50% 60%, rgba(243, 238, 230, .07), transparent 65%); }
 html.short .w[data-type="ship"] canvas.holo { height: 62vh; }
 .w[data-type="ship_stats"] .grp-val { font-size: 17px; text-align: right; }
 .w[data-type="ship_stats"] .grp-row { padding: 4px 0; }

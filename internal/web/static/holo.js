@@ -26,9 +26,10 @@ void main() { vec3 q = R * (p * s); vec3 m = normalize(R * n); f = 1.0 - abs(m.z
   float z = q.z + dist; gl_Position = vec4(q.x * 2.3 / asp, q.y * 2.3, z * 0.1, z); }`;
 const HOLO_FS = `precision mediump float; varying float f; varying float h; uniform float t;
 void main() { float line = 0.9 + 0.1 * sin(gl_FragCoord.y * 0.8 - t * 4.0);
-  float a = (0.05 + 0.35 * f * f + 0.3 * h) * line; gl_FragColor = vec4(vec3(0.25, 0.88, 1.0) * a, a); }`;
+  float a = (0.05 + 0.35 * f * f + 0.3 * h) * line; gl_FragColor = vec4(mix(vec3(0.95, 0.93, 0.90), vec3(1.0, 0.24, 0.18), f * f) * a, a); }`;
 
-// Dessine le modèle en hologramme cyan qui tourne ; un doigt le fait pivoter. Renvoie la fonction
+// Dessine le modèle en hologramme blanc acier, aux bords rouges, qui tourne (immobile si l'appareil
+// demande moins de mouvement) ; un doigt le fait pivoter. Renvoie la fonction
 // qui l'arrête : animation, écouteurs et ressources WebGL (programme, tampons). Le canvas garde
 // son contexte et resservira pour le vaisseau suivant ; il faut arrêter le précédent d'abord.
 function holoView(canvas, mesh) {
@@ -73,6 +74,7 @@ function holoView(canvas, mesh) {
   gl.uniform1f(uScale, 1 / (r || 1)); gl.uniform1f(uDist, 2.6);
   gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.clearColor(0, 0, 0, 0);
 
+  const still = !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let yaw = 0.7, pitch = 0.55, last = performance.now(), idleUntil = 0, drag = null;
   const on = (type, f) => { canvas.addEventListener(type, f); undo.push(() => canvas.removeEventListener(type, f)); };
   on("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
@@ -88,7 +90,7 @@ function holoView(canvas, mesh) {
     if (stopped) return;
     if (!canvas.isConnected) return stop(); // page quittée
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (!drag && now > idleUntil) yaw += dt * 0.35;
+    if (!still && !drag && now > idleUntil) yaw += dt * 0.35;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (w && h && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; }
@@ -96,7 +98,7 @@ function holoView(canvas, mesh) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     // Rotation : lacet autour de Y puis tangage autour de X (colonnes).
     gl.uniformMatrix3fv(uRot, false, [cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy]);
-    gl.uniform1f(uAspect, canvas.width / (canvas.height || 1)); gl.uniform1f(uTime, now / 1000);
+    gl.uniform1f(uAspect, canvas.width / (canvas.height || 1)); gl.uniform1f(uTime, still ? 0 : now / 1000);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawElements(gl.TRIANGLES, idx.length, big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
     raf = requestAnimationFrame(frame);
