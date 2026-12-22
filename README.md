@@ -101,7 +101,9 @@ L'exe affiche sa version dans le journal (« DRCTouch démarre ») et avec
 
 1. Incrémenter le numéro dans `VERSION` sur develop (commit seul
    « Version X.Y.Z »).
-2. Pousser develop : la CI lance tous les tests puis construit l'exe.
+2. Pousser develop : la CI lance tous les tests puis construit l'exe. Avant
+   de pousser, toujours ajouter les captures non commitées de
+   `docs/captures`.
 3. Fusionner develop dans main (`--no-ff`, « Release X.Y.Z : develop dans
    main ») et pousser main. main ne contient que les releases.
 4. Attendre que le run CI du dernier commit de develop soit vert. La CI ne
