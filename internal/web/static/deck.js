@@ -111,35 +111,20 @@ function arcPath(cx, cy, r, a0, a1) {
 function bindPress(node, which, navOnly) {
   const ro = !app.hello || app.hello.device.role !== "control";
   if (ro && !navOnly) node.classList.add("ro");
-  let down = null;
+  let end = null; // appui en cours : la fonction qui le termine
   node.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
     try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }
     const r = which();
     if (!r) return;
     if (r.local) { r.local(); node.classList.add("flash-ok"); setTimeout(() => node.classList.remove("flash-ok"), 200); return; }
-    if (ro) return;
+    if (ro || end) return;
     const def = (app.hello.buttons || {})[r.button];
     if (!def) { toast("Action indisponible : " + r.button.replace(/^sdk:/, "")); return; }
-    down = { button: r.button, def };
-    node.classList.add("pressed");
-    if (def.protect) { node.classList.add("holding"); node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms"); }
-    if (navigator.vibrate) navigator.vibrate(15);
-    const id = ++app.reqId;
-    pending.set(id, node);
-    pending.set(r.button, node);
-    send({ t: "press", button: r.button, id });
+    if (def.protect) node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms");
+    end = startPress(node, r.button, def, () => { end = null; });
   });
-  const up = () => {
-    if (!down) return;
-    const d = down;
-    down = null;
-    node.classList.remove("pressed", "holding");
-    if (d.def.protect || d.def.mode === "hold") send({ t: "release", button: d.button });
-  };
-  node.addEventListener("pointerup", up);
-  node.addEventListener("pointercancel", up);
-  node.addEventListener("lostpointercapture", up);
+  onPointerEnd(node, () => { if (end) end(); });
   node.addEventListener("contextmenu", (ev) => ev.preventDefault());
 }
 
@@ -746,7 +731,8 @@ function deckResolved() {
 // StarDeck) et change de page. Une page ouverte à la main reste jusqu'au
 // prochain changement de place (« stay »), ou revient après return_s (« return »).
 function deckAutoSwitch(now) {
-  if (!deck.tracker) return;
+  // Un doigt tient une touche : elle reste sous lui, la page changera quand il se lèvera.
+  if (!deck.tracker || held.any()) return;
   const changed = deck.tracker.observe(app.values, now);
   if (!deck.auto) return;
   const want = deckResolved();

@@ -58,9 +58,9 @@ try {
     Remove-Item Env:DOC_CAPTURES -ErrorAction SilentlyContinue
 }
 
-Etape 'Tests Node (Deck, écran allumé, Son, rotation, onglets)'
-node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs tests/son/son-core.test.mjs tests/rotation/rotation-core.test.mjs tests/onglets/tabs-core.test.mjs tests/vaisseau/holo.test.mjs
-Verifie 'tests Node (Deck, écran allumé, ancien nom, Son, rotation, onglets)'
+Etape 'Tests Node (Deck, écran allumé, Son, rotation, onglets, appuis)'
+node --test tests/deck/deck-core.test.mjs tests/veille/wake-core.test.mjs tests/nom/ancien-nom.test.mjs tests/son/son-core.test.mjs tests/rotation/rotation-core.test.mjs tests/onglets/tabs-core.test.mjs tests/vaisseau/holo.test.mjs tests/appuis/press-core.test.mjs tests/appuis/gestes.test.mjs
+Verifie 'tests Node (Deck, écran allumé, ancien nom, Son, rotation, onglets, appuis)'
 
 if ($SansNavigateur) {
     Write-Host 'Tests navigateur sautés (-SansNavigateur).' -ForegroundColor Yellow
