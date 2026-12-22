@@ -36,20 +36,28 @@ func pageScripts(t *testing.T) []string {
 // pour eux.
 func TestScriptsShareNoName(t *testing.T) {
 	decl := regexp.MustCompile(`(?m)^(?:async )?(?:function\*?|const|let|class) ([\w$]+)`)
+	group := regexp.MustCompile(`(?m)^(?:const|let) \{ ([^}]+) \} =`) // const { a, b } = …
 	owner := map[string]string{}
 	for _, name := range pageScripts(t) {
 		js := pageFile(t, name)
 		if strings.Contains(js, "\n(function (root) {") {
 			continue
 		}
+		var names []string
 		for _, m := range decl.FindAllStringSubmatch(js, -1) {
-			if other, twice := owner[m[1]]; twice {
-				t.Errorf("%s est déclaré dans %s et dans %s", m[1], other, name)
+			names = append(names, m[1])
+		}
+		for _, m := range group.FindAllStringSubmatch(js, -1) {
+			names = append(names, strings.Split(m[1], ", ")...)
+		}
+		for _, n := range names {
+			if other, twice := owner[n]; twice {
+				t.Errorf("%s est déclaré dans %s et dans %s", n, other, name)
 			}
-			owner[m[1]] = name
+			owner[n] = name
 		}
 	}
-	for _, must := range []string{"app", "deck", "son", "makeWidget", "makeButton", "showPage"} {
+	for _, must := range []string{"app", "deck", "son", "makeWidget", "makeButton", "showPage", "ENUM_FR"} {
 		if owner[must] == "" {
 			t.Errorf("%s n'est déclaré par aucun script : la recherche ne voit plus rien", must)
 		}

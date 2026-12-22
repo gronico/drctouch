@@ -262,6 +262,21 @@ func TestConfirmBelongsToConnection(t *testing.T) {
 	}
 }
 
+// Le doigt se lève après la demande de confirmation : ce relâchement en retard ne répond rien, et la
+// demande reste valable.
+func TestLateReleaseKeepsConfirm(t *testing.T) {
+	e, g := newConnEngine(t, &fakeKB{})
+	c := connect(e, "tab")
+	c.press(t, "sd")
+	tok := c.want(t, StatusConfirmRequired).Token
+	if finish := c.end("sd", c.out); finish != nil {
+		t.Fatal("l'appui est déjà terminé : rien à relâcher")
+	}
+	if r := e.Confirm(context.Background(), "tab", tok); r.Status != "OK" || len(g.calls) != 1 {
+		t.Fatalf("confirmation : %+v, appels au jeu : %v", r, g.calls)
+	}
+}
+
 // Demandes de confirmation laissées sans réponse : les anciennes sont oubliées à la demande suivante,
 // même venue d'une autre connexion. Tout juste expirée, une demande répond encore avec son bouton.
 func TestOldConfirmsForgotten(t *testing.T) {
