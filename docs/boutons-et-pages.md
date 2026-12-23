@@ -153,7 +153,7 @@ Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets,
 
 ## Son
 
-Mélangeur de volume du PC, sans le jeu : sortie par défaut (volume, muet et choix parmi les sorties branchées), micro (volume, muet) et une ligne par application qui joue du son (icône, volume, muet, vumètre). Star Citizen, Discord et les navigateurs en premier (`audio_priority` dans `config.json`). Ces réglages ne passent pas par `actions.json` : ce sont des commandes `audio` du [protocole](protocole.md#onglet-son), refusées aux appareils en lecture seule. Voir le [guide](guide.md#onglet-son).
+Mélangeur de volume du PC, sans le jeu : sortie par défaut (volume, muet et choix parmi les sorties branchées), micro (volume, muet) et une ligne par application qui joue du son (icône, volume, muet, vumètre). Star Citizen, Discord et les navigateurs en premier (`audio_priority` dans `config.json`). Ces réglages ne passent pas par `actions.json` : ce sont des commandes `audio` du [protocole](protocole.md#onglet-son). Voir le [guide](guide.md#onglet-son).
 
 ## Protections
 

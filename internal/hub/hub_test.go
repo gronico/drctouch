@@ -60,8 +60,8 @@ func newEnv(t *testing.T) *env {
 	}
 	eng.SetGameActions(true, []game.Action{{Name: "v_lights"}})
 	auth := fakeAuth{
-		"tab":   {ID: "tab", Name: "Tablette", Role: security.RoleControl},
-		"phone": {ID: "phone", Name: "Téléphone", Role: security.RoleRead},
+		"tab":   {ID: "tab", Name: "Tablette"},
+		"phone": {ID: "phone", Name: "Téléphone"},
 	}
 	h := New(store, eng, auth, Options{Interval: 20 * time.Millisecond, SkipRequestCheck: true,
 		Hello: func(security.Device) map[string]any { return map[string]any{"version": "test"} },
@@ -139,7 +139,7 @@ func TestHelloStateAndDelta(t *testing.T) {
 	c := e.dial(t, "tab")
 	c.send(map[string]any{"t": "subscribe", "page": "tout"})
 	h := c.next("hello")
-	if h["version"] != "test" || h["device"].(map[string]any)["role"] != "control" {
+	if h["version"] != "test" || h["device"].(map[string]any)["name"] != "Tablette" {
 		t.Fatalf("hello = %#v", h)
 	}
 	if l := c.next("link"); l["game"] != "connected" {
@@ -206,7 +206,7 @@ func TestTwoDevicesTwoPages(t *testing.T) {
 	}
 }
 
-func TestPressAndReadOnly(t *testing.T) {
+func TestPressFromTwoDevices(t *testing.T) {
 	e := newEnv(t)
 	tab := e.dial(t, "tab")
 	tab.next("hello")
@@ -217,12 +217,12 @@ func TestPressAndReadOnly(t *testing.T) {
 	}
 	phone := e.dial(t, "phone")
 	phone.next("hello")
-	time.Sleep(120 * time.Millisecond) // anti-rebond
+	time.Sleep(250 * time.Millisecond) // au-delà de l'anti-rebond, commun à tous les appareils
 	phone.send(map[string]any{"t": "press", "button": "lights", "id": 8})
-	if r := phone.next("result"); r["status"] != actions.StatusNotAllowed {
-		t.Fatalf("lecture seule : %#v", r)
+	if r := phone.next("result"); r["status"] != "OK" || r["id"] != 8.0 {
+		t.Fatalf("deuxième appareil : %#v", r)
 	}
-	if len(e.game.calls) != 1 {
+	if len(e.game.calls) != 2 {
 		t.Errorf("appels au jeu : %v", e.game.calls)
 	}
 }
@@ -274,7 +274,7 @@ func BenchmarkTenDevices(b *testing.B) {
 	store := state.NewStore()
 	auth := fakeAuth{}
 	for i := 0; i < 10; i++ {
-		auth[string(rune('a'+i))] = security.Device{ID: string(rune('a' + i)), Role: security.RoleRead}
+		auth[string(rune('a'+i))] = security.Device{ID: string(rune('a' + i))}
 	}
 	h := New(store, nil, auth, Options{Interval: 5 * time.Millisecond, SkipRequestCheck: true})
 	srv := httptest.NewServer(h)
@@ -346,8 +346,7 @@ func TestDisconnectDevice(t *testing.T) {
 	}
 }
 
-// Keep Alive : un appareil avec boutons l'allume, tous les appareils voient
-// l'état ; un appareil en lecture seule ne peut pas le changer.
+// Keep Alive : n'importe quel appareil l'allume ou l'éteint, tous voient l'état.
 func TestKeepAlive(t *testing.T) {
 	e := newEnv(t)
 	var on atomic.Bool
@@ -364,18 +363,20 @@ func TestKeepAlive(t *testing.T) {
 	phone := e.dial(t, "phone")
 	phone.next("hello")
 	phone.next("mode")
-	phone.send(map[string]any{"t": "mode", "name": "keepalive", "on": true, "id": 3})
-	if r := phone.next("result"); r["status"] != actions.StatusNotAllowed {
-		t.Fatalf("lecture seule : %v", r)
-	}
-	if sets.Load() != 0 {
-		t.Fatal("la lecture seule a changé le mode")
-	}
 	tab.send(map[string]any{"t": "mode", "name": "inconnu", "on": true}) // ignoré
 	tab.send(map[string]any{"t": "mode", "name": "keepalive", "on": true})
 	for _, c := range []*wsClient{tab, phone} {
 		if st := c.next("mode")["state"].(map[string]any); st["on"] != true {
 			t.Fatalf("état diffusé = %v", st)
 		}
+	}
+	phone.send(map[string]any{"t": "mode", "name": "keepalive", "on": false})
+	for _, c := range []*wsClient{tab, phone} {
+		if st := c.next("mode")["state"].(map[string]any); st["on"] != false {
+			t.Fatalf("éteint par le téléphone : état diffusé = %v", st)
+		}
+	}
+	if n := sets.Load(); n != 2 {
+		t.Fatalf("%d réglages, 2 attendus", n)
 	}
 }

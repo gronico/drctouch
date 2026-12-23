@@ -90,7 +90,7 @@ func collect() (func(Result), func() []Result) {
 
 func TestNativePreferred(t *testing.T) {
 	e, g, kb := newEngine(t, map[string]*Button{"lights": {Native: "v_lights", Keys: "L"}})
-	r := e.Press(context.Background(), "tab", "lights", true, nil)
+	r := e.Press(context.Background(), "tab", "lights", nil)
 	if r.Status != "OK" || r.Via != "native" {
 		t.Fatalf("résultat = %#v", r)
 	}
@@ -101,7 +101,7 @@ func TestNativePreferred(t *testing.T) {
 
 func TestFallbackToKeysWhenNativeMissing(t *testing.T) {
 	e, g, kb := newEngine(t, map[string]*Button{"missile": {Native: "v_launch_missile", Keys: "LAlt+G"}})
-	r := e.Press(context.Background(), "tab", "missile", true, nil)
+	r := e.Press(context.Background(), "tab", "missile", nil)
 	if r.Status != StatusKeysSent || r.Via != "keys" {
 		t.Fatalf("résultat = %#v", r)
 	}
@@ -117,7 +117,7 @@ func TestFallbackToKeysWhenNativeMissing(t *testing.T) {
 func TestFallbackToKeysWhenGameDown(t *testing.T) {
 	e, _, kb := newEngine(t, map[string]*Button{"lights": {Native: "v_lights", Keys: "L"}})
 	e.SetGameActions(false, nil)
-	if r := e.Press(context.Background(), "tab", "lights", true, nil); r.Via != "keys" {
+	if r := e.Press(context.Background(), "tab", "lights", nil); r.Via != "keys" {
 		t.Fatalf("résultat = %#v", r)
 	}
 	if len(kb.events()) != 2 {
@@ -128,7 +128,7 @@ func TestFallbackToKeysWhenGameDown(t *testing.T) {
 func TestFallbackToKeysOnGameError(t *testing.T) {
 	e, g, kb := newEngine(t, map[string]*Button{"lights": {Native: "v_lights", Keys: "L"}})
 	g.err = errors.New("délai dépassé")
-	if r := e.Press(context.Background(), "tab", "lights", true, nil); r.Status != StatusKeysSent {
+	if r := e.Press(context.Background(), "tab", "lights", nil); r.Status != StatusKeysSent {
 		t.Fatalf("résultat = %#v", r)
 	}
 	if len(kb.events()) != 2 {
@@ -138,7 +138,7 @@ func TestFallbackToKeysOnGameError(t *testing.T) {
 
 func TestPreferKeys(t *testing.T) {
 	e, g, _ := newEngine(t, map[string]*Button{"lights": {Native: "v_lights", Keys: "L", Prefer: "keys"}})
-	if r := e.Press(context.Background(), "tab", "lights", true, nil); r.Via != "keys" {
+	if r := e.Press(context.Background(), "tab", "lights", nil); r.Via != "keys" {
 		t.Fatalf("résultat = %#v", r)
 	}
 	if len(g.calls) != 0 {
@@ -149,7 +149,7 @@ func TestPreferKeys(t *testing.T) {
 func TestNotForeground(t *testing.T) {
 	e, _, kb := newEngine(t, map[string]*Button{"fire": {Keys: "Space"}})
 	kb.foreground = false
-	if r := e.Press(context.Background(), "tab", "fire", true, nil); r.Status != StatusNotForeground {
+	if r := e.Press(context.Background(), "tab", "fire", nil); r.Status != StatusNotForeground {
 		t.Fatalf("résultat = %#v", r)
 	}
 	if len(kb.events()) != 0 {
@@ -157,31 +157,21 @@ func TestNotForeground(t *testing.T) {
 	}
 }
 
-func TestReadOnlyDevice(t *testing.T) {
-	e, g, _ := newEngine(t, map[string]*Button{"lights": {Native: "v_lights"}})
-	if r := e.Press(context.Background(), "phone", "lights", false, nil); r.Status != StatusNotAllowed {
-		t.Fatalf("résultat = %#v", r)
-	}
-	if len(g.calls) != 0 {
-		t.Error("un appareil en lecture seule ne doit rien déclencher")
-	}
-}
-
 func TestUnknownButton(t *testing.T) {
 	e, _, _ := newEngine(t, map[string]*Button{})
-	if r := e.Press(context.Background(), "tab", "v_self_destruct", true, nil); r.Status != StatusUnknownButton {
+	if r := e.Press(context.Background(), "tab", "v_self_destruct", nil); r.Status != StatusUnknownButton {
 		t.Fatalf("un nom d'action libre ne doit jamais passer : %#v", r)
 	}
 }
 
 func TestDebounce(t *testing.T) {
 	e, g, _ := newEngine(t, map[string]*Button{"lights": {Native: "v_lights"}})
-	e.Press(context.Background(), "tab", "lights", true, nil)
-	if r := e.Press(context.Background(), "phone", "lights", true, nil); r.Status != StatusDebounced {
+	e.Press(context.Background(), "tab", "lights", nil)
+	if r := e.Press(context.Background(), "phone", "lights", nil); r.Status != StatusDebounced {
 		t.Fatalf("deuxième appui immédiat = %#v", r)
 	}
 	time.Sleep(30 * time.Millisecond)
-	if r := e.Press(context.Background(), "tab", "lights", true, nil); r.Status != "OK" {
+	if r := e.Press(context.Background(), "tab", "lights", nil); r.Status != "OK" {
 		t.Fatalf("appui après délai = %#v", r)
 	}
 	if len(g.calls) != 2 {
@@ -192,7 +182,7 @@ func TestDebounce(t *testing.T) {
 func TestHoldProtectionCancelled(t *testing.T) {
 	e, g, _ := newEngine(t, map[string]*Button{"eject": {Native: "v_eject", Protect: ProtectHold, HoldMs: 80}})
 	notify, results := collect()
-	if r := e.Press(context.Background(), "tab", "eject", true, notify); r.Status != StatusHolding {
+	if r := e.Press(context.Background(), "tab", "eject", notify); r.Status != StatusHolding {
 		t.Fatalf("résultat = %#v", r)
 	}
 	time.Sleep(20 * time.Millisecond)
@@ -209,7 +199,7 @@ func TestHoldProtectionCancelled(t *testing.T) {
 func TestHoldProtectionFires(t *testing.T) {
 	e, g, _ := newEngine(t, map[string]*Button{"eject": {Native: "v_eject", Protect: ProtectHold, HoldMs: 40}})
 	notify, results := collect()
-	e.Press(context.Background(), "tab", "eject", true, notify)
+	e.Press(context.Background(), "tab", "eject", notify)
 	time.Sleep(90 * time.Millisecond)
 	e.Release("tab", "eject", notify) // relâché après : sans effet
 	if rs := results(); len(rs) != 1 || rs[0].Status != "OK" {
@@ -231,15 +221,15 @@ func TestNewPressAfterLateReleaseCountsFromZero(t *testing.T) {
 			fired <- time.Now()
 		}
 	}
-	e.Press(context.Background(), "tab", "eject", true, notify)
+	e.Press(context.Background(), "tab", "eject", notify)
 	time.Sleep(100 * time.Millisecond)
-	if r := e.Press(context.Background(), "tab", "eject", true, notify); r.Status != StatusHolding {
+	if r := e.Press(context.Background(), "tab", "eject", notify); r.Status != StatusHolding {
 		t.Fatalf("appui déjà en cours : %+v", r)
 	}
 	time.Sleep(50 * time.Millisecond)
 	e.Release("tab", "eject", notify)
 	start := time.Now()
-	if r := e.Press(context.Background(), "tab", "eject", true, notify); r.Status != StatusHolding {
+	if r := e.Press(context.Background(), "tab", "eject", notify); r.Status != StatusHolding {
 		t.Fatalf("nouvel appui : %+v", r)
 	}
 	select {
@@ -264,9 +254,9 @@ func TestNewPressWithinDebounceDoesNothing(t *testing.T) {
 	}
 	e.SetGameActions(true, []game.Action{{Name: "v_eject"}})
 	out, _ := collect()
-	e.Press(context.Background(), "tab", "eject", true, out)
+	e.Press(context.Background(), "tab", "eject", out)
 	e.Release("tab", "eject", out)
-	if r := e.Press(context.Background(), "tab", "eject", true, out); r.Status != StatusDebounced {
+	if r := e.Press(context.Background(), "tab", "eject", out); r.Status != StatusDebounced {
 		t.Fatalf("nouvel appui : %+v", r)
 	}
 	time.Sleep(300 * time.Millisecond)
@@ -280,7 +270,7 @@ func TestNewPressWithinDebounceDoesNothing(t *testing.T) {
 func TestConfirmProtection(t *testing.T) {
 	e, g, _ := newEngine(t, map[string]*Button{"sd": {Native: "v_self_destruct", Protect: ProtectConfirm, HoldMs: 30}})
 	notify, results := collect()
-	e.Press(context.Background(), "tab", "sd", true, notify)
+	e.Press(context.Background(), "tab", "sd", notify)
 	time.Sleep(70 * time.Millisecond)
 	rs := results()
 	if len(rs) != 1 || rs[0].Status != StatusConfirmRequired || rs[0].Token == "" {
@@ -294,7 +284,7 @@ func TestConfirmProtection(t *testing.T) {
 	}
 	// Le jeton a été consommé par la tentative ci-dessus : nouvel essai complet.
 	time.Sleep(30 * time.Millisecond)
-	e.Press(context.Background(), "tab", "sd", true, notify)
+	e.Press(context.Background(), "tab", "sd", notify)
 	time.Sleep(70 * time.Millisecond)
 	tok := results()[1].Token
 	if r := e.Confirm(context.Background(), "tab", tok); r.Status != "OK" {
@@ -311,7 +301,7 @@ func TestConfirmProtection(t *testing.T) {
 func TestHoldModeKeys(t *testing.T) {
 	e, _, kb := newEngine(t, map[string]*Button{"boost": {Keys: "LShift", Mode: ModeHold}})
 	notify, results := collect()
-	if r := e.Press(context.Background(), "tab", "boost", true, notify); r.Status != StatusHolding || r.Via != "keys" {
+	if r := e.Press(context.Background(), "tab", "boost", notify); r.Status != StatusHolding || r.Via != "keys" {
 		t.Fatalf("résultat = %#v", r)
 	}
 	if got := kb.events(); len(got) != 1 || got[0] != "down LShift" {
@@ -329,7 +319,7 @@ func TestHoldModeKeys(t *testing.T) {
 func TestHoldModeNativeSendsDuration(t *testing.T) {
 	e, g, _ := newEngine(t, map[string]*Button{"ping": {Native: "v_invoke_ping", Mode: ModeHold}})
 	notify, _ := collect()
-	e.Press(context.Background(), "tab", "ping", true, notify)
+	e.Press(context.Background(), "tab", "ping", notify)
 	time.Sleep(120 * time.Millisecond)
 	e.Release("tab", "ping", notify)
 	if len(g.holds) != 1 || g.holds[0] < 100 || g.holds[0] > 1000 {
@@ -339,7 +329,7 @@ func TestHoldModeNativeSendsDuration(t *testing.T) {
 
 func TestReleaseAllOnDisconnect(t *testing.T) {
 	e, _, kb := newEngine(t, map[string]*Button{"boost": {Keys: "LShift", Mode: ModeHold}})
-	e.Press(context.Background(), "tab", "boost", true, func(Result) {})
+	e.Press(context.Background(), "tab", "boost", func(Result) {})
 	e.ReleaseAll("tab")
 	if got := kb.events(); len(got) != 2 || got[1] != "up LShift" {
 		t.Fatalf("une touche tenue doit être relâchée à la déconnexion : %v", got)
@@ -354,7 +344,7 @@ func TestMaxKeyHold(t *testing.T) {
 		t.Fatal(err)
 	}
 	notify, results := collect()
-	e.Press(context.Background(), "tab", "boost", true, notify)
+	e.Press(context.Background(), "tab", "boost", notify)
 	time.Sleep(90 * time.Millisecond)
 	if got := kb.events(); len(got) != 2 {
 		t.Fatalf("relâchement de sécurité attendu : %v", got)
@@ -421,7 +411,7 @@ func TestHoldModeNonHoldableAction(t *testing.T) {
 		"eject_n":  {Native: "v_eject", Mode: ModeHold},
 	})
 	notify, _ := collect()
-	if r := e.Press(context.Background(), "tab", "lights_k", true, notify); r.Via != "keys" {
+	if r := e.Press(context.Background(), "tab", "lights_k", notify); r.Via != "keys" {
 		t.Fatalf("action non maintenable avec touches : %+v", r)
 	}
 	e.Release("tab", "lights_k", notify)
@@ -429,7 +419,7 @@ func TestHoldModeNonHoldableAction(t *testing.T) {
 		t.Fatalf("touches : %v", got)
 	}
 	// ... sans touches, un simple appui natif, sans hold_ms.
-	r := e.Press(context.Background(), "tab", "eject_n", true, notify)
+	r := e.Press(context.Background(), "tab", "eject_n", notify)
 	if r.Status != "OK" || len(g.holds) != 1 || g.holds[0] != 0 {
 		t.Fatalf("appui natif simple attendu : %+v, maintiens %v", r, g.holds)
 	}
@@ -448,11 +438,11 @@ func TestDefaultDebounceMatchesGameLimit(t *testing.T) {
 func TestKeysOnlyButtonCanBeTappedFast(t *testing.T) {
 	e, _, kb := newEngine(t, map[string]*Button{"shields_up": {Keys: "F7"}})
 	e.opt.Debounce = 200 * time.Millisecond
-	if r := e.Press(context.Background(), "tab", "shields_up", true, nil); r.Status != StatusKeysSent {
+	if r := e.Press(context.Background(), "tab", "shields_up", nil); r.Status != StatusKeysSent {
 		t.Fatalf("premier appui : %+v", r)
 	}
 	time.Sleep(100 * time.Millisecond)
-	if r := e.Press(context.Background(), "tab", "shields_up", true, nil); r.Status != StatusKeysSent {
+	if r := e.Press(context.Background(), "tab", "shields_up", nil); r.Status != StatusKeysSent {
 		t.Fatalf("deuxième appui à 100 ms (touches seulement) : %+v", r)
 	}
 	if n := len(kb.events()); n != 4 {

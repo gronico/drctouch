@@ -93,7 +93,7 @@ func TestAudioPage(t *testing.T) {
 		t.Fatalf("nouveaux niveaux : %v", l)
 	}
 
-	// Commandes : appliquées pour un appareil de contrôle, dans l'ordre.
+	// Commandes : appliquées dans l'ordre.
 	for _, v := range []string{"0.1", "0.2", "0.3"} {
 		tab.send(map[string]any{"t": "audio", "id": 1, "audio": json.RawMessage(`{"op":"volume","target":"output","value":` + v + `}`)})
 	}
@@ -108,14 +108,19 @@ func TestAudioPage(t *testing.T) {
 		t.Fatalf("commandes appliquées : %s", got)
 	}
 
-	// Lecture seule : refusé.
+	// Un deuxième appareil règle le son aussi.
 	phone := e.dial(t, "phone")
 	phone.next("hello")
 	phone.send(map[string]any{"t": "subscribe", "page": AudioPage, "paths": []string{"audio"}})
 	phone.next("audio")
 	phone.send(map[string]any{"t": "audio", "id": 3, "audio": json.RawMessage(`{"op":"mute","target":"output","on":true}`)})
-	if r := phone.next("result"); r["status"] != actions.StatusNotAllowed {
-		t.Fatalf("lecture seule : %v", r)
+	phone.send(map[string]any{"t": "ping", "ts": 1})
+	phone.next("pong") // la commande, envoyée avant, est traitée
+	fa.mu.Lock()
+	last := fa.applied[len(fa.applied)-1]
+	fa.mu.Unlock()
+	if !strings.Contains(last, `"op":"mute"`) {
+		t.Fatalf("commande du téléphone : %s", last)
 	}
 	if n := fa.watchers.Load(); n != 2 {
 		t.Fatalf("%d pages Son suivies, 2 attendues", n)

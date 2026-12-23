@@ -322,7 +322,7 @@ func commandURL(id int, a *app.App) string {
 	case tray.CmdAdmin:
 		return a.AdminURL()
 	case tray.CmdPair:
-		return a.AdminURL() + "&pair=control"
+		return a.AdminURL() + "&pair=1"
 	case tray.CmdDeck:
 		return a.LocalURL(true, "/")
 	case tray.CmdSetup:

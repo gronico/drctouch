@@ -39,16 +39,16 @@ let browser;
 try {
   const admin = await waitFor(() => (out.match(/Administration : (http:\/\/\S+)/) || [])[1], "démarrage");
   const key = admin.split("#k=")[1];
-  const pairing = async (role) => {
+  const pairing = async () => {
     const r = await fetch("http://localhost:18080/admin/api/pairing", {
-      method: "POST", headers: { "X-Admin-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ role }),
+      method: "POST", headers: { "X-Admin-Key": key, "Content-Type": "application/json" }, body: "{}",
     });
     const j = await r.json();
     return `https://localhost:18443/#pair=${new URL(j.pair_url).hash.split("=")[1]}`;
   };
   browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 
-  // ---------- Tablette (iPad paysage) avec boutons ----------
+  // ---------- Tablette (iPad paysage) ----------
   const tab = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1180, height: 820 }, hasTouch: true });
   const page = await tab.newPage();
   const errors = [];
@@ -62,7 +62,7 @@ try {
     if (r.status() === 404 && new URL(r.url()).pathname.startsWith("/api/vaisseau/")) return;
     errors.push(`${r.status()} ${r.url()}`);
   });
-  await page.goto(await pairing("control"));
+  await page.goto(await pairing());
   // Le Deck est l'affichage principal : ses pages en premier dans la barre des
   // onglets, puis seulement Vaisseau, Diagnostic et Son.
   await page.waitForSelector("#tabs button.tab-deck");
@@ -208,30 +208,28 @@ try {
   if (overflow) fail("la façade déborde de l'écran");
   await page.screenshot({ path: join(shots, "deck-plus-tablette.png") });
 
-  // ---------- Téléphone (lecture seule) : modèle adapté à l'écran, aucun appui ----------
+  // ---------- Téléphone : modèle adapté à l'écran ----------
   const phone = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   const pp = await phone.newPage();
   pp.on("pageerror", (e) => errors.push("téléphone : " + e.message));
-  await pp.goto(await pairing("read"));
+  await pp.goto(await pairing());
   await pp.waitForSelector("#tabs button.tab-deck");
   await pp.waitForSelector(".dk-key[data-kind]"); // le Deck s'ouvre par défaut
   const model = await pp.inputValue(".dk-model");
   if (!["mk2", "mini", "neo"].includes(model)) fail("téléphone : modèle " + model);
   await pp.waitForTimeout(500);
   await pp.screenshot({ path: join(shots, "deck-telephone.png") });
-  const ro = await pp.$$eval(".dk-key[data-kind]", (ks) => ks.every((k) => k.classList.contains("ro") || k.classList.contains("passive") || ["page", "folder", "back"].includes(k.dataset.kind)));
-  if (!ro) fail("lecture seule : les touches ne doivent pas agir : " + await pp.$$eval(".dk-key[data-kind]", (ks) => ks.map((k) => k.dataset.kind + ":" + k.className).join(", ")));
-  // Les touches de page restent utilisables : changer de page n'agit pas dans le jeu.
+  // Changer de page n'agit pas dans le jeu ; une touche d'action, si.
   await pp.evaluate(() => { window.__sent = []; const s = app.ws.send.bind(app.ws); app.ws.send = (m) => { window.__sent.push(JSON.parse(m).t); s(m); }; });
   const pageKey = pp.locator('.dk-key[data-kind="page"]').first();
   if (await pageKey.count()) {
     await pageKey.click();
-    if ((await pp.evaluate(() => window.__sent)).includes("press")) fail("lecture seule : une touche de page ne doit rien envoyer au jeu");
+    if ((await pp.evaluate(() => window.__sent)).includes("press")) fail("téléphone : une touche de page ne doit rien envoyer au jeu");
   }
   const trig = pp.locator('.dk-key[data-kind="state-toggle"], .dk-key[data-kind="trigger"]').first();
   if (await trig.count()) {
     await trig.click();
-    if ((await pp.evaluate(() => window.__sent)).includes("press")) fail("lecture seule : aucun appui envoyé");
+    if (!(await pp.evaluate(() => window.__sent)).includes("press")) fail("téléphone : l'appui doit partir au PC");
   }
 
   const phoneOverflow = await pp.evaluate(() => document.querySelector(".dk-face").getBoundingClientRect().right > window.innerWidth + 1);
@@ -243,7 +241,7 @@ try {
     for (const f of DOC_SHOTS) copyFileSync(join(shots, f), join(process.env.DOC_CAPTURES, f));
     console.log("captures de la documentation mises à jour dans", process.env.DOC_CAPTURES);
   }
-  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, lecture seule). Captures dans", shots);
+  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone). Captures dans", shots);
 } finally {
   if (browser) await browser.close();
   proc.kill("SIGINT");

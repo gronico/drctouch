@@ -95,7 +95,7 @@ func TestAdminOnlyFromPC(t *testing.T) {
 func TestPairRevokeDisconnects(t *testing.T) {
 	s, cut := newServer(t)
 	admin := s.SetupHandler()
-	w := req(admin, "POST", "/admin/api/pairing", "127.0.0.1:5000", "localhost:8080", "cle", `{"role":"control"}`)
+	w := req(admin, "POST", "/admin/api/pairing", "127.0.0.1:5000", "localhost:8080", "cle", `{}`)
 	var p map[string]any
 	json.Unmarshal(w.Body.Bytes(), &p)
 	if p["pair_qr"] == nil || p["setup_qr"] == nil {
@@ -109,13 +109,10 @@ func TestPairRevokeDisconnects(t *testing.T) {
 		Device struct{ ID string } `json:"device"`
 	}
 	json.Unmarshal(w.Body.Bytes(), &r)
-	if w := req(admin, "POST", "/admin/api/devices/"+r.Device.ID+"/role", "127.0.0.1:5000", "localhost:8080", "cle", `{"role":"read"}`); w.Code != 200 {
-		t.Fatalf("rôle : %d", w.Code)
-	}
 	if w := req(admin, "POST", "/admin/api/devices/"+r.Device.ID+"/revoke", "127.0.0.1:5000", "localhost:8080", "cle", `{}`); w.Code != 200 {
 		t.Fatalf("révocation : %d", w.Code)
 	}
-	if len(*cut) != 2 || (*cut)[0] != r.Device.ID {
+	if len(*cut) != 1 || (*cut)[0] != r.Device.ID {
 		t.Fatalf("connexions coupées : %v", *cut)
 	}
 }

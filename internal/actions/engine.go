@@ -34,7 +34,6 @@ const (
 const (
 	StatusKeysSent        = "KEYS_SENT"
 	StatusUnknownButton   = "UNKNOWN_BUTTON"
-	StatusNotAllowed      = "NOT_ALLOWED"      // appareil en lecture seule
 	StatusDebounced       = "DEBOUNCED"        // appui trop rapproché
 	StatusHolding         = "HOLDING"          // appui long en cours
 	StatusCancelled       = "CANCELLED"        // relâché trop tôt

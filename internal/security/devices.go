@@ -19,12 +19,6 @@ import (
 	"time"
 )
 
-// Rôles d'un appareil.
-const (
-	RoleControl = "control" // affichage et boutons
-	RoleRead    = "read"    // affichage seulement
-)
-
 // maxName : longueur du nom d'un appareil, la même que sur la page (index.html).
 const maxName = 40
 
@@ -32,14 +26,10 @@ const maxName = 40
 type Device struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`
-	Role      string    `json:"role"`
 	TokenHash string    `json:"token_hash"` // SHA-256 du jeton ; le jeton n'est jamais stocké
 	Created   time.Time `json:"created"`
 	LastSeen  time.Time `json:"last_seen"`
 }
-
-// CanAct indique si l'appareil peut appuyer sur des boutons.
-func (d Device) CanAct() bool { return d.Role == RoleControl }
 
 // Erreurs d'appairage et d'authentification.
 var (
@@ -52,7 +42,6 @@ var (
 type Pairing struct {
 	Code    string    `json:"code"`   // 6 chiffres, à taper à la main
 	Secret  string    `json:"secret"` // long, contenu dans le QR code
-	Role    string    `json:"role"`
 	Expires time.Time `json:"expires"`
 }
 
@@ -88,15 +77,11 @@ func OpenRegistry(dir string) (*Registry, error) {
 }
 
 // NewPairing crée un code d'appairage valable 2 minutes (remplace le précédent).
-func (r *Registry) NewPairing(role string) Pairing {
-	if role != RoleRead {
-		role = RoleControl
-	}
+func (r *Registry) NewPairing() Pairing {
 	n, _ := rand.Int(rand.Reader, big.NewInt(1_000_000))
 	p := &Pairing{
 		Code:    fmt.Sprintf("%06d", n.Int64()),
 		Secret:  randomString(24),
-		Role:    role,
 		Expires: time.Now().Add(r.codeTTL),
 	}
 	r.mu.Lock()
@@ -144,7 +129,7 @@ func (r *Registry) Pair(code, name string) (Device, string, error) {
 		name = string(letters[:maxName]) // en caractères, pour ne pas couper une lettre accentuée
 	}
 	token := randomString(32)
-	d := &Device{ID: randomHex(8), Name: name, Role: p.Role, TokenHash: hash(token), Created: now, LastSeen: now}
+	d := &Device{ID: randomHex(8), Name: name, TokenHash: hash(token), Created: now, LastSeen: now}
 	r.devices[d.ID] = d
 	if err := r.saveLocked(); err != nil {
 		delete(r.devices, d.ID)
@@ -190,21 +175,6 @@ func (r *Registry) Revoke(id string) error {
 		return ErrBadToken
 	}
 	delete(r.devices, id)
-	return r.saveLocked()
-}
-
-// SetRole change les droits d'un appareil.
-func (r *Registry) SetRole(id, role string) error {
-	if role != RoleRead && role != RoleControl {
-		return fmt.Errorf("rôle %q inconnu", role)
-	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	d, ok := r.devices[id]
-	if !ok {
-		return ErrBadToken
-	}
-	d.Role = role
 	return r.saveLocked()
 }
 

@@ -162,7 +162,7 @@ func (a *App) modes() map[string]hub.Mode {
 		"autoping":  {Min: 3 * time.Second, Max: 3 * time.Second, Fixed: []string{"ping"}},
 	} {
 		r.Press = func(ctx context.Context, button string) string {
-			return string(a.Engine.Press(ctx, name, button, true, nil).Status)
+			return string(a.Engine.Press(ctx, name, button, nil).Status)
 		}
 		a.onStop(r.Stop)
 		out[name] = hub.Mode{Status: func() any { return r.Status() }, Set: func(on bool) {

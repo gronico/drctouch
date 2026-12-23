@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const { under } = require("../../internal/web/static/values-core.js");
 const json = (name) => JSON.parse(readFileSync(new URL("../../internal/config/defaults/" + name, import.meta.url), "utf8"));
 const layout = json("layout.json");
-const HELLO = { device: { role: "control" }, buttons: { ...json("actions.json").buttons }, layout };
+const HELLO = { device: {}, buttons: { ...json("actions.json").buttons }, layout };
 const page = () => runPage(["ship.js", "power.js", "widgets.js"], HELLO, "makeWidget, get");
 
 // Un vaisseau en vol : une valeur plausible pour chaque type de carte.
@@ -93,10 +93,15 @@ test("bouton à état : allumé selon le jeu, grisé si le système n'est pas in
   assert.equal(x.node.title, "");
 });
 
-test("lecture seule : les boutons ne partent pas", () => {
-  const p = runPage(["ship.js", "power.js", "widgets.js"], { ...HELLO, device: { role: "view" } }, "makeWidget");
-  const x = p.makeWidget({ type: "button", button: Object.keys(HELLO.buttons)[0] });
-  assert.equal(x.node.disabled, true);
+test("aucun rôle dans l'accueil du PC : boutons et Keep Alive actifs", () => {
+  const p = page();
+  for (const w of [{ type: "button", button: Object.keys(HELLO.buttons)[0] }, { type: "keepalive" }]) {
+    assert.ok(!p.makeWidget(w).node.disabled, w.type);
+  }
+  const btn = p.makeWidget({ type: "keepalive" }).node.one("btn");
+  assert.ok(!btn.disabled);
+  btn.fire("click");
+  assert.equal(p.sent.at(-1).name, "keepalive");
 });
 
 test("dessin : une seule fois par image, et seulement les cartes touchées", () => {

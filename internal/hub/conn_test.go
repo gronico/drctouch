@@ -32,7 +32,7 @@ func newReceiver(t *testing.T) (*client, *slowKB) {
 // newConn est une connexion de plus : le même appareil après une coupure ou
 // dans un deuxième onglet, ou un autre appareil.
 func newConn(h *Hub, device string) *client {
-	dev := security.Device{ID: device, Role: security.RoleControl}
+	dev := security.Device{ID: device}
 	return &client{h: h, dev: dev, act: h.engine.Connect(dev.ID), out: make(chan any, 64), cancel: func() {}}
 }
 

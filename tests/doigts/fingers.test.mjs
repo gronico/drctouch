@@ -131,8 +131,8 @@ test("relâchement perdu, geste repris par le système, page masquée ou mode co
   assert.equal(p.down().length, 0, "mode coupé pendant l'appui : le doigt n'est plus suivi");
 });
 
-test("interrupteur dans la page Diagnostic, permis aussi en lecture seule, sans message au PC", () => {
-  const hello = { version: "0.0.0", device: { name: "Test", role: "view" }, buttons: {}, layout: { pages: [] }, debug: {} };
+test("interrupteur dans la page Diagnostic, sans message au PC", () => {
+  const hello = { version: "0.0.0", device: { name: "Test" }, buttons: {}, layout: { pages: [] }, debug: {} };
   const p = runPage(["ship.js", "power.js", "widgets.js", "fingers.js", "debug.js"], hello, "makeDebugSections, fingers");
   const widgets = p.makeDebugSections([]);
   p.updateWidgets(widgets);

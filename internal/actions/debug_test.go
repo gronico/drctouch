@@ -47,23 +47,20 @@ func TestWithDebugButtons(t *testing.T) {
 }
 
 // Les boutons ajoutés passent par le moteur comme les autres : action native
-// seule, protections et refus en lecture seule compris.
+// seule, protections comprises.
 func TestDebugButtonsThroughEngine(t *testing.T) {
 	btns := WithDebugButtons(map[string]*Button{}, []NativeAction{{Name: "v_lights"}, {Name: "v_self_destruct"}, {Name: "v_absente"}})
 	e, g, kb := newEngine(t, btns)
 	ctx := context.Background()
-	if r := e.Press(ctx, "tab", "sdk:v_lights", true, nil); r.Status != "OK" || r.Via != "native" {
+	if r := e.Press(ctx, "tab", "sdk:v_lights", nil); r.Status != "OK" || r.Via != "native" {
 		t.Fatalf("appui : %+v", r)
 	}
-	if r := e.Press(ctx, "tel", "sdk:v_lights", false, nil); r.Status != StatusNotAllowed {
-		t.Fatalf("lecture seule : %+v", r)
-	}
 	// Action que le jeu ne propose pas : pas de touches de secours.
-	if r := e.Press(ctx, "tab", "sdk:v_absente", true, nil); r.Status != StatusUnavailable {
+	if r := e.Press(ctx, "tab", "sdk:v_absente", nil); r.Status != StatusUnavailable {
 		t.Fatalf("action absente du jeu : %+v, attendu UNAVAILABLE", r)
 	}
 	notify, results := collect()
-	if r := e.Press(ctx, "tab", "sdk:v_self_destruct", true, notify); r.Status != StatusHolding {
+	if r := e.Press(ctx, "tab", "sdk:v_self_destruct", notify); r.Status != StatusHolding {
 		t.Fatalf("autodestruction : %+v, attendu un appui long", r)
 	}
 	e.Release("tab", "sdk:v_self_destruct", notify)

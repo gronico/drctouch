@@ -9,8 +9,8 @@ const STATE = {
   apps: [{ id: "sc", name: "Star Citizen", volume: 0.8, muted: false, active: true, sessions: 2, pinned: true, icon: true }, { id: "discord", name: "Discord", volume: 0.3, muted: false, sessions: 1 }],
 };
 const copy = (x) => JSON.parse(JSON.stringify(x));
-function open(role = "control") {
-  const p = runPage(["son-core.js", "son.js"], { device: { role }, buttons: {} }, "son, makeSonPage, sonOnState, sonOnLevels");
+function open() {
+  const p = runPage(["son-core.js", "son.js"], { device: {}, buttons: {} }, "son, makeSonPage, sonOnState, sonOnLevels");
   p.app.page = "son";
   const page = p.makeSonPage(), node = page.widgets[0].node;
   const row = (id) => node.all("son-row").find((r) => (r.dataset.app || (r.className.includes("son-output") ? "output" : r.className.includes("son-input") ? "input" : "")) === id);
@@ -77,18 +77,13 @@ test("une application arrive ou part : la page se refait", () => {
   assert.equal(s.node.one("son-empty").textContent, "Son indisponible");
 });
 
-test("muet, choix de la sortie : la commande part au PC ; rien en lecture seule", () => {
+test("muet, choix de la sortie : la commande part au PC", () => {
   const s = open();
   s.sonOnState(copy(STATE));
   s.row("sc").one("son-mute").fire("click");
   s.node.all("son-out")[1].fire("click");
   s.node.all("son-out")[0].fire("click"); // déjà choisie
   assert.equal(s.sent.map((m) => JSON.stringify(m.audio)).join("|"), '{"target":"app","app":"sc","op":"mute","on":true}|{"op":"device","device":"casque"}');
-  const ro = open("view");
-  ro.sonOnState(copy(STATE));
-  ro.row("sc").one("son-mute").fire("click");
-  assert.equal(ro.sent.length, 0);
-  assert.equal(ro.row("sc").one("son-mute").disabled, true);
 });
 
 test("une autre page est affichée : l'état est gardé pour plus tard", () => {

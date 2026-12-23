@@ -23,7 +23,7 @@ type recorder struct {
 
 func newRecorder(opt Options) *recorder {
 	h := New(state.NewStore(), nil, nil, opt)
-	c := &client{h: h, dev: security.Device{ID: "tab", Name: "Tablette", Role: security.RoleControl}, out: make(chan any, 4)}
+	c := &client{h: h, dev: security.Device{ID: "tab", Name: "Tablette"}, out: make(chan any, 4)}
 	r := &recorder{c: c, w: newWriter(c)}
 	r.w.out = func(_ context.Context, v any) error {
 		b, err := json.Marshal(v)
@@ -181,7 +181,7 @@ func TestWriterRun(t *testing.T) {
 	if err := r.w.run(ctx); !errors.Is(err, context.Canceled) {
 		t.Fatalf("fin = %v", err)
 	}
-	if len(r.msgs) != 5 || r.msgs[0] != `{"device":{"id":"tab","name":"Tablette","role":"control"},"t":"hello","version":"test"}` || r.msgs[4] != `{"t":"pong"}` {
+	if len(r.msgs) != 5 || r.msgs[0] != `{"device":{"id":"tab","name":"Tablette"},"t":"hello","version":"test"}` || r.msgs[4] != `{"t":"pong"}` {
 		t.Fatalf("messages = %q", r.msgs)
 	}
 	if n := a.watchers.Load(); n != 0 {

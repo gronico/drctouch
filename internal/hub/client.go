@@ -93,7 +93,7 @@ func (c *client) receive(ctx context.Context, m inMsg) {
 		// s'exécute dans sa propre tâche : un appel lent au jeu ne bloque
 		// ni la lecture des messages ni les autres boutons, et un
 		// relâchement trouve toujours l'appui qu'il termine.
-		c.act.PressAsync(ctx, m.Button, c.dev.CanAct(),
+		c.act.PressAsync(ctx, m.Button,
 			func(r actions.Result) { c.send(resultMsg(r, m.ID)) }, c.notify)
 	case "release":
 		if c.act != nil {
@@ -111,18 +111,10 @@ func (c *client) receive(ctx context.Context, m inMsg) {
 		if !ok {
 			return
 		}
-		if !c.dev.CanAct() {
-			c.send(map[string]any{"t": "result", "id": m.ID, "button": m.Name, "status": actions.StatusNotAllowed})
-			return
-		}
 		c.h.setMode(m.Name, md, m.On)
 	case "audio":
 		a := c.h.opt.Audio
 		if a == nil {
-			return
-		}
-		if !c.dev.CanAct() {
-			c.send(map[string]any{"t": "result", "id": m.ID, "button": "son", "status": actions.StatusNotAllowed})
 			return
 		}
 		// Apply ne bloque pas et garde l'ordre d'arrivée : en faisant

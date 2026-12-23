@@ -34,15 +34,15 @@ type pendingPress struct {
 // Press traite l'appui d'un bouton et attend sa réponse. Pour un bouton
 // protégé ou maintenu, le résultat final arrive par notify (relâchement, fin
 // d'appui long).
-func (e *Engine) Press(ctx context.Context, device, button string, canAct bool, notify func(Result)) Result {
+func (e *Engine) Press(ctx context.Context, device, button string, notify func(Result)) Result {
 	var res Result
-	e.begin(device, button, canAct, notify)(ctx, func(r Result) { res = r })
+	e.begin(device, button, notify)(ctx, func(r Result) { res = r })
 	return res
 }
 
 // PressAsync est Conn.PressAsync, sans connexion.
-func (e *Engine) PressAsync(ctx context.Context, device, button string, canAct bool, reply, notify func(Result)) {
-	e.direct(device).PressAsync(ctx, button, canAct, reply, notify)
+func (e *Engine) PressAsync(ctx context.Context, device, button string, reply, notify func(Result)) {
+	e.direct(device).PressAsync(ctx, button, reply, notify)
 }
 
 // Release traite le relâchement d'un bouton et attend qu'il soit fait.
@@ -60,8 +60,8 @@ func (e *Engine) ReleaseAsync(device, button string, notify func(Result)) {
 // pressRun est la partie d'un appui qui peut être lente.
 type pressRun func(ctx context.Context, reply func(Result))
 
-func (e *Engine) begin(device, button string, canAct bool, notify func(Result)) pressRun {
-	return e.direct(device).begin(button, canAct, notify)
+func (e *Engine) begin(device, button string, notify func(Result)) pressRun {
+	return e.direct(device).begin(button, notify)
 }
 
 func (e *Engine) end(device, button string, notify func(Result)) func() {
@@ -74,7 +74,7 @@ func (e *Engine) end(device, button string, notify func(Result)) func() {
 // connexion, le dernier appui l'emporte : un appui protégé repart de zéro et
 // l'ancien est annulé ; une touche encore enfoncée passe au nouvel appui sans
 // être levée (takeKeys), avec un nouveau délai de sécurité.
-func (c *Conn) begin(button string, canAct bool, notify func(Result)) pressRun {
+func (c *Conn) begin(button string, notify func(Result)) pressRun {
 	e, device := c.e, c.device
 	refuse := func(st string) pressRun {
 		return func(_ context.Context, reply func(Result)) {
@@ -88,9 +88,6 @@ func (c *Conn) begin(button string, canAct bool, notify func(Result)) pressRun {
 	b, ok := e.buttons[button]
 	if !ok {
 		return refuse(StatusUnknownButton)
-	}
-	if !canAct {
-		return refuse(StatusNotAllowed)
 	}
 
 	e.mu.Lock()
@@ -335,7 +332,7 @@ func (e *Engine) finish(p *pendingPress, notify func(Result)) {
 }
 
 // ReleaseAll relâche tout ce qu'un appareil tient encore, sur toutes ses
-// connexions (révocation, changement de rôle).
+// connexions (révocation).
 func (e *Engine) ReleaseAll(device string) {
 	e.releaseWhere(func(c *Conn) bool { return c.device == device })
 }

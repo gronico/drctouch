@@ -155,7 +155,6 @@ func (s *Server) SetupHandler() http.Handler {
 	mux.HandleFunc("GET /admin/api/status", s.adminAPI(s.apiStatus))
 	mux.HandleFunc("POST /admin/api/pairing", s.adminAPI(s.apiPairing))
 	mux.HandleFunc("POST /admin/api/devices/{id}/revoke", s.adminAPI(s.apiRevoke))
-	mux.HandleFunc("POST /admin/api/devices/{id}/role", s.adminAPI(s.apiRole))
 	mux.HandleFunc("POST /admin/api/passphrase", s.adminAPI(s.apiPassphrase))
 	mux.HandleFunc("POST /admin/api/channel", s.adminAPI(s.apiChannel))
 	mux.HandleFunc("POST /admin/api/usercfg", s.adminAPI(s.apiUserCfg))

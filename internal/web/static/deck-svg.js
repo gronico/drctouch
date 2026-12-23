@@ -71,11 +71,8 @@ function arcPath(cx, cy, r, a0, a1) {
 
 // Relie une touche à un bouton DRCTouch (« sdk:<action> ») : même protocole
 // que les autres boutons (press, release, confirmation, appui long protégé).
-// Les touches de page et de dossier (local) marchent aussi en lecture seule :
-// elles ne font que changer de page sur l'appareil.
-function bindPress(node, which, navOnly) {
-  const ro = !app.hello || app.hello.device.role !== "control";
-  if (ro && !navOnly) node.classList.add("ro");
+// Les touches de page et de dossier (local) ne font que changer de page sur l'appareil.
+function bindPress(node, which) {
   let end = null; // appui en cours : la fonction qui le termine
   node.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
@@ -83,7 +80,7 @@ function bindPress(node, which, navOnly) {
     const r = which();
     if (!r) return;
     if (r.local) { r.local(); node.classList.add("flash-ok"); setTimeout(() => node.classList.remove("flash-ok"), 200); return; }
-    if (ro || end) return;
+    if (end) return;
     const def = (app.hello.buttons || {})[r.button];
     if (!def) { toast("Action indisponible : " + r.button.replace(/^sdk:/, "")); return; }
     if (def.protect) node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms");

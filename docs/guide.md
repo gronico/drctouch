@@ -35,7 +35,7 @@ Clic droit sur l'icône :
 | *2 tablettes connectées* | Deuxième ligne grisée : appareils connectés en ce moment (tablettes, téléphones) |
 | **Admin** | Ouvre l'administration dans le navigateur (`http://localhost:8080/admin`). C'est l'entrée en gras : un double-clic sur l'icône fait pareil |
 | **Logs** | Ouvre la fenêtre du journal en direct (voir plus bas) |
-| **Tablettes › Appairer un appareil…** | Ouvre l'administration avec les QR codes d'appairage déjà affichés (appareil avec boutons) |
+| **Tablettes › Appairer un appareil…** | Ouvre l'administration avec les QR codes d'appairage déjà affichés |
 | **Tablettes › Connecter une tablette** | Page d'installation (`http://localhost:8080`) avec l'adresse à taper sur la tablette et le certificat |
 | **Tablettes › Copier l'adresse de la tablette** | Met l'adresse de la page tactile (`https://<adresse du PC>:8443/`) dans le presse-papiers, pour l'envoyer à un téléphone ou la taper ailleurs |
 | **Ouvrir › Deck sur ce PC** | Ouvre la page tactile sur le PC (`https://localhost:8443`). Le navigateur du PC n'a pas le certificat : il affiche un avertissement, et le PC doit être appairé comme une tablette |
@@ -66,7 +66,7 @@ Pour essayer sans le jeu, lance `DRCTouch.exe -fake` depuis un terminal : un fau
 
 ## 3. Ajouter une tablette
 
-Dans l'administration, clique sur **Appareil avec boutons** (ou **Appareil en lecture seule** pour un écran qui affiche sans rien déclencher). Deux QR codes apparaissent.
+Dans l'administration, clique sur **Appairer un appareil**. Deux QR codes apparaissent.
 
 1. **Premier QR code, une seule fois par appareil** : il ouvre la page d'installation du certificat. Suis les étapes pour ton appareil (iPad, Android ou PC). Le certificat permet le chiffrement HTTPS ; il ne vaut que pour ton réseau local.
 2. **Second QR code** : il appaire l'appareil. Tu peux aussi taper le code à 6 chiffres sur la page DRCTouch. Le code est valable 2 minutes et ne sert qu'une fois.
@@ -154,9 +154,9 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 - **Teinte rouge** : le personnage est mort. Elle disparaît à la réapparition (ou au bout de 30 secondes).
 - **Mode Deck indisponible** : le PC n'a pas pu envoyer les profils (`deck.json` illisible, PC injoignable). La page le redemande toutes les 10 secondes.
 
-Les commandes dangereuses (éjection, sortie de siège, autodestruction, larguer la cargaison…) demandent un appui long ou une confirmation, comme partout dans DRCTouch. Sur un appareil en **lecture seule**, les touches montrent tout mais n'agissent pas ; les touches de page restent utilisables.
+Les commandes dangereuses (éjection, sortie de siège, autodestruction, larguer la cargaison…) demandent un appui long ou une confirmation, comme partout dans DRCTouch.
 
-![Onglet Deck sur un téléphone en lecture seule](captures/deck-telephone.png)
+![Onglet Deck sur un téléphone](captures/deck-telephone.png)
 
 Les icônes sont celles de CIG, sous leur propre licence (`internal/web/static/sc-icons/LICENSE.md`, gardée avec les fichiers) : usage gratuit, seulement dans un logiciel lié à Star Citizen, sans laisser croire que CIG soutient le projet. Différences avec le plugin d'Elgato : pas de police de CIG, pas de réglages touche par touche (couleurs, polices) dans la page, et la touche Santé de la page À PIED ne tape plus la touche `V` (DRCTouch n'envoie que des boutons de sa liste). Les profils se changent dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
 
@@ -174,9 +174,7 @@ Fais glisser le doigt sur un curseur, ou touche-le directement à l'endroit voul
 
 Un réglage fait sur le PC (mélangeur de Windows, touches de volume du clavier, réglage dans Discord) apparaît sur la tablette en moins d'une seconde. Une application qui se ferme disparaît de la liste.
 
-Sur un appareil **en lecture seule**, l'onglet Son montre les volumes et les vumètres mais ne règle rien.
-
-![Onglet Son sur un téléphone en lecture seule](captures/son-telephone.png)
+![Onglet Son sur un téléphone](captures/son-telephone.png)
 
 Le réglage du son ne marche que sous Windows. Si Windows ne répond pas (service audio arrêté, aucune sortie branchée), l'onglet le dit à la place des curseurs. Avec le faux jeu (`-fake`), l'onglet montre un son imaginaire, toujours le même, qui sert aux tests et aux captures de cette aide.
 
@@ -207,7 +205,7 @@ Quand un patch ajoute des actions, elles apparaissent dans la page Diagnostic au
 
 Pour filmer DRCTouch (carte d'acquisition, enregistrement de l'écran), allume **Afficher les appuis**, dans la zone **Cet appareil** de la page Diagnostic. Un rond clair apparaît sous chaque doigt posé sur l'écran, le suit quand il glisse, puis s'efface quand il se lève. Il se voit partout dans l'application, y compris en plein écran et tournée avec ⟲, et ne gêne pas les boutons.
 
-Le mode est éteint par défaut et ne concerne que l'appareil où tu l'allumes, même en lecture seule. Le réglage est gardé après un rechargement : pense à l'éteindre après le tournage. Il montre les doigts sur un écran tactile, pas les clics de la souris.
+Le mode est éteint par défaut et ne concerne que l'appareil où tu l'allumes. Le réglage est gardé après un rechargement : pense à l'éteindre après le tournage. Il montre les doigts sur un écran tactile, pas les clics de la souris.
 
 ## Ping radar automatique
 
@@ -311,11 +309,10 @@ Messages après un appui :
 | Pas disponible ici | L'action n'a pas de sens dans la situation actuelle |
 | Refusé par le jeu | Le jeu bloque les actions (menu ouvert, cinématique) |
 | Star Citizen n'est pas au premier plan | Touche simulée impossible : remettre le jeu au premier plan |
-| Appareil en lecture seule | Cet appareil n'a pas le droit de déclencher des actions |
 
 ## Gérer les appareils
 
-Dans l'administration, la liste **Appareils appairés** montre chaque appareil, sa page actuelle et sa latence. Tu peux le passer en lecture seule ou le **révoquer** : il est déconnecté tout de suite et devra être appairé à nouveau.
+Dans l'administration, la liste **Appareils appairés** montre chaque appareil, sa page actuelle et sa latence. Tu peux le **révoquer** : il est déconnecté tout de suite et devra être appairé à nouveau.
 
 ## Questions fréquentes
 

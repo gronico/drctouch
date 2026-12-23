@@ -85,7 +85,7 @@ func (w *writer) hello(ctx context.Context) error {
 		m = w.c.h.opt.Hello(w.c.dev)
 	}
 	m["t"] = "hello"
-	m["device"] = map[string]any{"id": w.c.dev.ID, "name": w.c.dev.Name, "role": w.c.dev.Role}
+	m["device"] = map[string]any{"id": w.c.dev.ID, "name": w.c.dev.Name}
 	return w.out(ctx, m)
 }
 

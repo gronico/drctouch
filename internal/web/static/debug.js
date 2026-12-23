@@ -158,7 +158,7 @@ function makeDebugSections(shown) {
     ["Liaison", () => { const l = app.link || {}; return (LINK_TEXT[l.state] || [l.state || "—"])[0] + (l.message ? ` (${l.message})` : ""); }],
     ["Latence", () => $("#latency").textContent || "—"],
     ["Version du serveur", () => (app.hello && app.hello.version) || "—"],
-    ["Appareil", () => { const d = app.hello.device || {}; return `${d.name || "—"} (${d.role === "control" ? "boutons" : "lecture seule"})`; }],
+    ["Appareil", () => (app.hello.device || {}).name || "—"],
     ["Suivi automatique du mode", () => (app.follow ? "oui" : "non")],
     ["Valeurs reçues en ce moment", () => String(Object.keys(app.values).length)],
     ["Dernière mise à jour", () => (app.lastUpdate ? `il y a ${Math.round((Date.now() - app.lastUpdate) / 100) / 10} s` : "jamais")],
@@ -182,7 +182,6 @@ function makeDebugSections(shown) {
   modes.node.append(modeGrid);
   const modeParts = (dbg.modes || []).map((name) => {
     const cell = el("div", "dbg-cell"), b = el("button", "btn", MODE_FR[name] || name), st = el("div", "dbg-meta");
-    if (app.hello.device.role !== "control") b.disabled = true;
     b.addEventListener("click", () => send({ t: "mode", name, on: !(app.modes[name] && app.modes[name].on), id: ++app.reqId }));
     cell.append(b, st, el("div", "dbg-meta", `mode « ${name} »`));
     modeGrid.append(cell);

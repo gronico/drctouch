@@ -106,7 +106,7 @@ ${["deckOpenPage", "deckAutoSwitch"].map((n) => fn("deck.js", n)).join("")}
   const connected = () => {
     const ws = sockets.at(-1);
     if (ws.readyState !== 1) opened();
-    ws.onmessage({ data: JSON.stringify({ t: "hello", device: { role: "control" }, buttons: BUTTONS, layout: {} }) });
+    ws.onmessage({ data: JSON.stringify({ t: "hello", device: {}, buttons: BUTTONS, layout: {} }) });
   };
   page.connect();
   connected();

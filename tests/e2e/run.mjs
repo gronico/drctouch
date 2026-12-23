@@ -131,9 +131,9 @@ let browser;
 try {
   const admin = await waitFor(() => (out.match(/Administration : (http:\/\/\S+)/) || [])[1], "démarrage");
   const key = admin.split("#k=")[1];
-  const pairing = async (role) => {
+  const pairing = async () => {
     const r = await fetch("http://localhost:18080/admin/api/pairing", {
-      method: "POST", headers: { "X-Admin-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ role }),
+      method: "POST", headers: { "X-Admin-Key": key, "Content-Type": "application/json" }, body: "{}",
     });
     const j = await r.json();
     return `https://localhost:18443/#pair=${new URL(j.pair_url).hash.split("=")[1]}`;
@@ -142,13 +142,13 @@ try {
   const proxy = live && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: "localhost,127.0.0.1" } : undefined;
   browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, proxy,
     args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] }); // WebGL sans carte graphique
-  // Tablette (iPad paysage) avec boutons.
+  // Tablette (iPad paysage).
   const tab = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1180, height: 820 }, hasTouch: true });
   const page = await tab.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); else if (m.type() === "warning") console.log("console :", m.text()); });
-  await page.goto(await pairing("control"));
+  await page.goto(await pairing());
   // Le Deck est l'affichage principal : ses pages d'abord, puis seulement
   // Vaisseau, Diagnostic et Son ; les autres pages de layout.json ne sont plus montrées.
   await page.waitForSelector("#tabs button.tab-deck", { timeout: 10000 });
@@ -212,7 +212,7 @@ try {
   const ipadChrome = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1024, height: 768 }, hasTouch: true,
     userAgent: "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1" });
   const ip = await ipadChrome.newPage();
-  await ip.goto(await pairing("read"));
+  await ip.goto(await pairing());
   await ip.waitForSelector("#fullscreen");
   await ip.evaluate(() => {
     Object.defineProperty(document.documentElement, "requestFullscreen", { value: undefined, configurable: true });
@@ -315,15 +315,14 @@ try {
   await waitFor(() => page.evaluate(() => [...document.querySelectorAll(".son-meter")].some((m) => parseFloat(m.style.width) > 0)), "vumètres qui bougent");
   await shot(page, "son-tablette.png");
 
-  // Téléphone en lecture seule, sur une autre page en même temps.
+  // Téléphone, sur une autre page en même temps.
   const ph = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const phone = await ph.newPage();
-  await phone.goto(await pairing("read"));
+  await phone.goto(await pairing());
   await phone.waitForSelector("#tabs button.tab-deck");
   await phone.click("#tabs button[data-page='vaisseau']");
   await phone.waitForSelector("#page .btn");
-  const disabled = await phone.$$eval("#page .btn", (bs) => bs.length > 0 && bs.every((b) => b.disabled));
-  if (!disabled) fail("les boutons doivent être désactivés en lecture seule");
+  if (await phone.$$eval("#page .btn", (bs) => bs.some((b) => b.disabled))) fail("téléphone : tous les boutons doivent être actifs");
 
   // Portrait / paysage : on tourne le téléphone, la mise en page suit toute seule.
   // La barre est en bas dans les deux sens ; debout, les onglets passent sous l'état du jeu.
@@ -347,22 +346,20 @@ try {
   await phone.setViewportSize({ width: 390, height: 844 });
   await waitFor(async () => (await layout()).o === "portrait", "retour en portrait");
   if (!(await tabVisible())) fail("onglet actif hors de vue après rotation");
-  // Suite de Diagnostic sur le téléphone en lecture seule : tout est là, rien ne déborde, aucun bouton actif
-  // sauf « Afficher les appuis », réglage de l'appareil qui n'envoie rien au PC.
+  // Suite de Diagnostic sur le téléphone : tout est là, rien ne déborde, tous les boutons sont actifs.
   await phone.click("#tabs button[data-page='diag']");
   await phone.waitForSelector(".dbg-sdk .dbg-cell");
   const PD = { overflow: await overflows(phone),
-    active: await phone.evaluate(() => [...document.querySelectorAll(".dbg:not(.dbg-local) .btn:not(.dbg-refresh)")].filter((b) => !b.disabled).length),
-    fingers: await phone.evaluate(() => [...document.querySelectorAll(".dbg-local .btn")].filter((b) => !b.disabled).length) };
-  if (PD.overflow || PD.active || PD.fingers !== 1) fail("suite de Diagnostic sur le téléphone : " + JSON.stringify(PD));
+    disabled: await phone.evaluate(() => [...document.querySelectorAll(".dbg .btn")].filter((b) => b.disabled).length) };
+  if (PD.overflow || PD.disabled) fail("suite de Diagnostic sur le téléphone : " + JSON.stringify(PD));
   await phone.evaluate(() => document.querySelector(".dbg-bar").scrollIntoView());
   await shot(phone, "diag-suite-telephone.png");
-  // Onglet Son sur le téléphone en lecture seule : visible, rien de réglable.
+  // Onglet Son sur le téléphone : visible et réglable.
   await phone.click("#tabs button[data-page='son']");
   await phone.waitForSelector(".son-apps .son-row");
   const PS = { overflow: await overflows(phone),
-    active: await phone.evaluate(() => [...document.querySelectorAll(".son button")].filter((b) => !b.disabled).length) };
-  if (PS.overflow || PS.active) fail("onglet Son sur le téléphone : " + JSON.stringify(PS));
+    disabled: await phone.evaluate(() => [...document.querySelectorAll(".son button")].filter((b) => b.disabled).length) };
+  if (PS.overflow || PS.disabled) fail("onglet Son sur le téléphone : " + JSON.stringify(PS));
   await shot(phone, "son-telephone.png");
 
   // Suite de Diagnostic : toutes les valeurs, tous les boutons, toutes les actions du jeu.

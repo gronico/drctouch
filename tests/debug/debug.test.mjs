@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { runPage, writes } from "../aide/faux-dom.mjs";
 
 const HELLO = {
-  version: "0.0.0", device: { name: "Test", role: "control" },
+  version: "0.0.0", device: { name: "Test" },
   buttons: { gear: { label: "Train", native: "v_gear", keys: "N" }, "sdk:v_gear": { label: "v_gear" }, "sdk:v_eject": { label: "v_eject", protect: "hold" } },
   layout: { pages: [{ id: "vol", title: "Vol", widgets: [{ type: "value", path: "vehicle.speed" }, { type: "button", button: "gear", state_path: "vehicle.gear", on: ["DEPLOYED"] }] }] },
   debug: {

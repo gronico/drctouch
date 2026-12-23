@@ -104,8 +104,8 @@ func TestEveryAdminRouteOnlyFromPC(t *testing.T) {
 			}
 		}
 	}
-	if n < 9 {
-		t.Errorf("%d adresses d'administration trouvées, au moins 9 attendues", n)
+	if n < 8 {
+		t.Errorf("%d adresses d'administration trouvées, au moins 8 attendues", n)
 	}
 	if len(*cut) != 0 {
 		t.Errorf("une demande refusée a coupé des appareils : %v", *cut)
@@ -128,7 +128,6 @@ func TestAdminRefusesBadInput(t *testing.T) {
 		{"/admin/api/channel", `{"channel":"live"}`, http.StatusBadRequest},
 		{"/admin/api/channel", "", http.StatusBadRequest},
 		{"/admin/api/devices/inconnu/revoke", "{}", http.StatusNotFound},
-		{"/admin/api/devices/inconnu/role", `{"role":"read"}`, http.StatusBadRequest},
 	} {
 		w := req(h, "POST", c.target, pc, localHost, "cle", c.body)
 		if w.Code != c.code || !strings.Contains(w.Body.String(), `"error":"`) || !strings.HasPrefix(w.Header().Get("Content-Type"), "application/json") {

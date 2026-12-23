@@ -11,8 +11,8 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `press` | `button`, `id` | Appui sur un bouton |
 | `release` | `button` | Doigt levé, ou appui terminé par la page : page changée ou masquée, liaison perdue (boutons `mode: hold` et protections). Renvoyé à la reconnexion pour les boutons protégés touchés avant la coupure. Sans lui, un appui long va à son terme. Sans effet si aucun appui n'est en cours |
 | `confirm` | `token`, `id` | Second appui d'un bouton `protect: confirm` |
-| `mode` | `name`, `on` | Allume ou éteint un automatisme du PC : `keepalive` (Keep Alive), `autoping` (ping radar toutes les 3 s). Appareils avec boutons seulement. Demandes rapprochées : la dernière l'emporte |
-| `audio` | `audio`, `id` | Réglage du son du PC (onglet Son), voir [Onglet Son](#onglet-son). Appareils avec boutons seulement |
+| `mode` | `name`, `on` | Allume ou éteint un automatisme du PC : `keepalive` (Keep Alive), `autoping` (ping radar toutes les 3 s). Demandes rapprochées : la dernière l'emporte |
+| `audio` | `audio`, `id` | Réglage du son du PC (onglet Son), voir [Onglet Son](#onglet-son) |
 | `ping` | `ts` | Mesure de latence, le serveur répond `pong` |
 | `latency` | `ts` | Latence mesurée (ms), affichée dans l'administration |
 
@@ -72,7 +72,7 @@ Commandes (`audio` envoyé par l'appareil) :
 | `{"op":"mute","target":"output","on":true}` | Muet (`output`, `input` ou `app` avec `app`) |
 | `{"op":"device","device":"<id>"}` | Sortie par défaut de Windows (console, multimédia et communications) |
 
-Le PC met les commandes en file et ne garde que la dernière de chaque sorte (volume de Discord, muet de la sortie…) : en faisant glisser un curseur, seule la dernière valeur compte, dans l'ordre d'arrivée. Une commande illisible répond `result` avec `status: "ERROR"`, et un appareil en lecture seule `NOT_ALLOWED`. Un réglage refusé par Windows est noté dans le journal du PC ; l'état suivant montre la vraie valeur.
+Le PC met les commandes en file et ne garde que la dernière de chaque sorte (volume de Discord, muet de la sortie…) : en faisant glisser un curseur, seule la dernière valeur compte, dans l'ordre d'arrivée. Une commande illisible répond `result` avec `status: "ERROR"`. Un réglage refusé par Windows est noté dans le journal du PC ; l'état suivant montre la vraie valeur.
 
 ## Statuts de `result`
 
@@ -86,7 +86,6 @@ Le PC met les commandes en file et ne garde que la dernière de chaque sorte (vo
 | `CONFIRM_EXPIRED` | Confirmation trop tardive |
 | `RELEASED` | Touche maintenue relâchée |
 | `DEBOUNCED` | Appui trop rapproché du précédent : moins de 200 ms, ou la durée de frappe plus 20 ms pour un bouton « touches seulement » |
-| `NOT_ALLOWED` | Appareil en lecture seule |
 | `NOT_FOREGROUND` | Star Citizen n'est pas au premier plan |
 | `UNAVAILABLE` | Ni action native ni touche possible |
 | `UNKNOWN_BUTTON` | Bouton absent de `actions.json` |

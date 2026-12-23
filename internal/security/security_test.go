@@ -2,6 +2,8 @@ package security
 
 import (
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -13,7 +15,7 @@ func TestPairAuthenticateRevoke(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := r.NewPairing(RoleControl)
+	p := r.NewPairing()
 	if len(p.Code) != 6 {
 		t.Fatalf("code = %q", p.Code)
 	}
@@ -21,7 +23,7 @@ func TestPairAuthenticateRevoke(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !d.CanAct() || d.Name != "iPad salon" {
+	if d.Name != "iPad salon" {
 		t.Errorf("appareil = %#v", d)
 	}
 	if _, _, err := r.Pair(p.Code, "deuxième"); err != ErrBadCode {
@@ -48,14 +50,14 @@ func TestPairAuthenticateRevoke(t *testing.T) {
 	}
 }
 
-func TestPairWithQRSecretAndReadRole(t *testing.T) {
+func TestPairWithQRSecret(t *testing.T) {
 	r, _ := OpenRegistry(t.TempDir())
-	p := r.NewPairing(RoleRead)
+	p := r.NewPairing()
 	d, _, err := r.Pair(p.Secret, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.CanAct() || d.Name != "Appareil" {
+	if d.Name != "Appareil" {
 		t.Errorf("appareil = %#v", d)
 	}
 }
@@ -63,13 +65,13 @@ func TestPairWithQRSecretAndReadRole(t *testing.T) {
 func TestPairExpiredAndBruteForce(t *testing.T) {
 	r, _ := OpenRegistry(t.TempDir())
 	r.codeTTL = 10 * time.Millisecond
-	p := r.NewPairing(RoleControl)
+	p := r.NewPairing()
 	time.Sleep(20 * time.Millisecond)
 	if _, _, err := r.Pair(p.Code, "x"); err != ErrBadCode {
 		t.Fatal("code expiré accepté")
 	}
 	r.codeTTL = time.Minute
-	p = r.NewPairing(RoleControl)
+	p = r.NewPairing()
 	for i := 0; i < 4; i++ {
 		r.Pair("000000x", "x")
 	}
@@ -78,18 +80,32 @@ func TestPairExpiredAndBruteForce(t *testing.T) {
 	}
 }
 
-func TestSetRole(t *testing.T) {
-	r, _ := OpenRegistry(t.TempDir())
-	p := r.NewPairing(RoleControl)
-	d, tok, _ := r.Pair(p.Code, "x")
-	if err := r.SetRole(d.ID, RoleRead); err != nil {
+// Appareil appairé en lecture seule par une ancienne version : il garde son
+// jeton et marche comme les autres. Son rôle disparaît de devices.json au
+// premier enregistrement.
+func TestOldRoleIgnored(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "devices.json")
+	old := `[{"id":"tel","name":"Téléphone","role":"read","token_hash":"` + hash("jeton") + `"}]`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := r.Authenticate(tok); got.CanAct() {
-		t.Error("le rôle doit passer en lecture seule")
+	r, err := OpenRegistry(dir)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if r.SetRole(d.ID, "admin") == nil {
-		t.Error("rôle inconnu accepté")
+	if d, err := r.Authenticate("jeton"); err != nil || d.ID != "tel" || d.Name != "Téléphone" {
+		t.Fatalf("appareil = %#v, %v", d, err)
+	}
+	if err := r.Save(); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"tel"`) || strings.Contains(string(b), `"role"`) {
+		t.Errorf("devices.json = %s", b)
 	}
 }
 
@@ -133,7 +149,7 @@ func TestPairNameLength(t *testing.T) {
 		strings.Repeat("é", 40):       strings.Repeat("é", 40),
 		"a" + strings.Repeat("é", 60): "a" + strings.Repeat("é", 39),
 	} {
-		d, _, err := r.Pair(r.NewPairing(RoleRead).Code, name)
+		d, _, err := r.Pair(r.NewPairing().Code, name)
 		if err != nil {
 			t.Fatal(err)
 		}

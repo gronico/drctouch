@@ -91,7 +91,7 @@ func TestCommandURL(t *testing.T) {
 	}
 	for id, want := range map[int]string{
 		tray.CmdAdmin:   "http://localhost:8080/admin#k=0123456789abcdef0123456789abcdef",
-		tray.CmdPair:    "http://localhost:8080/admin#k=0123456789abcdef0123456789abcdef&pair=control",
+		tray.CmdPair:    "http://localhost:8080/admin#k=0123456789abcdef0123456789abcdef&pair=1",
 		tray.CmdDeck:    "https://localhost:8443/",
 		tray.CmdSetup:   "http://localhost:8080/",
 		tray.CmdHelp:    "http://localhost:8080/docs/",

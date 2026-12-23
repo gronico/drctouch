@@ -45,7 +45,7 @@ func (c *tabConn) want(t *testing.T, status string) Result {
 func (c *tabConn) press(t *testing.T, button string) {
 	t.Helper()
 	time.Sleep(time.Millisecond) // au-delà de l'anti-rebond de ces tests
-	c.PressAsync(context.Background(), button, true, c.out, c.out)
+	c.PressAsync(context.Background(), button, c.out, c.out)
 	c.want(t, StatusHolding)
 }
 
@@ -193,10 +193,10 @@ func TestHeldKeyTakenOverWhileStarting(t *testing.T) {
 	e := newEngineWith(t, g, kb, Options{RequireForeground: true, MaxKeyHold: time.Hour},
 		map[string]*Button{"boost": {Keys: "LShift", Mode: ModeHold}})
 	old, now := connect(e, "tab"), connect(e, "tab")
-	old.PressAsync(context.Background(), "boost", true, old.out, old.out)
+	old.PressAsync(context.Background(), "boost", old.out, old.out)
 	wait(t, kb.entered, "appui en cours")
 	time.Sleep(time.Millisecond)
-	now.PressAsync(context.Background(), "boost", true, now.out, now.out)
+	now.PressAsync(context.Background(), "boost", now.out, now.out)
 	now.release("boost")
 	wantEvents(t, kb)
 	close(kb.gate)

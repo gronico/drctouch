@@ -19,7 +19,6 @@ const SON_ICONS = {
 const son = { state: null, levels: null, shape: "", items: new Map(), root: null };
 
 function sonIcon(name) { const s = el("span", "son-ico"); s.innerHTML = SON_ICONS[name]; return s; }
-const sonCanAct = () => app.hello && app.hello.device && app.hello.device.role === "control";
 function sonSend(cmd) { send({ t: "audio", id: ++app.reqId, audio: cmd }); }
 
 // Une ligne réglable : sortie, micro ou application.
@@ -82,33 +81,28 @@ function sonControl(kind, target, appId) {
     limiter.push(c.local);
     draw();
   };
-  if (sonCanAct()) {
-    track.addEventListener("pointerdown", (ev) => {
-      ev.preventDefault();
-      if (track.setPointerCapture) try { track.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur déjà relâché */ }
-      c.dragging = true;
-      move(ev);
-    });
-    track.addEventListener("pointermove", move);
-    const stop = () => {
-      if (!c.dragging) return;
-      c.dragging = false;
-      c.lastTouch = Date.now();
-      limiter.end();
-      setTimeout(draw, SonCore.HOLD_MS + 50); // revient à la valeur du PC
-    };
-    track.addEventListener("pointerup", stop);
-    track.addEventListener("pointercancel", stop);
-    mute.addEventListener("click", () => {
-      if (navigator.vibrate) navigator.vibrate(10);
-      c.muted = !c.muted;
-      draw();
-      sonSend(cmd({ op: "mute", on: c.muted }));
-    });
-  } else {
-    mute.disabled = true;
-    node.classList.add("readonly");
-  }
+  track.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    if (track.setPointerCapture) try { track.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur déjà relâché */ }
+    c.dragging = true;
+    move(ev);
+  });
+  track.addEventListener("pointermove", move);
+  const stop = () => {
+    if (!c.dragging) return;
+    c.dragging = false;
+    c.lastTouch = Date.now();
+    limiter.end();
+    setTimeout(draw, SonCore.HOLD_MS + 50); // revient à la valeur du PC
+  };
+  track.addEventListener("pointerup", stop);
+  track.addEventListener("pointercancel", stop);
+  mute.addEventListener("click", () => {
+    if (navigator.vibrate) navigator.vibrate(10);
+    c.muted = !c.muted;
+    draw();
+    sonSend(cmd({ op: "mute", on: c.muted }));
+  });
   return c;
 }
 
@@ -167,8 +161,7 @@ function sonBuild() {
         const cur = o.id === st.output.id;
         b.classList.toggle("on", cur);
         b.setAttribute("aria-pressed", String(cur));
-        if (!sonCanAct()) b.disabled = true;
-        else b.addEventListener("click", () => { if (!cur) sonSend({ op: "device", device: o.id }); });
+        b.addEventListener("click", () => { if (!cur) sonSend({ op: "device", device: o.id }); });
         pick.append(b);
       }
       c.node.append(pick);

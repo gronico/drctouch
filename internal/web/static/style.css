@@ -212,8 +212,7 @@ html.narrow .panel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .btn { position: relative; display: flex; align-items: center; justify-content: center; min-height: 64px; padding: 8px 12px; border: 0; border-radius: var(--radius);
   background: linear-gradient(180deg, var(--raised-hi), var(--raised)); box-shadow: var(--relief); color: var(--text); font: 700 15px/1.15 var(--font-num); text-align: center; text-transform: uppercase; letter-spacing: .03em;
   cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; overflow: hidden; overflow-wrap: anywhere; }
-.btn:active:not([disabled]), .btn.pressed { transform: translateY(2px); background: var(--raised); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .6); }
-.btn[disabled] { cursor: default; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+.btn:active, .btn.pressed { transform: translateY(2px); background: var(--raised); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .6); }
 .btn.on { box-shadow: var(--relief), inset 0 -4px 0 var(--ok); }
 .btn.na { opacity: .45; background: none; box-shadow: inset 0 0 0 1px var(--edge); }
 .btn .via { position: absolute; top: 4px; right: 6px; color: var(--muted); font-size: 11px; font-weight: 400; }
@@ -232,7 +231,6 @@ html.narrow .panel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .btn.protected::before { content: ""; position: absolute; left: 9px; top: 50%; width: 24px; height: 24px; margin-top: -12px; background: var(--sign) center / contain no-repeat; }
 .btn.protected::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--hazard); }
 .btn.protected .fill { z-index: 1; height: 8px; }
-.btn.protected[disabled] { background: var(--hazard-dim), var(--surface); }
 /* Bouton à automatisme (ping radar) : appui long, puis il tourne tout seul. */
 .btn.has-long:not(.protected)::after { content: "⟳"; position: absolute; left: 8px; top: 4px; color: var(--muted); font-size: 14px; }
 .btn.auto { animation: autopulse 1.5s ease-in-out infinite; } .btn.auto::after { color: var(--ok); }
@@ -294,7 +292,7 @@ html.short .pp .btn.pp-bolt { min-height: 90px; } html.short .pp .btn.pp-bolt .p
 
 /* ---------- 7. Deck : un Stream Deck dans le navigateur (profils de StarDeck) ----------
    Posé directement sur le fond noir. Trois familles de touches :
-     lire         à plat, la valeur en grand (.passive, et les touches en lecture seule) ;
+     lire         à plat, la valeur en grand (.passive) ;
      basculer     en relief, avec un voyant plein ou creux (.dk-toggle) ;
      déclencher   en relief, avec une icône (.dk-trigger) ; hachures et ⚠ si c'est dangereux (.danger). */
 #page[data-page="deck"] { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; align-content: stretch; padding: 4px; }
@@ -308,12 +306,11 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-grid { display: grid; grid-template-columns: repeat(var(--cols), var(--k)); grid-auto-rows: var(--k); gap: calc(var(--k) * .12); justify-content: space-around; }
 .dk-key { position: relative; width: var(--k); height: var(--k); padding: 0; border: 0; border-radius: calc(var(--k) * .11); overflow: hidden; cursor: pointer;
   background: linear-gradient(180deg, var(--raised-hi), var(--raised) 55%, #191b1f); box-shadow: var(--relief); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.dk-key.passive, .dk-key.ro { cursor: default; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
+.dk-key.passive { cursor: default; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
 .dk-key.empty { cursor: default; background: none; box-shadow: inset 0 0 0 1px #16181b; }
 .dk-key.danger { background: var(--hazard-dim), linear-gradient(180deg, var(--raised-hi), var(--raised) 55%, #191b1f); }
-.dk-key.danger.ro { background: var(--hazard-dim), var(--well); }
 .dk-key.danger::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7%; background: var(--hazard); }
-.dk-key.pressed, .dk-key:active:not(.empty):not(.passive):not(.ro) { transform: scale(.96); filter: brightness(1.35); box-shadow: inset 0 2px 8px #000; }
+.dk-key.pressed, .dk-key:active:not(.empty):not(.passive) { transform: scale(.96); filter: brightness(1.35); box-shadow: inset 0 2px 8px #000; }
 .dk-key.flash-ok { box-shadow: inset 0 0 0 4px var(--ok); } .dk-key.flash-warn { box-shadow: inset 0 0 0 4px var(--warn); } .dk-key.flash-bad { box-shadow: inset 0 0 0 4px var(--bad); }
 .dk-key.holding::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 9%; background: var(--text); transform-origin: left; animation: dk-hold var(--hold, 1.5s) linear forwards; }
 @keyframes dk-hold { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -439,7 +436,6 @@ html.narrow .son-devs, html.narrow .son-apps { grid-template-columns: minmax(0, 
 .son-meter { position: absolute; left: 0; bottom: 3px; width: 0; height: 5px; border-radius: 2px; background: var(--ok); transition: width .1s linear; }
 .son-meter.warn { background: var(--warn); } .son-meter.bad { background: var(--bad); }
 .son-row.muted .son-fill { background: var(--edge); }
-.son-row.readonly .son-track { cursor: default; } .son-row.readonly .son-knob { display: none; }
 .son-pct { flex: 0 0 68px; font: 700 26px/1 var(--font-num); font-variant-numeric: tabular-nums; text-align: right; }
 .son-row.muted .son-pct { color: var(--muted); text-decoration: line-through; }
 .son-outputs { display: flex; flex-wrap: wrap; gap: 6px; }

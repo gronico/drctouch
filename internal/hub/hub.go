@@ -184,10 +184,8 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	conn.Close(websocket.StatusNormalClosure, "")
 }
 
-// Disconnect ferme toutes les connexions d'un appareil (révocation ou
-// changement de rôle) et rend tout ce qu'il tient. L'appareil se reconnecte
-// avec son jeton : il est refusé s'il a été révoqué, ou reprend avec son
-// nouveau rôle.
+// Disconnect ferme toutes les connexions d'un appareil révoqué et rend tout ce
+// qu'il tient. S'il se reconnecte avec son jeton, il est refusé.
 func (h *Hub) Disconnect(deviceID string) int {
 	h.mu.Lock()
 	n := 0

@@ -47,7 +47,7 @@ func TestDeckTab(t *testing.T) {
 		t.Fatalf("deck.json : %v, %d modèles", err, len(deck.Decks))
 	}
 
-	c := h.dial(h.pairDevice("control", "Tablette deck"))
+	c := h.dial(h.pairDevice("Tablette deck"))
 	hello := c.until("hello", isType("hello"))
 	if _, in := hello["deck"]; in {
 		t.Error("deck.json ne doit pas alourdir le hello (servi à part sur /api/deck)")

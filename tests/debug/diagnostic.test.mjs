@@ -20,7 +20,7 @@ const ALL = "dbg-bar dbg-info dbg-modes dbg-tel dbg-btns dbg-btns dbg-sdk";
 // Page aux vrais onglets (tabs, pickPage, showPage), avec ces pages dans layout.json.
 function open(layoutPages = [VAISSEAU, DIAG]) {
   const hello = {
-    version: "0.0.0", device: { name: "Test", role: "control" }, layout: { pages: layoutPages },
+    version: "0.0.0", device: { name: "Test" }, layout: { pages: layoutPages },
     buttons: { gear: { label: "Train", native: "v_gear" }, "sdk:v_gear": { label: "v_gear" } },
     debug: { telemetry: [{ path: "vehicle.speed", kind: "number" }], actions: [{ name: "v_gear", button: "sdk:v_gear" }], game_actions: [], modes: ["keepalive"] },
   };

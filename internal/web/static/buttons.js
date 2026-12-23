@@ -42,7 +42,6 @@ function makeButton(w) {
     node.append(sw);
   }
   if (def.protect) { node.classList.add("protected"); node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms"); }
-  if (app.hello.device.role !== "control") node.disabled = true;
   let end = null; // appui en cours : la fonction qui le termine
   if (w.long) {
     // Appui court : le bouton normal. Appui long : allume ou éteint un
@@ -106,7 +105,7 @@ const RESULT_TEXT = {
   OK: null, KEYS_SENT: null, HOLDING: null, RELEASED: null,
   RATE_LIMITED: ["Trop rapide", "warn"], MAP_INACTIVE: ["Pas disponible ici", "warn"], FILTERED: ["Refusé par le jeu", "bad"],
   UNKNOWN_ACTION: ["Action inconnue du jeu", "bad"], FAILED: ["Échec dans le jeu", "bad"], HOLD_NOT_ALLOWED: ["Appui long refusé", "bad"],
-  NOT_ALLOWED: ["Appareil en lecture seule", "bad"], DEBOUNCED: null, CANCELLED: ["Annulé : maintiens plus longtemps", "warn"],
+  DEBOUNCED: null, CANCELLED: ["Annulé : maintiens plus longtemps", "warn"],
   CONFIRM_EXPIRED: ["Confirmation expirée", "warn"], NOT_FOREGROUND: ["Star Citizen n'est pas au premier plan", "warn"],
   UNAVAILABLE: ["Action indisponible", "bad"], ERROR: ["Erreur", "bad"], UNKNOWN_BUTTON: ["Bouton inconnu", "bad"],
 };

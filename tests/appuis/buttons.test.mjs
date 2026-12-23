@@ -8,8 +8,8 @@ const BUTTONS = {
   tape: { label: "Train", keys: "N" }, tenu: { label: "Freins", keys: "X", mode: "hold" },
   protege: { label: "Éjection", native: "v_eject", protect: "hold", hold_ms: 2000 }, ping: { label: "Ping", keys: "Tab" },
 };
-function open(role = "control") {
-  const p = runPage([], { device: { role }, buttons: BUTTONS }, "makeButton, onResult, askConfirm");
+function open() {
+  const p = runPage([], { device: {}, buttons: BUTTONS }, "makeButton, onResult, askConfirm");
   const log = () => p.sent.splice(0).map((m) => [m.t, m.button || m.name || m.token, m.on].filter((x) => x !== undefined).join(" ")).join(", ");
   return { ...p, log };
 }

@@ -265,7 +265,6 @@ function makeKeepAlive(w) {
   const btn = el("button", "btn ka-btn", "KEEP ALIVE");
   const info = el("div", "ka-info", KA_TEXT); // texte affiché tout de suite, avant la première mise à jour
   node.append(btn, info);
-  if (app.hello.device.role !== "control") btn.disabled = true;
   btn.addEventListener("click", () => {
     const on = !(app.modes.keepalive && app.modes.keepalive.on);
     if (navigator.vibrate) navigator.vibrate(15);

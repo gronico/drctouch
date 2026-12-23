@@ -219,7 +219,7 @@ function makeDeckPage() {
     b.append(r.svg);
     b.title = r.title || "";
     b.setAttribute("aria-label", r.title || k.kind);
-    if (r.press) bindPress(b, r.press, ["page", "folder", "back"].includes(k.kind)); else b.classList.add("passive");
+    if (r.press) bindPress(b, r.press); else b.classList.add("passive");
     const reads = keyNeeds(k);
     for (const p of reads) needs.add(p);
     keys.push({ r, k, needs: reads, clock: keyRunsOnClock(k) });

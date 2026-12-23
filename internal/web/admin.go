@@ -71,7 +71,7 @@ func (s *Server) apiStatus(w http.ResponseWriter, _ *http.Request) {
 func (s *Server) pairingView(p security.Pairing) map[string]any {
 	urls := s.d.HTTPSURLs()
 	setup := s.d.SetupURLs()
-	view := map[string]any{"code": p.Code, "role": p.Role, "expires": p.Expires}
+	view := map[string]any{"code": p.Code, "expires": p.Expires}
 	if len(urls) > 0 {
 		pairURL := urls[0] + "#pair=" + p.Secret
 		view["pair_url"] = pairURL
@@ -84,31 +84,13 @@ func (s *Server) pairingView(p security.Pairing) map[string]any {
 	return view
 }
 
-func (s *Server) apiPairing(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Role string `json:"role"`
-	}
-	_ = readJSON(w, r, 1024, &req)
-	p := s.d.Registry.NewPairing(req.Role)
-	writeJSON(w, http.StatusOK, s.pairingView(p))
+func (s *Server) apiPairing(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.pairingView(s.d.Registry.NewPairing()))
 }
 
 func (s *Server) apiRevoke(w http.ResponseWriter, r *http.Request) {
 	if err := s.d.Registry.Revoke(r.PathValue("id")); err != nil {
 		fail(w, http.StatusNotFound, err.Error())
-		return
-	}
-	s.disconnect(r.PathValue("id"))
-	done(w)
-}
-
-func (s *Server) apiRole(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Role string `json:"role"`
-	}
-	_ = readJSON(w, r, 1024, &req)
-	if err := s.d.Registry.SetRole(r.PathValue("id"), req.Role); err != nil {
-		fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	s.disconnect(r.PathValue("id"))

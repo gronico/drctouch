@@ -49,7 +49,7 @@ func flightBlocks(t *testing.T, hello map[string]any) (order []string, labels, p
 // mesures, et un abonnement à leurs seuls chemins reçoit toutes les valeurs.
 func TestFlightInstruments(t *testing.T) {
 	h := start(t)
-	c := h.dial(h.pairDevice("control", "Tablette vol"))
+	c := h.dial(h.pairDevice("Tablette vol"))
 	order, labels, paths := flightBlocks(t, c.until("hello", isType("hello")))
 	want := map[string]string{
 		"Propulsion":         "Vitesse,Boost",
@@ -111,7 +111,7 @@ func TestFlightInstrumentsLatency(t *testing.T) {
 		t.Skip("test de performance")
 	}
 	h := start(t)
-	c := h.dial(h.pairDevice("control", "Mesure vol"))
+	c := h.dial(h.pairDevice("Mesure vol"))
 	_, _, byBlock := flightBlocks(t, c.until("hello", isType("hello")))
 	paths := []string{}
 	for _, p := range byBlock {

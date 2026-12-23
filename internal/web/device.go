@@ -28,7 +28,7 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 		fail(w, code, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"token": token, "device": map[string]string{"id": d.ID, "name": d.Name, "role": d.Role}})
+	writeJSON(w, http.StatusOK, map[string]any{"token": token, "device": map[string]string{"id": d.ID, "name": d.Name}})
 }
 
 // apiDeck sert deck.json, les profils du mode Deck (touches et molettes façon

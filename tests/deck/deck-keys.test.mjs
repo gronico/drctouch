@@ -14,7 +14,7 @@ const data = JSON.parse(readFileSync(new URL("../../internal/config/defaults/dec
 
 const page = {
   DeckCore: require("../../internal/web/static/deck-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
-  app: { link: { state: "connected" }, hello: { device: { role: "control" }, buttons: {} } }, LINK_TEXT: {}, deckData: data,
+  app: { link: { state: "connected" }, hello: { device: {}, buttons: {} } }, LINK_TEXT: {}, deckData: data,
 };
 const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs } = run(["dom.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], page, `const deck = { data: deckData, dialTabs: {}, history: new Map() };
 const { ENUM_FR } = WidgetsCore;
