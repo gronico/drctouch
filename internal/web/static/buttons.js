@@ -22,6 +22,14 @@ function onPointerEnd(node, f) {
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) node.addEventListener(type, f);
 }
 
+// Automatismes du PC (Keep Alive, ping radar) : allumé ou non, et bascule. toggleMode renvoie le nouvel état demandé.
+const modeOn = (name) => !!(app.modes[name] && app.modes[name].on);
+function toggleMode(name) {
+  const on = !modeOn(name);
+  send({ t: "mode", name, on, id: ++app.reqId });
+  return on;
+}
+
 const LONG_MS = 700; // appui long des boutons à automatisme
 
 function makeButton(w) {
@@ -56,9 +64,7 @@ function makeButton(w) {
       const timer = setTimeout(() => {
         end();
         if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
-        const on = !(app.modes[w.long] && app.modes[w.long].on);
-        send({ t: "mode", name: w.long, on, id: ++app.reqId });
-        toast(on ? "Automatique : activé" : "Automatique : arrêté");
+        toast(toggleMode(w.long) ? "Automatique : activé" : "Automatique : arrêté");
       }, LONG_MS);
       end = held.begin(() => { clearTimeout(timer); end = null; node.classList.remove("pressed", "holding"); });
     });
@@ -82,7 +88,7 @@ function makeButton(w) {
   const setting = WidgetsCore.setting(w.state_path);
   return { node, update() {
     if (w.long) {
-      const on = !!(app.modes[w.long] && app.modes[w.long].on);
+      const on = modeOn(w.long);
       node.classList.toggle("auto", on);
       setAttr(node, "title", on ? "Automatique : appui long pour arrêter" : "Appui long : automatique");
     }

@@ -108,17 +108,17 @@ function sonControl(kind, target, appId) {
 
 // Pastille d'une application : son icône (tirée de l'exe), sinon son initiale.
 function sonPicture(c, a) {
-  c.pic.replaceChildren();
+  const letter = () => c.pic.replaceChildren(el("span", "son-letter", (a.name || "?").slice(0, 1).toUpperCase()));
   if (a.icon) {
     const img = el("img");
     img.alt = "";
     img.src = "/api/son/icone/" + encodeURIComponent(a.id);
-    img.addEventListener("error", () => { c.pic.replaceChildren(el("span", "son-letter", (a.name || "?").slice(0, 1).toUpperCase())); });
-    c.pic.append(img);
+    img.addEventListener("error", letter);
+    c.pic.replaceChildren(img);
   } else if (a.id === "systeme") {
-    c.pic.append(sonIcon("speaker"));
+    c.pic.replaceChildren(sonIcon("speaker"));
   } else {
-    c.pic.append(el("span", "son-letter", (a.name || "?").slice(0, 1).toUpperCase()));
+    letter();
   }
 }
 
@@ -144,52 +144,62 @@ function sonBuild() {
     root.append(box);
     return;
   }
-  // Périphériques : sortie (avec le choix de la sortie par défaut) et micro.
+  root.append(sonDevices(st), sonApps(st));
+}
+
+// Ligne réglable retenue sous un nom (son.items), pour ses volumes et ses niveaux.
+function sonItem(key, c, title) {
+  c.name.textContent = title;
+  son.items.set(key, c);
+  return c;
+}
+
+// Périphériques : sortie (avec le choix de la sortie par défaut) et micro.
+function sonDevices(st) {
   const devs = el("section", "son-devs");
   if (st.output) {
-    const c = sonControl("output", "output");
+    const c = sonItem("output", sonControl("output", "output"), "Sortie");
     c.pic.append(sonIcon("speaker"));
-    c.name.textContent = "Sortie";
-    son.items.set("output", c);
+    if ((st.outputs || []).length > 1) c.node.append(sonOutputs(st));
     devs.append(c.node);
-    if ((st.outputs || []).length > 1) {
-      const pick = el("div", "son-outputs");
-      for (const o of st.outputs) {
-        const b = el("button", "chip son-out", o.name || o.id);
-        b.type = "button";
-        b.dataset.id = o.id;
-        const cur = o.id === st.output.id;
-        b.classList.toggle("on", cur);
-        b.setAttribute("aria-pressed", String(cur));
-        b.addEventListener("click", () => { if (!cur) sonSend({ op: "device", device: o.id }); });
-        pick.append(b);
-      }
-      c.node.append(pick);
-    }
   } else {
     devs.append(el("div", "son-note", "Aucune sortie audio active."));
   }
   if (st.input) {
-    const c = sonControl("input", "input");
+    const c = sonItem("input", sonControl("input", "input"), "Micro");
     c.pic.append(sonIcon("mic"));
-    c.name.textContent = "Micro";
-    son.items.set("input", c);
     devs.append(c.node);
   }
-  root.append(devs);
-  // Applications.
+  return devs;
+}
+
+// Choix de la sortie par défaut de Windows.
+function sonOutputs(st) {
+  const pick = el("div", "son-outputs");
+  for (const o of st.outputs) {
+    const b = el("button", "chip son-out", o.name || o.id);
+    b.type = "button";
+    b.dataset.id = o.id;
+    const cur = o.id === st.output.id;
+    b.classList.toggle("on", cur);
+    b.setAttribute("aria-pressed", String(cur));
+    b.addEventListener("click", () => { if (!cur) sonSend({ op: "device", device: o.id }); });
+    pick.append(b);
+  }
+  return pick;
+}
+
+function sonApps(st) {
   const list = el("section", "son-apps");
   for (const a of st.apps || []) {
-    const c = sonControl("app", "app", a.id);
+    const c = sonItem("app:" + a.id, sonControl("app", "app", a.id), a.name);
     c.node.dataset.app = a.id;
     c.node.classList.toggle("pinned", !!a.pinned);
-    c.name.textContent = a.name;
     sonPicture(c, a);
-    son.items.set("app:" + a.id, c);
     list.append(c.node);
   }
   if (!(st.apps || []).length) list.append(el("div", "son-note", "Aucune application ne joue de son pour le moment."));
-  root.append(list);
+  return list;
 }
 
 // Valeurs : volumes, muet, états ; sans redessiner la page.

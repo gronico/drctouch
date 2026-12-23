@@ -104,6 +104,19 @@ test("aucun rôle dans l'accueil du PC : boutons et Keep Alive actifs", () => {
   assert.equal(p.sent.at(-1).name, "keepalive");
 });
 
+test("fiche du vaisseau : rien pour une valeur non publiée, un lien seulement en https", () => {
+  const p = runPage(["ship.js"], HELLO, "statLines, combatSections, shipUrl, creditLink");
+  const lines = (list) => list.map((l) => l.join(" : ")).join(" | ");
+  assert.equal(lines(p.statLines({ size: "Small", min_crew: 1, max_crew: 2, cargo: 8, weapons: [{ count: 2, size: 3 }], missiles: [{ count: 4, size: 2 }] })),
+    "Taille : Petit | Équipage : 1 à 2 | Soute : 8 SCU | Armes : 2 × S3 | Missiles : 4 × S2 (lanceurs)");
+  const filled = p.combatSections({ hull_hp: 900, physical_resist: 25, quantum_spool: 4.5 }).map(([title, l]) => [title, lines(l.filter((x) => x[1]))]).filter((x) => x[1]);
+  assert.equal(lines(filled), "Défense : Coque : 900 PV | Résistance de la coque : 25 % phys. | Voyage : Préparation du saut : 4,5 s");
+  assert.equal(p.shipUrl("info", "AEGS_Gladius"), "/api/vaisseau/info?c=AEGS_Gladius");
+  assert.equal(p.shipUrl("stats", "a&b", ""), "/api/vaisseau/stats?c=a%26b&n=");
+  assert.equal(p.creditLink("RSI", "https://exemple.fr/x").href, "https://exemple.fr/x");
+  assert.equal(p.creditLink("RSI", "javascript:x").href, undefined);
+});
+
 test("dessin : une seule fois par image, et seulement les cartes touchées", () => {
   const { app, onMessage, frame, frames } = page();
   const drawn = [];

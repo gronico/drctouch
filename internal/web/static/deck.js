@@ -175,8 +175,48 @@ function makeDeckPage() {
   const page = deckPage(m);
   deck.page = page.name;
 
-  // Barre : modèle et état.
-  const bar = el("div", "dk-bar");
+  // Les pages du Deck sont dans la barre principale (buildTabs dans nav.js). Le changement
+  // de page automatique se coupe et se rallume par la pastille d'état du jeu (toggleAuto).
+  const info = el("span", "dk-info"), bar = el("div", "dk-bar");
+  bar.append(deckModelSelect(m), info);
+
+  const face = el("div", "dk-face");
+  face.style.setProperty("--cols", m.columns);
+  face.style.setProperty("--rows", m.rows);
+  const { grid, keys } = deckKeys(m, page), { row, dials } = deckDials(m, page);
+  face.append(grid);
+  if (row) face.append(row);
+  node.append(bar, face);
+  fitDeck(face, m);
+
+  const history = deckHistory(keys);
+  widgets.push({
+    node,
+    // Une touche se redessine si l'un de ses chemins a changé (updateWidgets, app.js) ; sans
+    // changes, toutes.
+    update(changes) {
+      const now = Date.now();
+      deckAutoSwitch(now);
+      if (app.page !== "deck" || deck.page !== page.name) return; // page remplacée
+      const rc = readCtx();
+      history(now, rc);
+      const due = (x) => !changes || x.clock || ValuesCore.touches(changes, x.needs);
+      for (const x of keys) if (due(x)) x.r.update(rc);
+      for (const d of dials) if (due(d)) d.update(rc);
+      const state = deckFaceState();
+      face.classList.toggle("offline", state === "offline");
+      face.classList.toggle("stale", state === "stale");
+      face.classList.toggle("dead", deckLife(now));
+      setText(info, (DECK_STATE_FR[state] || "") + deckPlace() + (deck.manual ? " · page choisie à la main" : ""));
+    },
+  });
+  const needs = new Set(["actor.state", "actor.vitals.health", "vehicle.type", "vehicle.flight.instruments.altitude", "game"]);
+  for (const x of [...keys, ...dials]) for (const p of x.needs || []) needs.add(p);
+  return { widgets, paths: [...needs] };
+}
+
+// Choix du modèle de Stream Deck, gardé par appareil.
+function deckModelSelect(m) {
   const sel = el("select", "dk-model");
   sel.setAttribute("aria-label", "Modèle de Stream Deck");
   for (const d of deck.data.decks) {
@@ -191,28 +231,21 @@ function makeDeckPage() {
     buildTabs(); // les pages changent avec le modèle
     showPage("deck");
   });
-  // Les pages du Deck sont dans la barre principale (buildTabs dans nav.js). Le changement
-  // de page automatique se coupe et se rallume par la pastille d'état du jeu (toggleAuto).
-  const info = el("span", "dk-info");
-  bar.append(sel, info);
-  node.append(bar);
+  return sel;
+}
 
-  // Façade du Stream Deck.
-  const face = el("div", "dk-face");
-  face.style.setProperty("--cols", m.columns);
-  face.style.setProperty("--rows", m.rows);
-  const grid = el("div", "dk-grid");
-  const keys = [];
-  const ctx = { model: m, page };
+// Grille des touches. keys : celles qui se redessinent, { r, k, needs, clock }.
+function deckKeys(m, page) {
+  const grid = el("div", "dk-grid"), keys = [], ctx = { model: m, page };
   const byPos = new Map(page.keys.map((k) => [k.x + "," + k.y, k]));
   if (page.folder && !byPos.has("0,0")) byPos.set("0,0", { x: 0, y: 0, kind: "back" });
-  const needs = new Set(["actor.state", "actor.vitals.health", "vehicle.type", "vehicle.flight.instruments.altitude", "game"]);
   for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.columns; x++) {
     const k = byPos.get(x + "," + y);
     const b = el("button", "dk-key");
     b.dataset.x = x; b.dataset.y = y;
+    grid.append(b);
     const make = k && KEY_KINDS[k.kind];
-    if (!make) { b.classList.add("empty"); b.disabled = true; b.setAttribute("aria-label", "Touche vide"); grid.append(b); continue; }
+    if (!make) { b.classList.add("empty"); b.disabled = true; b.setAttribute("aria-label", "Touche vide"); continue; }
     const r = make(k, ctx);
     b.dataset.kind = k.kind;
     if (r.danger) b.classList.add("danger");
@@ -220,72 +253,53 @@ function makeDeckPage() {
     b.title = r.title || "";
     b.setAttribute("aria-label", r.title || k.kind);
     if (r.press) bindPress(b, r.press); else b.classList.add("passive");
-    const reads = keyNeeds(k);
-    for (const p of reads) needs.add(p);
-    keys.push({ r, k, needs: reads, clock: keyRunsOnClock(k) });
-    grid.append(b);
+    keys.push({ r, k, needs: keyNeeds(k), clock: keyRunsOnClock(k) });
   }
-  face.append(grid);
+  return { grid, keys };
+}
 
-  // Molettes et bande tactile.
-  const dials = [];
-  const dl = DeckCore.dialLayout(m);
-  if (dl) {
-    const row = el("div", "dk-dials");
-    row.classList.toggle("no-knobs", !dl.knobs);
-    row.style.setProperty("--dials", m.encoders);
-    row.style.setProperty("--strip", dl.strip);
-    for (let i = 0; i < m.encoders; i++) {
-      const d = (page.dials || []).find((x) => x.at === i);
-      if (!d) { row.append(el("div", "dk-dial empty")); continue; }
-      const dial = makeDial(d, m.id + ":" + page.name + ":" + i, dl.knobs);
-      for (const p of dial.needs || []) needs.add(p);
-      dials.push(dial);
-      row.append(dial.node);
+// Molettes et bande tactile ; row est null sur un modèle sans molettes.
+function deckDials(m, page) {
+  const dl = DeckCore.dialLayout(m), dials = [];
+  if (!dl) return { row: null, dials };
+  const row = el("div", "dk-dials");
+  row.classList.toggle("no-knobs", !dl.knobs);
+  row.style.setProperty("--dials", m.encoders);
+  row.style.setProperty("--strip", dl.strip);
+  for (let i = 0; i < m.encoders; i++) {
+    const d = (page.dials || []).find((x) => x.at === i);
+    if (!d) { row.append(el("div", "dk-dial empty")); continue; }
+    const dial = makeDial(d, m.id + ":" + page.name + ":" + i, dl.knobs);
+    dials.push(dial);
+    row.append(dial.node);
+  }
+  return { row, dials };
+}
+
+// Historique des jauges « graph » : un point toutes les 500 ms.
+function deckHistory(keys) {
+  const graphs = keys.map((x) => x.k).filter((k) => k.kind === "gauge" && k.settings && k.settings.visual === "graph");
+  let last = 0;
+  return (now, rc) => {
+    if (now - last <= 500) return;
+    last = now;
+    for (const k of graphs) {
+      const f = fieldOf(k.field), h = deck.history.get(k.field) || [];
+      h.push(DeckCore.ratio(f, DeckCore.read(f, rc), k.settings) ?? 0);
+      if (h.length > Number(k.settings.graph_points || 30)) h.shift();
+      deck.history.set(k.field, h);
     }
-    face.append(row);
-  }
-  node.append(face);
-  fitDeck(face, m);
+  };
+}
 
-  let lastHist = 0;
-  widgets.push({
-    node,
-    // Une touche se redessine si l'un de ses chemins a changé (updateWidgets, app.js) ; sans
-    // changes, toutes.
-    update(changes) {
-      const now = Date.now();
-      deckAutoSwitch(now);
-      if (app.page !== "deck" || deck.page !== page.name) return; // page remplacée
-      const rc = readCtx();
-      // Historique des jauges « graph » : un point toutes les 500 ms.
-      if (now - lastHist > 500) {
-        lastHist = now;
-        for (const x of keys) if (x.k.kind === "gauge" && x.k.settings && x.k.settings.visual === "graph") {
-          const f = fieldOf(x.k.field), r = DeckCore.ratio(f, DeckCore.read(f, rc), x.k.settings);
-          const h = deck.history.get(x.k.field) || [];
-          h.push(r ?? 0);
-          if (h.length > Number(x.k.settings.graph_points || 30)) h.shift();
-          deck.history.set(x.k.field, h);
-        }
-      }
-      const due = (x) => !changes || x.clock || ValuesCore.touches(changes, x.needs);
-      for (const x of keys) if (due(x)) x.r.update(rc);
-      for (const d of dials) if (due(d)) d.update(rc);
-      const state = deckFaceState(), offline = state === "offline", stale = state === "stale";
-      face.classList.toggle("offline", offline);
-      face.classList.toggle("stale", stale);
-      face.classList.toggle("dead", deckLife(now));
-      const pl = deck.tracker ? deck.tracker.published : null;
-      const where = pl && pl.regime !== "unknown"
-        ? { on_foot: "à pied", eva: "en EVA", vehicle_atmo: "en vaisseau (atmosphère)", vehicle_space: "en vaisseau (espace)" }[pl.regime] +
-          (pl.seat ? ", " + { pilot: "pilote", gunner: "artilleur", crew: "équipage" }[pl.seat] : "") +
-          (pl.operator ? " · " + enumFr(pl.operator).toLowerCase() : "")
-        : "place inconnue";
-      setText(info, (offline ? "HORS LIGNE · " : stale ? "FIGÉ · " : "") + where + (deck.manual ? " · page choisie à la main" : ""));
-    },
-  });
-  return { widgets, paths: [...needs] };
+// Ligne d'état : la liaison, puis la place du joueur en clair.
+const DECK_STATE_FR = { offline: "HORS LIGNE · ", stale: "FIGÉ · " };
+const REGIME_FR = { on_foot: "à pied", eva: "en EVA", vehicle_atmo: "en vaisseau (atmosphère)", vehicle_space: "en vaisseau (espace)" };
+const SEAT_FR = { pilot: "pilote", gunner: "artilleur", crew: "équipage" };
+function deckPlace() {
+  const pl = deck.tracker && deck.tracker.published;
+  if (!pl || pl.regime === "unknown") return "place inconnue";
+  return REGIME_FR[pl.regime] + (pl.seat ? ", " + SEAT_FR[pl.seat] : "") + (pl.operator ? " · " + enumFr(pl.operator).toLowerCase() : "");
 }
 
 // Taille des touches : la façade tient dans la largeur et la hauteur disponibles.
@@ -307,8 +321,9 @@ function fitDeck(face, m) {
   fitDeck.apply = apply;
   if (!fitDeck.bound) {
     fitDeck.bound = true;
-    window.addEventListener("resize", () => { if (app.page === "deck" && fitDeck.apply) fitDeck.apply(); });
-    window.addEventListener("drctouch-rotation", () => { if (app.page === "deck" && fitDeck.apply) fitDeck.apply(); });
+    const again = () => { if (app.page === "deck") fitDeck.apply(); };
+    window.addEventListener("resize", again);
+    window.addEventListener("drctouch-rotation", again);
   }
 }
 

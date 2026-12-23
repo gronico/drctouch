@@ -106,31 +106,55 @@ function addDebugSections(root, shown, later) {
 
 // Les sections, dans l'ordre, sans répéter la liaison ni le journal s'ils sont dans shown.
 function makeDebugSections(shown) {
-  const dbg = (app.hello && app.hello.debug) || {};
-  const buttons = app.hello.buttons || {};
-  const use = layoutUsage();
-  const widgets = [];
-  const filterables = []; // { node, text, present?, groups }
-  let query = "", onlyPresent = false;
-  // Zones (sections, titres de groupe) masquées quand le filtre n'y laisse rien.
-  let zones = [];
-  const filterable = (f) => { f.groups = zones.slice(); filterables.push(f); };
+  const hello = app.hello || {}, dbg = hello.debug || {}, buttons = hello.buttons || {};
+  // Ce que les sections partagent : la liste du serveur, les boutons, les pages qui les utilisent, le filtre.
+  const ctx = { dbg, buttons, use: layoutUsage(), filter: makeDebugFilter(),
+    // Boutons d'actions.json, par nom ; et actions que le jeu propose en ce moment.
+    ids: Object.keys(buttons).filter((b) => !b.startsWith("sdk:")).sort((a, b) => (buttons[a].label || a).localeCompare(buttons[b].label || b, "fr")),
+    live: dbg.game_actions || [] };
+  const native = (id) => !!buttons[id].native;
+  const widgets = [
+    debugBar(ctx),
+    debugInfo(ctx, shown),
+    debugModes(ctx),
+    ...(typeof fingers !== "undefined" ? [debugLocal(ctx)] : []),
+    debugTelemetry(ctx),
+    debugButtons(ctx, "Boutons DRCTouch avec action du jeu (actions.json)", ctx.ids.filter(native),
+      "Action native du jeu, avec les touches de secours quand elles existent."),
+    debugButtons(ctx, "Raccourcis clavier simulés (actions.json, touches seulement)", ctx.ids.filter((id) => !native(id)),
+      "Le PC tape la touche dans Star Citizen, qui doit être au premier plan."),
+    debugSdk(ctx),
+    ...(shown.includes("events") ? [] : [debugEvents()]),
+  ];
+  ctx.filter.apply();
+  return widgets;
+}
 
-  const applyFilter = () => {
-    const q = query.trim().toLowerCase();
-    let shown = 0;
-    const visible = new Map();
-    for (const f of filterables) {
-      const hide = (q && !f.text.includes(q)) || (onlyPresent && f.present && !f.present());
-      f.node.hidden = hide;
-      for (const g of f.groups) visible.set(g, (visible.get(g) || 0) + (hide ? 0 : 1));
-      if (!hide) shown++;
-    }
-    for (const [g, n] of visible) g.hidden = n === 0;
-    count.textContent = q || onlyPresent ? `${shown} élément(s) affiché(s) sur ${filterables.length}` : `${filterables.length} éléments`;
+// Filtre de la suite. add(f, zones) : f = { node, text, present? } est masqué s'il ne correspond pas, et ses
+// zones (section, titre de groupe) quand il n'y reste rien.
+function makeDebugFilter() {
+  const items = [], count = el("span", "dbg-count");
+  const filter = {
+    count, query: "", onlyPresent: false,
+    add(f, zones) { f.zones = zones; items.push(f); },
+    apply() {
+      const q = filter.query.trim().toLowerCase(), visible = new Map();
+      let shown = 0;
+      for (const f of items) {
+        const hide = (q && !f.text.includes(q)) || (filter.onlyPresent && f.present && !f.present());
+        f.node.hidden = hide;
+        for (const z of f.zones) visible.set(z, (visible.get(z) || 0) + (hide ? 0 : 1));
+        if (!hide) shown++;
+      }
+      for (const [z, n] of visible) z.hidden = n === 0;
+      count.textContent = q || filter.onlyPresent ? `${shown} élément(s) affiché(s) sur ${items.length}` : `${items.length} éléments`;
+    },
   };
+  return filter;
+}
 
-  // --- Barre de recherche ---
+// Titre, version et barre de recherche.
+function debugBar({ filter }) {
   const bar = debugSection("Tout ce que DRCTouch peut afficher ou déclencher", "dbg-bar");
   const intro = el("p", "dbg-note", "Tout est ici en vrac. Repère ce que tu veux garder et dis où le ranger. " +
     "Les boutons agissent vraiment dans le jeu (les commandes dangereuses demandent un appui long).");
@@ -138,23 +162,22 @@ function makeDebugSections(shown) {
   search.type = "search"; search.placeholder = "Filtrer : nom, chemin, valeur, page…"; search.autocomplete = "off";
   const only = el("label", "dbg-check"), box = el("input");
   box.type = "checkbox"; only.append(box, document.createTextNode(" Seulement les valeurs reçues"));
-  const count = el("span", "dbg-count");
   const tools = el("div", "dbg-tools");
-  tools.append(search, only, count);
+  tools.append(search, only, filter.count);
   const version = el("p", "dbg-version", "DRCTouch " + ((app.hello && app.hello.version) || "—"));
   bar.node.prepend(version);
   bar.node.append(intro, tools);
-  search.addEventListener("input", () => { query = search.value; applyFilter(); });
-  box.addEventListener("change", () => { onlyPresent = box.checked; applyFilter(); });
+  search.addEventListener("input", () => { filter.query = search.value; filter.apply(); });
+  box.addEventListener("change", () => { filter.onlyPresent = box.checked; filter.apply(); });
   // « Seulement les valeurs reçues » : à refaire quand des valeurs arrivent ou disparaissent.
-  widgets.push({ node: bar.node, update(changes) { if (onlyPresent && (!changes || changes.all || changes.keys.size)) applyFilter(); } });
+  return { node: bar.node, update(changes) { if (filter.onlyPresent && (!changes || changes.all || changes.keys.size)) filter.apply(); } };
+}
 
-  // --- Liaison, appareil, compteurs ---
-  const info = debugSection("Liaison et appareil", "dbg-info");
-  const infoRows = el("div", "grp");
-  info.node.append(infoRows);
-  const liveActs = dbg.game_actions || [];
-  const infoItems = [
+// Liaison, appareil, compteurs.
+function debugInfo({ dbg, ids, live }, shown) {
+  const info = debugSection("Liaison et appareil", "dbg-info"), rows = el("div", "grp");
+  info.node.append(rows);
+  const lines = [
     ["Liaison", () => { const l = app.link || {}; return (LINK_TEXT[l.state] || [l.state || "—"])[0] + (l.message ? ` (${l.message})` : ""); }],
     ["Latence", () => $("#latency").textContent || "—"],
     ["Version du serveur", () => (app.hello && app.hello.version) || "—"],
@@ -164,88 +187,76 @@ function makeDebugSections(shown) {
     ["Dernière mise à jour", () => (app.lastUpdate ? `il y a ${Math.round((Date.now() - app.lastUpdate) / 100) / 10} s` : "jamais")],
     ["Valeurs possibles (schéma)", () => String((dbg.telemetry || []).length)],
     ["Actions natives connues", () => String((dbg.actions || []).length)],
-    ["Actions proposées par le jeu", () => (liveActs.length ? String(liveActs.length) : "liste pas encore reçue")],
-    ["Boutons d'actions.json", () => String(Object.keys(buttons).filter((b) => !b.startsWith("sdk:")).length)],
+    ["Actions proposées par le jeu", () => (live.length ? String(live.length) : "liste pas encore reçue")],
+    ["Boutons d'actions.json", () => String(ids.length)],
     ["Événements reçus", () => String(app.events.length)],
   ].filter(([label]) => label !== "Liaison" || !shown.includes("link")).map(([label, f]) => {
     const row = el("div", "grp-row"), val = el("span", "grp-val");
-    row.append(el("span", "grp-name", label), val); infoRows.append(row);
+    row.append(el("span", "grp-name", label), val); rows.append(row);
     return { f, val };
   });
-  widgets.push({ node: info.node, update() { for (const x of infoItems) setText(x.val, x.f()); } });
+  return { node: info.node, update() { for (const x of lines) setText(x.val, x.f()); } };
+}
 
-  // --- Automatismes du PC ---
-  const MODE_FR = { keepalive: "Keep Alive (lampe / accroupi toutes les 2 à 3 min)", autoping: "Ping radar automatique (toutes les 3 s)" };
-  const modes = debugSection("Automatismes du PC", "dbg-modes");
-  zones = [modes.node];
-  const modeGrid = el("div", "dbg-grid");
-  modes.node.append(modeGrid);
-  const modeParts = (dbg.modes || []).map((name) => {
+// Automatismes du PC.
+const MODE_FR = { keepalive: "Keep Alive (lampe / accroupi toutes les 2 à 3 min)", autoping: "Ping radar automatique (toutes les 3 s)" };
+function debugModes({ dbg, filter }) {
+  const sec = debugSection("Automatismes du PC", "dbg-modes"), grid = el("div", "dbg-grid");
+  sec.node.append(grid);
+  const parts = (dbg.modes || []).map((name) => {
     const cell = el("div", "dbg-cell"), b = el("button", "btn", MODE_FR[name] || name), st = el("div", "dbg-meta");
-    b.addEventListener("click", () => send({ t: "mode", name, on: !(app.modes[name] && app.modes[name].on), id: ++app.reqId }));
+    b.addEventListener("click", () => toggleMode(name));
     cell.append(b, st, el("div", "dbg-meta", `mode « ${name} »`));
-    modeGrid.append(cell);
-    filterable({ node: cell, text: `${name} ${MODE_FR[name] || ""} automatisme`.toLowerCase() });
+    grid.append(cell);
+    filter.add({ node: cell, text: `${name} ${MODE_FR[name] || ""} automatisme`.toLowerCase() }, [sec.node]);
     return { name, b, st };
   });
-  widgets.push({ node: modes.node, needs: [], update() { // message « mode » : toute la page se redessine
-    for (const m of modeParts) {
-      const s = app.modes[m.name];
-      m.b.classList.toggle("on", !!(s && s.on));
-      setText(m.st, modeText(s));
+  return { node: sec.node, needs: [], update() { // message « mode » : toute la page se redessine
+    for (const m of parts) {
+      m.b.classList.toggle("on", modeOn(m.name));
+      setText(m.st, modeText(app.modes[m.name]));
     }
-  } });
+  } };
+}
 
-  // --- Réglages de cet appareil seulement ---
-  if (typeof fingers !== "undefined") {
-    const local = debugSection("Cet appareil", "dbg-local");
-    zones = [local.node];
-    const grid = el("div", "dbg-grid"), cell = el("div", "dbg-cell"), b = el("button", "btn check", "Afficher les appuis"), sw = el("span", "sw");
-    sw.setAttribute("aria-hidden", "true");
-    b.append(sw);
-    const update = () => { b.classList.toggle("on", fingers.on); setAttr(b, "aria-pressed", fingers.on); };
-    b.addEventListener("click", () => { setFingers(!fingers.on); update(); });
-    cell.append(b, el("div", "dbg-meta", "un rond sous chaque doigt, pour filmer l'écran"));
-    grid.append(cell);
-    local.node.append(grid);
-    filterable({ node: cell, text: "afficher les appuis doigt rond filmer vidéo cet appareil" });
-    widgets.push({ node: local.node, needs: [], update });
-  }
+// Réglages de cet appareil seulement.
+function debugLocal({ filter }) {
+  const local = debugSection("Cet appareil", "dbg-local");
+  const grid = el("div", "dbg-grid"), cell = el("div", "dbg-cell"), b = el("button", "btn check", "Afficher les appuis"), sw = el("span", "sw");
+  sw.setAttribute("aria-hidden", "true");
+  b.append(sw);
+  const update = () => { b.classList.toggle("on", fingers.on); setAttr(b, "aria-pressed", fingers.on); };
+  b.addEventListener("click", () => { setFingers(!fingers.on); update(); });
+  cell.append(b, el("div", "dbg-meta", "un rond sous chaque doigt, pour filmer l'écran"));
+  grid.append(cell);
+  local.node.append(grid);
+  filter.add({ node: cell, text: "afficher les appuis doigt rond filmer vidéo cet appareil" }, [local.node]);
+  return { node: local.node, needs: [], update };
+}
 
-  // --- Télémétrie : toutes les valeurs du schéma, puis celles reçues en plus ---
+// Télémétrie : toutes les valeurs du schéma, puis celles reçues en plus.
+function debugTelemetry({ dbg, use, filter }) {
   const tel = dbg.telemetry || [];
-  const telSec = debugSection(`Télémétrie : ${tel.length} valeurs possibles`, "dbg-tel");
-  telSec.node.append(el("p", "dbg-note", "Chemin, valeur reçue, type et pages qui l'utilisent déjà. « absent » : le jeu n'envoie pas les valeurs nulles ou fausses ; « inconnu » : valeur facultative pas encore connue."));
-  const table = el("div", "dbg-table");
-  telSec.node.append(table);
-  let groupHead = null;
+  const sec = debugSection(`Télémétrie : ${tel.length} valeurs possibles`, "dbg-tel"), table = el("div", "dbg-table");
+  sec.node.append(el("p", "dbg-note", "Chemin, valeur reçue, type et pages qui l'utilisent déjà. « absent » : le jeu n'envoie pas les valeurs nulles ou fausses ; « inconnu » : valeur facultative pas encore connue."), table);
   const rows = new Map(); // chemin → ligne
-  const ignored = new Set(); // groupes vides reçus : pas de ligne
-  let group = "";
-  const addRow = (info) => {
-    const top = info.path.split(".")[0];
-    if (top !== group && !info.extra) { group = top; groupHead = el("div", "dbg-group", top); table.append(groupHead); }
-    zones = [telSec.node, info.extra ? extraHead : groupHead];
-    const row = el("div", "dbg-row"), path = el("code", "dbg-path", info.path), val = el("span", "dbg-val"), meta = el("div", "dbg-meta");
-    const where = use.pagesOf(info.path);
-    const bits = [info.kind + (info.optional ? ", facultatif" : "")];
-    if (info.enum && info.enum.length) bits.push("valeurs : " + info.enum.join(", "));
-    if (info.item && info.item.length) bits.push("champs : " + info.item.join(", "));
-    bits.push(where.length ? "pages : " + where.join(", ") : "sur aucune page");
-    meta.textContent = bits.join(" · ");
-    row.append(path, val, meta);
-    if (info.doc) row.append(el("div", "dbg-doc", info.doc));
-    if (!where.length) row.classList.add("unused");
-    table.append(row);
-    const r = { info, row, val, last: null, flip: false };
-    filterable({ node: row, get text() { return (info.path + " " + bits.join(" ") + " " + (info.doc || "") + " " + val.textContent).toLowerCase(); }, present: () => get(info.path) !== undefined });
+  const addRow = (info, head) => {
+    const r = debugRow(info, use.pagesOf(info.path));
+    table.append(r.row);
+    filter.add(r.filterable, [sec.node, head]);
     rows.set(info.path, r);
   };
-  for (const info of tel) addRow(info);
+  let group = "", head = null;
+  for (const info of tel) {
+    const top = info.path.split(".")[0];
+    if (top !== group) { group = top; head = el("div", "dbg-group", top); table.append(head); }
+    addRow(info, head);
+  }
   // Valeurs reçues que le schéma ne liste pas (schéma plus récent côté jeu…).
   const extraHead = el("div", "dbg-group", "reçues hors schéma");
   extraHead.hidden = true;
   table.append(extraHead);
+  const ignored = new Set(); // groupes vides reçus : pas de ligne
   const addExtras = (paths) => {
     let added = false;
     for (const k of paths) {
@@ -253,118 +264,123 @@ function makeDebugSections(shown) {
       if (v === undefined || rows.has(k) || ignored.has(k)) continue;
       if (v && typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length) { ignored.add(k); continue; } // groupe vide
       extraHead.hidden = false;
-      addRow({ extra: true, path: k, kind: Array.isArray(v) ? "list" : typeof v === "boolean" ? "bool" : typeof v === "number" ? "number" : "string" });
+      addRow({ path: k, kind: Array.isArray(v) ? "list" : typeof v === "boolean" ? "bool" : typeof v === "number" ? "number" : "string" }, extraHead);
       added = true;
     }
-    if (added) applyFilter();
+    if (added) filter.apply();
   };
-  const updateRow = (r) => {
-    const [text, cls] = debugValue(r.info, get(r.info.path));
-    if (text === r.last) return;
-    const changed = r.last !== null;
-    r.last = text;
-    r.val.textContent = text;
-    r.val.className = "dbg-val " + cls;
-    // Éclair au changement : deux classes à la même animation, en alternance, la relancent sans
-    // forcer le navigateur à recalculer la page (des centaines de lignes).
-    if (changed) { r.flip = !r.flip; r.row.classList.toggle("chg", r.flip); r.row.classList.toggle("chg2", !r.flip); }
-  };
-  widgets.push({ node: telSec.node, update(changes) {
+  return { node: sec.node, update(changes) {
     const all = !changes || changes.all;
     addExtras(all ? Object.keys(app.values) : changes.keys);
-    if (all) for (const r of rows.values()) updateRow(r);
-    else for (const k of changes.keys) if (rows.has(k)) updateRow(rows.get(k));
-  } });
+    if (all) for (const r of rows.values()) r.update();
+    else for (const k of changes.keys) if (rows.has(k)) rows.get(k).update();
+  } };
+}
 
-  // --- Boutons d'actions.json ---
-  const cfg = Object.keys(buttons).filter((b) => !b.startsWith("sdk:")).sort((a, b) => (buttons[a].label || a).localeCompare(buttons[b].label || b, "fr"));
-  const cellFor = (id, metaBits) => {
-    const st = use.states[id] || {};
-    const b = makeWidget({ type: "button", button: id, state_path: st.state_path, on: st.on });
-    if (!b) return null;
-    const cell = el("div", "dbg-cell"), meta = el("div", "dbg-meta", metaBits.filter(Boolean).join(" · "));
-    cell.append(b.node, meta);
-    filterable({ node: cell, text: (id + " " + (buttons[id].label || "") + " " + meta.textContent).toLowerCase() });
-    return { cell, b };
+// Ligne d'une valeur de télémétrie ; where : les pages qui l'utilisent déjà.
+function debugRow(info, where) {
+  const row = el("div", "dbg-row"), val = el("span", "dbg-val");
+  const bits = [info.kind + (info.optional ? ", facultatif" : "")];
+  if (info.enum && info.enum.length) bits.push("valeurs : " + info.enum.join(", "));
+  if (info.item && info.item.length) bits.push("champs : " + info.item.join(", "));
+  bits.push(where.length ? "pages : " + where.join(", ") : "sur aucune page");
+  row.append(el("code", "dbg-path", info.path), val, el("div", "dbg-meta", bits.join(" · ")));
+  if (info.doc) row.append(el("div", "dbg-doc", info.doc));
+  if (!where.length) row.classList.add("unused");
+  let last = null, flip = false;
+  return {
+    row,
+    filterable: { node: row, get text() { return (info.path + " " + bits.join(" ") + " " + (info.doc || "") + " " + val.textContent).toLowerCase(); }, present: () => get(info.path) !== undefined },
+    update() {
+      const [text, cls] = debugValue(info, get(info.path));
+      if (text === last) return;
+      const changed = last !== null;
+      last = text;
+      val.textContent = text;
+      val.className = "dbg-val " + cls;
+      // Éclair au changement : deux classes à la même animation, en alternance, la relancent sans
+      // forcer le navigateur à recalculer la page (des centaines de lignes).
+      if (changed) { flip = !flip; row.classList.toggle("chg", flip); row.classList.toggle("chg2", !flip); }
+    },
   };
-  const PROTECT_FR = { hold: "appui long", confirm: "appui long + confirmation" };
-  const cfgMeta = (id) => {
-    const d = buttons[id], where = use.buttonPages(id);
+}
+
+// Un bouton et sa légende ; null si le serveur ne le connaît pas.
+function debugCell({ use, buttons, filter }, id, metaBits, zones) {
+  const st = use.states[id] || {};
+  const b = makeWidget({ type: "button", button: id, state_path: st.state_path, on: st.on });
+  if (!b) return null;
+  const cell = el("div", "dbg-cell"), meta = el("div", "dbg-meta", metaBits.filter(Boolean).join(" · "));
+  cell.append(b.node, meta);
+  filter.add({ node: cell, text: (id + " " + (buttons[id].label || "") + " " + meta.textContent).toLowerCase() }, zones);
+  return { cell, b };
+}
+
+const PROTECT_FR = { hold: "appui long", confirm: "appui long + confirmation" };
+
+// Boutons d'actions.json : une section pour ceux de ids.
+function debugButtons(ctx, title, ids, note) {
+  const sec = debugSection(`${title} : ${ids.length}`, "dbg-btns"), grid = el("div", "dbg-grid"), parts = [];
+  sec.node.append(el("p", "dbg-note", note), grid);
+  const legend = (id) => {
+    const d = ctx.buttons[id], where = ctx.use.buttonPages(id);
     return [`« ${id} »`, d.native ? "natif " + d.native : "", d.keys ? (d.native ? "sinon touches " : "touches ") + d.keys : "",
       d.prefer === "keys" ? "touches d'abord" : "", d.mode === "hold" ? "maintenir" : "", PROTECT_FR[d.protect] || "",
       d.hold_ms && d.keys && !d.native ? `touche tenue ${d.hold_ms} ms` : "", where.length ? "pages : " + where.join(", ") : "sur aucune page"];
   };
-  const buttonSection = (title, ids, note) => {
-    const sec = debugSection(`${title} : ${ids.length}`, "dbg-btns");
-    zones = [sec.node];
-    if (note) sec.node.append(el("p", "dbg-note", note));
-    const grid = el("div", "dbg-grid");
-    sec.node.append(grid);
-    const parts = [];
-    for (const id of ids) { const c = cellFor(id, cfgMeta(id)); if (c) { grid.append(c.cell); parts.push(c.b); } }
-    widgets.push({ node: sec.node, update(changes) { updateWidgets(parts, changes); } });
-  };
-  buttonSection("Boutons DRCTouch avec action du jeu (actions.json)", cfg.filter((id) => buttons[id].native),
-    "Action native du jeu, avec les touches de secours quand elles existent.");
-  buttonSection("Raccourcis clavier simulés (actions.json, touches seulement)", cfg.filter((id) => !buttons[id].native),
-    "Le PC tape la touche dans Star Citizen, qui doit être au premier plan.");
+  for (const id of ids) { const c = debugCell(ctx, id, legend(id), [sec.node]); if (c) { grid.append(c.cell); parts.push(c.b); } }
+  return { node: sec.node, update(changes) { updateWidgets(parts, changes); } };
+}
 
-  // --- Actions natives du jeu (SDK), par catégorie ---
-  const acts = dbg.actions || [];
-  const live = new Map(liveActs.map((a) => [a.name, a]));
-  const byNative = {};
-  for (const id of cfg) if (buttons[id].native) (byNative[buttons[id].native] ||= []).push(id);
+// Actions natives du jeu (SDK), par catégorie.
+function debugSdk(ctx) {
+  const { dbg, buttons, ids, live } = ctx, acts = dbg.actions || [], parts = [];
+  const proposed = new Set(live.map((a) => a.name)), byNative = {};
+  for (const id of ids) if (buttons[id].native) (byNative[buttons[id].native] ||= []).push(id);
   const sdk = debugSection(`Actions du jeu (SDK officiel) : ${acts.length}`, "dbg-sdk");
   const refresh = el("button", "btn dbg-refresh", "Relire la liste du jeu");
   refresh.addEventListener("click", () => { if (app.ws) app.ws.close(); }); // reconnexion : nouveau hello
-  sdk.node.append(el("p", "dbg-note", liveActs.length
-    ? `Le jeu en propose ${liveActs.length} en ce moment. Une action qu'il ne propose pas (vaisseau, siège, menu…) répond « Action indisponible ».`
+  sdk.node.append(el("p", "dbg-note", live.length
+    ? `Le jeu en propose ${live.length} en ce moment. Une action qu'il ne propose pas (vaisseau, siège, menu…) répond « Action indisponible ».`
     : "La liste du jeu n'était pas encore reçue à la connexion : « Relire la liste du jeu » une fois le jeu lancé."), refresh);
   const cats = new Map();
   for (const a of acts) { const c = a.category || "autre"; if (!cats.has(c)) cats.set(c, []); cats.get(c).push(a); }
-  const sdkParts = [];
-  for (const [cat, list] of [...cats.entries()].sort((a, b) => (CATEGORY_FR[a[0]] || a[0]).localeCompare(CATEGORY_FR[b[0]] || b[0], "fr"))) {
-    const head = el("div", "dbg-group", `${CATEGORY_FR[cat] || cat} (${cat}) : ${list.length}`);
-    const grid = el("div", "dbg-grid");
+  const catName = (c) => CATEGORY_FR[c] || c;
+  for (const [cat, list] of [...cats].sort((a, b) => catName(a[0]).localeCompare(catName(b[0]), "fr"))) {
+    const head = el("div", "dbg-group", `${catName(cat)} (${cat}) : ${list.length}`), grid = el("div", "dbg-grid");
     sdk.node.append(head, grid);
-    zones = [sdk.node, head, grid];
     for (const a of list) {
-      const d = buttons[a.button] || {};
-      const also = (byNative[a.name] || []).map((id) => buttons[id].label || id);
-      const c = cellFor(a.button, [
-        liveActs.length ? (live.has(a.name) ? "proposée par le jeu" : "non proposée en ce moment") : "",
+      const d = buttons[a.button] || {}, also = (byNative[a.name] || []).map((id) => buttons[id].label || id);
+      const c = debugCell(ctx, a.button, [
+        live.length ? (proposed.has(a.name) ? "proposée par le jeu" : "non proposée en ce moment") : "",
         a.holdable ? "maintenable (maintenir le doigt)" : "", PROTECT_FR[d.protect] || "",
         also.length ? "déjà en bouton : " + also.join(", ") : "pas encore de bouton DRCTouch",
-      ]);
+      ], [sdk.node, head, grid]);
       if (!c) continue;
-      if (liveActs.length && !live.has(a.name)) c.cell.classList.add("absent");
-      grid.append(c.cell); sdkParts.push(c.b);
+      if (live.length && !proposed.has(a.name)) c.cell.classList.add("absent");
+      grid.append(c.cell); parts.push(c.b);
     }
   }
-  // Actions que le jeu propose mais que ce serveur ne connaissait pas au démarrage.
-  const unknown = liveActs.filter((a) => !acts.some((x) => x.name === a.name));
-  if (unknown.length) {
-    const head = el("div", "dbg-group", `Proposées par le jeu, sans bouton (redémarre DRCTouch pour les avoir) : ${unknown.length}`);
-    const ul = el("ul", "list");
-    zones = [sdk.node, head, ul];
-    for (const a of unknown) {
-      const li = el("li");
-      li.append(el("code", "", a.name), el("span", "dbg-meta", (CATEGORY_FR[a.category] || a.category || "") + (a.holdable ? " · maintenable" : "")));
-      ul.append(li);
-      filterable({ node: li, text: (a.name + " " + (a.category || "")).toLowerCase() });
-    }
-    sdk.node.append(head, ul);
-  }
-  widgets.push({ node: sdk.node, update(changes) { updateWidgets(sdkParts, changes); } });
+  debugUnknownActions(ctx, sdk.node);
+  return { node: sdk.node, update(changes) { updateWidgets(parts, changes); } };
+}
 
-  // --- Journal ---
-  if (!shown.includes("events")) {
-    const evSec = debugSection("Journal des événements", "dbg-events");
-    const evList = el("ul", "list events");
-    evSec.node.append(evList);
-    widgets.push({ node: evSec.node, events: evList, update() {} });
+// Actions que le jeu propose mais que ce serveur ne connaissait pas au démarrage.
+function debugUnknownActions({ dbg, live, filter }, node) {
+  const known = new Set((dbg.actions || []).map((a) => a.name)), unknown = live.filter((a) => !known.has(a.name));
+  if (!unknown.length) return;
+  const head = el("div", "dbg-group", `Proposées par le jeu, sans bouton (redémarre DRCTouch pour les avoir) : ${unknown.length}`), ul = el("ul", "list");
+  for (const a of unknown) {
+    const li = el("li");
+    li.append(el("code", "", a.name), el("span", "dbg-meta", (CATEGORY_FR[a.category] || a.category || "") + (a.holdable ? " · maintenable" : "")));
+    ul.append(li);
+    filter.add({ node: li, text: (a.name + " " + (a.category || "")).toLowerCase() }, [node, head, ul]);
   }
+  node.append(head, ul);
+}
 
-  applyFilter();
-  return widgets;
+function debugEvents() {
+  const sec = debugSection("Journal des événements", "dbg-events"), events = el("ul", "list events");
+  sec.node.append(events);
+  return { node: sec.node, events, update() {} };
 }

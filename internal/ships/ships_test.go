@@ -250,20 +250,6 @@ func TestOneDownloadForManyTablets(t *testing.T) {
 	}
 }
 
-func TestForget(t *testing.T) {
-	w := newFakeWiki(t)
-	f := w.finder(t)
-	f.Find(context.Background(), "RSI_Aurora_MR", "RSI Aurora Mk I MR")
-	f.Forget("RSI_Aurora_MR")
-	if _, ok := f.Info("RSI_Aurora_MR"); ok {
-		t.Fatal("image toujours là")
-	}
-	f.Find(context.Background(), "RSI_Aurora_MR", "RSI Aurora Mk I MR")
-	if w.images.Load() != 2 {
-		t.Fatal("pas de nouveau téléchargement")
-	}
-}
-
 func TestSearchTerms(t *testing.T) {
 	cases := []struct {
 		class, name string

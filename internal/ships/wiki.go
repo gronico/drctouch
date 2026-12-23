@@ -198,6 +198,21 @@ func (f *Finder) wikiEntity(ctx context.Context, class, name string) (wikiEntity
 	return wikiEntity{}, lastErr
 }
 
+// readCombatCache lit la fiche gardée ; avec fresh, seulement si elle a moins
+// d'une semaine.
+func readCombatCache(p string, fresh bool) (Combat, bool) {
+	st, err := os.Stat(p)
+	if err != nil || fresh && time.Since(st.ModTime()) > 7*24*time.Hour {
+		return Combat{}, false
+	}
+	var c Combat
+	b, err := os.ReadFile(p)
+	if err != nil || json.Unmarshal(b, &c) != nil || c.V != combatCacheVersion || c.Title == "" {
+		return Combat{}, false
+	}
+	return c, true
+}
+
 // Combat renvoie les valeurs de jeu du vaisseau (coque, boucliers,
 // résistances, DPS, voyage, signatures), d'après le Star Citizen Wiki.
 func (f *Finder) Combat(ctx context.Context, class, name string) (Combat, error) {
@@ -205,37 +220,23 @@ func (f *Finder) Combat(ctx context.Context, class, name string) (Combat, error)
 		return Combat{}, ErrBadClass
 	}
 	cache := filepath.Join(f.autoDir(), class+".combat.json")
-	read := func(fresh bool) (Combat, bool) {
-		st, err := os.Stat(cache)
-		if err != nil || fresh && time.Since(st.ModTime()) > 7*24*time.Hour {
-			return Combat{}, false
-		}
-		var c Combat
-		b, err := os.ReadFile(cache)
-		if err != nil || json.Unmarshal(b, &c) != nil || c.V != combatCacheVersion || c.Title == "" {
-			return Combat{}, false
-		}
-		return c, true
-	}
-	if c, ok := read(true); ok {
+	if c, ok := readCombatCache(cache, true); ok {
 		return c, nil
 	}
-	if f.Offline {
-		if c, ok := read(false); ok { // hors ligne : même une vieille fiche
+	// Hors ligne ou wiki en panne : la fiche d'avant, même vieille.
+	old := func(err error) (Combat, error) {
+		if c, ok := readCombatCache(cache, false); ok {
 			return c, nil
 		}
-		return Combat{}, ErrNoCombat
+		return Combat{}, err
 	}
 	key := "combat:" + class
-	if f.recentlyFailed(key) {
-		if c, ok := read(false); ok {
-			return c, nil
-		}
-		return Combat{}, ErrNoCombat
+	if f.Offline || f.recentlyFailed(key) {
+		return old(ErrNoCombat)
 	}
 	f.wikiMu.Lock() // une recherche à la fois : le wiki n'aime pas les rafales
 	defer f.wikiMu.Unlock()
-	if c, ok := read(true); ok {
+	if c, ok := readCombatCache(cache, true); ok { // trouvée pendant l'attente
 		return c, nil
 	}
 	sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
@@ -243,15 +244,9 @@ func (f *Finder) Combat(ctx context.Context, class, name string) (Combat, error)
 	c, err := f.fetchCombat(sctx, class, name)
 	if err != nil {
 		f.markFailed(key, errors.Is(err, ErrNoCombat))
-		if old, ok := read(false); ok { // le wiki ne répond pas : la fiche d'avant
-			return old, nil
-		}
-		return Combat{}, err
+		return old(err)
 	}
-	if err := os.MkdirAll(f.autoDir(), 0o755); err == nil {
-		b, _ := json.MarshalIndent(c, "", "  ")
-		_ = os.WriteFile(cache, b, 0o644)
-	}
+	saveJSON(cache, c)
 	return c, nil
 }
 

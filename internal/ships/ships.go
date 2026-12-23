@@ -142,13 +142,6 @@ func (f *Finder) retry() time.Duration {
 	return 10 * time.Minute
 }
 
-func (f *Finder) client() *http.Client {
-	if f.Client != nil {
-		return f.Client
-	}
-	return &http.Client{Timeout: 15 * time.Second}
-}
-
 func (f *Finder) autoDir() string { return filepath.Join(f.Dir, "auto") }
 
 func firstExisting(base string) string {
@@ -276,7 +269,7 @@ func Matches(title, term string) bool {
 	return need > 0 && common >= need
 }
 
-func (f *Finder) query(ctx context.Context, api string, q url.Values) ([]wikiPage, error) {
+func (f *Finder) query(ctx context.Context, q url.Values) ([]wikiPage, error) {
 	q.Set("action", "query")
 	q.Set("format", "json")
 	q.Set("formatversion", "2")
@@ -285,61 +278,23 @@ func (f *Finder) query(ctx context.Context, api string, q url.Values) ([]wikiPag
 	q.Set("pithumbsize", "1280")
 	q.Set("inprop", "url")
 	var rep wikiReply
-	if err := f.getJSON(ctx, api+"?"+q.Encode(), &rep); err != nil {
+	if err := f.getJSON(ctx, f.wikiAPI()+"?"+q.Encode(), &rep); err != nil {
 		return nil, err
 	}
 	return rep.Query.Pages, nil
 }
 
+// fetch cherche l'image sur le wiki et la télécharge.
 func (f *Finder) fetch(ctx context.Context, class, name string) (Image, error) {
-	api := f.API
-	if api == "" {
-		api = WikiAPI
-	}
 	terms := SearchTerms(class, name)
-	var cands []wikiPage
-	var lastErr error = ErrNotFound
-	// 1. Pages dont le titre est exactement le nom (redirections suivies) :
-	//    « Aurora MR » mène à « Aurora Mk I MR ».
-	for _, term := range terms {
-		pages, err := f.query(ctx, api, url.Values{"titles": {term}, "redirects": {"1"}})
-		if err != nil {
+	pages, lastErr := f.exactPages(ctx, terms)
+	if len(pages) == 0 {
+		var err error
+		if pages, err = f.searchPage(ctx, terms); err != nil {
 			lastErr = err
-			continue
-		}
-		for _, p := range pages {
-			if !p.Missing && p.image() != "" {
-				cands = append(cands, p)
-			}
-		}
-		if len(cands) > 0 {
-			break
 		}
 	}
-	// 2. Sinon, la recherche du wiki, en gardant les titres qui correspondent.
-	if len(cands) == 0 {
-		for _, term := range terms {
-			pages, err := f.query(ctx, api, url.Values{"generator": {"search"}, "gsrsearch": {term}, "gsrnamespace": {"0"}, "gsrlimit": {"5"}})
-			if err != nil {
-				lastErr = err
-				continue
-			}
-			best := -1
-			for i, p := range pages {
-				if p.image() == "" || !Matches(p.Title, term) {
-					continue
-				}
-				if best < 0 || p.Index < pages[best].Index {
-					best = i
-				}
-			}
-			if best >= 0 {
-				cands = append(cands, pages[best])
-				break
-			}
-		}
-	}
-	for _, p := range cands {
+	for _, p := range pages {
 		img := Image{Source: "wiki", Title: p.Title, Page: p.FullURL, URL: p.image()}
 		path, err := f.download(ctx, class, img.URL)
 		if err != nil {
@@ -347,62 +302,87 @@ func (f *Finder) fetch(ctx context.Context, class, name string) (Image, error) {
 			continue
 		}
 		img.Path = path
-		meta, _ := json.MarshalIndent(img, "", "  ")
-		_ = os.WriteFile(filepath.Join(f.autoDir(), class+".json"), meta, 0o644)
+		saveJSON(filepath.Join(f.autoDir(), class+".json"), img)
 		return img, nil
+	}
+	if lastErr == nil {
+		lastErr = ErrNotFound
 	}
 	return Image{}, lastErr
 }
 
-func (f *Finder) getJSON(ctx context.Context, u string, v any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-	if err != nil {
-		return err
+// exactPages renvoie les pages illustrées dont le titre est exactement l'un
+// des noms (redirections suivies) : « Aurora MR » mène à « Aurora Mk I MR ».
+// Le premier nom qui en donne l'emporte ; l'erreur est la dernière rencontrée.
+func (f *Finder) exactPages(ctx context.Context, terms []string) (found []wikiPage, lastErr error) {
+	for _, term := range terms {
+		pages, err := f.query(ctx, url.Values{"titles": {term}, "redirects": {"1"}})
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		for _, p := range pages {
+			if !p.Missing && p.image() != "" {
+				found = append(found, p)
+			}
+		}
+		if len(found) > 0 {
+			break
+		}
 	}
-	req.Header.Set("User-Agent", userAgent)
-	res, err := f.client().Do(req)
-	if err != nil {
-		return err
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("wiki : HTTP %d", res.StatusCode)
-	}
-	return json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(v)
+	return found, lastErr
 }
 
+// searchPage passe par la recherche du wiki : la première page illustrée dont
+// le titre correspond.
+func (f *Finder) searchPage(ctx context.Context, terms []string) (found []wikiPage, lastErr error) {
+	for _, term := range terms {
+		pages, err := f.query(ctx, url.Values{"generator": {"search"}, "gsrsearch": {term}, "gsrnamespace": {"0"}, "gsrlimit": {"5"}})
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		best := -1
+		for i, p := range pages {
+			if p.image() == "" || !Matches(p.Title, term) {
+				continue
+			}
+			if best < 0 || p.Index < pages[best].Index {
+				best = i
+			}
+		}
+		if best >= 0 {
+			return []wikiPage{pages[best]}, lastErr
+		}
+	}
+	return nil, lastErr
+}
+
+// imageExts : extension du fichier pour chaque type d'image accepté.
+var imageExts = map[string]string{"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+
+// download télécharge l'image d'un vaisseau dans auto/ et renvoie son chemin.
 func (f *Finder) download(ctx context.Context, class, src string) (string, error) {
 	u, err := url.Parse(src)
 	if err != nil || u.Scheme != "https" {
 		return "", fmt.Errorf("adresse d'image refusée : %q", src)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("User-Agent", userAgent)
-	res, err := f.client().Do(req)
+	res, err := f.request(ctx, "image", src, nil)
 	if err != nil {
 		return "", err
 	}
 	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("image : HTTP %d", res.StatusCode)
-	}
-	ext := ""
-	if mt, _, err := mime.ParseMediaType(res.Header.Get("Content-Type")); err == nil {
-		switch mt {
-		case "image/jpeg":
-			ext = ".jpg"
-		case "image/png":
-			ext = ".png"
-		case "image/webp":
-			ext = ".webp"
-		}
-	}
-	if ext == "" {
+	mt, _, err := mime.ParseMediaType(res.Header.Get("Content-Type"))
+	ext := imageExts[mt]
+	if err != nil || ext == "" {
 		return "", fmt.Errorf("image : type %q refusé", res.Header.Get("Content-Type"))
 	}
+	return f.saveImage(class, ext, res.Body)
+}
+
+// saveImage écrit l'image d'un vaisseau à la place de la précédente, une fois
+// lue en entier.
+func (f *Finder) saveImage(class, ext string, r io.Reader) (string, error) {
 	if err := os.MkdirAll(f.autoDir(), 0o755); err != nil {
 		return "", err
 	}
@@ -410,7 +390,7 @@ func (f *Finder) download(ctx context.Context, class, src string) (string, error
 	if err != nil {
 		return "", err
 	}
-	n, err := io.Copy(tmp, io.LimitReader(res.Body, MaxImageBytes+1))
+	n, err := io.Copy(tmp, io.LimitReader(r, MaxImageBytes+1))
 	if cerr := tmp.Close(); err == nil {
 		err = cerr
 	}
@@ -435,18 +415,4 @@ func (f *Finder) download(ctx context.Context, class, src string) (string, error
 		return "", err
 	}
 	return dst, nil
-}
-
-// Forget efface l'image téléchargée d'un vaisseau (pas celle du joueur) pour
-// forcer une nouvelle recherche.
-func (f *Finder) Forget(class string) {
-	if !ValidClass(class) {
-		return
-	}
-	for _, e := range append(exts, ".json") {
-		os.Remove(filepath.Join(f.autoDir(), class+e))
-	}
-	f.mu.Lock()
-	delete(f.failed, class)
-	f.mu.Unlock()
 }

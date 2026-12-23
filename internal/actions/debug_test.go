@@ -41,9 +41,6 @@ func TestWithDebugButtons(t *testing.T) {
 	if d := got["sdk:v_self_destruct"]; d.Protect != ProtectConfirm {
 		t.Errorf("autodestruction : protection %q, attendu confirm même si actions.json l'oublie", d.Protect)
 	}
-	if !IsDebugButton("sdk:v_lights") || IsDebugButton("lights") {
-		t.Error("IsDebugButton")
-	}
 }
 
 // Les boutons ajoutés passent par le moteur comme les autres : action native

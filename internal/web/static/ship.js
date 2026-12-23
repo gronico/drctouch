@@ -1,6 +1,16 @@
 // DRCTouch : cartes de la page Vaisseau (modèle 3D ou image, fiche et données de jeu).
 "use strict";
 
+// Recherches faites par le PC (/api/vaisseau/…) : adresse, et réponse JSON (null si le PC refuse).
+const shipUrl = (what, cls, name) => `/api/vaisseau/${what}?c=${encodeURIComponent(cls)}` + (name === undefined ? "" : `&n=${encodeURIComponent(name)}`);
+const shipInfo = (what, cls, name) => fetch(shipUrl(what, cls, name)).then((r) => (r.ok ? r.json() : null));
+// Lien vers la page d'où vient une donnée ; une adresse qui n'est pas en https reste du texte.
+function creditLink(text, href) {
+  const a = el("a", "", text);
+  if (href && href.startsWith("https://")) { a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+  return a;
+}
+
 // Modèle 3D officiel (site de RSI) qui tourne ; sinon l'image du vaisseau
 // (la tienne ou celle du Star Citizen Wiki).
 function makeShip(w) {
@@ -8,20 +18,15 @@ function makeShip(w) {
   img.alt = ""; img.hidden = true; img.decoding = "async"; canvas.hidden = true;
   node.append(canvas, img, none, credit);
   let cls, gen = 0;
-  const link = (prefix, text, href) => {
-    credit.replaceChildren(prefix);
-    const a = el("a", "", text);
-    if (href && href.startsWith("https://")) { a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; }
-    credit.append(a);
-  };
+  const link = (prefix, text, href) => credit.replaceChildren(prefix, creditLink(text, href));
   const showImage = (c, name) => {
     none.textContent = "Recherche de l'image…";
-    img.src = `/api/vaisseau/image?c=${encodeURIComponent(c)}&n=${encodeURIComponent(name || "")}`;
+    img.src = shipUrl("image", c, name || "");
   };
   img.addEventListener("load", () => {
     if (!canvas.hidden) return; // la 3D est arrivée entre-temps
     img.hidden = false; none.hidden = true;
-    fetch(`/api/vaisseau/info?c=${encodeURIComponent(cls)}`).then((r) => (r.ok ? r.json() : null)).then((i) => {
+    shipInfo("info", cls).then((i) => {
       if (!i) return credit.replaceChildren();
       if (i.source === "joueur") credit.textContent = "Image : la tienne";
       else link("Image : ", "Star Citizen Wiki" + (i.title ? ` (${i.title})` : ""), i.page);
@@ -34,9 +39,8 @@ function makeShip(w) {
   const RETRY = [35e3, 120e3, 600e3];
   let retryTimer = 0, stopHolo = () => {}; // vue 3D en cours
   const tryModel = (c, name, my, attempt) => {
-    fetch(`/api/vaisseau/modele?c=${encodeURIComponent(c)}&n=${encodeURIComponent(name || "")}`)
-      .then((r) => (r.ok ? r.json() : {}))
-      .then((m) => (m.ctm ? loadShipMesh(m.ctm).then((mesh) => [m, mesh]) : Promise.reject(new Error(m.error || "pas de modèle"))))
+    shipInfo("modele", c, name || "")
+      .then((m) => (m && m.ctm ? loadShipMesh(m.ctm).then((mesh) => [m, mesh]) : Promise.reject(new Error((m && m.error) || "pas de modèle"))))
       .then(([m, mesh]) => {
         if (my !== gen) return;
         img.hidden = true; img.removeAttribute("src");
@@ -69,12 +73,65 @@ function makeShip(w) {
 // Caractéristiques officielles du vaisseau piloté (fiche RSI, cherchée par le PC).
 const SIZE_FR = { Vehicle: "Véhicule", Snub: "Très petit", Small: "Petit", Medium: "Moyen", Large: "Grand", Capital: "Capital" };
 const STATUS_FR = { "flight-ready": "En service", "in-concept": "Concept", "in-production": "En production" };
+const nf = (v, d = 0) => v.toLocaleString("fr-FR", { maximumFractionDigits: d });
+const mounts = (list, what) => (list || []).map((m) => `${m.count} × S${m.size}`).join(", ") + (list && list.length ? what : "");
+
+// Lignes [nom, valeur] de la fiche officielle ; une valeur non publiée n'a pas de ligne.
+function statLines(st) {
+  return [
+    ["Constructeur", st.manufacturer],
+    ["Rôle", st.focus],
+    ["Taille", SIZE_FR[st.size] || st.size],
+    ["Dimensions", st.length ? `${nf(st.length, 1)} × ${nf(st.beam, 1)} × ${nf(st.height, 1)} m` : ""],
+    ["Masse", st.mass ? `${nf(st.mass / 1000, 1)} t` : ""],
+    ["Équipage", st.max_crew ? (st.min_crew && st.min_crew !== st.max_crew ? `${st.min_crew} à ${st.max_crew}` : String(st.max_crew)) : ""],
+    ["Soute", st.cargo ? `${nf(st.cargo)} SCU` : st.cargo === undefined ? "" : "aucune"],
+    ["Vitesse SCM / max", st.scm_speed ? `${nf(st.scm_speed)} / ${nf(st.max_speed || 0)} m/s` : ""],
+    ["Armes", mounts(st.weapons, "")],
+    ["Tourelles", mounts(st.turrets, "")],
+    ["Missiles", mounts(st.missiles, " (lanceurs)")],
+    ["Statut", STATUS_FR[st.status] || st.status],
+  ].filter((l) => l[1]);
+}
+
+// Données de jeu (Star Citizen Wiki), par section : défense, armement, mobilité, voyage, signatures. Une
+// valeur vide n'a pas de ligne.
+function combatSections(c) {
+  const res = [["phys.", c.physical_resist], ["énergie", c.energy_resist], ["distorsion", c.distortion_resist], ["thermique", c.thermal_resist]]
+    .filter((r) => r[1]).map((r) => `${nf(r[1])} % ${r[0]}`).join(" · ");
+  return [
+    ["Défense", [
+      ["Coque", c.hull_hp ? `${nf(c.hull_hp)} PV` : ""],
+      ["Boucliers", c.shield_hp ? `${nf(c.shield_hp)} PV` : ""],
+      ["Résistance de la coque", res],
+      ["Déflexion (phys. / énergie)", c.physical_deflection || c.energy_deflection ? `${nf(c.physical_deflection || 0)} / ${nf(c.energy_deflection || 0)}` : ""],
+    ]],
+    ["Armement", [
+      ["DPS pilote", c.pilot_dps ? nf(c.pilot_dps) : ""],
+      ["DPS tourelles", c.turret_dps ? nf(c.turret_dps) : ""],
+      ["Dégâts des missiles", c.missile_damage ? nf(c.missile_damage) : ""],
+    ]],
+    ["Mobilité", [
+      ["0 → vitesse max", c.zero_to_max ? `${nf(c.zero_to_max, 1)} s` : ""],
+      ["Tangage / lacet / roulis", c.pitch ? `${nf(c.pitch)} / ${nf(c.yaw || 0)} / ${nf(c.roll || 0)} °/s` : ""],
+    ]],
+    ["Voyage", [
+      ["Vitesse quantique", c.quantum_speed ? `${nf(c.quantum_speed)} Mm/s` : ""],
+      ["Portée quantique", c.quantum_range ? `${nf(c.quantum_range, 1)} Gm` : ""],
+      ["Préparation du saut", c.quantum_spool ? `${nf(c.quantum_spool, 1)} s` : ""],
+      ["Carburant H / quantique", c.hydrogen_fuel || c.quantum_fuel ? `${nf(c.hydrogen_fuel || 0, 2)} / ${nf(c.quantum_fuel || 0, 2)} SCU` : ""],
+    ]],
+    ["Signatures", [
+      ["EM / IR", c.em ? `${nf(c.em)} / ${nf(c.ir || 0)}` : ""],
+      ["Section (CS)", c.cross_section ? nf(c.cross_section) : ""],
+    ]],
+  ];
+}
+
 function makeShipStats(w) {
   const node = card(w, "ship_stats"), val = el("div", "val text"), rows = el("div", "fiche"), credit = el("div", "credit");
   node.append(val, rows, credit);
   let shown = null;
-  const nf = (v, d = 0) => v.toLocaleString("fr-FR", { maximumFractionDigits: d });
-  const mounts = (list, what) => (list || []).map((m) => `${m.count} × S${m.size}`).join(", ") + (list && list.length ? what : "");
   const row = ([k, v]) => { const r = el("div", "grp-row"); r.append(el("span", "grp-name", k), el("span", "grp-val", v)); return r; };
   const section = (...nodes) => { const s = el("div", "grp"); s.append(...nodes); return s; }; // ne se coupe pas entre deux colonnes
   const fiche = section(), jeu = el("div");
@@ -85,46 +142,12 @@ function makeShipStats(w) {
     if (credits.rsi) credit.append(`Fiche : RSI (${credits.rsi})`);
     if (credits.wiki) {
       if (credits.rsi) credit.append(" · ");
-      credit.append("Données de jeu : ");
-      const a = el("a", "", "Star Citizen Wiki");
-      if (credits.wiki.startsWith("https://")) { a.href = credits.wiki; a.target = "_blank"; a.rel = "noopener noreferrer"; }
-      credit.append(a);
+      credit.append("Données de jeu : ", creditLink("Star Citizen Wiki", credits.wiki));
     }
   };
-  // Données de jeu (Star Citizen Wiki) : défense, armement, mobilité, voyage, discrétion.
-  const pct = (v) => `${nf(v)} %`;
   function fillCombat(c) {
-    const res = [["phys.", c.physical_resist], ["énergie", c.energy_resist], ["distorsion", c.distortion_resist], ["thermique", c.thermal_resist]]
-      .filter((r) => r[1]).map((r) => `${pct(r[1])} ${r[0]}`).join(" · ");
-    const sections = [
-      ["Défense", [
-        ["Coque", c.hull_hp ? `${nf(c.hull_hp)} PV` : ""],
-        ["Boucliers", c.shield_hp ? `${nf(c.shield_hp)} PV` : ""],
-        ["Résistance de la coque", res],
-        ["Déflexion (phys. / énergie)", c.physical_deflection || c.energy_deflection ? `${nf(c.physical_deflection || 0)} / ${nf(c.energy_deflection || 0)}` : ""],
-      ]],
-      ["Armement", [
-        ["DPS pilote", c.pilot_dps ? nf(c.pilot_dps) : ""],
-        ["DPS tourelles", c.turret_dps ? nf(c.turret_dps) : ""],
-        ["Dégâts des missiles", c.missile_damage ? nf(c.missile_damage) : ""],
-      ]],
-      ["Mobilité", [
-        ["0 → vitesse max", c.zero_to_max ? `${nf(c.zero_to_max, 1)} s` : ""],
-        ["Tangage / lacet / roulis", c.pitch ? `${nf(c.pitch)} / ${nf(c.yaw || 0)} / ${nf(c.roll || 0)} °/s` : ""],
-      ]],
-      ["Voyage", [
-        ["Vitesse quantique", c.quantum_speed ? `${nf(c.quantum_speed)} Mm/s` : ""],
-        ["Portée quantique", c.quantum_range ? `${nf(c.quantum_range, 1)} Gm` : ""],
-        ["Préparation du saut", c.quantum_spool ? `${nf(c.quantum_spool, 1)} s` : ""],
-        ["Carburant H / quantique", c.hydrogen_fuel || c.quantum_fuel ? `${nf(c.hydrogen_fuel || 0, 2)} / ${nf(c.quantum_fuel || 0, 2)} SCU` : ""],
-      ]],
-      ["Signatures", [
-        ["EM / IR", c.em ? `${nf(c.em)} / ${nf(c.ir || 0)}` : ""],
-        ["Section (CS)", c.cross_section ? nf(c.cross_section) : ""],
-      ]],
-    ];
     const out = [];
-    for (const [title, lines] of sections) {
+    for (const [title, lines] of combatSections(c)) {
       const ok = lines.filter((l) => l[1]);
       if (ok.length) out.push(section(el("div", "grp-title", title), ...ok.map(row)));
     }
@@ -132,21 +155,7 @@ function makeShipStats(w) {
     credits.wiki = c.page || ""; showCredit();
   }
   function fill(st) {
-    const lines = [
-      ["Constructeur", st.manufacturer],
-      ["Rôle", st.focus],
-      ["Taille", SIZE_FR[st.size] || st.size],
-      ["Dimensions", st.length ? `${nf(st.length, 1)} × ${nf(st.beam, 1)} × ${nf(st.height, 1)} m` : ""],
-      ["Masse", st.mass ? `${nf(st.mass / 1000, 1)} t` : ""],
-      ["Équipage", st.max_crew ? (st.min_crew && st.min_crew !== st.max_crew ? `${st.min_crew} à ${st.max_crew}` : String(st.max_crew)) : ""],
-      ["Soute", st.cargo ? `${nf(st.cargo)} SCU` : st.cargo === undefined ? "" : "aucune"],
-      ["Vitesse SCM / max", st.scm_speed ? `${nf(st.scm_speed)} / ${nf(st.max_speed || 0)} m/s` : ""],
-      ["Armes", mounts(st.weapons, "")],
-      ["Tourelles", mounts(st.turrets, "")],
-      ["Missiles", mounts(st.missiles, " (lanceurs)")],
-      ["Statut", STATUS_FR[st.status] || st.status],
-    ].filter((l) => l[1]);
-    fiche.replaceChildren(...lines.map(row));
+    fiche.replaceChildren(...statLines(st).map(row));
     credits.rsi = st.name || ""; showCredit();
   }
   return { node, update() {
@@ -156,14 +165,8 @@ function makeShipStats(w) {
     if (!c || key === shown) return;
     shown = key;
     fiche.replaceChildren(); jeu.replaceChildren(); credits = { rsi: "", wiki: null }; credit.textContent = "";
-    const q = `c=${encodeURIComponent(c)}&n=${encodeURIComponent(n)}`;
-    fetch(`/api/vaisseau/stats?${q}`, { credentials: "same-origin" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((st) => { if (shown === key && st && !st.error) fill(st); })
-      .catch(() => {});
-    fetch(`/api/vaisseau/combat?${q}`, { credentials: "same-origin" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((cb) => { if (shown === key && cb && !cb.error) fillCombat(cb); })
-      .catch(() => {});
+    const ask = (what, draw) => shipInfo(what, c, n).then((x) => { if (shown === key && x && !x.error) draw(x); }).catch(() => {});
+    ask("stats", fill);
+    ask("combat", fillCombat);
   } };
 }

@@ -6,8 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -194,10 +192,7 @@ func (f *Finder) Model(ctx context.Context, class, name string) (Model, error) {
 		return Model{}, err
 	}
 	m.V = modelCacheVersion
-	if err := os.MkdirAll(f.autoDir(), 0o755); err == nil {
-		b, _ := json.MarshalIndent(m, "", "  ")
-		_ = os.WriteFile(cache, b, 0o644)
-	}
+	saveJSON(cache, m)
 	return m, nil
 }
 
@@ -205,39 +200,38 @@ func (f *Finder) Model(ctx context.Context, class, name string) (Model, error) {
 // la page RSI indiquée dans l'article du Star Citizen Wiki (vaisseau absent
 // de la liste, ou page RSI sans modèle pour le vaisseau choisi).
 func (f *Finder) findModel(ctx context.Context, class, name string) (Model, error) {
-	list, err := f.rsiShips(ctx)
-	var first error
-	if err == nil {
-		if ship, ok := MatchRSIShip(list, class, name); ok {
-			m, err := f.modelFromPage(ctx, ship.Name, ship.URL)
-			if err == nil {
-				return m, nil
-			}
-			first = err
-		} else {
-			first = ErrNoModel
-		}
-	} else {
-		first = err
+	m, first := f.listedModel(ctx, class, name)
+	if first == nil {
+		return m, nil
 	}
-	title, path, werr := f.wikiPledgePath(ctx, class, name)
-	if werr != nil {
-		return Model{}, first
-	}
-	m, err := f.modelFromPage(ctx, title, path)
+	title, path, err := f.wikiPledgePath(ctx, class, name)
 	if err != nil {
-		if errors.Is(first, ErrNoModel) {
-			return Model{}, err
-		}
 		return Model{}, first
 	}
-	return m, nil
+	m, err = f.modelFromPage(ctx, title, path)
+	if err != nil && !errors.Is(first, ErrNoModel) {
+		err = first // la première panne en dit plus que celle du secours
+	}
+	return m, err
+}
+
+// listedModel cherche le modèle par la liste ship-matrix.
+func (f *Finder) listedModel(ctx context.Context, class, name string) (Model, error) {
+	list, err := f.rsiShips(ctx)
+	if err != nil {
+		return Model{}, err
+	}
+	ship, ok := MatchRSIShip(list, class, name)
+	if !ok {
+		return Model{}, ErrNoModel
+	}
+	return f.modelFromPage(ctx, ship.Name, ship.URL)
 }
 
 // modelFromPage lit le modèle 3D à partir de la page RSI du vaisseau.
 func (f *Finder) modelFromPage(ctx context.Context, shipName, shipURL string) (Model, error) {
 	page := f.rsi() + shipURL
-	html, err := f.get(ctx, page, 4<<20)
+	html, err := f.read(ctx, page, page, nil, 4<<20)
 	if err != nil {
 		return Model{}, err
 	}
@@ -251,23 +245,9 @@ func (f *Finder) modelFromPage(ctx context.Context, shipName, shipURL string) (M
 			"ships": map[string]any{"slugs": []string{string(slug[1])}}}},
 		"extensions": map[string]any{"persistedQuery": map[string]any{"version": 1, "sha256Hash": getShipHash}},
 	}})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, f.rsi()+"/graphql", bytes.NewReader(body))
+	rep, err := f.read(ctx, "API RSI", f.rsi()+"/graphql", bytes.NewReader(body), 4<<20)
 	if err != nil {
 		return Model{}, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", userAgent)
-	res, err := f.client().Do(req)
-	if err != nil {
-		return Model{}, err
-	}
-	defer res.Body.Close()
-	rep, err := io.ReadAll(io.LimitReader(res.Body, 4<<20))
-	if err != nil {
-		return Model{}, err
-	}
-	if res.StatusCode != http.StatusOK {
-		return Model{}, fmt.Errorf("API RSI : HTTP %d", res.StatusCode)
 	}
 	mm := ctmRe.FindSubmatch(rep)
 	if mm == nil || len(mm[1]) == 0 {
@@ -291,25 +271,6 @@ var (
 	ctmPathRe = regexp.MustCompile(`^(/media/[A-Za-z0-9]+/source/[A-Za-z0-9._-]+|https://media\.robertsspaceindustries\.com/[A-Za-z0-9]+/source)\.ctm$`)
 )
 
-const userAgent = "DRCTouch (tableau de bord local pour Star Citizen)"
-
-func (f *Finder) get(ctx context.Context, u string, max int64) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("User-Agent", userAgent)
-	res, err := f.client().Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s : HTTP %d", u, res.StatusCode)
-	}
-	return io.ReadAll(io.LimitReader(res.Body, max))
-}
-
 // rsiShips renvoie la liste des vaisseaux, gardée une semaine dans
 // rsi-vaisseaux-2.json (quelques centaines de Ko au lieu des 5 Mo d'origine ;
 // « -2 » : la liste garde aussi les caractéristiques depuis la 0.12).
@@ -324,7 +285,8 @@ func (f *Finder) rsiShips(ctx context.Context) ([]RSIShip, error) {
 	if f.Offline { // hors ligne : seulement la liste déjà gardée
 		return nil, ErrNoModel
 	}
-	b, err := f.get(ctx, f.rsi()+"/ship-matrix/index", 32<<20)
+	index := f.rsi() + "/ship-matrix/index"
+	b, err := f.read(ctx, index, index, nil, 32<<20)
 	if err != nil {
 		return nil, err
 	}
@@ -369,6 +331,17 @@ type matrixEntry struct {
 	} `json:"compiled"`
 }
 
+func (d matrixEntry) ship() RSIShip {
+	w := d.Compiled.Weapon
+	return RSIShip{Name: d.Name, URL: d.URL, Code: d.Manufacturer.Code, Stats: Stats{
+		Manufacturer: d.Manufacturer.Name, Focus: d.Focus, Type: d.Type, Size: d.Size, Status: d.ProductionStatus,
+		Length: float64(d.Length), Beam: float64(d.Beam), Height: float64(d.Height), Mass: float64(d.Mass),
+		Cargo: float64(d.Cargo), MinCrew: int(d.MinCrew), MaxCrew: int(d.MaxCrew),
+		SCMSpeed: float64(d.SCMSpeed), MaxSpeed: float64(d.MaxSpeed),
+		Weapons: countMounts(w.Weapons), Turrets: countMounts(w.Turrets), Missiles: countMounts(w.Missiles),
+	}}
+}
+
 // parseShipMatrix lit la liste ship-matrix. Chaque vaisseau est lu à part :
 // un champ inattendu (RSI change parfois un nombre en texte) ne fait perdre
 // que les caractéristiques de ce vaisseau, jamais toute la liste, donc jamais
@@ -401,14 +374,7 @@ func parseShipMatrix(b []byte) ([]RSIShip, error) {
 			d.Manufacturer.Code, d.Manufacturer.Name = m.Manufacturer.Code, m.Manufacturer.Name
 		}
 		if d.Name != "" && strings.HasPrefix(d.URL, "/pledge/ships/") {
-			list = append(list, RSIShip{Name: d.Name, URL: d.URL, Code: d.Manufacturer.Code, Stats: Stats{
-				Manufacturer: d.Manufacturer.Name, Focus: d.Focus, Type: d.Type, Size: d.Size, Status: d.ProductionStatus,
-				Length: float64(d.Length), Beam: float64(d.Beam), Height: float64(d.Height), Mass: float64(d.Mass),
-				Cargo: float64(d.Cargo), MinCrew: int(d.MinCrew), MaxCrew: int(d.MaxCrew),
-				SCMSpeed: float64(d.SCMSpeed), MaxSpeed: float64(d.MaxSpeed),
-				Weapons: countMounts(d.Compiled.Weapon.Weapons), Turrets: countMounts(d.Compiled.Weapon.Turrets),
-				Missiles: countMounts(d.Compiled.Weapon.Missiles),
-			}})
+			list = append(list, d.ship())
 		}
 	}
 	if len(list) == 0 {

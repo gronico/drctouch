@@ -52,13 +52,7 @@ func Build(raw Raw, priority []string) (State, map[string]group) {
 			a.Name, quality[id] = n, q
 		}
 	}
-	rank := map[string]int{}
-	for i, p := range priority {
-		p = strings.ToLower(strings.TrimSpace(strings.TrimSuffix(strings.TrimSuffix(p, ".exe"), ".EXE")))
-		if _, dup := rank[p]; p != "" && !dup {
-			rank[p] = i
-		}
-	}
+	rank := priorityRank(priority)
 	st.Apps = make([]App, 0, len(order))
 	for _, id := range order {
 		a := apps[id]
@@ -67,25 +61,41 @@ func Build(raw Raw, priority []string) (State, map[string]group) {
 		a.Icon = groups[id].exe != ""
 		st.Apps = append(st.Apps, *a)
 	}
-	sort.SliceStable(st.Apps, func(i, j int) bool {
-		a, b := st.Apps[i], st.Apps[j]
-		ra, pa := rank[a.ID]
-		rb, pb := rank[b.ID]
-		switch {
-		case pa && pb:
-			return ra < rb
-		case pa != pb:
-			return pa
-		case (a.ID == SystemID) != (b.ID == SystemID):
-			return b.ID == SystemID
-		}
-		na, nb := strings.ToLower(a.Name), strings.ToLower(b.Name)
-		if na != nb {
-			return na < nb
-		}
-		return a.ID < b.ID
-	})
+	sort.SliceStable(st.Apps, func(i, j int) bool { return appBefore(st.Apps[i], st.Apps[j], rank) })
 	return st, groups
+}
+
+// priorityRank donne la place de chaque application de priority (nom d'exe,
+// avec ou sans « .exe »).
+func priorityRank(priority []string) map[string]int {
+	rank := map[string]int{}
+	for i, p := range priority {
+		p = strings.ToLower(strings.TrimSpace(strings.TrimSuffix(strings.TrimSuffix(p, ".exe"), ".EXE")))
+		if _, dup := rank[p]; p != "" && !dup {
+			rank[p] = i
+		}
+	}
+	return rank
+}
+
+// appBefore dit si a s'affiche avant b : applications de priority dans leur
+// ordre, puis les autres par nom, les sons système à la fin.
+func appBefore(a, b App, rank map[string]int) bool {
+	ra, pa := rank[a.ID]
+	rb, pb := rank[b.ID]
+	switch {
+	case pa && pb:
+		return ra < rb
+	case pa != pb:
+		return pa
+	case (a.ID == SystemID) != (b.ID == SystemID):
+		return b.ID == SystemID
+	}
+	na, nb := strings.ToLower(a.Name), strings.ToLower(b.Name)
+	if na != nb {
+		return na < nb
+	}
+	return a.ID < b.ID
 }
 
 // AppLevels calcule le niveau de chaque application : le plus fort de ses

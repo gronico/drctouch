@@ -1,7 +1,5 @@
 package actions
 
-import "strings"
-
 // NativeAction est une action déclenchable du jeu : liste officielle de CIG
 // ou liste renvoyée par ListTriggerableActions.
 type NativeAction struct {
@@ -16,9 +14,6 @@ const DebugPrefix = "sdk:"
 
 // DebugButtonID renvoie l'identifiant du bouton Debug d'une action native.
 func DebugButtonID(action string) string { return DebugPrefix + action }
-
-// IsDebugButton dit si un identifiant est un bouton ajouté pour la page Diagnostic.
-func IsDebugButton(id string) bool { return strings.HasPrefix(id, DebugPrefix) }
 
 // riskyActions sont protégées dans la page Diagnostic même si actions.json ne
 // les déclare pas (ou les déclare sans protection) : on ne déclenche pas une

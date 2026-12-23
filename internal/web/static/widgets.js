@@ -266,9 +266,8 @@ function makeKeepAlive(w) {
   const info = el("div", "ka-info", KA_TEXT); // texte affiché tout de suite, avant la première mise à jour
   node.append(btn, info);
   btn.addEventListener("click", () => {
-    const on = !(app.modes.keepalive && app.modes.keepalive.on);
     if (navigator.vibrate) navigator.vibrate(15);
-    send({ t: "mode", name: "keepalive", on, id: ++app.reqId });
+    toggleMode("keepalive");
   });
   const show = () => {
     const st = app.modes.keepalive || {};
