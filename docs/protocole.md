@@ -48,7 +48,7 @@ Les boutons ajoutés pour la page Diagnostic s'appellent `sdk:<action>` (par exe
 
 ### Onglet Son
 
-L'onglet Son s'abonne avec `page: "son"` et `paths: ["audio"]` : il ne reçoit aucune valeur du jeu, seulement les messages `audio` et `levels`. Le PC ne lit les niveaux que tant qu'au moins un appareil affiche l'onglet.
+L'onglet Son s'abonne avec `page: "son"` et `paths: ["audio"]` : il ne reçoit aucune valeur du jeu, seulement les messages `audio` et `levels`. Le PC ne lit les niveaux et les lecteurs que tant qu'au moins un appareil affiche l'onglet.
 
 `state` :
 
@@ -58,7 +58,9 @@ L'onglet Son s'abonne avec `page: "son"` et `paths: ["audio"]` : il ne reçoit a
 | `outputs` | Sorties actives : `id`, `name` |
 | `output` | Sortie par défaut : `id`, `name`, `volume` (0 à 1), `muted` ; `null` sans sortie |
 | `input` | Micro par défaut, mêmes champs ; `null` sans micro |
-| `apps` | Applications, dans l'ordre d'affichage : `id` (nom de l'exe en minuscules, `systeme` pour les sons système), `name`, `volume` (le plus fort de ses flux), `muted` (tous ses flux coupés), `active` (en lecture), `sessions` (nombre de flux), `pinned` (dans `audio_priority`), `icon` (icône disponible sur `GET /api/son/icone/<id>`, PNG 64 × 64) |
+| `apps` | Applications, dans l'ordre d'affichage : `id` (nom de l'exe en minuscules, `systeme` pour les sons système), `name`, `volume` (le plus fort de ses flux), `muted` (tous ses flux coupés), `active` (en lecture), `sessions` (nombre de flux), `pinned` (dans `audio_priority`), `icon` (icône disponible sur `GET /api/son/icone/<id>`, PNG 64 × 64), `media` (lecteur de l'application, absent si Windows ne sait pas la piloter) |
+
+`media` : `title`, `artist`, `playing` (en lecture), `play`, `pause`, `next`, `previous` (actions acceptées en ce moment), `cover` (empreinte de la pochette, absente sans pochette ; image sur `GET /api/son/pochette/<id>?v=<cover>`).
 
 `levels` : `output`, `input` et `apps` (par `id`), en pourcentage entier.
 
@@ -71,8 +73,9 @@ Commandes (`audio` envoyé par l'appareil) :
 | `{"op":"volume","target":"app","app":"discord","value":0.3}` | Volume de tous les flux d'une application |
 | `{"op":"mute","target":"output","on":true}` | Muet (`output`, `input` ou `app` avec `app`) |
 | `{"op":"device","device":"<id>"}` | Sortie par défaut de Windows (console, multimédia et communications) |
+| `{"op":"media","app":"spotify","action":"next"}` | Action du lecteur d'une application : `play`, `pause`, `next` ou `previous` |
 
-Le PC met les commandes en file et ne garde que la dernière de chaque sorte (volume de Discord, muet de la sortie…) : en faisant glisser un curseur, seule la dernière valeur compte, dans l'ordre d'arrivée. Une commande illisible répond `result` avec `status: "ERROR"`. Un réglage refusé par Windows est noté dans le journal du PC ; l'état suivant montre la vraie valeur.
+Le PC met les commandes en file et ne garde que la dernière de chaque sorte (volume de Discord, muet de la sortie…) : en faisant glisser un curseur, seule la dernière valeur compte, dans l'ordre d'arrivée. Les actions `media` ne sont pas regroupées : deux appuis sur « suivant » passent deux morceaux. Une commande illisible répond `result` avec `status: "ERROR"`. Un réglage refusé par Windows est noté dans le journal du PC ; l'état suivant montre la vraie valeur.
 
 ## Statuts de `result`
 

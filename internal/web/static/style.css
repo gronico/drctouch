@@ -438,6 +438,12 @@ html.narrow .son-devs, html.narrow .son-apps { grid-template-columns: minmax(0, 
 .son-row.muted .son-fill { background: var(--edge); }
 .son-pct { flex: 0 0 68px; font: 700 26px/1 var(--font-num); font-variant-numeric: tabular-nums; text-align: right; }
 .son-row.muted .son-pct { color: var(--muted); text-decoration: line-through; }
+.son-media { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.son-cover { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 6px; object-fit: cover; }
+.son-title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.son-artist { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn.son-act { display: grid; flex: 0 0 var(--touch); min-width: var(--touch); min-height: var(--touch); padding: 0; place-items: center; }
+.btn.son-act:disabled { opacity: .35; }
 .son-outputs { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip.son-out { display: block; max-width: 100%; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip.son-out.on { background: var(--brand); color: #fff; }

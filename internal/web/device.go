@@ -59,3 +59,23 @@ func (s *Server) audioIcon(w http.ResponseWriter, r *http.Request) {
 	h.Set("Cache-Control", "private, max-age=3600")
 	w.Write(png)
 }
+
+// audioCover sert la pochette du morceau en cours d'une application (image
+// donnée par son lecteur). La page change d'adresse (?v=) à chaque pochette.
+func (s *Server) audioCover(w http.ResponseWriter, r *http.Request) {
+	if s.d.AudioCover == nil {
+		http.NotFound(w, r)
+		return
+	}
+	img, err := s.d.AudioCover(r.PathValue("id"))
+	typ := http.DetectContentType(img)
+	if err != nil || !strings.HasPrefix(typ, "image/") {
+		http.NotFound(w, r)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", typ)
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Cache-Control", "private, max-age=3600")
+	w.Write(img)
+}

@@ -174,9 +174,15 @@ Fais glisser le doigt sur un curseur, ou touche-le directement à l'endroit voul
 
 Un réglage fait sur le PC (mélangeur de Windows, touches de volume du clavier, réglage dans Discord) apparaît sur la tablette en moins d'une seconde. Une application qui se ferme disparaît de la liste.
 
+**Musique et vidéos.** Une application que Windows sait piloter (Spotify, Deezer, les navigateurs, Apple Music…) a en plus, sous son volume, la pochette, le titre et l'artiste du morceau en cours, avec les boutons **précédent**, **lecture/pause** et **suivant**. Ce sont les contrôles multimédias que Windows affiche lui-même : pas de compte à connecter. Un bouton que l'application n'accepte pas en ce moment est grisé.
+
+- Dans un navigateur, les boutons pilotent l'onglet que le navigateur annonce à Windows, en général le dernier qui a joué.
+- Une application apparaît quand elle a joué du son depuis son lancement : lance un premier morceau sur le PC. Quand elle se ferme, sa ligne disparaît.
+- Rien ne s'affiche sous le volume ? L'application n'annonce rien à Windows : son morceau n'apparaît pas non plus dans les contrôles multimédias de Windows. Certaines ont un réglage à activer, comme l'affichage des touches multimédias dans Spotify.
+
 ![Onglet Son sur un téléphone](captures/son-telephone.png)
 
-Le réglage du son ne marche que sous Windows. Si Windows ne répond pas (service audio arrêté, aucune sortie branchée), l'onglet le dit à la place des curseurs. Avec le faux jeu (`-fake`), l'onglet montre un son imaginaire, toujours le même, qui sert aux tests et aux captures de cette aide.
+Le réglage du son ne marche que sous Windows (Windows 10 version 1809 ou plus récent pour le morceau en cours et ses boutons). Si Windows ne répond pas (service audio arrêté, aucune sortie branchée), l'onglet le dit à la place des curseurs. Avec le faux jeu (`-fake`), l'onglet montre un son imaginaire, toujours le même, qui sert aux tests et aux captures de cette aide.
 
 ## Page Diagnostic
 

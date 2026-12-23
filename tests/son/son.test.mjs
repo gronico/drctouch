@@ -94,3 +94,48 @@ test("une autre page est affichée : l'état est gardé pour plus tard", () => {
   s.app.page = "son";
   assert.equal(s.makeSonPage().widgets[0].node.all("son-row").length, 4);
 });
+
+const MEDIA = { title: "Nébuleuse rouge", artist: "Dark Red Crew", playing: true, play: true, pause: true, next: true, previous: false, cover: "abc" };
+const withMedia = (media) => { const st = copy(STATE); st.apps[1].media = media; return st; };
+
+test("lecteur : morceau, pochette et boutons, seulement sur la ligne de l'application", () => {
+  const s = open();
+  s.sonOnState(withMedia(MEDIA));
+  assert.equal(s.node.all("son-media").length, 1);
+  const row = s.row("discord");
+  assert.equal(row.one("son-title").textContent, "Nébuleuse rouge");
+  assert.equal(row.one("son-artist").textContent, "Dark Red Crew");
+  assert.equal(row.one("son-cover").src, "/api/son/pochette/discord?v=abc");
+  assert.equal(row.one("son-cover").hidden, false);
+  assert.equal(row.all("son-act").map((b) => b.title + (b.disabled ? " (grisé)" : "")).join(), "Morceau précédent (grisé),Pause,Morceau suivant");
+  const before = writes.n;
+  s.sonOnState(withMedia(MEDIA));
+  assert.equal(writes.n, before, "même morceau : rien n'est réécrit");
+});
+
+test("lecteur : il arrive, change et part sans refaire la ligne", () => {
+  const s = open();
+  s.sonOnState(copy(STATE));
+  const row = s.row("discord");
+  s.sonOnState(withMedia(MEDIA));
+  s.sonOnState(withMedia({ ...MEDIA, title: "", cover: "" }));
+  assert.equal(s.row("discord"), row);
+  assert.equal(row.one("son-title").textContent, "Titre inconnu");
+  assert.equal(row.one("son-cover").hidden, true);
+  s.sonOnState(copy(STATE));
+  assert.equal(s.row("discord"), row);
+  assert.equal(row.all("son-media").length, 0);
+});
+
+test("lecteur : les appuis partent au PC, le bouton change tout de suite", () => {
+  const s = open();
+  s.sonOnState(withMedia(MEDIA));
+  const [, toggle, next] = s.row("discord").all("son-act");
+  next.fire("click");
+  toggle.fire("click");
+  assert.equal(toggle.title, "Lecture");
+  s.sonOnState(withMedia(MEDIA)); // le PC n'a pas encore suivi
+  assert.equal(toggle.title, "Lecture");
+  toggle.fire("click");
+  assert.equal(s.sent.map((m) => JSON.stringify(m.audio)).join("|"), ["next", "pause", "play"].map((a) => `{"op":"media","app":"discord","action":"${a}"}`).join("|"));
+});

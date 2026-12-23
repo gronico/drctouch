@@ -60,6 +60,8 @@ type Deps struct {
 	// AudioIcon renvoie l'icône PNG d'une application de l'onglet Son ; nil
 	// si l'onglet Son est absent.
 	AudioIcon func(id string) ([]byte, error)
+	// AudioCover renvoie la pochette du morceau en cours d'une application.
+	AudioCover func(id string) ([]byte, error)
 	// Ships trouve l'image du vaisseau piloté ; nil si absent.
 	Ships *ships.Finder
 	// AdminKey protège l'administration ; transmis dans l'adresse ouverte au démarrage.
@@ -128,6 +130,7 @@ func (s *Server) HTTPSHandler() http.Handler {
 	mux.HandleFunc("POST /api/pair", s.checked(s.pair))
 	mux.HandleFunc("GET /api/deck", s.checked(s.apiDeck))
 	mux.HandleFunc("GET /api/son/icone/{id}", s.checked(s.audioIcon))
+	mux.HandleFunc("GET /api/son/pochette/{id}", s.checked(s.audioCover))
 	mux.HandleFunc("GET /api/vaisseau/image", s.checked(s.shipImage))
 	mux.HandleFunc("GET /api/vaisseau/info", s.checked(s.shipInfo))
 	mux.HandleFunc("GET /api/vaisseau/modele", s.checked(shipData(s, (*ships.Finder).Model)))

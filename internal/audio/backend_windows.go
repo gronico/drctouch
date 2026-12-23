@@ -145,7 +145,10 @@ func check(r uintptr) error {
 	return nil
 }
 
-// call appelle la méthode n de l'objet COM obj.
+// call appelle la méthode n de l'objet COM obj. uintptrescapes : les variables
+// dont l'adresse est passée restent en place et en vie pendant l'appel.
+//
+//go:uintptrescapes
 func call(obj unsafe.Pointer, n int, args ...uintptr) uintptr {
 	vtbl := *(*unsafe.Pointer)(obj)
 	fn := *(*uintptr)(unsafe.Add(vtbl, uintptr(n)*unsafe.Sizeof(uintptr(0))))

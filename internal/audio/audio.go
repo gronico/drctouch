@@ -3,14 +3,16 @@
 // du micro et de chaque application, choix de la sortie par défaut et niveaux
 // qui bougent (vumètres).
 //
-// Le paquet est découpé en trois :
+// Le paquet est découpé ainsi :
 //   - ce fichier et group.go : types et décisions sans Windows (noms, ordre,
 //     regroupement des sessions par application, commandes), testés partout ;
 //   - mixer.go : le mélangeur, qui relit le son régulièrement, publie l'état
 //     et applique les commandes ;
 //   - backend_windows.go : les appels à l'API audio de Windows (Core Audio,
 //     COM), sans cgo. Hors Windows, le son est indisponible ; Fake sert aux
-//     tests et au faux jeu (-fake).
+//     tests et au faux jeu (-fake) ;
+//   - media*.go : morceau en cours et boutons des lecteurs (Spotify, Deezer,
+//     navigateurs…), sur la ligne de leur application.
 package audio
 
 import (
@@ -98,6 +100,7 @@ type App struct {
 	Sessions int     `json:"sessions"`
 	Pinned   bool    `json:"pinned,omitempty"` // dans la liste « en premier » de la configuration
 	Icon     bool    `json:"icon"`             // une icône est disponible sur /api/son/icone/{id}
+	Media    *Media  `json:"media,omitempty"`  // morceau en cours et boutons, si Windows sait la piloter
 }
 
 // State est ce que la page Son affiche.
@@ -125,6 +128,7 @@ type Levels struct {
 //	{"op":"volume","target":"app","app":"discord","value":0.3}
 //	{"op":"mute","target":"app","app":"chrome","on":true}
 //	{"op":"device","device":"{0.0.0.00000000}.{…}"} sortie par défaut
+//	{"op":"media","app":"spotify","action":"next"}  play, pause, next ou previous
 type Command struct {
 	Op     string  `json:"op"`
 	Target string  `json:"target,omitempty"`
@@ -132,6 +136,7 @@ type Command struct {
 	Value  float64 `json:"value,omitempty"`
 	On     bool    `json:"on,omitempty"`
 	Device string  `json:"device,omitempty"`
+	Action string  `json:"action,omitempty"`
 }
 
 // ParseCommand lit et vérifie une commande de la page.
@@ -161,6 +166,13 @@ func ParseCommand(raw []byte) (Command, error) {
 	case "device":
 		if c.Device == "" || len(c.Device) > 500 {
 			return c, errors.New("sortie manquante")
+		}
+	case "media":
+		if c.App == "" || len(c.App) > 200 {
+			return c, errors.New("application manquante")
+		}
+		if !mediaActions[c.Action] {
+			return c, fmt.Errorf("action inconnue : %q", c.Action)
 		}
 	default:
 		return c, fmt.Errorf("commande inconnue : %q", c.Op)
@@ -208,6 +220,7 @@ var knownNames = map[string]string{
 	"opera_gx":        "Opera GX",
 	"vivaldi":         "Vivaldi",
 	"spotify":         "Spotify",
+	"deezer":          "Deezer",
 	"steam":           "Steam",
 	"steamwebhelper":  "Steam",
 	"teamspeak":       "TeamSpeak",

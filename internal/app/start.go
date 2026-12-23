@@ -117,7 +117,7 @@ func (a *App) openSound(ctx context.Context) error {
 	} else {
 		a.log.Warn("réglage du son indisponible", "erreur", err)
 	}
-	a.Audio = audio.NewMixer(sound, audio.Options{Logger: a.log, Priority: func() []string {
+	a.Audio = audio.NewMixer(sound, audio.Options{Logger: a.log, Media: a.openMedia(), Priority: func() []string {
 		if p := a.Config.Settings().AudioPriority; p != nil {
 			return p
 		}
@@ -127,6 +127,20 @@ func (a *App) openSound(ctx context.Context) error {
 	a.onStop(cancel)
 	go a.Audio.Run(ctx)
 	return nil
+}
+
+// openMedia prépare les lecteurs de l'onglet Son (Spotify, Deezer,
+// navigateurs…) ; nil s'ils sont indisponibles : les volumes marchent sans.
+func (a *App) openMedia() audio.MediaBackend {
+	if a.opt.Fake {
+		return audio.NewFakeMedia()
+	}
+	b, err := audio.SystemMedia()
+	if err != nil {
+		a.log.Warn("contrôles multimédias indisponibles", "erreur", err)
+		return nil
+	}
+	return b
 }
 
 // openHub prépare la liaison avec les tablettes : accueil, automatismes, son.

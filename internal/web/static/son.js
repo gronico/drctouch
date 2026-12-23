@@ -2,8 +2,10 @@
 // sortie (haut-parleurs, casque), du micro et de chaque application, choix
 // de la sortie par défaut et vumètres. Star Citizen, Discord et les
 // navigateurs d'abord (ordre choisi par le PC, réglable dans config.json).
+// Une application que Windows sait piloter (Spotify, Deezer, navigateurs…) a
+// aussi son morceau en cours et ses boutons.
 // Chargé après dom.js et app.js, dont il reprend les outils (el, send, app…) ; les
-// calculs sont dans son-core.js. Les noms d'applications passent par
+// calculs sont dans son-core.js. Les noms et les titres passent par
 // textContent, jamais en HTML brut.
 "use strict";
 
@@ -14,6 +16,10 @@ const SON_ICONS = {
   muted: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM15.5 9.9l1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg>',
   mic: '<svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3zM6 11h2a4 4 0 008 0h2a6 6 0 01-5 5.9V20h3v2H8v-2h3v-3.1A6 6 0 016 11z"/></svg>',
   micOff: '<svg viewBox="0 0 24 24"><path d="M3.3 2.3l18.4 18.4-1.4 1.4-4.6-4.6a6 6 0 01-2.7 1V20h3v2H8v-2h3v-1.5A6 6 0 016 13h2a4 4 0 005.8 3.5l-1.5-1.5A3 3 0 019 12v-1.6L1.9 3.7zM12 3a3 3 0 013 3v5.2L9.2 5.4A3 3 0 0112 3zM16 13h2a6 6 0 01-.6 2.6l-1.5-1.5c.1-.4.1-.7.1-1.1z"/></svg>',
+  previous: '<svg viewBox="0 0 24 24"><path d="M5 5h2.5v14H5zM19 5v14L8.5 12z"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15L19.5 12z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M16.5 5H19v14h-2.5zM5 5v14l10.5-7z"/></svg>',
 };
 
 const son = { state: null, levels: null, shape: "", items: new Map(), root: null };
@@ -104,6 +110,80 @@ function sonControl(kind, target, appId) {
     sonSend(cmd({ op: "mute", on: c.muted }));
   });
   return c;
+}
+
+// Lecteur d'une application : pochette, morceau en cours, précédent, lecture/pause, suivant.
+function sonPlayer(appId) {
+  const node = el("div", "son-media");
+  const img = el("img", "son-cover");
+  img.alt = "";
+  img.hidden = true;
+  img.addEventListener("error", () => { img.hidden = true; });
+  const names = el("div", "son-names");
+  const title = el("div", "son-title"), artist = el("div", "son-artist");
+  names.append(title, artist);
+  const press = (action) => {
+    if (navigator.vibrate) navigator.vibrate(10);
+    sonSend({ op: "media", app: appId, action });
+  };
+  const button = (icon, label, f) => {
+    const b = el("button", "btn son-act");
+    b.type = "button";
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.append(sonIcon(icon));
+    b.addEventListener("click", f);
+    return b;
+  };
+  let m = {}, local, lastTouch = 0;
+  // Après un appui, le bouton montre tout de suite le nouvel état, puis celui du PC.
+  const playing = () => !!SonCore.shownValue(local, m.playing, false, lastTouch, Date.now());
+  const prev = button("previous", "Morceau précédent", () => press("previous"));
+  const toggle = button("play", "Lecture", () => {
+    local = !playing();
+    lastTouch = Date.now();
+    press(local ? "play" : "pause");
+    draw();
+    setTimeout(draw, SonCore.HOLD_MS + 50);
+  });
+  const next = button("next", "Morceau suivant", () => press("next"));
+  node.append(img, names, prev, toggle, next);
+  const setPlaying = onChange((on) => {
+    toggle.replaceChildren(sonIcon(on ? "pause" : "play"));
+    toggle.title = on ? "Pause" : "Lecture";
+    toggle.setAttribute("aria-label", toggle.title);
+  });
+  const setCover = onChange((hash) => {
+    img.hidden = !hash;
+    if (hash) img.src = "/api/son/pochette/" + encodeURIComponent(appId) + "?v=" + hash;
+  });
+  const [canPrev, canToggle, canNext] = [prev, toggle, next].map((b) => onChange((on) => { b.disabled = !on; }));
+  function draw() {
+    const on = playing();
+    setPlaying(on);
+    canPrev(!!m.previous);
+    canToggle(!!(on ? m.pause : m.play));
+    canNext(!!m.next);
+  }
+  const set = (media) => {
+    m = media;
+    setText(title, m.title || "Titre inconnu");
+    setText(artist, m.artist);
+    setCover(m.cover || "");
+    draw();
+  };
+  return { node, set };
+}
+
+// Pose, remplit ou retire le lecteur d'une ligne, sans refaire la page : un
+// curseur tenu à ce moment-là n'est pas perdu.
+function sonFillPlayer(c, a) {
+  if (!a.media) {
+    if (c.player) { c.player.node.remove(); c.player = null; }
+    return;
+  }
+  if (!c.player) { c.player = sonPlayer(a.id); c.node.append(c.player.node); }
+  c.player.set(a.media);
 }
 
 // Pastille d'une application : son icône (tirée de l'exe), sinon son initiale.
@@ -216,6 +296,7 @@ function sonFill() {
     c.set(a.volume, a.muted);
     c.node.classList.toggle("active", !!a.active);
     setText(c.sub, (a.active ? "En lecture" : "En pause") + (a.sessions > 1 ? ` · ${a.sessions} flux` : ""));
+    sonFillPlayer(c, a);
   }
   sonLevels();
 }
