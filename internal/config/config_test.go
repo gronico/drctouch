@@ -71,16 +71,27 @@ type layoutWidget struct {
 	// panel, stack
 	W       int
 	Widgets []layoutWidget
+
+	// mfd
+	Slots   []string
+	Screens []struct {
+		ID, Title string
+		Widgets   []layoutWidget
+	}
 }
 
 // flattenWidgets renvoie les widgets d'une page, y compris ceux rangés dans
-// une zone (« panel ») ou une pile (« stack »), à toute profondeur.
+// une zone (« panel »), une pile (« stack ») ou un écran de la page MFD, à toute
+// profondeur.
 func flattenWidgets(ws []layoutWidget) []layoutWidget {
 	out := []layoutWidget{}
 	for _, w := range ws {
 		out = append(out, w)
 		if w.Type == "panel" || w.Type == "stack" {
 			out = append(out, flattenWidgets(w.Widgets)...)
+		}
+		for _, s := range w.Screens {
+			out = append(out, flattenWidgets(s.Widgets)...)
 		}
 	}
 	return out
@@ -155,6 +166,34 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 				}
 				paths = append(paths, w.Global.StatePath)
 				btns = append(btns, w.Global.Power, w.Global.Reset, w.Global.ThrottleUp, w.Global.ThrottleDown)
+			}
+			if w.Type == "power_levels" {
+				if len(w.Columns) != 3 || w.Global == nil || w.Path != "vehicle.class_name" {
+					t.Fatalf("page %s : niveaux d'énergie incomplets", p.ID)
+				}
+				for _, c := range w.Columns {
+					paths = append(paths, c.StatePath)
+					btns = append(btns, c.Toggle, c.Up, c.Down, c.Max, c.Min)
+				}
+				paths = append(paths, w.Global.StatePath)
+				btns = append(btns, w.Global.Reset)
+			}
+			if w.Type == "mfd" {
+				ids := map[string]bool{}
+				for _, s := range w.Screens {
+					if s.ID == "" || s.Title == "" || len(s.Widgets) == 0 || ids[s.ID] {
+						t.Errorf("page %s : écran %q en double ou incomplet", p.ID, s.ID)
+					}
+					ids[s.ID] = true
+				}
+				if len(w.Slots) != 4 {
+					t.Errorf("page %s : %d places, attendu 4", p.ID, len(w.Slots))
+				}
+				for _, id := range w.Slots {
+					if !ids[id] {
+						t.Errorf("page %s : place vers un écran inconnu, %q", p.ID, id)
+					}
+				}
 			}
 			for _, b := range btns {
 				if buttons[b] == nil {

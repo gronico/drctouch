@@ -112,7 +112,7 @@ python3 scripts/import-stardeck.py /tmp/sc-stardeck-plugin
 }
 ```
 
-Seules les pages **Personnage** (`perso`), **Vaisseau** (`vaisseau`) et **Diagnostic** (`diag`) de `layout.json` sont affichées, après celles du Deck (liste `DECK_APP_PAGES` dans `nav.js`). Diagnostic est toujours là, même retirée de `layout.json` : sous ses cartes, DRCTouch ajoute tout ce qu'il reçoit et sait faire. Chaque page peut avoir une `icon` pour son onglet : `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
+Seules les pages **Personnage** (`perso`), **Vaisseau** (`vaisseau`), **MFD** (`mfd`) et **Diagnostic** (`diag`) de `layout.json` sont affichées, après celles du Deck (liste `DECK_APP_PAGES` dans `nav.js`). Diagnostic est toujours là, même retirée de `layout.json` : sous ses cartes, DRCTouch ajoute tout ce qu'il reçoit et sait faire. Chaque page peut avoir une `icon` pour son onglet : `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
 
 Types de widgets :
 
@@ -135,6 +135,10 @@ Types de widgets :
 | `link` | L'état de la connexion au jeu |
 | `ship` | L'image du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` (voir le [guide](guide.md#image-du-vaisseau)) |
 | `ship_stats` | Le nom, la fiche officielle RSI et les données de jeu du vaisseau (coque, boucliers, résistances, DPS, agilité, quantique, signatures ; Star Citizen Wiki) : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` |
+| `mfd` | La page MFD : `screens` = liste d'écrans `{id, title, widgets}`, `slots` = les quatre `id` affichés au départ |
+| `levels` | Des jauges verticales côte à côte : `items` = liste de `{label, path, max, low, high, optional}` comme une `gauge` (`max` : 1 par défaut) |
+| `shield_faces` | Les boucliers, chaque face à sa place (`path`), et le total au centre (`level`) |
+| `power_levels` | Les niveaux d'énergie estimés d'après les appuis : `columns` (`state_path`, `toggle`, `up`, `down`, `min`, `max` : boutons d'`actions.json`), `items` = voyants des autres systèmes, `global.reset`, `path` = `vehicle.class_name` (un autre vaisseau remet les niveaux à « ? ») |
 | `heading` | Un titre de section |
 | `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets : `widgets` = leur liste. En général des boutons, mais aussi des mesures ; pas de `w` pour les widgets d'une zone |
 | `stack` | Une pile : plusieurs cartes l'une sous l'autre dans une seule case de la grille, qui se partagent sa hauteur (`widgets` = leur liste, `w` = largeur de la pile). |

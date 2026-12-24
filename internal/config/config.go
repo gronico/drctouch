@@ -200,6 +200,7 @@ var previousDefaults = map[string][]string{
 		"2a671b89671f47720c8936241926396185e262db8c4f8bde8da51d06a9712d45", // develop 1f7bbf9 (page Énergie)
 		"c3c34cb7eb5282c89e354d5a12b38a0ff04412f1dedf260a2949864dfce867f6", // 0.13.0 et develop b8c550d
 		"da200dfd95441b25b1e19f87411fc9b7446f1cc6066215d16e391056b60bc3fb", // develop 524f4ac (Instruments de vol)
+		"9388dd7a1f116b7c43dd54b7d1e7d5cd47bbdd7b00123e0ce9382211d02ccff0", // 0.14.0 à 0.17.0 et feature/spooner (avant la page MFD)
 	},
 	// deck.json : profils importés de StarDeck (feature/starDeck-import).
 	"deck.json": {

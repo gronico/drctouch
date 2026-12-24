@@ -108,7 +108,7 @@
   }
 
   // Chemins lus par une carte, pour l'abonnement et pour savoir quand la redessiner. Une zone
-  // (« panel ») ou une pile (« stack ») lit ceux de ses cartes.
+  // (« panel »), une pile (« stack ») ou la page MFD (« screens ») lit ceux de ses cartes.
   function paths(w) {
     const out = new Set();
     const add = (p) => { if (p) out.add(p); };
@@ -120,6 +120,7 @@
       for (const c of x.columns || []) add(c.state_path);
       if (x.global) add(x.global.state_path);
       for (const k of x.widgets || []) walk(k);
+      for (const s of x.screens || []) for (const k of s.widgets || []) walk(k);
     };
     walk(w);
     return [...out];

@@ -79,7 +79,7 @@ Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son c
 
 ## 4. Utiliser les pages
 
-Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Perso** (page Personnage), **Vaisseau** et **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. À côté des onglets, toujours à la même place quelle que soit la page :
+Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Perso** (page Personnage), **Vaisseau**, **MFD** et **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. À côté des onglets, toujours à la même place quelle que soit la page :
 
 - **État du jeu**, en haut du rail ou dans la barre : « Jeu connecté » avec un voyant vert quand tout va bien (le voyant change de forme et de couleur sinon : carré orange, losange rouge). Voir plus bas pour les autres messages. **Touche-le pour couper le changement automatique d'interface** (les pages du Deck ne changent plus toutes seules ; c'est le seul réglage de ce changement automatique) ; il affiche alors « auto coupé » en dessous, avec un bord en pointillé. Touche-le à nouveau pour le rallumer. Le réglage est gardé par l'appareil.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
@@ -120,6 +120,20 @@ Le bouton **Roue**, à côté du modèle du Deck, ouvre une roue : choisis une c
 ### Choisir les panneaux
 
 Sur les pages **Personnage** et **Vaisseau**, touche **Choisir les panneaux**, puis chaque panneau à masquer. Les panneaux masqués sont listés en haut : touche leur nom pour les remettre. **Terminer** pour finir. Les autres panneaux prennent la place libérée (sur la page Vaisseau, seulement si le modèle 3D est masqué). Le réglage est gardé par l'appareil ; Diagnostic montre toujours tout.
+
+### Page MFD
+
+Quatre écrans côte à côte, comme les MFD du cockpit. **‹** et **›** changent l'écran d'une place ; s'il est déjà affiché ailleurs, les deux s'échangent. Le choix est gardé par l'appareil. Tablette debout : les écrans sont l'un sous l'autre. Téléphone : un seul à la fois.
+
+| Écran | Ce qu'il montre |
+| --- | --- |
+| **Énergie** | Une colonne par système réglable (armes, moteurs, boucliers) avec −, +, MIN, MAX et ON / OFF ; un voyant pour la centrale, le refroidissement, le support vie, les capteurs et la gravité ; Répartition égale |
+| **Niveaux** | Hydrogène, carburant quantique, boost, boucliers et coque, en % |
+| **Armes** | Armes prêtes, groupe, contre-mesures, leurres, bruit, cardans, tir décalé |
+| **Pilotage** | Découplé, G-safe, ESP, proximité, gravité, régulateur, limiteur, feux |
+| **Boucliers** | Chaque face à sa place, le total au centre, et les alertes |
+
+**Les niveaux d'énergie sont estimés.** Le jeu dit si un système est alimenté, jamais à quel niveau. DRCTouch compte donc tes appuis sur cette page : touche **MIN** ou **MAX** une fois pour caler une colonne, puis − et + la font bouger (« ≈ 3 », « ≈ MAX − 2 »). Avant, elle affiche « ? » et des segments en pointillé. Elle y revient après Répartition égale, un changement de vaisseau ou un rechargement de la page. L'estimation se trompe si tu règles l'énergie au clavier, dans le cockpit ou sur un autre appareil, ou si le jeu refuse un + faute de puissance disponible : retouche MIN ou MAX. L'écran **Niveaux**, lui, ne montre que des valeurs envoyées par le jeu.
 
 ## Onglet Deck
 
