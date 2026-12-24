@@ -8,7 +8,11 @@ Les touches indiquées sont les raccourcis par défaut du jeu. Si tu as changé 
 
 Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.
 
-Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **Vaisseau** et **Diagnostic**, et **Son** en dernier.
+Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **Personnage**, **Vaisseau** et **Diagnostic**, et **Son** en dernier.
+
+## Personnage
+
+Affiche : Santé, Oxygène, Faim, Soif, Corps (température, cœur), Environnement (température extérieure, radiations, pression, gravité, air respirable), Pilote (solde, CrimeStat, contrat suivi), Position (zone d'armistice), Communication, Keep Alive, Interface, Interactions, Journal. En haut, **Roue d'émotes** et **Choisir les panneaux** (voir le [guide](guide.md#choisir-les-panneaux)).
 
 ## Vaisseau
 
@@ -149,7 +153,7 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 
 ## Deck
 
-Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Vaisseau, Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 9 modèles, pages PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL, MINAGE, RÉCUP, SCAN et dossiers d'émotes, libellés traduits en français (`scripts/stardeck-fr.json`), 1 129 touches en tout. Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
+Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Personnage, Vaisseau, Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 9 modèles, pages PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL, MINAGE, RÉCUP, SCAN et dossiers d'émotes, libellés traduits en français (`scripts/stardeck-fr.json`), 1 129 touches en tout. Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
 
 ## Son
 

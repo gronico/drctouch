@@ -24,6 +24,7 @@ const PP_ICONS = {
   "deck-a-pied": '<svg viewBox="0 0 24 24"><path d="M13.5 2a2.2 2.2 0 110 4.4 2.2 2.2 0 010-4.4zM10.8 7.4l3.2.6 1.5 3.4 3 1.4-.8 1.8-3.6-1.6-.8-1.6-.9 3.6 2.6 2.6V23h-2v-4.7l-2.6-2.4L9 23H7l2.3-9.3-1.6.8V18h-2v-4.8z"/></svg>',
   "deck-social": '<svg viewBox="0 0 24 24"><path d="M2 3h13a1 1 0 011 1v8a1 1 0 01-1 1H7l-4 3.5V13H2a1 1 0 01-1-1V4a1 1 0 011-1zM18 7h4a1 1 0 011 1v8a1 1 0 01-1 1h-1v3.5L17 17h-7a1 1 0 01-1-1v-1h8a2 2 0 002-2V7z"/></svg>',
   "deck-scan": '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm0 2a8 8 0 100 16 8 8 0 000-16zm0 3a5 5 0 110 10 5 5 0 010-10zm0 2a3 3 0 100 6 3 3 0 000-6zM12 11l7.1-7.1 1.4 1.4L13.4 12.4A1.5 1.5 0 1112 11z"/></svg>',
+  roue: '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm0 2a8 8 0 100 16 8 8 0 000-16zM12 8.5a3.5 3.5 0 110 7 3.5 3.5 0 010-7zM11 4h2v3h-2zM11 17h2v3h-2zM4 11h3v2H4zM17 11h3v2h-3z"/></svg>',
   deck: '<svg viewBox="0 0 24 24"><path d="M3 5h5v5H3zM9.5 5h5v5h-5zM16 5h5v5h-5zM3 11.5h5v5H3zM9.5 11.5h5v5h-5zM16 11.5h5v5h-5zM5 19a2 2 0 104 0 2 2 0 00-4 0zM15 19a2 2 0 104 0 2 2 0 00-4 0z"/></svg>',
 };
 const svgIcon = (name) => { const s = el("span", "pp-ico"); s.innerHTML = PP_ICONS[name] || ""; return s; };

@@ -23,6 +23,7 @@
     <button id="rotate" class="chip" title="Tourner l'application de -90°" aria-label="Tourner l'application de -90°">⟲</button>
   </div>
 </header>
+<section id="jump" hidden aria-label="Saut quantique"></section>
 <main id="page"></main>
 
 <section id="pair" hidden>
@@ -36,6 +37,8 @@
   <p id="pair-error" class="error" role="alert"></p>
 </section>
 
+<div id="wheel" hidden role="dialog" aria-modal="true" aria-label="Roue d'actions"><div id="wheel-box"></div></div>
+<div id="alert" hidden role="alert"><strong id="alert-text"></strong></div>
 <div id="confirm" hidden role="dialog" aria-modal="true">
   <div class="box">
     <p id="confirm-text"></p>
@@ -52,6 +55,10 @@
 <script src="/press-core.js"></script>
 <script src="/values-core.js"></script>
 <script src="/widgets-core.js"></script>
+<script src="/alerts-core.js"></script>
+<script src="/jump-core.js"></script>
+<script src="/wheel-core.js"></script>
+<script src="/panels-core.js"></script>
 <script src="/dom.js"></script>
 <script src="/icons.js"></script>
 <script src="/app.js"></script>
@@ -70,6 +77,10 @@
 <script src="/deck.js"></script>
 <script src="/son-core.js"></script>
 <script src="/son.js"></script>
+<script src="/alerts.js"></script>
+<script src="/jump.js"></script>
+<script src="/wheel.js"></script>
+<script src="/panels.js"></script>
 <script src="/debug.js"></script>
 <script src="/boot.js"></script>
 </body>

@@ -79,7 +79,7 @@ Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son c
 
 ## 4. Utiliser les pages
 
-Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Vaisseau** et **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. À côté des onglets, toujours à la même place quelle que soit la page :
+Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Personnage**, **Vaisseau** et **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. À côté des onglets, toujours à la même place quelle que soit la page :
 
 - **État du jeu**, en haut du rail ou dans la barre : « Jeu connecté » avec un voyant vert quand tout va bien (le voyant change de forme et de couleur sinon : carré orange, losange rouge). Voir plus bas pour les autres messages. **Touche-le pour couper le changement automatique d'interface** (les pages du Deck ne changent plus toutes seules ; c'est le seul réglage de ce changement automatique) ; il affiche alors « auto coupé » en dessous, avec un bord en pointillé. Touche-le à nouveau pour le rallumer. Le réglage est gardé par l'appareil.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
@@ -95,6 +95,31 @@ Une valeur est en blanc cassé tant que tout va bien. Le vert, l'orange et le ro
 Le changement de page selon ton mode dans le jeu (pilote, à pied, minage, salvage, scan) est automatique ; on le coupe en touchant la pastille **Jeu connecté** (voir plus bas).
 
 Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
+
+### Alertes sur tout l'écran et à voix haute
+
+Quelle que soit la page ouverte, l'écran passe au rouge avec le nom du danger, et l'appareil le dit à voix haute :
+
+| Alerte | Quand | Durée |
+| --- | --- | --- |
+| **MISSILE** | Le jeu signale un missile en approche | Tant qu'il approche ; redite toutes les 6 secondes |
+| **COLLISION** | Alerte de proximité majeure, train rentré (en te posant, train sorti, elle se tait) | Tant qu'elle dure |
+| **COQUE CRITIQUE** | Coque à 25 % ou moins | 4 secondes, puis à nouveau après une réparation |
+| **BOUCLIERS TOMBÉS** | Les boucliers étaient levés et tombent à zéro | 4 secondes |
+
+Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent toujours. Les réglages sont en bas de l'onglet **Son**, pour chaque appareil : **Écran rouge**, **Voix** et **Essayer**. Avec plusieurs appareils allumés, coupe la voix sur tous sauf un. La voix est celle de l'appareil ; sur iPad et iPhone, elle marche après un premier toucher de la page.
+
+### Carte de saut quantique
+
+Pendant l'alignement puis le voyage, une bande s'affiche au-dessus de la page : destination, calibrage et charge du moteur, puis temps restant, distance et carburant quantique, avec une barre d'avancement. Les touches du Deck se resserrent pour lui laisser la place. Touche la bande pour la fermer jusqu'au prochain saut.
+
+### Roue d'actions et d'émotes
+
+Le bouton **Roue**, à côté du modèle du Deck, ouvre une roue : choisis une catégorie au centre, puis l'action autour. Assis dans un vaisseau, elle montre ses actions (NAV, VOL, ARMES, ÉNERGIE, POSER, CABINE, MODES) ; sinon les émotes (SIGNES, JOIE, HOSTILE, HUMEUR). Les boutons **Vaisseau** et **Émotes** passent de l'une à l'autre. La roue reste ouverte : **FERMER**, ou un toucher à côté, la referme. Les actions protégées (éjection, ouverture des portes, tout éteindre…) n'y sont pas.
+
+### Choisir les panneaux
+
+Sur les pages **Personnage** et **Vaisseau**, touche **Choisir les panneaux**, puis chaque panneau à masquer. Les panneaux masqués sont listés en haut : touche leur nom pour les remettre. **Terminer** pour finir. Les autres panneaux prennent la place libérée (sur la page Vaisseau, seulement si le modèle 3D est masqué). Le réglage est gardé par l'appareil ; Diagnostic montre toujours tout.
 
 ## Onglet Deck
 

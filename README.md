@@ -8,6 +8,7 @@ Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie locale officie
 - HTTPS dès le départ, avec une autorité de certification locale propre à ton PC.
 - Plusieurs appareils en même temps, chacun sur sa page (pages du Deck, vaisseau, diagnostic). Un appareil lent ne ralentit jamais les autres.
 - Onglet Son : le mélangeur de volume du PC sur la tablette (sortie, micro, volume et muet de chaque application, Star Citizen et Discord en premier, choix de la sortie, vumètres), avec le morceau en cours et les boutons de lecture des applications que Windows sait piloter (Spotify, Deezer, navigateurs…).
+- Alertes du vaisseau en plein écran et à voix haute (missile, collision, coque, boucliers), carte de saut quantique, roue d'actions et d'émotes.
 - Liste blanche des boutons : la page n'envoie qu'un identifiant de bouton, jamais une touche ou une action libre.
 - Protections : appui long ou double confirmation pour les actions dangereuses (autodestruction, éjection, extinction...).
 

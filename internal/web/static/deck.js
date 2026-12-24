@@ -178,7 +178,7 @@ function makeDeckPage() {
   // Les pages du Deck sont dans la barre principale (buildTabs dans nav.js). Le changement
   // de page automatique se coupe et se rallume par la pastille d'état du jeu (toggleAuto).
   const info = el("span", "dk-info"), bar = el("div", "dk-bar");
-  bar.append(deckModelSelect(m), info);
+  bar.append(deckModelSelect(m), ...(typeof wheelButton === "function" ? [wheelButton("Roue")] : []), info);
 
   const face = el("div", "dk-face");
   face.style.setProperty("--cols", m.columns);

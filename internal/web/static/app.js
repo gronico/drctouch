@@ -11,6 +11,7 @@ const STALE_MS = 1000;
 
 const app = {
   ws: null, hello: null, page: null, widgets: [], events: [],
+  always: [], // dessinés sur toutes les pages : alertes (alerts.js), saut quantique (jump.js)
   state: new ValuesCore.State(), // valeurs du jeu, groupes présents et changements à dessiner
   get values() { return this.state.values; },
   lastUpdate: 0, lastMessage: 0, reqId: 0, retry: 500, pingTimer: null, wakeLock: null,
@@ -189,7 +190,7 @@ function renderChanges() {
     const changes = app.state.take(), all = renderAll;
     renderQueued = renderAll = false; // avant les cartes : l'une d'elles peut changer de page
     let done = false;
-    try { updateWidgets(app.widgets, all ? undefined : changes); done = true; }
+    try { updateWidgets(app.widgets, all ? undefined : changes); updateWidgets(app.always, all ? undefined : changes); done = true; }
     finally { if (!done) renderAll = true; } // une carte en erreur : tout redessiner la fois d'après
   });
 }

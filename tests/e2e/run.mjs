@@ -51,7 +51,7 @@ proc.stderr.on("data", (d) => { out += d; });
 const LIMITE_PAGE = 1000;
 
 // Captures reprises dans la documentation (docs/captures), avec DOC_CAPTURES.
-// Les pages Vol, Énergie et Personnage ne sont plus affichées (le Deck les remplace).
+// Les pages Vol et Énergie ne sont plus affichées (le Deck les remplace).
 const DOC_SHOTS = ["vaisseau-tablette.png", "rotation-tablette.png", "onglets-paysage-0.png", "onglets-paysage-90.png", "onglets-telephone-paysage-0.png", "onglets-telephone-paysage-90.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "diag-suite-tablette.png"];
 
 // Capture d'écran sans le message temporaire (toast) qui cacherait la page.
