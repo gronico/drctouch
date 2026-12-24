@@ -150,12 +150,12 @@ try {
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); else if (m.type() === "warning") console.log("console :", m.text()); });
   await page.goto(await pairing());
   // Le Deck est l'affichage principal : ses pages d'abord, puis seulement
-  // Vaisseau, Diagnostic et Son ; les autres pages de layout.json ne sont plus montrées.
+  // Personnage, Vaisseau, Diagnostic et Son ; les autres pages de layout.json ne sont plus montrées.
   await page.waitForSelector("#tabs button.tab-deck", { timeout: 10000 });
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => (b.dataset.deck ? "deck:" : "") + b.textContent));
   const appTabs = tabs.filter((t) => !t.startsWith("deck:"));
-  if (JSON.stringify(appTabs) !== JSON.stringify(["Vaisseau", "Diagnostic", "Son"]) || tabs.length < 6 || tabs.slice(-3).some((t) => t.startsWith("deck:")))
-    fail("pages du Deck puis Vaisseau, Diagnostic et Son attendus, obtenu " + tabs.join(", "));
+  if (JSON.stringify(appTabs) !== JSON.stringify(["Perso", "Vaisseau", "Diagnostic", "Son"]) || tabs.length < 6 || tabs.slice(-4).some((t) => t.startsWith("deck:")))
+    fail("pages du Deck puis Perso, Vaisseau, Diagnostic et Son attendus, obtenu " + tabs.join(", "));
   // Tablette en paysage : rail à gauche. Son en bas des onglets, contre plein écran et rotation.
   const rail = await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect(), bar = r("#bar");

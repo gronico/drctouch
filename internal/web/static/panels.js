@@ -4,7 +4,7 @@
 
 const PANELS_KEY = "drctouch.panneaux";
 const PANELS_PAGES = ["perso", "vaisseau"]; // Diagnostic montre tout, par principe
-const panels = { hidden: PanelsCore.parse(localStorage.getItem(PANELS_KEY)), editing: false, shown: [], lost: 0 };
+const panels = { hidden: PanelsCore.parse(localStorage.getItem(PANELS_KEY)), editing: false, shown: [] };
 
 function togglePanel(page, key) {
   panels.hidden = PanelsCore.toggle(panels.hidden, page, key);
@@ -16,7 +16,6 @@ function togglePanel(page, key) {
 // même page redessinée. add(cartes, nœud) dit si le panneau est à montrer, et le prépare.
 function makePanels(page, again) {
   panels.shown = [];
-  panels.lost = 0;
   if (!again) panels.editing = false;
   $("#page").classList.toggle("editing", panels.editing && PANELS_PAGES.includes(page.id));
   if (!PANELS_PAGES.includes(page.id)) return null;
@@ -33,7 +32,6 @@ function makePanels(page, again) {
     add(widgets, node) {
       const key = PanelsCore.key(widgets), label = PanelsCore.label(widgets, app.hello.buttons);
       if (off.includes(key)) {
-        panels.lost++;
         const b = el("button", "chip", "+ " + label);
         b.setAttribute("aria-label", "Réafficher : " + label);
         b.addEventListener("click", () => togglePanel(page.id, key));
@@ -47,10 +45,10 @@ function makePanels(page, again) {
   };
 }
 
-// Les panneaux restants remplissent leur ligne. Rien à faire tant que rien n'est masqué, ni sur la page
-// Vaisseau avec son modèle : elle a sa propre disposition (style.css, 6).
+// Les panneaux remplissent leur ligne, sans trou. Sauf sur la page Vaisseau avec son modèle : elle a sa
+// propre disposition (style.css, 6).
 function growPanels() {
-  if (!panels.lost || !panels.shown.length || panels.shown.some((p) => p.node.dataset.type === "ship")) return;
+  if (!panels.shown.length || panels.shown.some((p) => p.node.dataset.type === "ship")) return;
   const cols = getComputedStyle($("#page")).gridTemplateColumns.split(" ").length;
   const spans = PanelsCore.grow(panels.shown.map((p) => (p.span >= 4 ? cols : p.span)), cols);
   panels.shown.forEach((p, i) => { p.node.style.gridColumn = "span " + spans[i]; });

@@ -10,6 +10,8 @@ function pages() { return (app.hello && app.hello.layout && app.hello.layout.pag
 // Sans deck.js, toutes les pages de layout.json sont affichées comme avant.
 // Diagnostic est toujours là, même retirée de layout.json : elle montre aussi tout ce que
 // DRCTouch reçoit et sait faire (debug.js).
+// Nom trop long pour un onglet de téléphone ; le titre entier reste en info-bulle.
+const TAB_SHORT = { perso: "Perso" };
 const DECK_APP_PAGES = ["perso", "vaisseau", "diag"];
 const hasDeck = () => typeof DECK_PAGE !== "undefined";
 function tabs() {
@@ -48,7 +50,7 @@ function buildTabs() {
   }
   for (const p of tabs()) {
     if (deckTabs.length && p === DECK_PAGE) continue; // remplacé par ses pages
-    const b = el("button", p.id === "son" ? "tab-son" : "", p.title);
+    const b = el("button", p.id === "son" ? "tab-son" : "", TAB_SHORT[p.id] || p.title);
     b.title = p.title; // nom caché quand la barre est compacte
     b.dataset.page = p.id;
     if (PP_ICONS[p.icon || p.id]) b.prepend(svgIcon(p.icon || p.id));

@@ -302,7 +302,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-bar { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; justify-content: center; width: 100%; }
 .dk-model { min-height: var(--touch); max-width: 100%; padding: 6px 10px; border: 0; border-radius: 8px; background: var(--surface); color: var(--soft); font-size: 14px; }
 .dk-info { color: var(--muted); font-size: 14px; }
-html.narrow .dk-bar { flex-wrap: nowrap; } html.narrow .dk-model { flex: 0 1 auto; min-width: 0; }
+html.narrow .dk-bar { flex-wrap: nowrap; } html.narrow .dk-bar .wheel-open { flex: none; font-size: 0; gap: 0; } html.narrow .dk-model { flex: 0 1 auto; min-width: 0; }
 html.narrow .dk-info { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dk-face { --k: 96px; position: relative; display: flex; flex-direction: column; gap: calc(var(--k) * .18); max-width: 100%; margin: auto; padding: calc(var(--k) * .22); }
 .dk-grid { display: grid; grid-template-columns: repeat(var(--cols), var(--k)); grid-auto-rows: var(--k); gap: calc(var(--k) * .12); justify-content: space-around; }
@@ -513,9 +513,10 @@ html[data-nav="bar"] #toast { bottom: calc(64px + var(--safe-b)); } html.stacked
 /* ---------- 10 bis. Par-dessus toutes les pages : alertes, saut quantique, roue ; choix des panneaux ---------- */
 /* Alerte du vaisseau (alerts.js) : tout l'écran en rouge, sans prendre aucun toucher. Le mot et le panneau
    la disent aussi sans la couleur. */
-#alert { position: fixed; inset: 0; z-index: 15; display: flex; align-items: flex-start; justify-content: center; border: 12px solid var(--bad);
-  background: rgba(255, 88, 71, .2); pointer-events: none; animation: blink .8s steps(2) infinite; }
-#alert strong { display: flex; align-items: center; gap: 14px; margin-top: -2px; padding: 8px 26px 12px; border-radius: 0 0 14px 14px; background: var(--bad); color: var(--on-state); font: 800 38px/1.1 var(--font-num); letter-spacing: .05em; text-align: center; }
+#alert { position: fixed; inset: 0; z-index: 15; display: flex; align-items: flex-start; justify-content: center; pointer-events: none; }
+/* Seul le fond clignote : le mot reste toujours lisible. */
+#alert::before { content: ""; position: absolute; inset: 0; border: 6px solid var(--bad); background: rgba(255, 88, 71, .24); animation: blink .8s steps(2) infinite; }
+#alert strong { position: relative; display: flex; align-items: center; gap: 14px; padding: 8px 26px 12px; border-radius: 0 0 14px 14px; background: var(--bad); color: var(--on-state); font: 800 38px/1.1 var(--font-num); letter-spacing: .05em; text-align: center; }
 #alert strong::before { content: "!"; display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: var(--on-state); color: var(--bad); font-size: 30px; }
 html.narrow #alert strong, html.short #alert strong { font-size: 26px; }
 
@@ -554,11 +555,12 @@ html.fs-ios[data-cross="page-top"] #jump { padding-left: 72px; }
 .panels-bar .chip { font: 700 14px/1 var(--font-num); } .panels-edit[aria-pressed="true"] { background: var(--brand); color: #fff; }
 .panels-note { order: -1; margin-right: auto; color: var(--soft); } .panels-back { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 8px; } .panels-back:empty { display: none; }
 #page.editing > [data-panel] { position: relative; outline: 2px dashed var(--edge); outline-offset: -2px; cursor: pointer; }
-#page.editing > [data-panel] > * { pointer-events: none; opacity: .55; }
-#page.editing > [data-panel]::after { content: "Masquer"; position: absolute; right: 8px; top: 8px; z-index: 2; padding: 8px 12px; border-radius: 6px; background: var(--warn); color: var(--on-state); font: 800 13px/1 var(--font-num); }
+#page.editing > [data-panel] > * { pointer-events: none; opacity: .4; }
+#page.editing > [data-panel]::after { content: "Masquer"; position: absolute; left: 50%; top: 50%; z-index: 2; transform: translate(-50%, -50%); padding: 8px 12px; border-radius: 6px; background: var(--warn); color: var(--on-state); font: 800 13px/1 var(--font-num); }
 
 /* Alertes : réglage de l'appareil, sous le mélangeur de l'onglet Son. */
 .alert-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--gap); margin-top: 8px; }
+html.narrow .alert-row .btn:last-child { grid-column: 1 / -1; }
 .alert-note { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
 
 /* ---------- 11. Pages d'aide : installation, administration, documentation ---------- */
