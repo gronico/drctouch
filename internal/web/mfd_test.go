@@ -17,7 +17,7 @@ func TestMfdServed(t *testing.T) {
 	if strings.Contains(pageFile(t, "mfd-core.js"), "document.") {
 		t.Error("mfd-core.js doit rester sans DOM")
 	}
-	if !strings.Contains(pageFile(t, "mfd.js"), "niveau estimé d'après tes appuis ici, le jeu ne le donne pas") {
+	if !strings.Contains(pageFile(t, "mfd.js"), "≈ estimé d'après tes appuis ici : le jeu ne le donne pas") {
 		t.Error("la page doit dire que les niveaux d'énergie sont estimés")
 	}
 	if !strings.Contains(pageFile(t, "buttons.js"), "mfdPressed(m.button)") {

@@ -123,17 +123,17 @@ Sur les pages **Personnage** et **Vaisseau**, touche **Choisir les panneaux**, p
 
 ### Page MFD
 
-Quatre écrans côte à côte, comme les MFD du cockpit. **‹** et **›** changent l'écran d'une place ; s'il est déjà affiché ailleurs, les deux s'échangent. Le choix est gardé par l'appareil. Tablette debout : les écrans sont l'un sous l'autre. Téléphone : un seul à la fois.
+Quatre écrans côte à côte, disposés comme les MFD du cockpit, avec les voyants du vaisseau en haut de chacun. **‹** et **›** changent l'écran d'une place ; s'il est déjà affiché ailleurs, les deux s'échangent. Le choix est gardé par l'appareil. Tablette debout : les écrans sont l'un sous l'autre. Téléphone : un seul à la fois.
 
 | Écran | Ce qu'il montre |
 | --- | --- |
-| **Énergie** | Une colonne par système réglable (armes, moteurs, boucliers) avec −, +, MIN, MAX et ON / OFF ; un voyant pour la centrale, le refroidissement, le support vie, les capteurs et la gravité ; Répartition égale |
-| **Niveaux** | Hydrogène, carburant quantique, boost, boucliers et coque, en % |
+| **Énergie** | Une colonne de segments par système. Armes, moteurs et boucliers ont −, +, MIN et MAX ; **touche leurs segments pour couper ou rallumer le système**. Quantique, support vie, radar et refroidissement n'ont qu'un segment : allumé ou non. État de la centrale, et Répartition égale |
+| **État** | Boucliers en anneau, une part par face (l'avant en haut), avec leur total au milieu ; hydrogène, carburant quantique, coque et boost sur les côtés, en % |
 | **Armes** | Armes prêtes, groupe, contre-mesures, leurres, bruit, cardans, tir décalé |
 | **Pilotage** | Découplé, G-safe, ESP, proximité, gravité, régulateur, limiteur, feux |
-| **Boucliers** | Chaque face à sa place, le total au centre, et les alertes |
+| **Boucliers** | Chaque face à sa place avec son pourcentage, le total au centre |
 
-**Les niveaux d'énergie sont estimés.** Le jeu dit si un système est alimenté, jamais à quel niveau. DRCTouch compte donc tes appuis sur cette page : touche **MIN** ou **MAX** une fois pour caler une colonne, puis − et + la font bouger (« ≈ 3 », « ≈ MAX − 2 »). Avant, elle affiche « ? » et des segments en pointillé. Elle y revient après Répartition égale, un changement de vaisseau ou un rechargement de la page. L'estimation se trompe si tu règles l'énergie au clavier, dans le cockpit ou sur un autre appareil, ou si le jeu refuse un + faute de puissance disponible : retouche MIN ou MAX. L'écran **Niveaux**, lui, ne montre que des valeurs envoyées par le jeu.
+**Les niveaux d'énergie sont estimés.** Le jeu dit si un système est alimenté, jamais à quel niveau. DRCTouch compte donc tes appuis sur cette page : touche **MIN** ou **MAX** une fois pour caler une colonne, puis − et + la font bouger (« ≈ 3 », « ≈ MAX − 2 »). Avant, elle affiche « ? » et des segments en pointillé. Elle y revient après Répartition égale, un changement de vaisseau ou un rechargement de la page. L'estimation se trompe si tu règles l'énergie au clavier, dans le cockpit ou sur un autre appareil, ou si le jeu refuse un + faute de puissance disponible : retouche MIN ou MAX. L'écran **État**, lui, ne montre que des valeurs envoyées par le jeu.
 
 ## Onglet Deck
 

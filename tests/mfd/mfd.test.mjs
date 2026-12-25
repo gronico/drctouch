@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { runPage } from "../aide/faux-dom.mjs";
 
-const { places, step, Levels, faces, SEGMENTS } = createRequire(import.meta.url)("../../internal/web/static/mfd-core.js");
+const { places, step, Levels, faces, ring, SEGMENTS } = createRequire(import.meta.url)("../../internal/web/static/mfd-core.js");
 const json = (name) => JSON.parse(readFileSync(new URL("../../internal/config/defaults/" + name, import.meta.url), "utf8"));
 const layout = json("layout.json");
 const MFD = layout.pages.find((p) => p.id === "mfd").widgets[0];
@@ -69,6 +69,17 @@ test("boucliers : une, deux ou quatre faces, dans l'ordre du jeu", () => {
   assert.equal(names(undefined), "");
 });
 
+test("anneau des boucliers : un arc par face, avant en haut, gauche à gauche", () => {
+  const start = (list, side) => ring(list).find((f) => f.side === side).d.match(/^M(\S+) (\S+)A.* (\S+) (\S+)$/).slice(1).map(Number);
+  const mid = ([x1, y1, x2, y2]) => [(x1 + x2) / 2, (y1 + y2) / 2];
+  const four = [1, 1, 1, 1];
+  assert.ok(mid(start(four, "front"))[1] < 30 && mid(start(four, "back"))[1] > 70);
+  assert.ok(mid(start(four, "left"))[0] < 30 && mid(start(four, "right"))[0] > 70);
+  assert.equal(ring([0.5]).length, 1);
+  assert.match(ring([0.5])[0].d, / 0 1 1 /, "bulle : presque un tour complet");
+  assert.deepEqual(ring([]), []);
+});
+
 // ---------- Page dessinée ----------
 
 const open = () => {
@@ -82,20 +93,33 @@ const ON = { "vehicle.class_name": "AEGS_Gladius", "vehicle.power.weapons": true
 
 test("page : quatre écrans, ‹ et › en changent, abonnement à tous les écrans", () => {
   const p = open();
-  assert.equal(p.titles(), "Énergie,Niveaux,Armes,Pilotage");
+  assert.equal(p.titles(), "Énergie,État,Armes,Pilotage");
   assert.ok(p.x.needs.includes("vehicle.shields.faces"), "écran Boucliers, pas encore montré");
   p.x.node.all("mfd-step")[0].fire("click");
-  assert.equal(p.titles(), "Boucliers,Niveaux,Armes,Pilotage");
+  assert.equal(p.titles(), "Boucliers,État,Armes,Pilotage");
   p.draw({ "vehicle.shields.level": 0.7, "vehicle.shields.faces": [1, 0.4] });
   assert.equal(p.x.node.all("sf-face").length, 2);
   assert.equal(p.x.node.one("sf-total").textContent, "70 %");
 });
 
 test("page : les niveaux mesurés par le jeu, et « — » sans réservoir quantique", () => {
-  const p = open();
-  p.draw({ "vehicle.flight.instruments.hydrogen_fuel": 0.1, "vehicle.shields.level": 1, "vehicle.health": 0.97 });
-  assert.equal(p.x.node.all("lv-val").map((n) => n.textContent).join(), "10 %,—,0 %,100 %,97 %");
-  assert.ok(p.x.node.all("lv-col")[0].classList.contains("bad"));
+  const p = open(), values = () => p.x.node.all("st-level").map((n) => n.childNodes[0].textContent).join();
+  p.draw({ "vehicle.flight.instruments.hydrogen_fuel": 0.1, "vehicle.shields.level": 0.8, "vehicle.shields.faces": [1, 0.6], "vehicle.health": 0.97 });
+  assert.equal(values(), "10 %,—,97 %,0 %");
+  assert.ok(p.x.node.all("st-level")[0].classList.contains("bad"));
+  assert.equal(p.x.node.all("st-arc").length, 2, "un arc par face");
+  assert.match(p.x.node.one("st-sum").textContent, /80 %/);
+  p.draw({});
+  assert.equal(p.x.node.all("st-arc").length, 0);
+  assert.match(p.x.node.one("st-sum").textContent, /—/, "sans bouclier");
+});
+
+test("page : un système que DRCTouch ne règle pas n'a qu'un segment, allumé ou non", () => {
+  const p = open(), others = () => p.x.node.one("pl-others").all("pl-col").map((n) => `${n.all("lit").length} ${n.one("pl-text").textContent}`).join();
+  p.draw({ "vehicle.power.life_support": true, "vehicle.quantum_travel.state": "OFF" });
+  assert.equal(others(), "0 Coupé,1 Actif,0 Coupé,0 Coupé");
+  p.draw({ "vehicle.quantum_travel.state": "IDLE" });
+  assert.equal(others(), "1 Actif,0 Coupé,0 Coupé,0 Coupé");
 });
 
 test("page : seul un appui reçu par le jeu fait bouger le niveau estimé", () => {

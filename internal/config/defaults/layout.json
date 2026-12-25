@@ -239,8 +239,9 @@
     {
       "id": "mfd", "title": "MFD",
       "widgets": [
-        {"type": "mfd", "w": 4, "slots": ["energie", "niveaux", "armes", "pilotage"], "screens": [
+        {"type": "mfd", "w": 4, "slots": ["energie", "etat", "armes", "pilotage"], "screens": [
           {"id": "energie", "title": "Énergie", "widgets": [
+            {"type": "annunciators", "path": "vehicle.annunciators", "only": ["pwr", "wpn", "thr", "shld", "cool"], "w": 4},
             {"type": "power_levels", "path": "vehicle.class_name", "w": 4,
               "columns": [
                 {"label": "Armes", "icon": "weapons", "state_path": "vehicle.power.weapons", "toggle": "power_weapons", "up": "weapons_up", "down": "weapons_down", "max": "weapons_max", "min": "weapons_min"},
@@ -248,24 +249,24 @@
                 {"label": "Boucliers", "icon": "shields", "state_path": "vehicle.power.shield_generators", "toggle": "power_shields", "up": "shields_up", "down": "shields_down", "max": "shields_max", "min": "shields_min"}
               ],
               "items": [
-                {"label": "Centrale", "path": "vehicle.power.powerplants"},
-                {"label": "Refroid.", "path": "vehicle.power.coolers"},
-                {"label": "Vie", "path": "vehicle.power.life_support"},
-                {"label": "Capteurs", "path": "vehicle.power.sensors"},
-                {"label": "Gravité", "path": "vehicle.power.gravity_generators"}
+                {"label": "Quant.", "icon": "quantum", "path": "vehicle.quantum_travel.state", "on": ["IDLE", "ALIGNING", "TRAVELING", "COOLDOWN"]},
+                {"label": "Vie", "icon": "life", "path": "vehicle.power.life_support"},
+                {"label": "Radar", "icon": "radar", "path": "vehicle.power.sensors"},
+                {"label": "Froid", "icon": "cooler", "path": "vehicle.power.coolers"}
               ],
               "global": {"state_path": "vehicle.power.powerplants", "reset": "power_reset"}}
           ]},
-          {"id": "niveaux", "title": "Niveaux", "widgets": [
-            {"type": "levels", "w": 4, "items": [
+          {"id": "etat", "title": "État", "widgets": [
+            {"type": "annunciators", "path": "vehicle.annunciators", "only": ["qdrv", "radr", "prox", "hit", "misl"], "w": 4},
+            {"type": "ship_status", "path": "vehicle.shields.faces", "level": "vehicle.shields.level", "w": 4, "items": [
               {"label": "Hydrogène", "path": "vehicle.flight.instruments.hydrogen_fuel", "low": {"warning": 50, "danger": 20}},
               {"label": "Quantique", "path": "vehicle.flight.instruments.quantum_fuel", "low": {"warning": 50, "danger": 20}, "optional": true},
-              {"label": "Boost", "path": "vehicle.flight.instruments.boost.reserves"},
-              {"label": "Boucliers", "path": "vehicle.shields.level"},
-              {"label": "Coque", "path": "vehicle.health", "optional": true}
+              {"label": "Coque", "path": "vehicle.health", "optional": true},
+              {"label": "Boost", "path": "vehicle.flight.instruments.boost.reserves"}
             ]}
           ]},
           {"id": "armes", "title": "Armes", "widgets": [
+            {"type": "annunciators", "path": "vehicle.annunciators", "only": ["pwr", "wpn", "cool", "hit", "misl"], "w": 4},
             {"type": "weapons", "label": "Armes prêtes", "path": "weapons.weapons", "w": 2},
             {"type": "stack", "w": 2, "widgets": [
               {"type": "value", "label": "Groupe", "path": "weapons.preset_name"},
@@ -279,6 +280,7 @@
             ]}
           ]},
           {"id": "pilotage", "title": "Pilotage", "widgets": [
+            {"type": "annunciators", "path": "vehicle.annunciators", "only": ["pwr", "thr", "qdrv", "radr", "prox"], "w": 4},
             {"type": "panel", "w": 4, "widgets": [
               {"type": "button", "button": "decoupled", "state_path": "vehicle.flight.settings.ifcs_coupled.active", "on": [false, null]},
               {"type": "button", "button": "gsafe", "state_path": "vehicle.flight.settings.ifcs_g_safe.active", "on": [true]},
@@ -291,8 +293,8 @@
             ]}
           ]},
           {"id": "boucliers", "title": "Boucliers", "widgets": [
-            {"type": "shield_faces", "path": "vehicle.shields.faces", "level": "vehicle.shields.level", "w": 4},
-            {"type": "annunciators", "label": "Alertes", "path": "vehicle.annunciators", "only": ["shld", "prox", "hit", "misl"], "w": 4}
+            {"type": "annunciators", "path": "vehicle.annunciators", "only": ["pwr", "shld", "prox", "hit", "misl"], "w": 4},
+            {"type": "shield_faces", "path": "vehicle.shields.faces", "level": "vehicle.shields.level", "w": 4}
           ]}
         ]}
       ]

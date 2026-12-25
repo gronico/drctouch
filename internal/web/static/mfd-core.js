@@ -86,7 +86,17 @@
   const faces = (list) => ((list || []).length === 1 ? [{ side: "bubble", label: "Bulle", value: list[0] || 0 }]
     : (list || []).slice(0, FACES.length).map((v, i) => ({ side: FACES[i][0], label: FACES[i][1], value: v || 0 })));
 
-  const api = { PLACES, SEGMENTS, places, step, Levels, faces };
+  // Anneau autour du vaisseau : l'arc de chaque face, dans un carré de 100 (avant en haut), et son
+  // angle de départ dans le sens des aiguilles d'une montre.
+  const ANGLES = { front: -90, right: 0, back: 90, left: 180, bubble: -90 };
+  const GAP = 12, R = 44;
+  function ring(list) {
+    const all = faces(list), wide = 360 / Math.max(1, all.length) - (all.length > 1 ? GAP : 0.1);
+    const at = (deg) => `${(50 + R * Math.cos((deg * Math.PI) / 180)).toFixed(2)} ${(50 + R * Math.sin((deg * Math.PI) / 180)).toFixed(2)}`;
+    return all.map((f) => ({ ...f, d: `M${at(ANGLES[f.side] - wide / 2)}A${R} ${R} 0 ${wide > 180 ? 1 : 0} 1 ${at(ANGLES[f.side] + wide / 2)}` }));
+  }
+
+  const api = { PLACES, SEGMENTS, places, step, Levels, faces, ring };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MfdCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
