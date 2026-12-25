@@ -571,8 +571,14 @@ html[data-size="phone"] .mfd:nth-child(n + 2) { display: none; }
 .st-tube { flex: 1 1 0; display: flex; align-items: flex-end; width: 26px; border: 1px solid var(--edge); background: var(--well); } .st-tube > i { display: block; width: 100%; height: 0; background: currentColor; transition: height .15s linear; }
 .st-ring { position: relative; min-width: 0; min-height: 0; } .st-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .st-ring > svg path { fill: none; stroke-width: 4.5; } .st-track { stroke: var(--line); } .st-arc { stroke: var(--text); } .st-arc.warn { stroke: var(--warn); } .st-arc.bad { stroke: var(--bad); }
-.st-sum { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--soft); } .st-sum .pp-ico svg { width: 64px; height: 64px; }
-.st-sum strong { color: var(--text); font: 700 30px/1 var(--font-num); } .st-sum span:last-child { color: var(--muted); font: 700 12px/1.2 var(--font-num); text-transform: uppercase; letter-spacing: .07em; }
+.st-ring { container-type: size; } .st-ring > svg text { fill: var(--muted); font: 700 5px/1 var(--font-num); text-anchor: middle; letter-spacing: .08em; }
+/* Modèle 3D (ship.js) dans l'anneau, à la taille de l'anneau ; l'icône quand il n'y a ni modèle ni image. */
+.st-ship { position: absolute; top: 47%; left: 50%; display: grid; place-items: center; width: 62cqmin; height: 62cqmin; color: var(--soft); transform: translate(-50%, -50%); } .st-ship > * { grid-area: 1 / 1; } .st-ship > .pp-ico svg { width: 64px; height: 64px; }
+#page .st-ship > .w { width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; background: none; } .st-ship .lbl, .st-ship .val, .st-ship .credit { display: none; } /* source créditée sur la page Vaisseau */
+#page .st-ship .w canvas.holo, #page .st-ship .w img { width: 100%; height: 100%; min-height: 0; max-height: none; margin: 0; } .st-ship canvas.holo[hidden], .st-ship img[hidden] { display: none !important; }
+.st-ship:has(canvas.holo:not([hidden])) > .pp-ico, .st-ship:has(img:not([hidden])) > .pp-ico { display: none; }
+.st-sum { position: absolute; bottom: calc(50% - 40cqmin); left: 50%; display: flex; flex-direction: column; align-items: center; gap: 1px; transform: translateX(-50%); pointer-events: none; }
+.st-sum strong { color: var(--text); font: 700 22px/1 var(--font-num); } .st-sum span { color: var(--muted); font: 700 11px/1.2 var(--font-num); text-transform: uppercase; letter-spacing: .07em; }
 .w[data-type="power_levels"] { display: flex; flex-direction: column; gap: 6px; }
 .pl-cols { flex: 1 1 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.65fr); gap: 8px; }
 .pl-col { display: flex; flex-direction: column; gap: 5px; min-width: 0; }

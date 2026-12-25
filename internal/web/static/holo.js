@@ -100,7 +100,8 @@ function holoView(canvas, mesh) {
     if (!still && !drag && now > idleUntil) yaw += dt * 0.35;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
-    if (w && h && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; }
+    if (!w || !h) { raf = requestAnimationFrame(frame); return; } // caché (page MFD sur téléphone) : rien à dessiner
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, canvas.width, canvas.height);
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     // Rotation : lacet autour de Y puis tangage autour de X (colonnes).

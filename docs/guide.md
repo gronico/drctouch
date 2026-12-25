@@ -128,7 +128,7 @@ Quatre écrans côte à côte, disposés comme les MFD du cockpit, avec les voya
 | Écran | Ce qu'il montre |
 | --- | --- |
 | **Énergie** | Une colonne de segments par système. Armes, moteurs et boucliers ont −, +, MIN et MAX ; **touche leurs segments pour couper ou rallumer le système**. Quantique, support vie, radar et refroidissement n'ont qu'un segment : allumé ou non. État de la centrale, et Répartition égale |
-| **État** | Boucliers en anneau, une part par face (l'avant en haut), avec leur total au milieu ; hydrogène, carburant quantique, coque et boost sur les côtés, en % |
+| **État** | Le modèle 3D de la page Vaisseau, qui tourne et suit le doigt ([détail](#modèle-3d-et-image-du-vaisseau)), entouré des boucliers en anneau : une part par face (AVANT en haut, quel que soit l'angle du modèle), et leur total ; hydrogène, carburant quantique, coque et boost sur les côtés, en % |
 | **Armes** | Armes prêtes, groupe, contre-mesures, leurres, bruit, cardans, tir décalé |
 | **Pilotage** | Découplé, G-safe, ESP, proximité, gravité, régulateur, limiteur, feux |
 | **Vol** | Vitesse, G, altitude radar, vitesse verticale sur une échelle, cap en ruban, train, VTOL et mode. Pas d'horizon artificiel : le jeu ne donne ni l'assiette ni l'inclinaison |

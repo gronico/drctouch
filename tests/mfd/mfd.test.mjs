@@ -135,6 +135,19 @@ test("page : les niveaux mesurés par le jeu, et « — » sans réservoir quant
   assert.match(p.x.node.one("st-sum").textContent, /—/, "sans bouclier");
 });
 
+test("page : le modèle 3D de la page Vaisseau est au milieu de l'anneau", () => {
+  const p = open(), front = () => p.x.node.one("st-ring").childNodes[0].childNodes[1];
+  assert.ok(p.x.needs.includes("vehicle.name"));
+  p.draw({ "vehicle.class_name": "AEGS_Gladius", "vehicle.name": "Gladius", "vehicle.shields.faces": [1, 0.6] });
+  const box = p.x.node.one("st-ship");
+  assert.equal(box.all("holo").length, 1);
+  assert.match(box.textContent, /Chargement du modèle 3D/, "cherché dès que le vaisseau est connu");
+  assert.equal(front().textContent, "AVANT");
+  assert.equal(front().getAttribute("visibility"), "visible");
+  p.draw({ "vehicle.class_name": "AEGS_Gladius", "vehicle.shields.faces": [1] });
+  assert.equal(front().getAttribute("visibility"), "hidden", "une bulle n'a pas d'avant");
+});
+
 test("page : un système que DRCTouch ne règle pas n'a qu'un segment, allumé ou non", () => {
   const p = open(), others = () => p.x.node.one("pl-others").all("pl-col").map((n) => `${n.all("lit").length} ${n.one("pl-text").textContent}`).join();
   p.draw({ "vehicle.power.life_support": true, "vehicle.quantum_travel.state": "OFF" });

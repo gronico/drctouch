@@ -79,6 +79,12 @@ type layoutWidget struct {
 		Widgets   []layoutWidget
 	}
 	Missile *layoutWidget
+
+	// ship_status : modèle 3D au milieu de l'anneau
+	Ship *struct {
+		Path     string
+		NamePath string `json:"name_path"`
+	}
 }
 
 // flattenWidgets renvoie les widgets d'une page, y compris ceux rangés dans
@@ -182,6 +188,11 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 				}
 				paths = append(paths, w.Global.StatePath)
 				btns = append(btns, w.Global.Reset)
+			}
+			if w.Type == "ship_status" {
+				if w.Ship == nil || w.Ship.Path != "vehicle.class_name" || w.Ship.NamePath != "vehicle.name" {
+					t.Errorf("page %s : état du vaisseau sans son modèle 3D", p.ID)
+				}
 			}
 			if w.Type == "flight" {
 				if w.Path == "" || len(w.Strip) == 0 {

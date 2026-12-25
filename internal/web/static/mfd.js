@@ -125,7 +125,8 @@ function makeFlight(w) {
 }
 
 // État du vaisseau, comme l'écran du même nom dans le cockpit : jauges sur les côtés (la première
-// moitié de « items » à gauche), boucliers en anneau au milieu, avec leur total.
+// moitié de « items » à gauche), boucliers en anneau au milieu, avec leur total, autour du modèle 3D de la
+// page Vaisseau (« ship ») ; l'icône d'un vaisseau tant qu'il n'est pas là.
 function makeShipStatus(w) {
   const node = card(w, "ship_status"), box = el("div", "st-box"), items = w.items || [], half = Math.ceil(items.length / 2);
   const side = (list) => {
@@ -141,6 +142,15 @@ function makeShipStatus(w) {
   };
   const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), mid = el("div", "st-ring"), sum = el("div", "st-sum"), total = el("strong");
   svg.setAttribute("viewBox", "0 0 100 100");
+  // Le modèle tourne : c'est ce mot qui dit où est l'avant de l'anneau.
+  const front = document.createElementNS(NS, "text");
+  front.setAttribute("x", "50");
+  front.setAttribute("y", "15");
+  front.textContent = "AVANT";
+  const arcsBox = document.createElementNS(NS, "g"), ship = w.ship ? makeShip(w.ship) : null, model = el("div", "st-ship");
+  svg.append(arcsBox, front);
+  model.append(svgIcon("vaisseau"));
+  if (ship) model.append(ship.node);
   const arc = () => {
     const g = document.createElementNS(NS, "g"), track = document.createElementNS(NS, "path"), level = document.createElementNS(NS, "path");
     track.setAttribute("class", "st-track");
@@ -148,7 +158,7 @@ function makeShipStatus(w) {
     g.append(track, level);
     return { node: g, track, level };
   };
-  const draw = keepRows(svg, arc, (r, f) => {
+  const draw = keepRows(arcsBox, arc, (r, f) => {
     const g = WidgetsCore.gauge(f.value, 1, {});
     setAttr(r.track, "d", f.d);
     setAttr(r.level, "d", f.d);
@@ -157,8 +167,8 @@ function makeShipStatus(w) {
     setAttr(r.level, "class", "st-arc " + g.level);
   });
   const left = side(items.slice(0, half));
-  sum.append(svgIcon("vaisseau"), total, el("span", "", "Boucliers"));
-  mid.append(svg, sum);
+  sum.append(el("span", "", "Boucliers"), total);
+  mid.append(svg, model, sum);
   box.append(mid);
   const levels = [...left, ...side(items.slice(half))];
   node.append(box);
@@ -171,6 +181,8 @@ function makeShipStatus(w) {
     }
     const arcs = MfdCore.ring(get(w.path));
     draw(arcs);
+    setAttr(front, "visibility", arcs.length > 1 ? "visible" : "hidden");
+    if (ship) ship.update();
     setText(total, arcs.length ? `${Math.round((get(w.level) || 0) * 100)} %` : "—");
   } };
 }

@@ -122,6 +122,7 @@
       for (const k of x.widgets || []) walk(k);
       for (const s of x.screens || []) for (const k of s.widgets || []) walk(k);
       if (x.missile) walk(x.missile);
+      if (x.ship) walk(x.ship);
     };
     walk(w);
     return [...out];

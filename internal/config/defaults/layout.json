@@ -258,7 +258,7 @@
           ]},
           {"id": "etat", "title": "État", "widgets": [
             {"type": "annunciators", "path": "vehicle.annunciators", "only": ["qdrv", "radr", "prox", "hit", "misl"], "w": 4},
-            {"type": "ship_status", "path": "vehicle.shields.faces", "level": "vehicle.shields.level", "w": 4, "items": [
+            {"type": "ship_status", "path": "vehicle.shields.faces", "level": "vehicle.shields.level", "ship": {"path": "vehicle.class_name", "name_path": "vehicle.name"}, "w": 4, "items": [
               {"label": "Hydrogène", "path": "vehicle.flight.instruments.hydrogen_fuel", "low": {"warning": 50, "danger": 20}},
               {"label": "Quantique", "path": "vehicle.flight.instruments.quantum_fuel", "low": {"warning": 50, "danger": 20}, "optional": true},
               {"label": "Coque", "path": "vehicle.health", "optional": true},
