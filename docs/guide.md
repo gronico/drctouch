@@ -131,9 +131,12 @@ Quatre écrans côte à côte, disposés comme les MFD du cockpit, avec les voya
 | **État** | Boucliers en anneau, une part par face (l'avant en haut), avec leur total au milieu ; hydrogène, carburant quantique, coque et boost sur les côtés, en % |
 | **Armes** | Armes prêtes, groupe, contre-mesures, leurres, bruit, cardans, tir décalé |
 | **Pilotage** | Découplé, G-safe, ESP, proximité, gravité, régulateur, limiteur, feux |
+| **Vol** | Vitesse, G, altitude radar, vitesse verticale sur une échelle, cap en ruban, train, VTOL et mode. Pas d'horizon artificiel : le jeu ne donne ni l'assiette ni l'inclinaison |
 | **Boucliers** | Chaque face à sa place avec son pourcentage, le total au centre |
 
-**Les niveaux d'énergie sont estimés.** Le jeu dit si un système est alimenté, jamais à quel niveau. DRCTouch compte donc tes appuis sur cette page : touche **MIN** ou **MAX** une fois pour caler une colonne, puis − et + la font bouger (« ≈ 3 », « ≈ MAX − 2 »). Avant, elle affiche « ? » et des segments en pointillé. Elle y revient après Répartition égale, un changement de vaisseau ou un rechargement de la page. L'estimation se trompe si tu règles l'énergie au clavier, dans le cockpit ou sur un autre appareil, ou si le jeu refuse un + faute de puissance disponible : retouche MIN ou MAX. L'écran **État**, lui, ne montre que des valeurs envoyées par le jeu.
+**Missile en approche.** Deux grands boutons, **Leurres** et **Bruit**, recouvrent la première place avec ce qu'il te reste ; l'écran d'avant revient 3 secondes après la fin de l'alerte. **Fermer** le rend tout de suite, jusqu'au prochain missile.
+
+**Les niveaux d'énergie sont estimés.** Le jeu dit si un système est alimenté, jamais à quel niveau. DRCTouch compte donc tes appuis sur cette page : touche **MIN** ou **MAX** une fois pour caler une colonne, puis − et + la font bouger (« ≈ 3 », « ≈ MAX − 2 »). Avant, elle affiche « ? » et des segments en pointillé, avec l'écart de tes appuis (« ? +2 » : deux crans de plus qu'au départ). Elle y revient après Répartition égale, un changement de vaisseau ou un rechargement de la page. L'estimation se trompe si tu règles l'énergie au clavier, dans le cockpit ou sur un autre appareil, ou si le jeu refuse un + faute de puissance disponible : retouche MIN ou MAX. L'écran **État**, lui, ne montre que des valeurs envoyées par le jeu.
 
 ## Onglet Deck
 

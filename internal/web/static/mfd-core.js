@@ -34,14 +34,14 @@
 
   // Le jeu dit si un système est alimenté, jamais à quel niveau. On compte donc les appuis qu'il a
   // reçus, à partir d'un point sûr : MIN (zéro) ou MAX. Avant, et après « Répartition égale » ou un
-  // changement de vaisseau, le niveau est inconnu. Ce que fait le joueur au clavier ou dans le
+  // changement de vaisseau, le niveau est inconnu : on ne montre que l'écart depuis (« ? +2 »). Ce que fait le joueur au clavier ou dans le
   // cockpit ne se voit pas : c'est une estimation, et la page le dit.
   class Levels {
     // columns et reset : ceux de la carte (identifiants des boutons d'actions.json).
     constructor(columns, reset) {
       this.effects = new Map();
       this.reset = reset;
-      this.known = new Map(); // bouton ON / OFF de la colonne → { from: "min" ou "max", n }
+      this.known = new Map(); // bouton ON / OFF de la colonne → { from: "min", "max" ou null (inconnu), n }
       this.ship = undefined;
       for (const c of columns || []) {
         for (const kind of ["up", "down", "min", "max"]) if (c[kind]) this.effects.set(c[kind], { id: c.toggle, kind });
@@ -54,10 +54,11 @@
       const e = this.effects.get(button);
       if (!e) return false;
       if (e.kind === "min" || e.kind === "max") { this.known.set(e.id, { from: e.kind, n: 0 }); return true; }
-      const now = this.known.get(e.id);
-      if (!now) return false;
+      const now = this.known.get(e.id) || { from: null, n: 0 }, up = e.kind === "up";
+      // Point de départ inconnu : n est un écart, positif ou négatif.
+      if (!now.from) { this.known.set(e.id, { from: null, n: now.n + (up ? 1 : -1) }); return true; }
       // n : segments depuis MIN en montant, ou depuis MAX en descendant.
-      const away = (now.from === "min") === (e.kind === "up");
+      const away = (now.from === "min") === up;
       this.known.set(e.id, { from: now.from, n: Math.max(0, now.n + (away ? 1 : -1)) });
       return true;
     }
@@ -69,11 +70,11 @@
       this.ship = ship;
     }
 
-    // Ce que montre une colonne : { text, lit }, lit = segments allumés sur SEGMENTS.
+    // Ce que montre une colonne : { text, lit, unknown }, lit = segments allumés sur SEGMENTS.
     read(id, on) {
       if (!on) return { text: "Coupé", lit: 0 };
       const now = this.known.get(id);
-      if (!now) return { text: "?", lit: 0 };
+      if (!now || !now.from) return { text: !now || !now.n ? "?" : `? ${now.n > 0 ? "+" : "−"}${Math.abs(now.n)}`, lit: 0, unknown: true };
       if (now.from === "min") return { text: now.n ? `≈ ${now.n}` : "MIN", lit: Math.min(SEGMENTS, now.n) };
       return { text: now.n ? `≈ MAX − ${now.n}` : "MAX", lit: Math.max(0, SEGMENTS - now.n) };
     }
@@ -96,7 +97,30 @@
     return all.map((f) => ({ ...f, d: `M${at(ANGLES[f.side] - wide / 2)}A${R} ${R} 0 ${wide > 180 ? 1 : 0} 1 ${at(ANGLES[f.side] + wide / 2)}` }));
   }
 
-  const api = { PLACES, SEGMENTS, places, step, Levels, faces, ring };
+  // ---------- Vol ----------
+
+  // Repères de la vitesse verticale (m/s). L'échelle est en racine carrée : large autour de zéro, là
+  // où l'on se pose, et bornée à 100.
+  const CLIMB_MAX = 100, CLIMB_TICKS = [100, 50, 20, 5, 0, -5, -20, -50, -100];
+  // Hauteur dans l'échelle, en % depuis le haut : 0 = monte à 100 m/s, 50 = stable, 100 = descend.
+  const climb = (v) => 50 - 50 * Math.sign(v || 0) * Math.sqrt(Math.min(CLIMB_MAX, Math.abs(v || 0)) / CLIMB_MAX);
+
+  // Ruban du cap : un repère tous les 15°, ceux à moins de COMPASS_HALF de part et d'autre, x en %.
+  const COMPASS_HALF = 60, CARDINALS = { 0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SO", 270: "O", 315: "NO" };
+  function compass(heading) {
+    const out = [];
+    for (let a = Math.ceil((heading - COMPASS_HALF) / 15) * 15; a <= heading + COMPASS_HALF; a += 15) {
+      const deg = ((a % 360) + 360) % 360;
+      out.push({ x: 50 + ((a - heading) / COMPASS_HALF) * 50, label: CARDINALS[deg] || "", deg });
+    }
+    return out;
+  }
+
+  // ---------- Missile ----------
+
+  const missile = (state) => /^(MINOR|MAJOR)_/.test(state || ""); // comme l'alerte (alerts-core.js)
+
+  const api = { PLACES, SEGMENTS, CLIMB_TICKS, places, step, Levels, faces, ring, climb, compass, missile };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MfdCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

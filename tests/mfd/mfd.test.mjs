@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { runPage } from "../aide/faux-dom.mjs";
 
-const { places, step, Levels, faces, ring, SEGMENTS } = createRequire(import.meta.url)("../../internal/web/static/mfd-core.js");
+const { places, step, Levels, faces, ring, climb, compass, missile, SEGMENTS } = createRequire(import.meta.url)("../../internal/web/static/mfd-core.js");
 const json = (name) => JSON.parse(readFileSync(new URL("../../internal/config/defaults/" + name, import.meta.url), "utf8"));
 const layout = json("layout.json");
 const MFD = layout.pages.find((p) => p.id === "mfd").widgets[0];
@@ -34,8 +34,12 @@ test("changer d'écran : jamais deux fois le même, tous accessibles depuis chaq
 const COLUMNS = [{ toggle: "w", up: "w+", down: "w-", min: "wmin", max: "wmax" }, { toggle: "s", up: "s+", down: "s-", min: "smin", max: "smax" }];
 const levels = (...presses) => { const l = new Levels(COLUMNS, "reset"); l.board("AEGS_Gladius"); for (const p of presses) l.press(p); return l; };
 
-test("niveau inconnu tant que MIN ou MAX ne l'a pas calé", () => {
-  assert.deepEqual(levels("w+", "w+").read("w", true), { text: "?", lit: 0 });
+test("niveau inconnu tant que MIN ou MAX ne l'a pas calé : seul l'écart est montré", () => {
+  assert.deepEqual(levels().read("w", true), { text: "?", lit: 0, unknown: true });
+  assert.deepEqual(levels("w+", "w+").read("w", true), { text: "? +2", lit: 0, unknown: true });
+  assert.equal(levels("w+", "w-", "w-").read("w", true).text, "? −1");
+  assert.equal(levels("w+", "w-").read("w", true).text, "?");
+  assert.equal(levels("w+", "wmax").read("w", true).text, "MAX", "MAX cale");
   assert.equal(levels("autre").read("w", true).text, "?");
 });
 
@@ -78,6 +82,23 @@ test("anneau des boucliers : un arc par face, avant en haut, gauche à gauche", 
   assert.equal(ring([0.5]).length, 1);
   assert.match(ring([0.5])[0].d, / 0 1 1 /, "bulle : presque un tour complet");
   assert.deepEqual(ring([]), []);
+});
+
+test("vitesse verticale : stable au milieu, montée en haut, bornée", () => {
+  assert.deepEqual([0, undefined, 100, 5000, -100, -5000].map(climb), [50, 50, 0, 0, 100, 100]);
+  assert.equal(climb(25), 25);
+  assert.ok(climb(-5) - 50 > 10, "une descente lente se voit");
+});
+
+test("cap : le nord au milieu à 0°, sans trou en passant 360°", () => {
+  const at = (h) => compass(h).filter((m) => m.label).map((m) => `${m.label} ${m.x}`).join();
+  assert.equal(at(0), "NO 12.5,N 50,NE 87.5");
+  assert.equal(at(360), at(0));
+  assert.deepEqual(compass(350).map((m) => m.deg), [300, 315, 330, 345, 0, 15, 30, 45]);
+});
+
+test("missile : mêmes états que l'alerte sur tout l'écran", () => {
+  assert.deepEqual(["MINOR_ON", "MAJOR_FLASHING", "NOMINAL", "OFF", undefined].map(missile), [true, true, false, false, false]);
 });
 
 // ---------- Page dessinée ----------
@@ -138,4 +159,36 @@ test("page : seul un appui reçu par le jeu fait bouger le niveau estimé", () =
   assert.equal(p.x.node.one("pl-tower").all("lit").length, 1);
   p.draw({ ...ON, "vehicle.power.weapons": false });
   assert.equal(text(), "Coupé");
+});
+
+test("page : missile en approche, les contre-mesures recouvrent la première place", () => {
+  const p = open(), panel = p.x.node.one("mfd-missile"), close = panel.childNodes.at(-1);
+  const missile = (state) => p.draw({ "vehicle.annunciators.misl": state, "weapons.countermeasures": [{ type: "DECOY", amount: 24 }] });
+  missile("NOMINAL");
+  assert.ok(panel.hidden);
+  missile("MAJOR_FLASHING");
+  assert.ok(!panel.hidden);
+  assert.match(panel.textContent, /Leurres.*Bruit.*24/);
+  missile("NOMINAL");
+  assert.ok(!panel.hidden, "reste un instant : un doigt déjà parti ne touche pas le bouton d'en dessous");
+  p.later();
+  assert.ok(panel.hidden);
+  missile("MAJOR_FLASHING");
+  close.fire("click");
+  missile("MAJOR_ON");
+  assert.ok(panel.hidden, "fermé jusqu'au prochain missile");
+  missile("NOMINAL");
+  missile("MINOR_ON");
+  assert.ok(!panel.hidden);
+});
+
+test("page : instruments de vol, et rien d'inventé hors d'un vaisseau", () => {
+  const p = open(), x = p.makeWidget(MFD.screens.find((s) => s.id === "vol").widgets.find((w) => w.type === "flight"));
+  const draw = (values) => { p.app.state.replace(values); x.update(); return x.node.all("fl-cell").map((c) => c.childNodes[1].textContent).join(); };
+  const flying = { "vehicle.flight.instruments.speed": 142.4, "vehicle.flight.instruments.heading": 359.8, "vehicle.flight.instruments.vertical_speed_indicator": -100, "vehicle.flight.instruments.radar_altitude": 1e6, "vehicle.flight.state.gear": "DEPLOYED" };
+  assert.equal(draw(flying), "142m/s,0.0,—,-100m/s,Sorti,—,—");
+  assert.equal(x.node.one("fl-bar").style.top, "100.0%");
+  assert.equal(x.node.one("fl-tape").childNodes[1].textContent, "000°");
+  assert.equal(draw({}), "—,—,—,—,—,—,—");
+  assert.equal(x.node.one("fl-marks").childNodes.length, 0);
 });

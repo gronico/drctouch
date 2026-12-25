@@ -292,11 +292,28 @@
               {"type": "button", "button": "lights", "state_path": "vehicle.lights_enabled", "on": [true]}
             ]}
           ]},
+          {"id": "vol", "title": "Vol", "widgets": [
+            {"type": "annunciators", "path": "vehicle.annunciators", "only": ["pwr", "thr", "qdrv", "radr", "prox"], "w": 4},
+            {"type": "flight", "path": "vehicle.flight.instruments", "w": 4, "items": [
+              {"label": "Vitesse", "path": "vehicle.flight.instruments.speed", "unit": "m/s", "digits": 0},
+              {"label": "G", "path": "vehicle.flight.instruments.g_meter.current", "digits": 1},
+              {"label": "Alt. radar", "path": "vehicle.flight.instruments.radar_altitude", "unit": "m", "thousands": true, "sentinel": 1000000},
+              {"label": "Vit. verticale", "path": "vehicle.flight.instruments.vertical_speed_indicator", "unit": "m/s", "digits": 0}
+            ], "strip": [
+              {"label": "Train", "path": "vehicle.flight.state.gear"},
+              {"label": "VTOL", "path": "vehicle.flight.state.vtol"},
+              {"label": "Mode", "path": "vehicle.master_mode.mode"}
+            ]}
+          ]},
           {"id": "boucliers", "title": "Boucliers", "widgets": [
             {"type": "annunciators", "path": "vehicle.annunciators", "only": ["pwr", "shld", "prox", "hit", "misl"], "w": 4},
             {"type": "shield_faces", "path": "vehicle.shields.faces", "level": "vehicle.shields.level", "w": 4}
           ]}
-        ]}
+        ], "missile": {"path": "vehicle.annunciators.misl", "widgets": [
+          {"type": "button", "button": "decoy"},
+          {"type": "button", "button": "noise"},
+          {"type": "countermeasures", "label": "Reste", "path": "weapons.countermeasures", "w": 4}
+        ]}}
       ]
     },
     {

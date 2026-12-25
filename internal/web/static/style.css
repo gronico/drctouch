@@ -591,7 +591,23 @@ html.narrow .pl-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } html.
 .sf-face { align-self: center; min-width: 0; text-align: center; } .sf-face span { display: block; color: var(--muted); font-size: 13px; } .sf-face strong { color: var(--text); font: 700 20px/1.1 var(--font-num); } .sf-face .bar { margin-top: 4px; }
 .sf-face.front { grid-area: 1 / 2; } .sf-face.left { grid-area: 2 / 1; } .sf-face.right { grid-area: 2 / 3; } .sf-face.back { grid-area: 3 / 2; } .sf-face.bubble { grid-area: 2 / 2; }
 .sf-total { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--text); font: 700 30px/1 var(--font-num); white-space: nowrap; }
-#page.stale .st-box, #page.stale .sf-ring { opacity: .35; }
+/* Vol : vitesse verticale au milieu, cap en ruban. */
+.w[data-type="flight"] { display: flex; flex-direction: column; gap: 8px; }
+.fl-box { flex: 1 1 0; display: grid; grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr); gap: 12px; min-height: 150px; }
+.fl-side { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; min-width: 0; } .fl-side:last-child { text-align: right; }
+.fl-cell span { display: block; color: var(--muted); font: 700 12px/1.2 var(--font-num); text-transform: uppercase; } .fl-cell strong { color: var(--text); font: 700 30px/1.1 var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap; } .fl-cell small { margin-left: 4px; color: var(--soft); font-size: 14px; }
+.fl-climb { position: relative; margin: 8px 0; border: 1px solid var(--edge); border-width: 0 1px; background: var(--well); }
+.fl-climb > span { position: absolute; right: 0; left: 0; color: var(--muted); font: 700 11px/1 var(--font-num); text-align: center; transform: translateY(-50%); } .fl-climb > span.zero { color: var(--text); }
+.fl-climb > span::before, .fl-climb > span::after { content: ""; position: absolute; top: 50%; width: 22px; border-top: 1px solid var(--edge); } .fl-climb > span::before { left: 0; } .fl-climb > span::after { right: 0; } .fl-climb > span.zero::before, .fl-climb > span.zero::after { border-color: var(--text); }
+.fl-bar { position: absolute; right: -8px; left: -8px; height: 4px; background: var(--text); transform: translateY(-50%); transition: top .15s linear; -webkit-mask: linear-gradient(90deg, #000 30px, transparent 30px calc(100% - 30px), #000 calc(100% - 30px)); mask: linear-gradient(90deg, #000 30px, transparent 30px calc(100% - 30px), #000 calc(100% - 30px)); } .w.off .fl-bar { display: none; }
+.fl-tape { position: relative; height: 50px; border-top: 1px solid var(--edge); overflow: hidden; } .fl-tape strong { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); color: var(--text); font: 700 22px/1 var(--font-num); }
+.fl-marks span { position: absolute; top: 0; height: 8px; border-left: 1px solid var(--edge); } .fl-marks .named { height: auto; padding-top: 8px; border: 0; color: var(--soft); font: 700 14px/1 var(--font-num); transform: translateX(-50%); }
+.fl-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; text-align: center; } .fl-strip strong { font-size: 16px; }
+/* Missile en approche : les contre-mesures par-dessus la première place ; le titre laisse la place au bandeau de l'alerte. */
+.mfd { position: relative; } .mfd-missile { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; border: 3px solid var(--bad); border-radius: inherit; background: var(--surface); } .mfd-missile[hidden] { display: none; }
+.mfd-missile-title { padding: 60px 12px 4px; color: var(--bad); font: 800 22px/1.1 var(--font-num); text-align: center; text-transform: uppercase; letter-spacing: .05em; }
+.mfd-missile .mfd-body { grid-template-rows: minmax(90px, 1fr) max-content; } .mfd-missile .mfd-body > .btn { grid-column: span 2; border: 2px solid var(--bad); font-size: 26px; } .mfd-missile > .btn { margin: 0 10px 10px; }
+#page.stale .st-box, #page.stale .sf-ring, #page.stale .fl-box, #page.stale .fl-tape { opacity: .35; }
 
 /* Panneaux masqués au doigt (panels.js). */
 .panels-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }

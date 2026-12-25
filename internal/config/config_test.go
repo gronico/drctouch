@@ -78,11 +78,12 @@ type layoutWidget struct {
 		ID, Title string
 		Widgets   []layoutWidget
 	}
+	Missile *layoutWidget
 }
 
 // flattenWidgets renvoie les widgets d'une page, y compris ceux rangés dans
-// une zone (« panel »), une pile (« stack ») ou un écran de la page MFD, à toute
-// profondeur.
+// une zone (« panel »), une pile (« stack »), un écran de la page MFD ou son
+// panneau de missile, à toute profondeur.
 func flattenWidgets(ws []layoutWidget) []layoutWidget {
 	out := []layoutWidget{}
 	for _, w := range ws {
@@ -92,6 +93,10 @@ func flattenWidgets(ws []layoutWidget) []layoutWidget {
 		}
 		for _, s := range w.Screens {
 			out = append(out, flattenWidgets(s.Widgets)...)
+		}
+		if w.Missile != nil {
+			out = append(out, *w.Missile)
+			out = append(out, flattenWidgets(w.Missile.Widgets)...)
 		}
 	}
 	return out
@@ -178,7 +183,19 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 				paths = append(paths, w.Global.StatePath)
 				btns = append(btns, w.Global.Reset)
 			}
+			if w.Type == "flight" {
+				if w.Path == "" || len(w.Strip) == 0 {
+					t.Errorf("page %s : instruments de vol incomplets", p.ID)
+				}
+				paths = append(paths, w.Path+".heading", w.Path+".vertical_speed_indicator")
+				for _, x := range w.Strip {
+					paths = append(paths, x.Path)
+				}
+			}
 			if w.Type == "mfd" {
+				if w.Missile == nil || w.Missile.Path == "" || len(w.Missile.Widgets) == 0 {
+					t.Errorf("page %s : panneau de missile absent", p.ID)
+				}
 				ids := map[string]bool{}
 				for _, s := range w.Screens {
 					if s.ID == "" || s.Title == "" || len(s.Widgets) == 0 || ids[s.ID] {

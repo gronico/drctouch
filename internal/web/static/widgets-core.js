@@ -121,6 +121,7 @@
       if (x.global) add(x.global.state_path);
       for (const k of x.widgets || []) walk(k);
       for (const s of x.screens || []) for (const k of s.widgets || []) walk(k);
+      if (x.missile) walk(x.missile);
     };
     walk(w);
     return [...out];

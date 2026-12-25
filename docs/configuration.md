@@ -135,7 +135,8 @@ Types de widgets :
 | `link` | L'état de la connexion au jeu |
 | `ship` | L'image du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` (voir le [guide](guide.md#image-du-vaisseau)) |
 | `ship_stats` | Le nom, la fiche officielle RSI et les données de jeu du vaisseau (coque, boucliers, résistances, DPS, agilité, quantique, signatures ; Star Citizen Wiki) : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` |
-| `mfd` | La page MFD : `screens` = liste d'écrans `{id, title, widgets}`, `slots` = les quatre `id` affichés au départ |
+| `mfd` | La page MFD : `screens` = liste d'écrans `{id, title, widgets}`, `slots` = les quatre `id` affichés au départ, `missile` = `{path, widgets}`, les cartes qui recouvrent la première place quand le voyant `path` signale un missile |
+| `flight` | Les instruments de vol : `path` = `vehicle.flight.instruments` (cap et vitesse verticale), `items` = mesures de chaque côté, la première moitié à gauche (comme un `value`), `strip` = états en bas (`label`, `path`) |
 | `ship_status` | L'état du vaisseau : boucliers en anneau (`path`, total dans `level`), et `items` = jauges `{label, path, max, low, high, optional}` sur les côtés, la première moitié à gauche (`max` : 1 par défaut) |
 | `shield_faces` | Les boucliers, chaque face à sa place (`path`), et le total au centre (`level`) |
 | `power_levels` | Les niveaux d'énergie estimés d'après les appuis : `columns` (`state_path`, `toggle`, `up`, `down`, `min`, `max` : boutons d'`actions.json`), `items` = autres systèmes, allumés ou non (`label`, `icon`, `path`, `on`), `global` = centrale (`state_path`) et Répartition égale (`reset`), `path` = `vehicle.class_name` (un autre vaisseau remet les niveaux à « ? ») |

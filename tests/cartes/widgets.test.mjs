@@ -24,7 +24,7 @@ const FLYING = {
   "actor.state.location.hierarchy": [{ display_name: "Stanton" }, { display_name: "Hurston" }], "actor.vitals.health.current": 60, "actor.vitals.health.max": 100,
   "actor.state.tracked_contract.details.title": "Livraison",
 };
-const every = (ws, f) => { for (const w of ws || []) { f(w); every(w.widgets, f); for (const s of w.screens || []) every(s.widgets, f); } };
+const every = (ws, f) => { for (const w of ws || []) { f(w); every(w.widgets, f); for (const s of w.screens || []) every(s.widgets, f); if (w.missile) every(w.missile.widgets, f); } };
 
 test("chaque carte de layout.json se dessine, et ne lit que les chemins qu'elle annonce", () => {
   const { app, makeWidget } = page();

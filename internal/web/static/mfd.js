@@ -4,6 +4,7 @@
 
 const MFD_KEY = "drctouch.mfd";
 const mfd = { levels: null }; // niveaux d'énergie estimés, gardés tant que l'application est ouverte
+const MISSILE_KEEP_MS = 3000; // après la fin de l'alerte : un doigt déjà parti ne touche pas le bouton d'en dessous
 
 // Appelée par onResult (buttons.js) pour chaque appui que le jeu a reçu.
 function mfdPressed(button) {
@@ -48,7 +49,79 @@ function makeMfd(w) {
     });
   }
   fill();
-  return { node, update(changes) { for (const s of slots) updateWidgets(s.widgets, changes); } };
+  const missile = w.missile && slots.length ? makeMissile(w.missile) : null;
+  if (missile) slots[0].box.append(missile.node);
+  return { node, update(changes) {
+    for (const s of slots) updateWidgets(s.widgets, changes);
+    if (missile) missile.update();
+  } };
+}
+
+// Missile en approche : les contre-mesures recouvrent la première place, puis elle revient telle quelle.
+// « Fermer » la rend tout de suite, jusqu'au prochain missile.
+function makeMissile(w) {
+  const node = el("section", "mfd-missile"), body = el("div", "mfd-body"), close = el("button", "btn", "Fermer");
+  const kids = (w.widgets || []).map((x) => makeWidget(x)).filter(Boolean);
+  let closed = false, timer = null;
+  const show = (on) => {
+    if (node.hidden === !on) return;
+    held.endAll(); // le bouton tenu passe dessous ou disparaît : son relâchement se perdrait
+    node.hidden = !on;
+  };
+  const stop = () => { clearTimeout(timer); timer = null; };
+  close.addEventListener("click", () => { closed = true; stop(); show(false); });
+  node.hidden = true;
+  body.append(...kids.map((x) => x.node));
+  node.append(el("strong", "mfd-missile-title", "Missile en approche"), body, close);
+  return { node, update() {
+    if (MfdCore.missile(get(w.path))) { stop(); if (!closed) show(true); }
+    else { closed = false; if (!node.hidden && !timer) timer = setTimeout(() => { timer = null; show(false); }, MISSILE_KEEP_MS); }
+    updateWidgets(kids);
+  } };
+}
+
+// Instruments de vol : vitesse verticale au milieu, cap en ruban dessous, mesures (« items ») de chaque
+// côté, états (« strip ») en bas. Pas d'horizon : le jeu ne donne ni l'assiette ni l'inclinaison.
+function makeFlight(w) {
+  const node = card(w, "flight"), box = el("div", "fl-box"), items = w.items || [], half = Math.ceil(items.length / 2);
+  const cell = (parent, x) => {
+    const c = el("div", "fl-cell"), val = el("strong");
+    c.append(el("span", "", x.label), val);
+    parent.append(c);
+    return { x, c, set: valueText(val) };
+  };
+  const side = (list) => { const col = el("div", "fl-side"); box.append(col); return list.map((x) => cell(col, x)); };
+  const scale = el("div", "fl-climb"), bar = el("i", "fl-bar"), climb = onChange((v) => { bar.style.top = v; });
+  for (const t of MfdCore.CLIMB_TICKS) {
+    const tick = el("span", t ? "" : "zero", String(Math.abs(t)));
+    tick.style.top = MfdCore.climb(t).toFixed(1) + "%";
+    scale.append(tick);
+  }
+  scale.append(bar);
+  const left = side(items.slice(0, half));
+  box.append(scale);
+  const cells = [...left, ...side(items.slice(half))];
+
+  const tape = el("div", "fl-tape"), marks = el("div", "fl-marks"), heading = el("strong");
+  const mark = () => { const n = el("span"); return { node: n, x: onChange((v) => { n.style.left = v; }) }; };
+  const draw = keepRows(marks, mark, (r, m) => { r.x(m.x.toFixed(1) + "%"); setText(r.node, m.label); setClass(r.node, m.label ? "named" : ""); });
+  tape.append(marks, heading);
+  const strip = el("div", "fl-strip"), states = (w.strip || []).map((x) => cell(strip, x));
+  node.append(box, tape, strip);
+
+  return { node, update() {
+    const aboard = app.state.hasUnder(w.path), v = aboard ? get(w.path + ".vertical_speed_indicator") || 0 : 0, h = get(w.path + ".heading") || 0;
+    for (const c of cells) {
+      const m = aboard ? WidgetsCore.measure(get(c.x.path), c.x) : { text: "—", unit: "", level: "" };
+      c.set(m.text, m.unit);
+      setClass(c.c, "fl-cell " + m.level);
+    }
+    climb(MfdCore.climb(v).toFixed(1) + "%");
+    setClass(node, "w" + (w.w > 1 ? " span" + w.w : "") + (aboard ? "" : " off"));
+    draw(aboard ? MfdCore.compass(h) : []);
+    setText(heading, aboard ? `${String(Math.round(h) % 360).padStart(3, "0")}°` : "—");
+    for (const s of states) s.set(WidgetsCore.enumText(get(s.x.path)));
+  } };
 }
 
 // État du vaisseau, comme l'écran du même nom dans le cockpit : jauges sur les côtés (la première
@@ -173,7 +246,7 @@ function makePowerLevels(w) {
     for (const p of parts) p.update();
     for (const c of columns) {
       const on = get(c.x.state_path) === true, l = mfd.levels.read(c.x.toggle, on);
-      setClass(c.col, "pl-col" + (on ? "" : " off") + (l.text === "?" ? " unknown" : ""));
+      setClass(c.col, "pl-col" + (on ? "" : " off") + (l.unknown ? " unknown" : ""));
       setText(c.text, l.text);
       c.segments.forEach((s, i) => s.classList.toggle("lit", i < l.lit));
     }
@@ -189,4 +262,4 @@ function makePowerLevels(w) {
   } };
 }
 
-Object.assign(WIDGETS, { mfd: makeMfd, ship_status: makeShipStatus, shield_faces: makeShieldFaces, power_levels: makePowerLevels });
+Object.assign(WIDGETS, { mfd: makeMfd, ship_status: makeShipStatus, shield_faces: makeShieldFaces, power_levels: makePowerLevels, flight: makeFlight });
