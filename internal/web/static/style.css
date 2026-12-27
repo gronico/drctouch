@@ -609,6 +609,9 @@ html.narrow .pl-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } html.
 .fl-tape { position: relative; height: 50px; border-top: 1px solid var(--edge); overflow: hidden; } .fl-tape strong { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); color: var(--text); font: 700 22px/1 var(--font-num); }
 .fl-marks span { position: absolute; top: 0; height: 8px; border-left: 1px solid var(--edge); } .fl-marks .named { height: auto; padding-top: 8px; border: 0; color: var(--soft); font: 700 14px/1 var(--font-num); transform: translateX(-50%); }
 .fl-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; text-align: center; } .fl-strip strong { font-size: 16px; }
+/* Quantique : préparation et calibrage en barres, puis le trajet. */
+.qd-step { margin-top: 8px; } .qd-step .grp-row { padding: 0; } .qd-step .bar { margin-top: 4px; }
+.w[data-type="quantum_drive"] .grp-row { border-bottom: 0; } .w[data-type="quantum_drive"] .grp > .grp-row { padding: 3px 0; } .w[data-type="quantum_drive"] .grp-val { min-width: 0; font-size: 17px; text-align: right; overflow-wrap: anywhere; }
 /* Missile en approche : les contre-mesures par-dessus la première place ; le titre laisse la place au bandeau de l'alerte. */
 .mfd { position: relative; } .mfd-missile { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; border: 3px solid var(--bad); border-radius: inherit; background: var(--surface); } .mfd-missile[hidden] { display: none; }
 .mfd-missile-title { padding: 60px 12px 4px; color: var(--bad); font: 800 22px/1.1 var(--font-num); text-align: center; text-transform: uppercase; letter-spacing: .05em; }

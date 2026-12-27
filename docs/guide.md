@@ -132,6 +132,7 @@ Quatre écrans côte à côte, disposés comme les MFD du cockpit, avec les voya
 | **Armes** | Armes prêtes, groupe, contre-mesures, leurres, bruit, cardans, tir décalé |
 | **Pilotage** | Découplé, G-safe, ESP, proximité, gravité, régulateur, limiteur, feux |
 | **Vol** | Vitesse, G, altitude radar, vitesse verticale sur une échelle, cap en ruban, train, VTOL et mode. Pas d'horizon artificiel : le jeu ne donne ni l'assiette ni l'inclinaison |
+| **Quantique** | État du moteur, préparation et calibrage en barres, destination, temps et distance restants, carburant quantique, et deux boutons : **Mode quantique** et **Saut quantique**, allumés quand ils sont actifs. Les barres sont vides pendant le voyage ; « — » veut dire que le jeu ne donne pas la valeur |
 | **Boucliers** | Chaque face à sa place avec son pourcentage, le total au centre |
 
 **Missile en approche.** Deux grands boutons, **Leurres** et **Bruit**, recouvrent la première place avec ce qu'il te reste ; l'écran d'avant revient 3 secondes après la fin de l'alerte. **Fermer** le rend tout de suite, jusqu'au prochain missile.

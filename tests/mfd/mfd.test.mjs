@@ -1,12 +1,13 @@
 // Page MFD, sous Node : node --test tests/mfd/
-// Places des écrans, niveaux d'énergie estimés et faces de boucliers (mfd-core.js), puis la page avec un
-// faux document (mfd.js).
+// Places des écrans, niveaux d'énergie estimés et faces de boucliers (mfd-core.js), puis la page et l'écran
+// Quantique avec un faux document (mfd.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { runPage } from "../aide/faux-dom.mjs";
+import { runPage, writes } from "../aide/faux-dom.mjs";
 
+const { under } = createRequire(import.meta.url)("../../internal/web/static/values-core.js");
 const { places, step, Levels, faces, ring, climb, compass, missile, SEGMENTS } = createRequire(import.meta.url)("../../internal/web/static/mfd-core.js");
 const json = (name) => JSON.parse(readFileSync(new URL("../../internal/config/defaults/" + name, import.meta.url), "utf8"));
 const layout = json("layout.json");
@@ -20,6 +21,15 @@ test("places : choix gardé s'il est valable, sinon celui de layout.json", () =>
   }
   assert.deepEqual(places(null, ["c", "inconnu", "c"], IDS), ["c", "a", "b", "d"], "places manquantes remplies");
   assert.deepEqual(places(null, undefined, ["a", "b"]), ["a", "b"], "moins d'écrans que de places");
+});
+
+test("écran Quantique : septième écran, sans changer ceux du départ ni un choix déjà gardé", () => {
+  const ids = MFD.screens.map((s) => s.id);
+  assert.equal(ids.join(), "energie,etat,armes,pilotage,vol,quantique,boucliers");
+  assert.deepEqual(places(null, MFD.slots, ids), ["energie", "etat", "armes", "pilotage"]);
+  for (const kept of [["boucliers", "vol", "energie", "etat"], ["armes", "pilotage", "boucliers", "energie"]]) {
+    assert.deepEqual(places(JSON.stringify(kept), MFD.slots, ids), kept, "choix fait avant cet écran");
+  }
 });
 
 test("changer d'écran : jamais deux fois le même, tous accessibles depuis chaque place", () => {
@@ -204,4 +214,47 @@ test("page : instruments de vol, et rien d'inventé hors d'un vaisseau", () => {
   assert.equal(x.node.one("fl-tape").childNodes[1].textContent, "000°");
   assert.equal(draw({}), "—,—,—,—,—,—,—");
   assert.equal(x.node.one("fl-marks").childNodes.length, 0);
+});
+
+// Écran Quantique seul, ses cartes dessinées. show : état, barres, lignes, puis carburant ; on : boutons allumés.
+const Q = "vehicle.quantum_travel.", FUEL = "vehicle.flight.instruments.quantum_fuel";
+const ALIGNING = { "actor.state.operator_mode": "QUANTUM_NAVIGATION", [Q + "state"]: "ALIGNING", [Q + "spool_ratio"]: 1, [Q + "calibration_ratio"]: 0.4, [Q + "destination.display_name"]: "Orison", [FUEL]: 0.45 };
+const TRAVELING = { [Q + "state"]: "TRAVELING", [Q + "spool_ratio"]: 1, [Q + "calibration_ratio"]: 1, [Q + "eta_seconds"]: 125, [Q + "remaining_distance_m"]: 4e9, [FUEL]: 0.15 };
+const quantum = () => {
+  const p = open(), x = p.makeWidget({ type: "stack", widgets: MFD.screens.find((s) => s.id === "quantique").widgets });
+  const [, drive, side] = x.node.childNodes, [fuel, mode, jump] = side.childNodes;
+  const draw = (values) => { p.app.state.replace({ ...values }); x.update(); };
+  const show = () => [drive.one("val").textContent, ...drive.all("bar").map((b) => b.childNodes[0].style.width), ...drive.all("grp-val").map((v) => v.textContent), fuel.one("val").textContent].join(" | ");
+  return { ...p, x, drive, fuel, draw, show, on: () => [mode, jump].map((b) => b.classList.contains("on")).join() };
+};
+
+test("écran Quantique : préparation, voyage, puis rien de reçu", () => {
+  const s = quantum();
+  s.draw(ALIGNING);
+  assert.equal(s.show(), "Alignement | 100% | 40% | 100 % | 40 % | Orison | — | — | 45 %");
+  assert.ok(s.drive.one("val").classList.contains("warn"));
+  assert.ok(s.fuel.one("bar").classList.contains("mid"), "50 % ou moins");
+  assert.equal(s.on(), "true,true");
+  s.draw(TRAVELING);
+  assert.equal(s.show(), "En route | 0% | 0% | — | — | — | 2:05 | 4.0 Gm | 15 %");
+  assert.ok(!s.drive.one("val").classList.contains("warn"));
+  assert.ok(s.fuel.one("bar").classList.contains("low"), "20 % ou moins");
+  assert.equal(s.on(), "false,true");
+  s.draw({});
+  assert.equal(s.show(), "— | 0% | 0% | — | — | — | — | — | —", "à pied, ou vaisseau sans moteur quantique");
+  assert.equal(s.on(), "false,false");
+});
+
+test("écran Quantique : ne lit que les chemins annoncés, redessiner n'écrit rien", () => {
+  const s = quantum(), read = new Set();
+  for (const values of [ALIGNING, TRAVELING, {}]) {
+    s.draw(values);
+    const before = writes.n;
+    s.app.state.values = new Proxy(s.app.state.values, { get: (o, k) => { if (typeof k === "string") read.add(k); return o[k]; } });
+    s.x.update();
+    assert.equal(writes.n, before, values[Q + "state"] || "rien de reçu");
+  }
+  assert.ok(read.has(Q + "calibration_ratio") && read.has(FUEL), [...read].join());
+  for (const path of read) assert.ok(s.x.needs.some((n) => under(path, n)), path + " lu sans être annoncé");
+  assert.ok(open().x.needs.includes("vehicle.quantum_travel"), "abonné même quand l'écran n'est pas montré");
 });

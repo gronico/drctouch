@@ -428,6 +428,35 @@ func TestDeckIntermediateBuildKnown(t *testing.T) {
 	}
 }
 
+// layout.json de la page MFD sans l'écran Quantique, et de la page Cockpit
+// (branche abandonnée, absente de l'historique de celle-ci) : reconnus tous les
+// deux, pour être remplacés au démarrage.
+func TestLayoutBeforeQuantumScreenKnown(t *testing.T) {
+	for _, sum := range []string{
+		"9e04758d768fdf64bf842c3c82ac1c58e5b135391024073742057ec119074651",
+		"8bff40d0313a69b0acc2b72d51f87522d76b4cbe067cb3d2c8c6751d28c794fb",
+	} {
+		if !slices.Contains(previousDefaults["layout.json"], sum) {
+			t.Errorf("layout.json %s absent de previousDefaults", sum)
+		}
+	}
+}
+
+// Un fichier livré n'est jamais dans la liste des anciens : il serait réécrit
+// à chaque démarrage.
+func TestCurrentDefaultsNotPrevious(t *testing.T) {
+	for name, old := range previousDefaults {
+		b, err := defaults.ReadFile("defaults/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sum := sha256.Sum256(b)
+		if slices.Contains(old, hex.EncodeToString(sum[:])) {
+			t.Errorf("%s : la version livrée est dans previousDefaults", name)
+		}
+	}
+}
+
 // Star Citizen 5.0 est en LIVE : le canal LIVE configuré est pris dès qu'il
 // est installé, même si seule une ancienne phrase du PTU existe. USER.cfg
 // est alors écrit dans LIVE.

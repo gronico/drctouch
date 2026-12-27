@@ -214,6 +214,34 @@ function makeShieldFaces(w) {
   } };
 }
 
+// Voyage quantique : état du moteur, préparation et calibrage en barres, puis destination, temps et
+// distance restants.
+function makeQuantumDrive(w) {
+  const c = valueCard(w, "quantum_drive");
+  const line = (parent, name) => {
+    const row = el("div", "grp-row"), val = el("span", "grp-val");
+    row.append(el("span", "grp-name", name), val);
+    parent.append(row);
+    return val;
+  };
+  const step = (name) => {
+    const box = el("div", "qd-step"), val = line(box, name), bar = el("div", "bar"), fill = el("i");
+    const width = onChange((v) => { fill.style.width = v; });
+    bar.append(fill); box.append(bar); c.node.append(box);
+    return (pct) => { setText(val, pct === null ? "—" : `${pct} %`); width((pct || 0) + "%"); };
+  };
+  const spool = step("Préparation"), calibration = step("Calibrage"), rows = el("div", "grp");
+  const destination = line(rows, "Destination"), eta = line(rows, "Arrivée dans"), left = line(rows, "Distance");
+  c.node.append(rows);
+  return { node: c.node, update() {
+    const q = WidgetsCore.quantumDrive((k) => get(`${w.path}.${k}`));
+    c.set(q.text);
+    setClass(c.val, `val text ${q.level}`.trim());
+    spool(q.spool); calibration(q.calibration);
+    setText(destination, q.destination); setText(eta, q.eta); setText(left, q.distance);
+  } };
+}
+
 // Énergie, comme l'écran du cockpit : une colonne de segments par système. Celles que DRCTouch règle ont
 // − + MIN MAX, et un toucher sur les segments coupe ou rallume le système ; les autres (« items ») n'ont
 // qu'un segment, allumé ou non.
@@ -274,4 +302,4 @@ function makePowerLevels(w) {
   } };
 }
 
-Object.assign(WIDGETS, { mfd: makeMfd, ship_status: makeShipStatus, shield_faces: makeShieldFaces, power_levels: makePowerLevels, flight: makeFlight });
+Object.assign(WIDGETS, { mfd: makeMfd, ship_status: makeShipStatus, shield_faces: makeShieldFaces, power_levels: makePowerLevels, flight: makeFlight, quantum_drive: makeQuantumDrive });

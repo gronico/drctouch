@@ -204,6 +204,8 @@ var previousDefaults = map[string][]string{
 		"646051c3bbaea7d44b87d279ab820213fa60a059c58e2d9ef752b74f8025d5c6", // feature/spooner-2 (première page MFD)
 		"ddbba3a00375cffc36c4628e1152d16b4dadd8c0f9ffd237adba0edde32043ba", // feature/spooner-2 (page MFD disposée comme dans le jeu)
 		"1d065f876eb0b2dc5b9e25b8d82348d1f4ec0806354d4bf509459cde94497ac6", // feature/spooner-2 (écran Vol, contre-mesures)
+		"9e04758d768fdf64bf842c3c82ac1c58e5b135391024073742057ec119074651", // feature/spooner-2 40567b5 (avant l'écran Quantique)
+		"8bff40d0313a69b0acc2b72d51f87522d76b4cbe067cb3d2c8c6751d28c794fb", // feature/auxhud 1a19cdb (page Cockpit, abandonnée)
 	},
 	// deck.json : profils importés de StarDeck (feature/starDeck-import).
 	"deck.json": {

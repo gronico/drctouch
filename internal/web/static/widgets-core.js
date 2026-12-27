@@ -85,6 +85,26 @@
     return { text: enumText(state), info: info.join(" · ") };
   }
 
+  // Écran du voyage quantique : progression pendant la préparation, trajet pendant le voyage.
+  // spool et calibration en %, null quand ils ne veulent rien dire (moteur éteint, voyage en cours).
+  const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  function distance(m) {
+    const [div, unit] = m >= 1e9 ? [1e9, "Gm"] : m >= 1e6 ? [1e6, "Mm"] : [1e3, "km"];
+    return `${(m / div).toFixed(1)} ${unit}`;
+  }
+  function quantumDrive(get) {
+    const state = get("state"), eta = get("eta_seconds"), left = get("remaining_distance_m");
+    const ready = state === "IDLE" || state === "ALIGNING";
+    const pct = (v) => (ready ? Math.round(gauge(v, 1, {}).pct) : null);
+    return {
+      text: enumText(state), level: state === "ALIGNING" || state === "COOLDOWN" ? "warn" : "",
+      destination: get("destination.display_name") || "—",
+      spool: pct(get("spool_ratio")), calibration: pct(get("calibration_ratio")),
+      eta: eta === undefined ? "—" : clock(Math.max(0, Math.round(eta))),
+      distance: left === undefined ? "—" : distance(left),
+    };
+  }
+
   // Contrat suivi : { title, objective, info }.
   function contract(get) {
     const info = [], end = get("ends_at_unix_ms");
@@ -128,7 +148,7 @@
     return [...out];
   }
 
-  const api = { ENUM_FR, EVENT_FR, enumText, level, isSentinel, measure, gauge, lampOn, buttonOn, weaponName, quantum, contract, place, setting, paths };
+  const api = { ENUM_FR, EVENT_FR, enumText, level, isSentinel, measure, gauge, lampOn, buttonOn, weaponName, quantum, quantumDrive, contract, place, setting, paths };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.WidgetsCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
