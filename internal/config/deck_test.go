@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -189,10 +188,8 @@ func TestDeckProfiles(t *testing.T) {
 	}
 }
 
-// Les onglets ouvrent déjà PILOTE, BORD, À PIED et SOCIAL : aucune touche ne le fait en
-// double. Dans un dossier, la place 0,0 reste libre pour RETOUR, que deck.js y met.
+// Les onglets ouvrent déjà chaque page : aucune touche ne le fait en double. Dans un dossier, la place 0,0 reste libre pour RETOUR, que deck.js y met.
 func TestDeckNoTabKeys(t *testing.T) {
-	tabs := []string{"Flight", "Ship", "On Foot", "Social"}
 	folders := 0
 	for _, m := range loadDeck(t).Decks {
 		first := false // la première colonne sert
@@ -201,7 +198,7 @@ func TestDeckNoTabKeys(t *testing.T) {
 				folders++
 			}
 			for _, k := range p.Keys {
-				if k.Kind == "page" && slices.Contains(tabs, k.Target) {
+				if k.Kind == "page" {
 					t.Errorf("%s/%s %d,%d : touche en double avec l'onglet %s", m.ID, p.Name, k.X, k.Y, k.Target)
 				}
 				if p.Folder && k.X == 0 && k.Y == 0 {

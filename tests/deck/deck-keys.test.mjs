@@ -38,6 +38,8 @@ function reader(values = VALUES) {
   return { rc, read };
 }
 const allKeys = data.decks.flatMap((model) => model.pages.flatMap((page) => page.keys.map((k) => ({ k, ctx: { model, page } }))));
+// Touche de page : plus aucune dans le deck.json livré (les onglets suffisent), mais permise dans un deck.json personnalisé.
+allKeys.push({ k: { x: 0, y: 0, kind: "page", target: "Ship", also: ["Ship IFCS"], settings: { nav_arrow: true } }, ctx: { model: data.decks[0], page: data.decks[0].pages[0] } });
 
 test("touches de deck.json : aucun chemin lu sans être annoncé", () => {
   const kinds = new Set();

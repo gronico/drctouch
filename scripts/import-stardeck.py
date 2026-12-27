@@ -22,8 +22,8 @@ de page automatique et les profils de chaque modèle de Stream Deck
   - les libellés affichés (pages, touches, actions, valeurs) sont traduits en
     français d'après scripts/stardeck-fr.json ; les identifiants restent ceux de CIG ;
   - la vitesse reste en m/s, comme le HUD du jeu (FIELD_OVERRIDES) ;
-  - les touches qui mènent à PILOTE, BORD, À PIED ou SOCIAL sont retirées : les
-    onglets de DRCTouch font la même chose (drop_tab_keys).
+  - les touches de page (PILOTE, BORD, ARMES…) sont retirées : les onglets de
+    DRCTouch font la même chose (drop_tab_keys).
 
 Aucune dépendance : Python 3.11+ (tomllib).
 """
@@ -51,9 +51,6 @@ SWITCH = {
     "switch_ms": 1000, "altitude_ms": 3000, "manual": "stay", "return_s": 30,
     "dead_timeout_s": 30, "stale_s": 5,
 }
-
-# Pages ouvertes par un onglet : leurs touches feraient double emploi (drop_tab_keys).
-TAB_PAGES = {"Flight", "Ship", "On Foot", "Social"}
 
 # Valeurs que DRCTouch affiche autrement que StarDeck. La vitesse reste en m/s,
 # l'unité du jeu (proto : « meters per second »), de son HUD et de la page
@@ -203,7 +200,7 @@ def apply_overrides(fields: dict) -> None:
 
 
 def drop_tab_keys(decks: list) -> None:
-    """Retire les touches de page qui doublent un onglet (TAB_PAGES).
+    """Retire les touches de page : chaque page a déjà son onglet.
 
     Sur le XL et le + XL, elles remplissaient la première colonne : elle disparaît, et
     les autres touches avancent d'une place. Dans un dossier, la place 0,0 reste à la
@@ -211,7 +208,7 @@ def drop_tab_keys(decks: list) -> None:
     """
     for d in decks:
         for p in d["pages"]:
-            p["keys"] = [k for k in p["keys"] if not (k["kind"] == "page" and k.get("target") in TAB_PAGES)]
+            p["keys"] = [k for k in p["keys"] if k["kind"] != "page"]
         if any(k["x"] == 0 for p in d["pages"] for k in p["keys"]):
             continue
         d["columns"] -= 1

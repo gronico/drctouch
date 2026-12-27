@@ -134,6 +134,7 @@ try {
   if ((await page.getAttribute('#tabs button[data-deck="Ship"]', "aria-current")) !== "page") fail("onglet SHIP non allumé");
   await page.waitForTimeout(1500);
   if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
+  if (await page.locator('.dk-key[data-kind="page"]').count()) fail("XL, page BORD : ARMES et IFCS ne s'ouvrent plus que par leurs onglets");
   if (!/à la main/.test(await page.textContent(".dk-info"))) fail("page manuelle non signalée");
   // Mode minage dans le jeu : le Deck passe sur MINE (après le délai de 1 s).
   const t0 = Date.now();
