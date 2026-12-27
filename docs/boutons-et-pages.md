@@ -12,7 +12,7 @@ Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **P
 
 ## Personnage
 
-Affiche : Santé, Oxygène, Faim, Soif, Corps (température, cœur), Environnement (température extérieure, radiations, pression, gravité, air respirable), Pilote (solde, CrimeStat, contrat suivi), Position (zone d'armistice), Communication, Keep Alive, Interface, Interactions, Journal. En haut, **Roue d'émotes** et **Choisir les panneaux** (voir le [guide](guide.md#choisir-les-panneaux)).
+Affiche : Santé, Oxygène, Faim, Soif, Corps (température, cœur), Environnement (température extérieure, radiations, pression, gravité, air respirable), Pilote (solde, CrimeStat, contrat suivi), Position (zone d'armistice), Communication, Keep Alive, Interface, Interactions, Journal. En haut, **Choisir les panneaux** (voir le [guide](guide.md#choisir-les-panneaux)).
 
 ## Vaisseau
 

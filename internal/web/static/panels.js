@@ -21,7 +21,6 @@ function makePanels(page, again) {
   if (!PANELS_PAGES.includes(page.id)) return null;
 
   const off = panels.hidden[page.id] || [], bar = el("div", "panels-bar"), back = el("div", "panels-back");
-  if (page.id === "perso" && typeof wheelButton === "function") bar.append(wheelButton("Roue d'émotes", "emotes"));
   const edit = el("button", "chip panels-edit", panels.editing ? "Terminer" : "Choisir les panneaux");
   edit.setAttribute("aria-pressed", String(panels.editing));
   edit.addEventListener("click", () => { panels.editing = !panels.editing; showPage(page.id); });

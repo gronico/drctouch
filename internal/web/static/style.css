@@ -3,7 +3,7 @@
    Principes, variables et composants : docs/architecture.md, « Design ».
 
    Sommaire : 1 variables · 2 base · 3 ossature, rail et barre · 4 cartes · 5 boutons · 6 page Vaisseau
-   et énergie · 7 Deck · 8 Son · 9 suite de Diagnostic · 10 appairage, confirmation, message, 10 bis alertes, saut, roue, panneaux · 11 pages d'aide ·
+   et énergie · 7 Deck · 8 Son · 9 suite de Diagnostic · 10 appairage, confirmation, message, 10 bis alertes, saut, panneaux · 11 pages d'aide ·
    12 rotation, plein écran, mouvement réduit */
 
 /* ---------- 1. Variables ---------- */
@@ -302,8 +302,6 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-bar { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; justify-content: center; width: 100%; }
 .dk-model { min-height: var(--touch); max-width: 100%; padding: 6px 10px; border: 0; border-radius: 8px; background: var(--surface); color: var(--soft); font-size: 14px; }
 .dk-info { color: var(--muted); font-size: 14px; }
-html.narrow .dk-bar { flex-wrap: nowrap; } html.narrow .dk-bar .wheel-open { flex: none; font-size: 0; gap: 0; } html.narrow .dk-model { flex: 0 1 auto; min-width: 0; }
-html.narrow .dk-info { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dk-face { --k: 96px; position: relative; display: flex; flex-direction: column; gap: calc(var(--k) * .18); max-width: 100%; margin: auto; padding: calc(var(--k) * .22); }
 .dk-grid { display: grid; grid-template-columns: repeat(var(--cols), var(--k)); grid-auto-rows: var(--k); gap: calc(var(--k) * .12); justify-content: space-around; }
 .dk-key { position: relative; width: var(--k); height: var(--k); padding: 0; border: 0; border-radius: calc(var(--k) * .11); overflow: hidden; cursor: pointer;
@@ -510,7 +508,7 @@ html[data-nav="bar"] #toast { bottom: calc(64px + var(--safe-b)); } html.stacked
   background: rgba(243, 238, 230, .3); box-shadow: 0 0 0 2px rgba(0, 0, 0, .6); transition: opacity .35s, transform .35s; }
 .finger.up::before { opacity: 0; transform: scale(1.3); }
 
-/* ---------- 10 bis. Par-dessus toutes les pages : alertes, saut quantique, roue ; choix des panneaux ---------- */
+/* ---------- 10 bis. Par-dessus toutes les pages : alertes, saut quantique ; choix des panneaux ---------- */
 /* Alerte du vaisseau (alerts.js) : tout l'écran en rouge, sans prendre aucun toucher. Le mot et le panneau
    la disent aussi sans la couleur. */
 #alert { position: fixed; inset: 0; z-index: 15; display: flex; align-items: flex-start; justify-content: center; pointer-events: none; }
@@ -533,22 +531,6 @@ html.narrow #jump { flex-wrap: wrap; gap: 4px 20px; padding: 6px 12px 14px; } ht
 html.narrow .jump-dest strong, html.narrow .jump-cell strong { font-size: 24px; }
 html.short #jump { gap: 20px; padding: 3px 12px 9px; } html.short .jump-dest strong, html.short .jump-cell strong { font-size: 20px; } html.short .jump-bar { height: 5px; }
 html.fs-ios[data-cross="page-top"] #jump { padding-left: 72px; }
-
-/* Roue d'actions et d'émotes (wheel.js) : catégories au centre, actions autour. */
-#wheel { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: 8px; background: rgba(0, 0, 0, .8); }
-#wheel-box { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; height: 100%; min-height: 0; pointer-events: none; }
-#wheel-box > * { pointer-events: auto; }
-.wheel-kinds { display: flex; flex: none; gap: 8px; } .wheel-kinds .chip { min-width: 120px; font: 700 15px/1 var(--font-num); }
-.wheel-kinds .chip[aria-pressed="true"] { background: var(--brand); color: #fff; }
-.wheel-svg { flex: 1 1 0; width: 100%; min-height: 0; max-width: 760px; max-height: 760px; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; font-family: var(--font-num); }
-.wheel-svg g { pointer-events: auto; cursor: pointer; }
-.wheel-svg text { fill: var(--text); font-weight: 700; pointer-events: none; }
-.wheel-shape { fill: var(--raised); stroke: var(--edge); stroke-width: 1; }
-.wheel-cat .wheel-shape { fill: var(--surface); } .wheel-cat.current .wheel-shape { fill: var(--brand); stroke: var(--brand-hi); }
-.wheel-close circle { fill: var(--well); stroke: var(--edge); stroke-width: 1; }
-.wheel-act.pressed .wheel-shape { fill: var(--raised-hi); stroke: var(--text); stroke-width: 2; }
-.wheel-act.flash-ok .wheel-shape { stroke: var(--ok); stroke-width: 4; } .wheel-act.flash-warn .wheel-shape { stroke: var(--warn); stroke-width: 4; } .wheel-act.flash-bad .wheel-shape { stroke: var(--bad); stroke-width: 4; }
-.wheel-open { gap: 6px; font: 700 14px/1 var(--font-num); } .wheel-open .pp-ico svg { width: 20px; height: 20px; }
 
 /* Page MFD (mfd.js) : quatre écrans, chacun change de contenu avec ‹ et ›. */
 #page[data-page="mfd"] { grid-template-rows: minmax(min-content, 1fr); align-content: stretch; }

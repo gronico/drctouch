@@ -113,10 +113,6 @@ Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent t
 
 Pendant l'alignement puis le voyage, une bande s'affiche au-dessus de la page : destination, calibrage et charge du moteur, puis temps restant, distance et carburant quantique, avec une barre d'avancement. Les touches du Deck se resserrent pour lui laisser la place. Touche la bande pour la fermer jusqu'au prochain saut.
 
-### Roue d'actions et d'émotes
-
-Le bouton **Roue**, à côté du modèle du Deck, ouvre une roue : choisis une catégorie au centre, puis l'action autour. Assis dans un vaisseau, elle montre ses actions (NAV, VOL, ARMES, ÉNERGIE, POSER, CABINE, MODES) ; sinon les émotes (SIGNES, JOIE, HOSTILE, HUMEUR). Les boutons **Vaisseau** et **Émotes** passent de l'une à l'autre. La roue reste ouverte : **FERMER**, ou un toucher à côté, la referme. Les actions protégées (éjection, ouverture des portes, tout éteindre…) n'y sont pas.
-
 ### Choisir les panneaux
 
 Sur les pages **Personnage** et **Vaisseau**, touche **Choisir les panneaux**, puis chaque panneau à masquer. Les panneaux masqués sont listés en haut : touche leur nom pour les remettre. **Terminer** pour finir. Les autres panneaux prennent la place libérée (sur la page Vaisseau, seulement si le modèle 3D est masqué). Le réglage est gardé par l'appareil ; Diagnostic montre toujours tout.
