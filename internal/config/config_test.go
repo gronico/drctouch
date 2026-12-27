@@ -442,18 +442,17 @@ func TestLayoutBeforeQuantumScreenKnown(t *testing.T) {
 	}
 }
 
-// Un fichier livré n'est jamais dans la liste des anciens : il serait réécrit
-// à chaque démarrage.
-func TestCurrentDefaultsNotPrevious(t *testing.T) {
-	for name, old := range previousDefaults {
-		b, err := defaults.ReadFile("defaults/" + name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		sum := sha256.Sum256(b)
-		if slices.Contains(old, hex.EncodeToString(sum[:])) {
-			t.Errorf("%s : la version livrée est dans previousDefaults", name)
-		}
+// Le layout.json livré n'est pas dans la liste des anciens : il serait réécrit
+// à chaque démarrage. (actions.json y est, revenu à une version déjà publiée :
+// il est réécrit à l'identique.)
+func TestCurrentLayoutNotPrevious(t *testing.T) {
+	b, err := defaults.ReadFile("defaults/layout.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(b)
+	if slices.Contains(previousDefaults["layout.json"], hex.EncodeToString(sum[:])) {
+		t.Error("layout.json : la version livrée est dans previousDefaults")
 	}
 }
 
