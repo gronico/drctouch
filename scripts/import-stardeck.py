@@ -21,7 +21,9 @@ de page automatique et les profils de chaque modèle de Stream Deck
     la police de CIG n'est pas reprise ;
   - les libellés affichés (pages, touches, actions, valeurs) sont traduits en
     français d'après scripts/stardeck-fr.json ; les identifiants restent ceux de CIG ;
-  - la vitesse reste en m/s, comme le HUD du jeu (FIELD_OVERRIDES).
+  - la vitesse reste en m/s, comme le HUD du jeu (FIELD_OVERRIDES) ;
+  - les touches qui mènent à PILOTE, BORD, À PIED ou SOCIAL sont retirées : les
+    onglets de DRCTouch font la même chose (drop_tab_keys).
 
 Aucune dépendance : Python 3.11+ (tomllib).
 """
@@ -49,6 +51,9 @@ SWITCH = {
     "switch_ms": 1000, "altitude_ms": 3000, "manual": "stay", "return_s": 30,
     "dead_timeout_s": 30, "stale_s": 5,
 }
+
+# Pages ouvertes par un onglet : leurs touches feraient double emploi (drop_tab_keys).
+TAB_PAGES = {"Flight", "Ship", "On Foot", "Social"}
 
 # Valeurs que DRCTouch affiche autrement que StarDeck. La vitesse reste en m/s,
 # l'unité du jeu (proto : « meters per second »), de son HUD et de la page
@@ -197,6 +202,28 @@ def apply_overrides(fields: dict) -> None:
                 f[k] = v
 
 
+def drop_tab_keys(decks: list) -> None:
+    """Retire les touches de page qui doublent un onglet (TAB_PAGES).
+
+    Sur le XL et le + XL, elles remplissaient la première colonne : elle disparaît, et
+    les autres touches avancent d'une place. Dans un dossier, la place 0,0 reste à la
+    touche RETOUR que deck.js y met : les actions se suivent juste après.
+    """
+    for d in decks:
+        for p in d["pages"]:
+            p["keys"] = [k for k in p["keys"] if not (k["kind"] == "page" and k.get("target") in TAB_PAGES)]
+        if any(k["x"] == 0 for p in d["pages"] for k in p["keys"]):
+            continue
+        d["columns"] -= 1
+        for p in d["pages"]:
+            for k in p["keys"]:
+                k["x"] -= 1
+            if p.get("folder"):
+                actions = sorted((k for k in p["keys"] if k["kind"] == "trigger"), key=lambda k: (k["y"], k["x"]))
+                for i, k in enumerate(actions, start=1):
+                    k["y"], k["x"] = divmod(i, d["columns"])
+
+
 def copy_icons(src: pathlib.Path) -> int:
     """Copie tools/sc-icons et l'emblème de StarDeck dans sc-icons/ ; renvoie le nombre de fichiers.
 
@@ -274,6 +301,7 @@ def main() -> int:
     except (OSError, subprocess.CalledProcessError):
         pass
     untranslated = apply_fr(fields, acts, decks)
+    drop_tab_keys(decks)
     n_icons = copy_icons(src)
     lost = missing_icons(acts, decks)
     apply_overrides(fields)
@@ -285,7 +313,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées",
         },
         "switch": SWITCH,
         "fields": fields,

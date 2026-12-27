@@ -92,10 +92,11 @@ try {
   console.log(`onglet Deck : ${first} ms au premier affichage (profils téléchargés), ${best} ms ensuite`);
   if (best > LIMITE_PAGE) fail("onglet Deck trop lent : " + best + " ms");
 
-  // Modèle Stream Deck XL : 8×4 touches, page PILOT choisie toute seule (siège pilote, mode vol).
+  // Modèle Stream Deck XL : 7×4 touches, page PILOT choisie toute seule (siège pilote, mode vol).
   await page.selectOption(".dk-model", "xl");
   await page.waitForSelector(".dk-key[data-kind]");
-  if ((await page.locator(".dk-key").count()) !== 32) fail("XL : 32 touches attendues");
+  if ((await page.locator(".dk-key").count()) !== 28) fail("XL : 28 touches attendues");
+  if (await page.locator('.dk-key[data-kind="page"]').count()) fail("XL, page PILOTE : aucune touche ne doit doubler un onglet");
   const xlTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
   if (xlTabs !== "PILOTE BORD ARMES IFCS À PIED SOCIAL MINAGE RÉCUP SCAN") fail("onglets des pages du XL : " + xlTabs);
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
@@ -103,30 +104,30 @@ try {
   if (!/pilote/.test(info)) fail("place du joueur non affichée : " + info);
   // La vitesse affiche « — » tant que la première télémétrie n'est pas arrivée :
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
-  const speed = await waitFor(async () => { const t = await keyText(page, 2, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
-  await waitFor(async () => (await keyText(page, 2, 0)) !== speed, "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[3, 0, /BOUCLIER \| \d+%/], [4, 0, /COQUE \| 97%/], [5, 0, /H2 \| 82%/], [7, 0, /MODE \| SCM/], [1, 1, /IMPACT/], [7, 1, /MODE OP \| VOL/], [7, 2, /QUANTIQUE \| PRÊT/], [7, 3, /JEU \| EN JEU/]]) {
+  const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
+  await waitFor(async () => (await keyText(page, 1, 0)) !== speed, "vitesse qui bouge sur la touche");
+  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+%/], [3, 0, /COQUE \| 97%/], [4, 0, /H2 \| 82%/], [6, 0, /MODE \| SCM/], [0, 1, /IMPACT/], [6, 1, /MODE OP \| VOL/], [6, 2, /QUANTIQUE \| PRÊT/], [6, 3, /JEU \| EN JEU/]]) {
     const t = await keyText(page, x, y);
     if (!re.test(t)) fail(`touche ${x},${y} : ${t}`);
   }
-  if ((await keyAt(page, 1, 1).locator("svg").getAttribute("data-lamp")) !== "nominal") fail("voyant HIT : nominal attendu");
+  if ((await keyAt(page, 0, 1).locator("svg").getAttribute("data-lamp")) !== "nominal") fail("voyant HIT : nominal attendu");
   // Mise à jour de toute la page : bien en dessous des 100 ms entre deux envois.
   const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 50; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 50; });
-  console.log("mise à jour de la page PILOT (32 touches) :", upd.toFixed(2), "ms");
+  console.log("mise à jour de la page PILOT (28 touches) :", upd.toFixed(2), "ms");
   if (upd > 25) fail("mise à jour du Deck trop lente : " + upd + " ms");
   await page.waitForTimeout(600);
   await page.screenshot({ path: join(shots, "deck-xl-tablette.png") });
 
   // Interrupteur : GEAR bascule dans le jeu, la touche suit.
-  const gear = keyAt(page, 1, 2);
+  const gear = keyAt(page, 0, 2);
   const gearState = () => gear.locator("svg").getAttribute("data-state");
   const g0 = await gearState();
   if (!["on", "off"].includes(g0)) fail("état du train : " + g0);
   await gear.click();
   await waitFor(async () => (await gearState()) !== g0, "train basculé depuis le Deck");
   // Mode maître : SCM → NAV (appui NAV/SCM de StarDeck).
-  await keyAt(page, 7, 0).click();
-  await waitFor(async () => /MODE \| NAV/.test(await keyText(page, 7, 0)), "mode maître NAV");
+  await keyAt(page, 6, 0).click();
+  await waitFor(async () => /MODE \| NAV/.test(await keyText(page, 6, 0)), "mode maître NAV");
 
   // Page choisie à la main : elle reste, puis l'automatique reprend au changement de place.
   await page.click('#tabs button[data-deck="Ship"]');
@@ -162,7 +163,7 @@ try {
   await page.click('#tabs button[data-page="vaisseau"]');
   await page.click('#tabs button[data-deck="Social"]');
   await page.waitForSelector(".dk-key[data-kind]");
-  await keyAt(page, 2, 0).click();
+  await keyAt(page, 1, 0).click();
   await waitFor(async () => (await deckPageName(page)) === "Signal", "dossier SIGNAL");
   if (!/RETOUR/.test(await keyText(page, 0, 0))) fail("touche retour du dossier absente");
   if ((await page.getAttribute('#tabs button[data-deck="Social"]', "aria-current")) !== "page") fail("dossier ouvert : l'onglet SOCIAL doit rester allumé");
@@ -172,8 +173,8 @@ try {
   if ((await deckPageName(page)) !== "Social") fail("retour du dossier vers SOCIAL");
 
   // Commande dangereuse : appui long protégé (barre qui se remplit), relâcher annule.
-  const exit = keyAt(page, 6, 3);
-  if (!/SORTIE URG/.test(await keyText(page, 6, 3))) fail("touche sortie de siège : " + (await keyText(page, 6, 3)));
+  const exit = keyAt(page, 5, 3);
+  if (!/SORTIE URG/.test(await keyText(page, 5, 3))) fail("touche sortie de siège : " + (await keyText(page, 5, 3)));
   const box = await exit.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -219,13 +220,12 @@ try {
   if (!["mk2", "mini", "neo"].includes(model)) fail("téléphone : modèle " + model);
   await pp.waitForTimeout(500);
   await pp.screenshot({ path: join(shots, "deck-telephone.png") });
-  // Changer de page n'agit pas dans le jeu ; une touche d'action, si.
+  // Changer de page (par l'onglet : aucune touche ne le double) n'agit pas dans le jeu ; une touche d'action, si.
   await pp.evaluate(() => { window.__sent = []; const s = app.ws.send.bind(app.ws); app.ws.send = (m) => { window.__sent.push(JSON.parse(m).t); s(m); }; });
-  const pageKey = pp.locator('.dk-key[data-kind="page"]').first();
-  if (await pageKey.count()) {
-    await pageKey.click();
-    if ((await pp.evaluate(() => window.__sent)).includes("press")) fail("téléphone : une touche de page ne doit rien envoyer au jeu");
-  }
+  if (await pp.locator('.dk-key[data-kind="page"]').count()) fail("téléphone : aucune touche ne doit doubler un onglet");
+  await pp.click('#tabs button[data-deck="Ship"]');
+  await waitFor(async () => (await deckPageName(pp)) === "Ship", "téléphone : onglet BORD");
+  if ((await pp.evaluate(() => window.__sent)).includes("press")) fail("téléphone : un onglet ne doit rien envoyer au jeu");
   const trig = pp.locator('.dk-key[data-kind="state-toggle"], .dk-key[data-kind="trigger"]').first();
   if (await trig.count()) {
     await trig.click();

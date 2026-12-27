@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -86,7 +87,7 @@ func TestDeckProfiles(t *testing.T) {
 		t.Errorf("provenance incomplète : %v", d.Source)
 	}
 	want := map[string][3]int{ // colonnes, rangées, molettes
-		"mk2": {5, 3, 0}, "xl": {8, 4, 0}, "plus": {4, 2, 4}, "plus-xl": {9, 4, 6}, "galleon": {3, 4, 4},
+		"mk2": {5, 3, 0}, "xl": {7, 4, 0}, "plus": {4, 2, 4}, "plus-xl": {8, 4, 6}, "galleon": {3, 4, 4},
 		"virtual": {3, 4, 0}, "mini": {3, 2, 0}, "neo": {4, 2, 0}, "mobile": {5, 3, 0},
 	}
 	if len(d.Decks) != len(want) {
@@ -185,6 +186,36 @@ func TestDeckProfiles(t *testing.T) {
 				t.Errorf("%s : pages %v", id, got)
 			}
 		}
+	}
+}
+
+// Les onglets ouvrent déjà PILOTE, BORD, À PIED et SOCIAL : aucune touche ne le fait en
+// double. Dans un dossier, la place 0,0 reste libre pour RETOUR, que deck.js y met.
+func TestDeckNoTabKeys(t *testing.T) {
+	tabs := []string{"Flight", "Ship", "On Foot", "Social"}
+	folders := 0
+	for _, m := range loadDeck(t).Decks {
+		first := false // la première colonne sert
+		for _, p := range m.Pages {
+			if p.Folder {
+				folders++
+			}
+			for _, k := range p.Keys {
+				if k.Kind == "page" && slices.Contains(tabs, k.Target) {
+					t.Errorf("%s/%s %d,%d : touche en double avec l'onglet %s", m.ID, p.Name, k.X, k.Y, k.Target)
+				}
+				if p.Folder && k.X == 0 && k.Y == 0 {
+					t.Errorf("%s/%s : la place 0,0 doit rester à la touche RETOUR", m.ID, p.Name)
+				}
+				first = first || k.X == 0
+			}
+		}
+		if !first {
+			t.Errorf("%s : première colonne vide", m.ID)
+		}
+	}
+	if folders != 8 {
+		t.Errorf("%d dossiers d'émotes, 8 attendus (XL et + XL)", folders)
 	}
 }
 

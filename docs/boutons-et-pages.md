@@ -157,7 +157,7 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 
 ## Deck
 
-Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Personnage, Vaisseau, MFD, Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 9 modèles, pages PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL, MINAGE, RÉCUP, SCAN et dossiers d'émotes, libellés traduits en français (`scripts/stardeck-fr.json`), 1 129 touches en tout. Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
+Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Personnage, Vaisseau, MFD, Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 9 modèles, pages PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL, MINAGE, RÉCUP, SCAN et dossiers d'émotes, libellés traduits en français (`scripts/stardeck-fr.json`), 996 touches en tout (celles qui doublaient les onglets PILOTE, BORD, À PIED et SOCIAL sont retirées). Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
 
 ## Son
 

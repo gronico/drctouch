@@ -70,10 +70,10 @@ Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de 
              "mining": "Mining", "salvage": "Salvage", "scanning": "Scanning", "switch_ms": 1000, "altitude_ms": 3000},
   "fields": {"gear": {"path": "vehicle.flight.state.gear", "label": "TRAIN", "kind": "Enum", "toggle": "v_toggle_landing_system"}},
   "actions": {"v_lights": {"label": "FEUX", "category": "Vaisseau", "glyph": "3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg"}},
-  "decks": [{"id": "xl", "label": "Stream Deck XL", "columns": 8, "rows": 4, "pages": [
+  "decks": [{"id": "xl", "label": "Stream Deck XL", "columns": 7, "rows": 4, "pages": [
     {"name": "Flight", "label": "PILOTE", "keys": [
-      {"x": 1, "y": 2, "kind": "state-toggle", "field": "gear"},
-      {"x": 2, "y": 3, "kind": "trigger", "game_action": "v_invoke_ping"}
+      {"x": 0, "y": 2, "kind": "state-toggle", "field": "gear"},
+      {"x": 1, "y": 3, "kind": "trigger", "game_action": "v_invoke_ping"}
     ]}
   ]}]
 }
@@ -86,7 +86,7 @@ Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de 
 | `actions` | Libellé court et catégorie de chaque action du jeu ; `glyph` : son icône, chemin sous `internal/web/static/sc-icons/` (sans `glyph`, la touche garde un simple rond) ; `danger` : icône en rouge, hachures, ⚠ et MAINTENIR (comme pour toute action protégée dans `actions.json`) |
 | `decks` | Les modèles : `columns`, `rows`, `encoders` (molettes), et leurs `pages` (`name`, `label`, `folder` et `parent` pour un dossier, `icon` pour l'icône d'un dossier) |
 
-Une touche a une place (`x`, `y`, à partir de 0 en haut à gauche) et un `kind` : `trigger` (`game_action`), `state-toggle` (`field`), `gauge` (`field`, et dans `settings` : `visual` = `number`, `progress`, `ring`, `led_arc` ou `graph`, `progress_style` = `segments`, `range_min`, `range_max`, `accent_color`, `low`, `high`, `press_kind` = `game` avec `press_action`), `annunciator` (`field`), `page` ou `folder` (`target`, `also` = autres pages où elle est allumée), `boost`, `flight-instrument` (`settings.fi_metric` = `speed`, `heading`, `alt`, `radar_alt`, `vsi`, `density`, `g`), `master-mode` (`settings.mm_press` = `cycle`, `nav`, `scm` ou `nav_scm`), `operator-mode`, `quantum-drive`, `pilot`, `mission`, `navigation`, `status`. Une page a aussi ses `dials` : `{"at": 0, "dial": "encoder-pilot"}` (`encoder-pilot`, `encoder-navigation`, `encoder-mission`, `encoder-instruments`, `encoder-game`, `encoder-ship`).
+Une touche a une place (`x`, `y`, à partir de 0 en haut à gauche) et un `kind` : `trigger` (`game_action`), `state-toggle` (`field`), `gauge` (`field`, et dans `settings` : `visual` = `number`, `progress`, `ring`, `led_arc` ou `graph`, `progress_style` = `segments`, `range_min`, `range_max`, `accent_color`, `low`, `high`, `press_kind` = `game` avec `press_action`), `annunciator` (`field`), `page` ou `folder` (`target`, `also` = autres pages où elle est allumée ; l'import retire les touches `page` vers PILOTE, BORD, À PIED et SOCIAL, que les onglets ouvrent déjà ; dans un dossier, la place 0,0 est laissée à la touche RETOUR), `boost`, `flight-instrument` (`settings.fi_metric` = `speed`, `heading`, `alt`, `radar_alt`, `vsi`, `density`, `g`), `master-mode` (`settings.mm_press` = `cycle`, `nav`, `scm` ou `nav_scm`), `operator-mode`, `quantum-drive`, `pilot`, `mission`, `navigation`, `status`. Une page a aussi ses `dials` : `{"at": 0, "dial": "encoder-pilot"}` (`encoder-pilot`, `encoder-navigation`, `encoder-mission`, `encoder-instruments`, `encoder-game`, `encoder-ship`).
 
 `accent_color` est la couleur donnée par StarDeck à une jauge : la page la montre par un petit filet en haut de la touche. Le niveau reste en blanc cassé, puis orange et rouge aux seuils `low` et `high` : la barre de SANTÉ, rouge dans StarDeck même à 100 %, passerait sinon pour une alerte.
 

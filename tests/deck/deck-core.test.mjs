@@ -251,7 +251,7 @@ test("molettes : boutons dessinés sauf sur le + XL, dont les bandes prennent la
   assert.ok(Math.abs(units("plus-xl").down - (4 + 3 * 0.12 + 0.44 + 2.1)) < 1e-9);
   assert.ok(Math.abs(units("plus").down - (2 + 0.12 + 0.44 + 2.4)) < 1e-9);
   assert.ok(Math.abs(units("xl").down - (4 + 3 * 0.12 + 0.44)) < 1e-9);
-  assert.ok(Math.abs(units("plus-xl").across - (9 + 8 * 0.12 + 0.44)) < 1e-9);
+  assert.ok(Math.abs(units("plus-xl").across - (8 + 7 * 0.12 + 0.44)) < 1e-9);
 });
 
 test("modèle par défaut selon l'écran", () => {
