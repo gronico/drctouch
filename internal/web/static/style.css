@@ -290,6 +290,28 @@ html.narrow .pp-cols { gap: 6px; } html.narrow .pp-head { font-size: 12px; } htm
 html.narrow .pp .btn { padding-left: 2px; padding-right: 2px; } html.narrow .pp .btn.pp-small, html.narrow .pp .btn.pp-toggle { font-size: 11px; }
 html.short .pp .btn.pp-bolt { min-height: 90px; } html.short .pp .btn.pp-bolt .pp-ico svg { width: 48px; height: 48px; }
 
+/* Page Cockpit : un écran par système, côte à côte quand la place le permet, puis l'énergie dessous.
+   Boucliers : le vaisseau vu de dessus, un arc par face, rempli depuis son milieu. */
+html #page[data-page="cockpit"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+html #page[data-page="cockpit"] > .w { grid-column: auto; border-top: 2px solid var(--brand); } html #page[data-page="cockpit"] > .pp { grid-column: 1 / -1; }
+/* Deux colonnes, tablette debout ou téléphone couché : le troisième écran prend toute la ligne. */
+html.short #page[data-page="cockpit"], html[data-size="tablet"][data-orient="portrait"] #page[data-page="cockpit"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.short #page[data-page="cockpit"] > .w:nth-child(3), html[data-size="tablet"][data-orient="portrait"] #page[data-page="cockpit"] > .w:nth-child(3) { grid-column: 1 / -1; }
+/* Un bouton à interrupteur par ligne : son nom ne se coupe pas au milieu d'un mot. */
+#page[data-page="cockpit"] .panel-grid > .btn.check { grid-column: 1 / -1; }
+#page[data-page="cockpit"] .panel-grid > .w[data-type="value"] .val { font-size: 28px; }
+.panel-grid > .w[data-type="shield_map"], .panel-grid > .w[data-type="quantum_drive"], .panel-grid > .w[data-type="weapons"], .panel-grid > .w[data-type="annunciators"] { grid-column: 1 / -1; }
+.ck-map { display: block; width: 100%; max-width: 280px; margin: 0 auto; }
+.ck-map path { fill: none; stroke-width: 11; } .ck-map .ck-track { stroke: var(--raised); }
+.ck-map .ck-arc { stroke: var(--text); } .ck-map .ck-arc.warn { stroke: var(--warn); } .ck-map .ck-arc.bad { stroke: var(--bad); }
+.ck-map .ck-hull { fill: var(--raised); stroke: var(--edge); stroke-width: 1.5; stroke-linejoin: round; }
+.ck-map text { fill: var(--text); font: 700 15px/1 var(--font-num); text-anchor: middle; }
+.ck-map text.warn { fill: var(--warn); } .ck-map text.bad { fill: var(--bad); }
+.w[data-type="shield_map"] .val { font-size: 28px; text-align: center; }
+.ck-step { margin-top: 10px; } .ck-step .bar { margin-top: 4px; }
+.ck-step .grp-row { padding: 0; border-bottom: 0; }
+#page.stale .ck-map { opacity: .35; }
+
 /* ---------- 7. Deck : un Stream Deck dans le navigateur (profils de StarDeck) ----------
    Posé directement sur le fond noir. Trois familles de touches :
      lire         à plat, la valeur en grand (.passive) ;

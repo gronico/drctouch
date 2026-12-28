@@ -428,11 +428,12 @@ func TestDeckIntermediateBuildKnown(t *testing.T) {
 	}
 }
 
-// layout.json de la page MFD avec l'écran Quantique, retiré depuis, et de la page Cockpit
-// (branche abandonnée, absente de l'historique de celle-ci) : reconnus tous les
-// deux, pour être remplacés au démarrage.
-func TestLayoutWithQuantumScreenKnown(t *testing.T) {
+// layout.json juste avant l'onglet Cockpit, de la page MFD avec l'écran Quantique, et de la
+// première page Cockpit (feature/auxhud, absente de l'historique de develop) : reconnus tous
+// les trois, pour être remplacés au démarrage. Sinon le nouvel onglet n'apparaîtrait pas.
+func TestLayoutBeforeCockpitKnown(t *testing.T) {
 	for _, sum := range []string{
+		"9e04758d768fdf64bf842c3c82ac1c58e5b135391024073742057ec119074651",
 		"fcf760307a827994b69971ce6cdd52c2d17dade4ddaf0682c71ab226a21509e0",
 		"8bff40d0313a69b0acc2b72d51f87522d76b4cbe067cb3d2c8c6751d28c794fb",
 	} {
@@ -593,6 +594,62 @@ func TestAllPreviousDefaultsKnown(t *testing.T) {
 				t.Errorf("%s : version du commit %s absente de previousDefaults (%x)", name, c[:7], sum)
 			}
 		}
+	}
+}
+
+// Page Cockpit : un écran par système (boucliers, quantique, armes), puis le même
+// panneau d'énergie que la page Énergie.
+func TestCockpitPage(t *testing.T) {
+	s, err := Open(t.TempDir(), secret.Plain{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := s.Layout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var layout struct {
+		Pages []struct {
+			ID      string
+			Widgets []layoutWidget
+		}
+	}
+	if err := json.Unmarshal(raw, &layout); err != nil {
+		t.Fatal(err)
+	}
+	pages, power := map[string][]layoutWidget{}, map[string]string{}
+	for _, p := range layout.Pages {
+		pages[p.ID] = p.Widgets
+		for _, w := range p.Widgets {
+			if w.Type == "power_panel" {
+				b, err := json.Marshal(w)
+				if err != nil {
+					t.Fatal(err)
+				}
+				power[p.ID] = string(b)
+			}
+		}
+	}
+	screens := []string{}
+	for _, w := range pages["cockpit"] {
+		if w.Type == "panel" {
+			screens = append(screens, w.Label)
+		}
+	}
+	if got := strings.Join(screens, ", "); got != "Boucliers, Quantique, Armes" {
+		t.Errorf("écrans du Cockpit : %s", got)
+	}
+	found := map[string]bool{}
+	for _, w := range flattenWidgets(pages["cockpit"]) {
+		found[w.Type] = true
+	}
+	for _, want := range []string{"shield_map", "quantum_drive", "weapons", "countermeasures", "power_panel"} {
+		if !found[want] {
+			t.Errorf("page Cockpit : %s absent", want)
+		}
+	}
+	if power["cockpit"] == "" || power["cockpit"] != power["energie"] {
+		t.Error("le panneau d'énergie du Cockpit doit être celui de la page Énergie")
 	}
 }
 

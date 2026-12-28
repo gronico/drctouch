@@ -103,6 +103,38 @@ test("voyage quantique : seulement ce que le jeu donne", () => {
   assert.equal(W.quantum(from({ state: "TRAVELING", eta_seconds: 0 })).info, "0 s", "zéro reçu est une mesure");
 });
 
+test("boucliers : faces dans l'ordre du jeu, selon leur nombre", () => {
+  const show = (faces) => W.shieldFaces(faces).map((f) => `${f.name} ${Math.round(f.pct)}${f.level && " " + f.level}`).join(", ");
+  assert.equal(show([1, 0.35, 0, 0.8]), "Avant 100, Arrière 35 warn, Gauche 0 bad, Droite 80");
+  assert.equal(show([0.5, 1.4]), "Avant 50, Arrière 100", "bornée à 100 %");
+  assert.equal(show([0.9]), "Bulle 90");
+  assert.equal(show([]), "");
+  assert.equal(show(undefined), "", "pas de générateur de bouclier");
+  assert.equal(show([1, 1, 1]), "", "nombre de faces inconnu : aucun arc plutôt qu'un arc faux");
+});
+
+test("boucliers : les arcs font le tour du vaisseau sans se chevaucher, chacun à sa place", () => {
+  for (const n of [2, 4]) {
+    const arcs = W.shieldFaces(new Array(n).fill(1)).map((f) => ({ ...f, mid: (((f.from + f.to) / 2) % 360 + 360) % 360 }));
+    assert.deepEqual(arcs.map((f) => f.mid), n === 2 ? [0, 180] : [0, 180, 270, 90], `${n} faces : avant en haut, gauche à gauche`);
+    const total = arcs.reduce((t, f) => t + f.to - f.from, 0);
+    assert.ok(total < 360 && total > 300, `${n} faces : ${total}°`);
+    const around = [...arcs].sort((a, b) => a.mid - b.mid);
+    around.forEach((f, i) => { const next = around[(i + 1) % n]; assert.ok(f.mid + (f.to - f.from) / 2 < next.mid + (i + 1 === n ? 360 : 0) - (next.to - next.from) / 2, f.name); });
+  }
+});
+
+test("moteur quantique : préparation, trajet, refroidissement, rien", () => {
+  const q = (o) => { const r = W.quantumDrive(from(o)); return [r.text, r.level, r.destination, r.spool, r.calibration, r.eta, r.distance].join(" | "); };
+  assert.equal(q({ state: "ALIGNING", spool_ratio: 0.5, calibration_ratio: 0.254, "destination.display_name": "Hurston" }), "Alignement | warn | Hurston | 50 | 25 | — | —");
+  assert.equal(q({ state: "IDLE" }), "Prêt |  | — | 0 | 0 | — | —", "le jeu omet les zéros");
+  assert.equal(q({ state: "TRAVELING", eta_seconds: 61.4, remaining_distance_m: 12.34e6 }), "En route |  | — |  |  | 1:01 | 12.3 Mm");
+  assert.equal(q({ state: "TRAVELING", eta_seconds: 0, remaining_distance_m: 0 }), "En route |  | — |  |  | 0:00 | 0.0 km", "zéro reçu est une mesure");
+  assert.equal(q({ state: "TRAVELING", eta_seconds: 59.7, remaining_distance_m: 2.5e9 }), "En route |  | — |  |  | 1:00 | 2.5 Gm");
+  assert.equal(q({ state: "COOLDOWN" }), "Refroidissement | warn | — |  |  | — | —");
+  assert.equal(q({}), "— |  | — |  |  | — | —", "à pied ou sans moteur quantique");
+});
+
 test("contrat suivi", () => {
   assert.deepEqual(W.contract(from({})), { title: "Aucun contrat suivi", objective: "", info: "" });
   const c = W.contract(from({ title: "Livraison", "current_objective.text": "Aller à Orison", objectives_total: 3, giver_name: "Covalex" }));

@@ -237,6 +237,52 @@
       ]
     },
     {
+      "id": "cockpit", "title": "Cockpit",
+      "widgets": [
+        {"type": "panel", "label": "Boucliers", "widgets": [
+          {"type": "shield_map", "path": "vehicle.shields.faces", "level": "vehicle.shields.level"},
+          {"type": "gauge", "label": "Coque", "path": "vehicle.health", "max": 1, "optional": true},
+          {"type": "annunciators", "label": "Alertes", "path": "vehicle.annunciators", "only": ["shld", "hit", "misl", "prox"]}
+        ]},
+        {"type": "panel", "label": "Quantique", "widgets": [
+          {"type": "quantum_drive", "path": "vehicle.quantum_travel"},
+          {"type": "gauge", "label": "Carburant quantique", "path": "vehicle.flight.instruments.quantum_fuel", "max": 1, "low": {"warning": 50, "danger": 20}, "optional": true},
+          {"type": "button", "button": "quantum_mode", "state_path": "actor.state.operator_mode", "on": ["QUANTUM_NAVIGATION"]},
+          {"type": "button", "button": "quantum", "state_path": "vehicle.quantum_travel.state", "on": ["ALIGNING", "TRAVELING"]}
+        ]},
+        {"type": "panel", "label": "Armes", "widgets": [
+          {"type": "value", "label": "Groupe", "path": "weapons.preset_name", "optional": true},
+          {"type": "countermeasures", "label": "Contre-mesures", "path": "weapons.countermeasures"},
+          {"type": "weapons", "label": "Prêtes à tirer", "path": "weapons.weapons"},
+          {"type": "button", "button": "gimbals", "state_path": "weapons.settings.gimbals_locked", "on": [true]},
+          {"type": "button", "button": "stagger", "state_path": "weapons.settings.staggered_fire", "on": [true]},
+          {"type": "button", "button": "decoy"},
+          {"type": "button", "button": "noise"}
+        ]},
+        {"type": "power_panel", "w": 4,
+          "strip": [
+            {"label": "PWR", "path": "vehicle.annunciators.pwr", "kind": "ann"},
+            {"label": "WPN", "path": "vehicle.annunciators.wpn", "kind": "ann"},
+            {"label": "THR", "path": "vehicle.annunciators.thr", "kind": "ann"},
+            {"label": "SHLD", "path": "vehicle.annunciators.shld", "kind": "ann"},
+            {"label": "COOL", "path": "vehicle.annunciators.cool", "kind": "ann"},
+            {"label": "RADAR", "path": "vehicle.annunciators.radr", "kind": "ann"},
+            {"label": "QUANTIQUE", "path": "vehicle.quantum_travel.state", "kind": "quantum"},
+            {"label": "REFROID.", "path": "vehicle.power.coolers"},
+            {"label": "CAPTEURS", "path": "vehicle.power.sensors"},
+            {"label": "SUPPORT VIE", "path": "vehicle.power.life_support"},
+            {"label": "GRAVITÉ", "path": "vehicle.power.gravity_generators"}
+          ],
+          "columns": [
+            {"label": "Armes", "icon": "weapons", "state_path": "vehicle.power.weapons", "toggle": "power_weapons", "up": "weapons_up", "down": "weapons_down", "max": "weapons_max", "min": "weapons_min"},
+            {"label": "Moteurs", "icon": "engines", "state_path": "vehicle.power.engines", "toggle": "power_thrusters", "up": "engines_up", "down": "engines_down", "max": "engines_max", "min": "engines_min"},
+            {"label": "Boucliers", "icon": "shields", "state_path": "vehicle.power.shield_generators", "toggle": "power_shields", "up": "shields_up", "down": "shields_down", "max": "shields_max", "min": "shields_min"}
+          ],
+          "global": {"power": "power", "state_path": "vehicle.power.powerplants", "reset": "power_reset", "throttle_up": "power_throttle_up", "throttle_down": "power_throttle_down"}
+        }
+      ]
+    },
+    {
       "id": "mfd", "title": "MFD",
       "widgets": [
         {"type": "mfd", "w": 4, "slots": ["energie", "etat", "armes", "pilotage"], "screens": [

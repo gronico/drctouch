@@ -113,8 +113,8 @@ function tabsRoom(v) {
   return { d, avail: v.w - 16 - (d.stacked ? 0 : 260) };
 }
 const SCREENS = [
-  ["tablette", 1180, 820, 12], ["iPad", 1024, 768, 12], ["iPad mini", 1133, 744, 12], ["iPad Pro", 1366, 1024, 12],
-  ["PC", 1920, 1080, 12], ["téléphone couché", 844, 390, 10], ["téléphone debout", 390, 844, 10], ["petit téléphone", 360, 640, 10],
+  ["tablette", 1180, 820, 13], ["iPad", 1024, 768, 13], ["iPad mini", 1133, 744, 13], ["iPad Pro", 1366, 1024, 13],
+  ["PC", 1920, 1080, 13], ["téléphone couché", 844, 390, 10], ["téléphone debout", 390, 844, 10], ["petit téléphone", 360, 640, 10],
 ];
 
 for (const [name, W, H, n] of SCREENS) {
@@ -124,7 +124,7 @@ for (const [name, W, H, n] of SCREENS) {
       if (a % 180) assert.deepEqual(v, { w: H, h: W });
       const { d, avail } = tabsRoom(v);
       if (d.nav === "rail") {
-        const f = column(avail, n, 4, 3), rows = f.paired ? n - 1 : n;
+        const f = column(avail, n, 4, 6), rows = f.paired ? n - 3 : n; // 6 onglets après ceux du Deck
         assert.equal(f.scroll, false, `défilement inutile (hauteur ${avail})`);
         assert.ok(f.h >= TOUCH && f.h * rows + 4 * (rows - 1) <= avail, `${f.h} × ${rows} dans ${avail}`);
         assert.ok(f.icon + f.font <= f.h, "icône et nom tiennent dans l'onglet");

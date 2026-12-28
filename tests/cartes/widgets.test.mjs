@@ -1,4 +1,4 @@
-// Dessin des cartes de layout.json (widgets.js, buttons.js, power.js, mfd.js, ship.js) et boucle de dessin
+// Dessin des cartes de layout.json (widgets.js, buttons.js, power.js, cockpit.js, mfd.js, ship.js) et boucle de dessin
 // (app.js), sous Node avec un faux document : node --test tests/cartes/
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ const { under } = require("../../internal/web/static/values-core.js");
 const json = (name) => JSON.parse(readFileSync(new URL("../../internal/config/defaults/" + name, import.meta.url), "utf8"));
 const layout = json("layout.json");
 const HELLO = { device: {}, buttons: { ...json("actions.json").buttons }, layout };
-const page = () => runPage(["mfd-core.js", "ship.js", "power.js", "widgets.js", "mfd.js"], HELLO, "makeWidget, get");
+const page = () => runPage(["mfd-core.js", "ship.js", "power.js", "cockpit.js", "widgets.js", "mfd.js"], HELLO, "makeWidget, get");
 
 // Un vaisseau en vol : une valeur plausible pour chaque type de carte.
 const FLYING = {
@@ -77,6 +77,31 @@ test("listes : les lignes suivent le nombre d'éléments et sont réutilisées",
   assert.equal(one.map((li) => li.textContent).join("|"), "Bruit0");
   assert.equal(one[0], first, "la même ligne, remplie autrement");
   assert.equal(show([]).length, 0);
+});
+
+test("carte des boucliers : un arc par face, refaits quand le vaisseau change", () => {
+  const { app, makeWidget } = page();
+  const x = makeWidget({ type: "shield_map", path: "vehicle.shields.faces", level: "vehicle.shields.level" });
+  const draw = (values) => { app.state.replace(values); x.update(); return [x.node.one("val").textContent, x.node.all("ck-arc").map((a) => a.getAttribute("stroke-dasharray")).join()].join(" | "); };
+  assert.equal(draw({ "vehicle.name": "Gladius", "vehicle.shields.level": 0.6, "vehicle.shields.faces": [1, 0.3] }), "60 % | 100 100,30 100");
+  const [front, back] = x.node.all("ck-arc");
+  assert.equal(front.getAttribute("class"), "ck-arc");
+  assert.equal(back.getAttribute("class"), "ck-arc warn");
+  assert.equal(back.getAttribute("stroke-dashoffset"), "-35", "rempli depuis le milieu de la face");
+  assert.equal(draw({ "vehicle.name": "Gladius", "vehicle.shields.level": 0.5, "vehicle.shields.faces": [1, 0] }), "50 % | 100 100,0 100");
+  assert.equal(x.node.all("ck-arc")[0], front, "même vaisseau : les mêmes arcs");
+  assert.equal(draw({ "vehicle.name": "Clipper", "vehicle.shields.faces": [0, 0, 0, 0] }), "0 % | 0 100,0 100,0 100,0 100");
+  assert.equal(draw({ "vehicle.name": "Sans bouclier" }), "Pas de bouclier | ");
+  assert.equal(draw({}), "— | ", "à pied");
+});
+
+test("moteur quantique : les barres suivent la préparation, vides pendant le voyage", () => {
+  const { app, makeWidget } = page();
+  const x = makeWidget({ type: "quantum_drive", path: "vehicle.quantum_travel" });
+  const Q = "vehicle.quantum_travel.";
+  const draw = (values) => { app.state.replace(values); x.update(); return [x.node.one("val").textContent, ...x.node.all("bar").map((b) => b.childNodes[0].style.width), ...x.node.all("grp-val").map((v) => v.textContent)].join(" | "); };
+  assert.equal(draw({ [Q + "state"]: "ALIGNING", [Q + "spool_ratio"]: 1, [Q + "calibration_ratio"]: 0.4, [Q + "destination.display_name"]: "Orison" }), "Alignement | 100% | 40% | 100 % | 40 % | Orison | — | —");
+  assert.equal(draw({ [Q + "state"]: "TRAVELING", [Q + "eta_seconds"]: 125, [Q + "remaining_distance_m"]: 4e9 }), "En route | 0% | 0% | — | — | — | 2:05 | 4.0 Gm");
 });
 
 test("bouton à état : allumé selon le jeu, grisé si le système n'est pas installé", () => {

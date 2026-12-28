@@ -85,6 +85,39 @@
     return { text: enumText(state), info: info.join(" · ") };
   }
 
+  // Boucliers vus de dessus. Le jeu donne les faces dans l'ordre avant, arrière, gauche, droite : 4 par
+  // quadrant, 2 (avant, arrière) ou 1 (bulle) ; aucune sans générateur. from et to : arc de la face, en
+  // degrés dans le sens des aiguilles d'une montre depuis l'avant ; at : place de son pourcentage.
+  const SHIELD_ARCS = {
+    1: [["Bulle", 0, 360, "front"]],
+    2: [["Avant", -84, 84, "front"], ["Arrière", 96, 264, "back"]],
+    4: [["Avant", -39, 39, "front"], ["Arrière", 141, 219, "back"], ["Gauche", 231, 309, "left"], ["Droite", 51, 129, "right"]],
+  };
+  function shieldFaces(faces) {
+    const arcs = SHIELD_ARCS[(faces || []).length] || [];
+    return arcs.map(([name, from, to, at], i) => ({ name, from, to, at, ...gauge(faces[i], 1, {}) }));
+  }
+
+  // Écran du voyage quantique : progression pendant la préparation, trajet pendant le voyage.
+  // spool et calibration en %, null quand ils ne veulent rien dire (moteur éteint, voyage en cours).
+  const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  function distance(m) {
+    const [div, unit] = m >= 1e9 ? [1e9, "Gm"] : m >= 1e6 ? [1e6, "Mm"] : [1e3, "km"];
+    return `${(m / div).toFixed(1)} ${unit}`;
+  }
+  function quantumDrive(get) {
+    const state = get("state"), eta = get("eta_seconds"), left = get("remaining_distance_m");
+    const ready = state === "IDLE" || state === "ALIGNING";
+    const pct = (v) => (ready ? Math.round(gauge(v, 1, {}).pct) : null);
+    return {
+      text: enumText(state), level: state === "ALIGNING" || state === "COOLDOWN" ? "warn" : "",
+      destination: get("destination.display_name") || "—",
+      spool: pct(get("spool_ratio")), calibration: pct(get("calibration_ratio")),
+      eta: eta === undefined ? "—" : clock(Math.max(0, Math.round(eta))),
+      distance: left === undefined ? "—" : distance(left),
+    };
+  }
+
   // Contrat suivi : { title, objective, info }.
   function contract(get) {
     const info = [], end = get("ends_at_unix_ms");
@@ -128,7 +161,7 @@
     return [...out];
   }
 
-  const api = { ENUM_FR, EVENT_FR, enumText, level, isSentinel, measure, gauge, lampOn, buttonOn, weaponName, quantum, contract, place, setting, paths };
+  const api = { ENUM_FR, EVENT_FR, enumText, level, isSentinel, measure, gauge, lampOn, buttonOn, weaponName, shieldFaces, quantum, quantumDrive, contract, place, setting, paths };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.WidgetsCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

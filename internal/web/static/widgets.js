@@ -188,6 +188,8 @@ const WIDGETS = {
   ship_stats: makeShipStats,
   button: makeButton,
   power_panel: makePowerPanel,
+  shield_map: makeShieldMap,
+  quantum_drive: makeQuantumDrive,
   keepalive: makeKeepAlive,
 };
 

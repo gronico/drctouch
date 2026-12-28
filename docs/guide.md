@@ -79,7 +79,7 @@ Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son c
 
 ## 4. Utiliser les pages
 
-Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**), puis **Perso** (page Personnage), **Vaisseau**, **MFD** et **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. À côté des onglets, toujours à la même place quelle que soit la page :
+Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**), puis **Perso** (page Personnage), **Vaisseau**, **Cockpit**, **MFD** et **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. À côté des onglets, toujours à la même place quelle que soit la page :
 
 - **État du jeu**, en haut du rail ou dans la barre : « Jeu connecté » avec un voyant vert quand tout va bien (le voyant change de forme et de couleur sinon : carré orange, losange rouge). Voir plus bas pour les autres messages. **Touche-le pour couper le changement automatique d'interface** (les pages du Deck ne changent plus toutes seules ; c'est le seul réglage de ce changement automatique) ; il affiche alors « auto coupé » en dessous, avec un bord en pointillé. Touche-le à nouveau pour le rallumer. Le réglage est gardé par l'appareil.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
@@ -226,6 +226,23 @@ Un réglage fait sur le PC (mélangeur de Windows, touches de volume du clavier,
 
 Le réglage du son ne marche que sous Windows (Windows 10 version 1809 ou plus récent pour le morceau en cours et ses boutons). Si Windows ne répond pas (service audio arrêté, aucune sortie branchée), l'onglet le dit à la place des curseurs. Avec le faux jeu (`-fake`), l'onglet montre un son imaginaire, toujours le même, qui sert aux tests et aux captures de cette aide.
 
+## Page Cockpit
+
+La page **Cockpit** réunit les écrans du vaisseau, à lire d'un coup d'œil pendant le vol. Ils sont côte à côte sur une tablette couchée, sur deux colonnes sur une tablette debout ou un téléphone couché, l'un sous l'autre sur un téléphone debout.
+
+![Page Cockpit sur une tablette](captures/cockpit-tablette.png)
+
+- **Boucliers** : ton vaisseau vu de dessus, avec un arc par face de bouclier et son pourcentage. Le nombre d'arcs dépend du vaisseau : quatre (avant, arrière, gauche, droite), deux (avant, arrière) ou un seul tout autour. Un arc passe en orange sous 40 %, en rouge sous 20 %. Dessous, l'état de la coque et les alertes de bouclier (SHLD), d'impact (HIT), de missile (MISL) et de proximité (PROX).
+- **Quantique** : l'état du moteur, la **préparation** et le **calibrage** avant le saut, puis la destination, le temps et la distance qui restent pendant le voyage. Dessous, le carburant quantique, le mode quantique et le saut.
+- **Armes** : le groupe actif, les leurres et le bruit restants, et chaque arme avec un voyant quand elle est prête à tirer (une arme hors du groupe actif est estompée). Leurres et Bruit passent par le clavier du PC : Star Citizen doit être au premier plan.
+- **Énergie** : le panneau de répartition entre armes, moteurs et boucliers. Le jeu dit si un système est alimenté, pas combien de puissance il reçoit : il n'y a donc pas de jauge.
+
+Un « — » veut dire que le jeu ne donne pas la valeur, par exemple à pied. Il n'y a pas d'écran de cargaison : la télémétrie du jeu ne dit pas ce qu'il y a dans la soute.
+
+Le dessin du vaisseau est le même pour tous : c'est un repère pour situer les faces. Le modèle 3D du tien est sur la page **Vaisseau**.
+
+Si tu as modifié `layout.json` à la main, la page n'apparaît pas toute seule : voir [Configuration](configuration.md#layoutjson--les-pages).
+
 ## Page Diagnostic
 
 ![Page Diagnostic sur une tablette](captures/diag-tablette.png)
@@ -311,7 +328,7 @@ La mise en page suit toute seule la rotation du téléphone ou de la tablette, s
 - **Tablette debout** : la barre en bas, l'état du jeu au-dessus des onglets.
 - **Téléphone debout** : la même barre, les onglets sur deux lignes pour rester faciles à toucher. Le Deck prend le modèle Mobile, sa grille repliée en 3×9.
 - **Téléphone couché** : la barre en bas tient sur une ligne et les cartes sont plus compactes, pour laisser la place au contenu ; le Deck Mobile s'étale en 9×3.
-- **Onglets à la taille de l'écran** : comme les touches du Deck, les onglets (icône et nom) se partagent la place, à chaque angle du bouton ⟲. S'ils sont trop étroits pour leur nom, ils ne gardent que leur icône (le nom s'affiche au survol) ; dans un rail trop court, Vaisseau et Diagnostic se rangent côte à côte. S'il y en a vraiment trop, ils défilent du doigt et l'onglet ouvert reste toujours visible.
+- **Onglets à la taille de l'écran** : comme les touches du Deck, les onglets (icône et nom) se partagent la place, à chaque angle du bouton ⟲. S'ils sont trop étroits pour leur nom, ils ne gardent que leur icône (le nom s'affiche au survol) ; dans un rail trop court, les pages après le Deck se rangent deux par deux. S'il y en a vraiment trop, ils défilent du doigt et l'onglet ouvert reste toujours visible.
 
 La disposition suit la page telle que tu la vois, même tournée par ⟲ : une tablette couchée tournée de 90° prend celle d'une tablette debout.
 

@@ -16,7 +16,7 @@ const HELLO = {
 
 // Suite de la page ouverte sur un état : rows() donne le texte de chaque ligne de télémétrie.
 function open(values) {
-  const p = runPage(["ship.js", "power.js", "widgets.js", "debug.js"], HELLO, "makeDebugSections");
+  const p = runPage(["ship.js", "power.js", "cockpit.js", "widgets.js", "debug.js"], HELLO, "makeDebugSections");
   p.app.state.replace(values);
   const debug = { widgets: p.makeDebugSections(["link", "events"]) };
   p.app.widgets = debug.widgets;

@@ -24,9 +24,9 @@ function open(layoutPages = [VAISSEAU, DIAG]) {
     buttons: { gear: { label: "Train", native: "v_gear" }, "sdk:v_gear": { label: "v_gear" } },
     debug: { telemetry: [{ path: "vehicle.speed", kind: "number" }], actions: [{ name: "v_gear", button: "sdk:v_gear" }], game_actions: [], modes: ["keepalive"] },
   };
-  const p = runPage(["layout-core.js", "ship.js", "power.js", "widgets.js", "debug.js"], hello, `nav: (() => {
+  const p = runPage(["layout-core.js", "ship.js", "power.js", "cockpit.js", "widgets.js", "debug.js"], hello, `nav: (() => {
 const place = { deck: true, saved: null };
-const DECK_PAGE = { id: "deck", title: "Deck" }, SON_PAGE = { id: "son", title: "Son" }, DECK_APP_PAGES = ["vaisseau", "diag"];
+const DECK_PAGE = { id: "deck", title: "Deck" }, SON_PAGE = { id: "son", title: "Son" }, DECK_APP_PAGES = ["perso", "vaisseau", "cockpit", "mfd", "diag"];
 const hasDeck = () => place.deck, localStorage = { getItem: () => place.saved, setItem(_, v) { place.saved = v; } };
 const markTabs = () => {}, revealTab = () => {};
 ${["tabs", "pickPage", "everywhere", "showPage"].map(fn).join("")}
@@ -47,6 +47,13 @@ return { place, tabs, pickPage, showPage };
 
 test("onglets : un seul Diagnostic, Son en dernier", () => {
   assert.equal(open().tabs(), "deck vaisseau diag son");
+});
+
+test("onglets : Cockpit entre Vaisseau et MFD quand layout.json l'a, absent sinon", () => {
+  const COCKPIT = { id: "cockpit", title: "Cockpit", widgets: [{ type: "shield_map", path: "vehicle.shields.faces" }] };
+  const MFD = { id: "mfd", title: "MFD", widgets: [] };
+  assert.equal(open([VAISSEAU, COCKPIT, MFD, DIAG]).tabs(), "deck vaisseau cockpit mfd diag son");
+  assert.equal(open([VAISSEAU, DIAG]).tabs(), "deck vaisseau diag son", "layout.json modifié à la main, sans la page");
 });
 
 test("les cartes d'abord, la suite après leur première image", () => {

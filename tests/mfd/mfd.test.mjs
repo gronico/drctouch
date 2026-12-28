@@ -31,8 +31,8 @@ test("places : un écran supprimé ne libère que sa place, les autres restent",
   assert.deepEqual(places('["quantique","etat","energie","pilotage"]', MFD.slots, ids), ["armes", "etat", "energie", "pilotage"], "ancien écran Quantique");
 });
 
-test("carte inconnue (quantum_drive d'un ancien layout.json) : ignorée, le reste se dessine", () => {
-  const x = open().makeWidget({ type: "stack", widgets: [{ type: "quantum_drive", path: "vehicle.quantum_travel" }, { type: "value", path: "vehicle.flight.instruments.speed" }] });
+test("carte d'un type disparu : ignorée, le reste se dessine", () => {
+  const x = open().makeWidget({ type: "stack", widgets: [{ type: "type_disparu", path: "vehicle.quantum_travel" }, { type: "value", path: "vehicle.flight.instruments.speed" }] });
   assert.equal(x.node.childNodes.length, 1);
   x.update();
 });
@@ -119,7 +119,7 @@ test("missile : mêmes états que l'alerte sur tout l'écran", () => {
 // ---------- Page dessinée ----------
 
 const open = () => {
-  const p = runPage(["mfd-core.js", "ship.js", "power.js", "widgets.js", "mfd.js"], { device: {}, buttons: json("actions.json").buttons, layout }, "makeWidget");
+  const p = runPage(["mfd-core.js", "ship.js", "power.js", "cockpit.js", "widgets.js", "mfd.js"], { device: {}, buttons: json("actions.json").buttons, layout }, "makeWidget");
   const x = p.makeWidget(MFD);
   p.app.widgets = [x];
   const draw = (values) => { p.app.state.replace(values); x.update(); };

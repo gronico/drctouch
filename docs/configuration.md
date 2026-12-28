@@ -114,7 +114,7 @@ python3 scripts/import-stardeck.py /tmp/sc-stardeck-plugin
 }
 ```
 
-Seules les pages **Personnage** (`perso`), **Vaisseau** (`vaisseau`), **MFD** (`mfd`) et **Diagnostic** (`diag`) de `layout.json` sont affichées, après celles du Deck (liste `DECK_APP_PAGES` dans `nav.js`). Diagnostic est toujours là, même retirée de `layout.json` : sous ses cartes, DRCTouch ajoute tout ce qu'il reçoit et sait faire. Chaque page peut avoir une `icon` pour son onglet : `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
+Seules les pages **Personnage** (`perso`), **Vaisseau** (`vaisseau`), **Cockpit** (`cockpit`), **MFD** (`mfd`) et **Diagnostic** (`diag`) de `layout.json` sont affichées, après celles du Deck (liste `DECK_APP_PAGES` dans `nav.js`). Diagnostic est toujours là, même retirée de `layout.json` : sous ses cartes, DRCTouch ajoute tout ce qu'il reçoit et sait faire. Chaque page peut avoir une `icon` pour son onglet : `cockpit`, `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
 
 Types de widgets :
 
@@ -126,11 +126,13 @@ Types de widgets :
 | `group` | Plusieurs mesures dans la même carte, une par ligne : `items` = liste de `{label, path, unit, digits, low, high, scale…}` comme un `value`, ou `"kind": "indicator"` avec `on` pour un voyant. Avec `"style": "inline"`, les mesures sont côte à côte, en grand, comme de petites cases (deux par ligne sur téléphone) |
 | `indicator` | Un voyant vrai/faux |
 | `shields` | Les faces de boucliers (`level` pour le niveau global) |
+| `shield_map` | Les boucliers autour du vaisseau vu de dessus, un arc par face : `path` = `vehicle.shields.faces`, `level` = `vehicle.shields.level` |
 | `annunciators` | Le panneau d'alertes (`only` pour en garder une partie) |
 | `power` | L'alimentation des systèmes |
 | `weapons` | Les armes et leurs munitions |
 | `countermeasures` | Leurres et bruit |
 | `quantum` | L'état du voyage quantique |
+| `quantum_drive` | Le voyage quantique en détail : état, barres de préparation et de calibrage, destination, temps et distance restants ; `path` = `vehicle.quantum_travel` |
 | `location` | Système, planète, lieu ; `items` ajoute des lignes dessous (comme `group`) |
 | `contract` | Le contrat suivi ; `items` ajoute des lignes au-dessus (pilote, solde…) |
 | `events` | Les derniers événements (décollage, atterrissage...) |

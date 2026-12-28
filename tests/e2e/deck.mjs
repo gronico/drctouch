@@ -58,8 +58,8 @@ try {
   // onglets, puis seulement Personnage, Vaisseau, MFD, Diagnostic et Son.
   await page.waitForSelector("#tabs button.tab-deck");
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.dataset.deck || b.dataset.page));
-  const appTabs = tabs.filter((t) => ["perso", "vaisseau", "mfd", "diag", "son", "debug"].includes(t));
-  if (tabs.slice(-5).join() !== "perso,vaisseau,mfd,diag,son" || appTabs.length !== 5) fail("Personnage, Vaisseau, MFD, Diagnostic puis Son attendus après les pages du Deck : " + tabs.join(", "));
+  const appTabs = tabs.filter((t) => ["perso", "vaisseau", "cockpit", "mfd", "diag", "son", "debug"].includes(t));
+  if (tabs.slice(-6).join() !== "perso,vaisseau,cockpit,mfd,diag,son" || appTabs.length !== 6) fail("Personnage, Vaisseau, Cockpit, MFD, Diagnostic puis Son attendus après les pages du Deck : " + tabs.join(", "));
   if (tabs.some((t) => ["vol", "combat", "minage", "salvage", "energie", "deck"].includes(t))) fail("anciennes pages encore là : " + tabs.join(", "));
   if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
   if ((await page.getAttribute("#page", "data-page")) !== "deck") fail("le Deck doit s'ouvrir par défaut");
