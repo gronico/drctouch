@@ -448,7 +448,7 @@
     if (!m || !m.encoders || (page && !(page.dials || []).length)) return null;
     const knobs = m.id !== "tablette";
     const low = !knobs && !!page && page.dials.length === 1;
-    return { knobs, low, strip: knobs ? 1.35 : low ? 0.6 : 1.92 };
+    return { knobs, low, strip: knobs ? 1.35 : low ? 0.6 : 1.66 };
   }
 
   // Grille d'une page : celle du modèle, sauf si la page a la sienne (columns, rows).

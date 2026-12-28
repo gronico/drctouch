@@ -30,7 +30,7 @@ func TestOverlayPathsInSchema(t *testing.T) {
 		}
 	}
 	// Champs lus par le bandeau sous ces deux groupes.
-	for _, path := range []string{"location.hierarchy", "location.armistice_zone", "tracked_contract.details.title", "tracked_contract.details.giver_name",
+	for _, path := range []string{"location.hierarchy", "location.armistice_zone", "location.jurisdiction.display_name", "location.jurisdiction.id", "tracked_contract.details.title", "tracked_contract.details.giver_name",
 		"tracked_contract.details.current_objective.text", "tracked_contract.details.objectives_completed", "tracked_contract.details.objectives_total", "tracked_contract.details.ends_at_unix_ms"} {
 		ok := false
 		for _, k := range known {
@@ -41,7 +41,7 @@ func TestOverlayPathsInSchema(t *testing.T) {
 		}
 	}
 	if n := strings.Count(pageFile(t, "nav.js"), "...everywhere()"); n != 2 {
-		t.Errorf("nav.js : %d abonnements sur 2 ajoutent les chemins des alertes, du saut et du bandeau", n)
+		t.Errorf("nav.js : %d abonnements sur 2 ajoutent les chemins des alertes, du saut et des bandeaux", n)
 	}
 }
 

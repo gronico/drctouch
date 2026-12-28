@@ -18,7 +18,7 @@
   //   size    « phone » ou « tablet » ; orient « portrait » ou « paysage » ;
   //   narrow  page étroite (deux colonnes de cartes au plus) ;
   //   short   page basse (téléphone couché) ; brand : blason en haut du rail ;
-  //   tiny    petit téléphone debout : bandeau du haut plus serré, pour des touches de 44 px.
+  //   tiny    petit téléphone debout : bandeaux plus serrés, pour des touches de 44 px.
   function describe(w, h) {
     const portrait = h > w;
     const phone = Math.min(w, h) < TABLET_MIN;
@@ -46,12 +46,15 @@
   // Hauteur du bandeau du haut, filet compris (--band dans style.css).
   const band = (d) => (d.short || d.tiny ? 27 : d.narrow ? 39 : 57);
 
-  // Place laissée au contenu par le bandeau et le rail ou la barre : les tests la comparent à style.css et
+  // Hauteur du bandeau du bas, filet compris (--foot) ; petit téléphone debout : dans la ligne de l'état du jeu.
+  const foot = (d) => (d.tiny ? 0 : d.short ? 20 : d.narrow ? 22 : 28);
+
+  // Place laissée au contenu par les bandeaux et le rail ou la barre : les tests la comparent à style.css et
   // y font tenir le Deck.
   function room(w, h) {
     const d = describe(w, h);
-    if (d.nav === "rail") return { w: w - RAIL_W, h: h - band(d) };
-    return { w, h: h - band(d) - (d.stacked ? (d.size === "phone" ? 156 : 116) : 56) };
+    if (d.nav === "rail") return { w: w - RAIL_W, h: h - band(d) - foot(d) };
+    return { w, h: h - band(d) - foot(d) - (d.stacked ? (d.size === "phone" ? 156 : 116) : 56) };
   }
 
   // Cartes d'une page, dans l'ordre de layout.json (types) : au moins CMDS_MIN boutons à la suite, avec

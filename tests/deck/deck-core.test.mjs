@@ -258,7 +258,7 @@ test("molettes : boutons dessinés sauf sur la Tablette, dont les bandes prennen
   assert.equal(tablette.knobs, false, "Tablette : ni flèches ni bouton de molette");
   assert.ok(tablette.strip > 1.35, "Tablette : bandes tactiles plus hautes");
   const units = (id) => D.faceUnits(model(id));
-  assert.ok(Math.abs(units("tablette").down - (4 + 3 * 0.12 + 0.24 + 2.1)) < 1e-9);
+  assert.ok(Math.abs(units("tablette").down - (4 + 3 * 0.12 + 0.24 + 1.84)) < 1e-9);
   assert.ok(Math.abs(D.faceUnits(plus).down - (2 + 0.12 + 0.24 + 2.4)) < 1e-9);
   assert.ok(Math.abs(units("mobile").down - (3 + 2 * 0.12 + 0.24)) < 1e-9);
   assert.ok(Math.abs(units("tablette").across - (8 + 7 * 0.12 + 0.24)) < 1e-9);
@@ -268,7 +268,7 @@ test("une seule bande sur la page : basse, et la hauteur revient aux touches", (
   const m = { id: "tablette", columns: 8, rows: 4, encoders: 3 }, one = { dials: [{ at: 0, dial: "encoder-ship" }] }, two = { dials: [...one.dials, { at: 1, dial: "encoder-game" }] };
   assert.equal(D.dialLayout(m, one).low, true, "n'importe quelle bande, pas seulement PILOTE");
   assert.equal(D.dialLayout(m, two).low, false);
-  assert.ok(D.faceUnits(m, two).down - D.faceUnits(m, one).down > 1.3);
+  assert.ok(D.faceUnits(m, two).down - D.faceUnits(m, one).down > 1);
   assert.deepEqual(D.dialLayout(plus, one), D.dialLayout(plus, two), "molettes à boutons : rien ne change");
 });
 

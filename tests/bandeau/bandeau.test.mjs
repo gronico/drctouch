@@ -1,22 +1,33 @@
-// Bandeau du haut (band-core.js, band.js), sous Node : node --test tests/bandeau/
+// Bandeaux du haut et du bas (band-core.js, band.js), sous Node : node --test tests/bandeau/
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { runPage } from "../aide/faux-dom.mjs";
 
-const { place, mission, left, PATHS } = createRequire(import.meta.url)("../../internal/web/static/band-core.js");
+const { place, mission, pilot, left, PATHS } = createRequire(import.meta.url)("../../internal/web/static/band-core.js");
 const LOC = "actor.state.location.", D = "actor.state.tracked_contract.details.";
 const from = (values) => (k) => values[k];
-const at = (names, armistice) => from({ [LOC + "hierarchy"]: names, [LOC + "armistice_zone"]: armistice });
+const at = (names, armistice, law) => from({ [LOC + "hierarchy"]: names, [LOC + "armistice_zone"]: armistice, [LOC + "jurisdiction.display_name"]: law });
 
 test("lieu : le plus précis en grand, le chemin en petit", () => {
-  const p = place(at([{ id: "stanton", display_name: "Stanton" }, { id: "crusader" }, { id: "x", display_name: "Orison" }], true));
-  assert.deepEqual(p, { name: "Orison", path: "Stanton > crusader", known: true, armistice: true }, "sans nom affiché : l'identifiant");
-  assert.deepEqual(place(at([{ display_name: "Stanton" }], false)), { name: "Stanton", path: "", known: true, armistice: false });
+  const p = place(at([{ id: "stanton", display_name: "Stanton" }, { id: "crusader" }, { id: "x", display_name: "Orison" }], true, "UEE"));
+  assert.deepEqual(p, { name: "Orison", path: "Stanton > crusader", known: true, law: "UEE", zone: "Armistice", safe: true }, "sans nom affiché : l'identifiant");
+  assert.deepEqual(place(at([{ display_name: "Stanton" }], false)), { name: "Stanton", path: "", known: true, law: "", zone: "Zone libre", safe: false });
+  assert.equal(place(at([{ display_name: "Crusader" }, { display_name: "Orison" }], false, "crusader")).law, "", "juridiction déjà dans le lieu : pas répétée");
+  assert.equal(place(at([{ display_name: "Orison" }])).zone, "Zone libre", "valeur fausse non transmise par le jeu");
+  assert.equal(place(from({ [LOC + "jurisdiction.id"]: "uee" })).law, "uee", "sans nom affiché : l'identifiant");
+});
+
+test("bas : CrimeStat coloré comme sur sa touche, solde en français, rien d'inventé avant les données", () => {
+  const p = (crime, uec) => pilot(from({ "actor.state.crime_stat": crime, "actor.state.uec_balance": uec }));
+  assert.deepEqual([0, 1, 2, 3, 5].map((n) => p(n, 1).level), ["", "warn", "warn", "bad", "bad"]);
+  assert.equal(p(2, "1284355").uec.replace(/\s/g, " "), "1 284 355 aUEC");
+  assert.deepEqual(p(undefined, 0), { crime: "0", level: "", uec: "0 aUEC" });
+  assert.deepEqual(p(), { crime: "—", level: "", uec: "—" });
 });
 
 test("lieu inconnu : dit, sans armistice supposée", () => {
-  for (const names of [undefined, [], [{}]]) assert.deepEqual(place(at(names)), { name: "Lieu inconnu", path: "", known: false, armistice: false });
+  for (const names of [undefined, [], [{}]]) assert.deepEqual(place(at(names)), { name: "Lieu inconnu", path: "", known: false, law: "", zone: "", safe: false });
 });
 
 test("mission : titre, objectif, avancement et temps restant", () => {
@@ -35,17 +46,22 @@ test("temps restant : heures, minutes, échéance absente ou dépassée", () => 
 
 test("page : lieu et mission écrits, étiquettes vides cachées, atténué hors ligne", () => {
   const p = runPage(["jump-core.js", "band-core.js", "jump.js", "band.js"], { device: {}, buttons: {} }, "drawBand");
-  const node = p.document.querySelector("#band"), tag = (c) => node.all("band-tag").find((t) => t.className.split(" ").includes(c));
+  const node = p.document.querySelector("#band"), foot = p.document.querySelector("#foot"), tag = (c) => node.all("band-tag").find((t) => t.className.split(" ").includes(c));
   const show = (o, link = "connected") => { p.app.link = { state: link }; p.app.state.replace(o); p.render(); p.frame(); };
-  show({ [LOC + "hierarchy"]: [{ display_name: "Stanton" }, { display_name: "Orison" }], [LOC + "armistice_zone"]: true, [D + "title"]: "Livraison" });
-  assert.match(node.textContent, /Orison.*Stanton.*Armistice.*Livraison/);
-  assert.equal(tag("safe").hidden, false);
+  show({ [LOC + "hierarchy"]: [{ display_name: "Stanton" }, { display_name: "Orison" }], [LOC + "armistice_zone"]: true, [D + "title"]: "Livraison", "actor.state.crime_stat": 3, "actor.state.uec_balance": 50 });
+  assert.match(node.textContent, /Orison.*Armistice.*Stanton.*Livraison/);
+  assert.equal(node.one("band-zone").classList.contains("safe"), true);
+  assert.equal(node.one("band-law").hidden, true, "juridiction absente : rien");
+  assert.match(foot.textContent, /CrimeStat3Solde50 aUEC/);
+  assert.equal(foot.one("bad").textContent, "3");
   assert.equal(tag("time").hidden, true);
   assert.equal(node.classList.contains("off"), false);
   show({}, "retrying");
   assert.match(node.textContent, /Lieu inconnu.*Aucune mission suivie/);
   assert.equal(node.all("none").length, 2);
-  assert.equal(tag("safe").hidden, true);
+  assert.equal(node.one("band-sub").hidden, true, "ni zone, ni juridiction, ni chemin : pas de ligne");
   assert.equal(node.classList.contains("off"), true);
-  assert.deepEqual(PATHS, ["actor.state.location", "actor.state.tracked_contract"]);
+  assert.equal(foot.classList.contains("off"), true);
+  assert.match(foot.textContent, /CrimeStat—Solde—/);
+  assert.deepEqual(PATHS, ["actor.state.location", "actor.state.tracked_contract", "actor.state.crime_stat", "actor.state.uec_balance"]);
 });

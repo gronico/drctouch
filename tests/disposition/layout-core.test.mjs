@@ -47,8 +47,8 @@ test("limites : tablette dès 600 px, blason dès 860 px de haut, page carrée e
   assert.deepEqual([[360, 640], [375, 680], [375, 681], [640, 360]].map(([w, h]) => describe(w, h).tiny), [true, true, false, false], "petit téléphone debout");
 });
 
-test("place laissée au contenu : l'écran moins le bandeau et le rail ou la barre", () => {
-  assert.deepEqual(room(1180, 820), { w: 1180 - RAIL_W, h: 820 - 57 });
+test("place laissée au contenu : l'écran moins les bandeaux et le rail ou la barre", () => {
+  assert.deepEqual(room(1180, 820), { w: 1180 - RAIL_W, h: 820 - 57 - 28 });
   for (const [w, h] of [[820, 1180], [390, 844], [844, 390]]) {
     const r = room(w, h);
     assert.equal(r.w, w, "la barre prend toute la largeur");

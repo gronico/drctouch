@@ -455,7 +455,7 @@ func ScenarioState(i int, st map[string]bool) string {
       "thirst": {"current": 64, "max": 100}, "bodyTemperature": {"current": 36.5, "max": 100}, "heartRate": %.1f, "gravity": 1, "pressure": 1},
     "state": {"locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", "crewRole": "ACTOR_CREW_ROLE_PILOT", "seatName": "pilot_seat",
       "uecBalance": "1284355", "operatorMode": %q, "playerName": "Testeur",
-      "location": {"hierarchy": [{"id": "stanton", "displayName": "Stanton"}, {"id": "crusader", "displayName": "Crusader"}], "armisticeZone": false},
+      "location": {"hierarchy": [{"id": "stanton", "displayName": "Stanton"}, {"id": "crusader", "displayName": "Crusader"}], "jurisdiction": {"id": "uee", "displayName": "UEE"}, "armisticeZone": false},
       "trackedContract": %s},
     "environment": {"externalTemperature": -12, "breathableAtmosphere": false}
   },

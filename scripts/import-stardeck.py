@@ -351,14 +351,16 @@ def drop_dials(decks: list) -> None:
 
     MISSION : le bandeau du haut la montre. VAISSEAU : ses valeurs sont dans les touches du haut.
     JEU : une touche et la page Diagnostic les montrent. NAVIGATION : le bandeau du haut montre le lieu, la
-    touche QUANTIQUE et l'onglet Cockpit le voyage. « encoders » devient le plus grand nombre de bandes d'une page.
+    touche QUANTIQUE et l'onglet Cockpit le voyage. PILOTE : lieu, juridiction et zone sont dans le bandeau du
+    haut, CrimeStat et solde dans celui du bas. Page vidée : sans « dials ». « encoders » devient le plus grand nombre de bandes d'une page.
     """
     for d in decks:
         for p in d["pages"]:
-            kept = [x for x in p.get("dials", []) if x["dial"] not in ("encoder-mission", "encoder-ship", "encoder-game", "encoder-navigation")]
+            kept = [x for x in p.get("dials", []) if x["dial"] not in ("encoder-pilot", "encoder-mission", "encoder-ship", "encoder-game", "encoder-navigation")]
             for i, x in enumerate(kept):
                 x["at"] = i
-            if "dials" in p:
+            p.pop("dials", None)
+            if kept:
                 p["dials"] = kept
         d["encoders"] = max(len(p.get("dials", [])) for p in d["pages"])
 
@@ -476,7 +478,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles MISSION, VAISSEAU, JEU et NAVIGATION retirées",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION retirées",
         },
         "switch": SWITCH,
         "fields": fields,

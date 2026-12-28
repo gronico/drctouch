@@ -98,7 +98,8 @@ try {
   if (deckTabs !== "PILOTE BORD À PIED SOCIAL MINAGE RÉCUP SCAN") fail("onglets des pages de la Tablette : " + deckTabs);
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
   // Bandeau du haut : lieu et mission.
-  await waitFor(async () => /Crusader.*Stanton.*Livraison vers Area18.*\d\/5/.test(await page.textContent("#band")), "bandeau : lieu et mission", 25000);
+  await waitFor(async () => /Crusader.*Zone libre.*UEE.*Stanton.*Livraison vers Area18.*\d\/5/.test(await page.textContent("#band")), "bandeau : lieu, zone, juridiction et mission", 25000);
+  await settle(() => page.textContent("#foot"), (t) => /^CrimeStat0Solde1\s284\s355 aUEC$/.test(t), "bandeau du bas : CrimeStat et solde");
   // La vitesse affiche « — » tant que la première télémétrie n'est pas arrivée :
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
@@ -107,16 +108,11 @@ try {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   await settle(() => keyAt(page, 0, 1).locator("svg").getAttribute("data-lamp"), (v) => v === "nominal", "voyant HIT : nominal attendu");
-  // Page avec une seule bande : basse, onglets de 44 px et valeurs sur la même ligne, rien de coupé.
-  const lowStrip = (where) => settle(() => page.evaluate(() => { const r = (e) => e.getBoundingClientRect(), s = r(document.querySelector(".dk-strip")), tabs = [...document.querySelectorAll(".dk-tab")].map(r), lines = [...document.querySelectorAll(".dk-line")].map(r);
-    return { n: document.querySelectorAll(".dk-dial").length, h: s.height, touch: Math.min(...tabs.map((t) => Math.min(t.width, t.height))), lines: lines.length,
-      row: new Set([...tabs, ...lines].map((t) => Math.round((t.top + t.bottom) / 2 / 6))).size <= 2, cut: [...document.querySelectorAll(".dk-line-v")].some((v) => v.scrollWidth > v.clientWidth + 1), end: Math.max(...lines.map((l) => l.right)) <= s.right }; }),
-  (d) => d.n === 1 && d.h <= 80 && d.touch >= 44 && d.lines === 3 && d.row && !d.cut && d.end, where + " : bande basse d'une ligne");
-  // Bandes tactiles : trois zones égales, sur toute la largeur, chacune avec ses onglets sur une rangée.
+  // Bandes tactiles : deux zones égales, sur toute la largeur, chacune avec ses onglets sur une rangée.
   await settle(() => page.$$eval(".dk-dial", (ds) => { const r = document.querySelector(".dk-dials").getBoundingClientRect(), w = ds.map((d) => d.getBoundingClientRect());
     return { zones: ds.map((d) => d.dataset.dial).join(" "), same: Math.max(...w.map((x) => x.width)) - Math.min(...w.map((x) => x.width)) < 1, end: Math.abs(r.right - w[w.length - 1].right) < 1,
       row: ds.every((d) => new Set([...d.querySelectorAll(".dk-tab")].map((t) => t.offsetTop)).size === 1) }; }),
-  (d) => d.zones === "encoder-pilot encoder-instruments encoder-instruments" && d.same && d.end && d.row, "bandes tactiles de PILOTE");
+  (d) => d.zones === "encoder-instruments encoder-instruments" && d.same && d.end && d.row, "bandes tactiles de PILOTE");
   // Mise à jour de toute la page : bien en dessous des 100 ms entre deux envois.
   const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 50; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 50; });
   console.log("mise à jour de la page PILOT (32 touches) :", upd.toFixed(2), "ms");
@@ -149,8 +145,7 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "Mining", "page MINE automatique", 5000);
   const delay = Date.now() - t0;
   console.log("passage automatique sur MINE :", delay, "ms");
-  await settle(() => page.$$eval(".dk-dial", (ds) => ds.map((d) => d.dataset.dial).join(" ")), (z) => z === "encoder-pilot", "MINAGE : bande PILOTE seulement");
-  await lowStrip("MINAGE");
+  await settle(() => page.locator(".dk-dials").count(), (n) => n === 0, "MINAGE : plus de bande tactile");
   if (delay < 900) fail("le changement de page doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, "deck-mine-tablette.png") });
@@ -178,7 +173,6 @@ try {
   await settle(() => keyText(page, 0, 0), (t) => /RETOUR/.test(t), "touche retour du dossier absente");
   if ((await page.getAttribute('#tabs button[data-deck="Social"]', "aria-current")) !== "page") fail("dossier ouvert : l'onglet SOCIAL doit rester allumé");
   await settle(() => keyText(page, 1, 0), (t) => /COUCOU|ÉMOTE/.test(t), "émote du dossier");
-  await lowStrip("dossier d'émotes");
   await page.screenshot({ path: join(shots, "deck-dossier-tablette.png") });
   await keyAt(page, 0, 0).click();
   await settle(() => deckPageName(page), (n) => n === "Social", "retour du dossier vers SOCIAL");
@@ -201,7 +195,7 @@ try {
   await page.evaluate(() => { app.events.unshift({ type: "ACTOR_RESPAWN", time_ms: Date.now() }); render(); });
   await waitFor(() => page.evaluate(() => !document.querySelector(".dk-face").classList.contains("dead")), "teinte retirée à la réapparition");
 
-  // Tablette : trois bandes tactiles sur PILOTE, aucune sur BORD, dont les touches tiennent dans l'écran.
+  // Tablette : deux bandes tactiles sur PILOTE, aucune sur BORD, dont les touches tiennent dans l'écran.
   await page.click('#tabs button[data-deck="Flight"]');
   await page.waitForSelector(".dk-dial[data-dial]");
   await page.click('#tabs button[data-deck="Ship"]');
@@ -216,6 +210,7 @@ try {
   op.on("pageerror", (e) => errors.push("deck.json personnalisé : " + e.message));
   await op.route("**/api/deck", async (r) => {
     const res = await r.fetch(), d = await res.json(), flight = d.decks.find((m) => m.id === "tablette").pages.find((p) => p.name === "Flight");
+    d.decks[0].pages.find((p) => p.name === "Mining").dials = [{ at: 0, dial: "encoder-pilot" }];
     d.decks.push({ id: "perso", label: "Perso", columns: 4, rows: 2, encoders: 4, pages: [{ name: "Flight", label: "PILOTE",
       keys: flight.keys.slice(0, 8).map((k, i) => ({ ...k, x: i % 4, y: Math.floor(i / 4) })),
       dials: ["encoder-pilot", "encoder-navigation", "encoder-mission", "encoder-instruments"].map((dial, at) => ({ at, dial })) }] });
@@ -242,6 +237,13 @@ try {
   await settle(() => op.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.left < -1; }), (spill) => !spill, "la façade déborde de l'écran");
   await op.selectOption(".dk-model", "");
   await waitFor(async () => (await op.locator(".dk-key").count()) === 32, "Automatique : retour sur la Tablette");
+  // Une page de la Tablette avec une seule bande : basse, onglets de 44 px et valeurs sur la même ligne, rien de coupé.
+  const lowStrip = (where) => settle(() => op.evaluate(() => { const r = (e) => e.getBoundingClientRect(), s = r(document.querySelector(".dk-strip")), tabs = [...document.querySelectorAll(".dk-tab")].map(r), lines = [...document.querySelectorAll(".dk-line")].map(r);
+    return { n: document.querySelectorAll(".dk-dial").length, h: s.height, touch: Math.min(...tabs.map((t) => Math.min(t.width, t.height))), lines: lines.length,
+      row: new Set([...tabs, ...lines].map((t) => Math.round((t.top + t.bottom) / 2 / 6))).size <= 2, cut: [...document.querySelectorAll(".dk-line-v")].some((v) => v.scrollWidth > v.clientWidth + 1), end: Math.max(...lines.map((l) => l.right)) <= s.right }; }),
+  (d) => d.n === 1 && d.h <= 80 && d.touch >= 44 && d.lines === 3 && d.row && !d.cut && d.end, where + " : bande basse d'une ligne");
+  await op.click('#tabs button[data-deck="Mining"]');
+  await lowStrip("page personnalisée");
   await own.close();
 
   // ---------- Téléphone : modèle adapté à l'écran ----------
@@ -273,8 +275,14 @@ try {
   await checkGrid("3×9", "Flight", "très petit téléphone debout");
   await settle(() => keyAt(pp, 0, 0).evaluate((k) => k.offsetWidth), (w) => w >= 44, "très petit téléphone debout : touches de 44 px au moins, bandeau compris");
   if (!(await pp.locator("#band").isVisible())) fail("très petit téléphone debout : bandeau absent");
+  // Bandeau du bas entier, sans recouvrir ni les touches, ni l'état du jeu, ni le plein écran.
+  const footFree = (where) => settle(() => pp.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), f = r("#foot"), hit = (o) => o.width && f.left < o.right - 1 && f.right > o.left + 1 && f.top < o.bottom - 1 && f.bottom > o.top + 1;
+    return { h: f.height, over: ["#page", "#link", "#fullscreen", "#tabs"].filter((q) => hit(r(q))), cut: [...document.querySelectorAll("#foot strong")].some((x) => x.scrollWidth > x.clientWidth + 1), out: f.right > innerWidth || f.bottom > innerHeight }; }),
+  (d) => d.h > 0 && !d.over.length && !d.cut && !d.out, where + " : bandeau du bas");
+  await footFree("très petit téléphone debout");
   await pp.setViewportSize({ width: 844, height: 390 });
   await checkGrid("9×3", "Flight", "téléphone couché");
+  await footFree("téléphone couché");
   await pp.waitForTimeout(500);
   await pp.screenshot({ path: join(shots, "deck-telephone-couche.png") });
   // Dossier RÉGLAGES de BORD : gardé à la rotation, onglet BORD allumé, RETOUR en haut à gauche.
