@@ -132,6 +132,8 @@ Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent t
 
 À bord d'un **Gatac** : hologrammes violets sur noir violacé, coins à traits obliques, valeurs lavande, jauges violettes, titres soulignés de deux traits, onglet ouvert violet et touches actives cyan clair. Un voyant allumé est un parallélogramme à cadre violet ; à surveiller, son cadre et son nom passent au **jaune-orange sur fond brun**.
 
+À bord d'un **Crusader** : châssis anthracite, écrans gris ardoise arrondis, touches cernées d'un anneau clair, titres et onglet ouvert en bandeau clair, valeurs bleu vif, jauges cyan et touches actives bleu ciel. Un voyant allumé est un rectangle bleu nuit à cadre et nom bleus ; à surveiller, il devient **jaune plein**.
+
 Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuses et les rayures des onglets de test restent les mêmes.
 
 **Choisir le thème.** Au milieu du bandeau du bas, un bouton montre le thème : « Auto · Drake » en automatique, « Drake » si tu l'as choisi (une pastille de couleur sur un petit téléphone debout). Touche-le pour ouvrir la liste :
@@ -140,7 +142,7 @@ Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuse
 - **DRCTouch** ou une **marque** reste affiché, quel que soit ton vaisseau, à pied aussi.
 - L'**étoile** d'une ligne en fait le thème **par défaut** : celui qu'Auto affiche à pied, hors du jeu ou dans un vaisseau d'une marque sans thème. D'origine, c'est DRCTouch.
 
-Touche à côté du panneau pour le fermer sans rien changer. Ces réglages sont propres à chaque appareil. Anvil, Aegis, Argo, Consolidated Outland, Drake, Kruger, Mirai, Origin, RSI, Banu et Gatac ont leur thème pour l'instant.
+Touche à côté du panneau pour le fermer sans rien changer. Ces réglages sont propres à chaque appareil. Anvil, Aegis, Argo, Consolidated Outland, Drake, Kruger, Mirai, Origin, RSI, Banu, Gatac et Crusader ont leur thème pour l'instant.
 
 ![Choix du thème, sur une tablette](captures/theme-panneau-tablette.png)
 
@@ -211,6 +213,12 @@ Touche à côté du panneau pour le fermer sans rien changer. Ces réglages sont
 ![Page Cockpit à bord d'un Gatac](captures/gatac-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Gatac, sur un téléphone](captures/gatac-pilote-telephone.png)
+
+![Page PILOTE à bord d'un Crusader](captures/crusader-pilote-tablette.png)
+
+![Page Cockpit à bord d'un Crusader](captures/crusader-cockpit-tablette.png)
+
+![Page PILOTE à bord d'un Crusader, sur un téléphone](captures/crusader-pilote-telephone.png)
 
 Les autres captures de cette aide montrent le thème DRCTouch.
 
@@ -292,8 +300,8 @@ Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces :
 | Voyant | Sens |
 | --- | --- |
 | Le nom seul, gris | Éteint |
-| Carré vert plein (sombre à cadre clair à bord d'un Aegis, à cadre jaune à bord d'un Argo, à cadre blanc à bord d'un Consolidated Outland, brun à cadre clair à bord d'un Drake, gélule noire à cadre ivoire à bord d'un Kruger, parallélogramme cyan clair à bord d'un Mirai, sombre à cadre bleu glacé à bord d'un Origin, noir à cadre blanc à bord d'un RSI, hexagone à cadre jaune citron à bord d'un Banu, parallélogramme à cadre violet à bord d'un Gatac) | Tout va bien |
-| Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis, carré orange plein à bord d'un Argo, d'un Drake, d'un RSI ou d'un Banu, brun à cadre jaune-orange à bord d'un Gatac, carré clair à cadre jaune à bord d'un Consolidated Outland ou d'un Origin, jaune plein à bord d'un Kruger ou d'un Mirai) | À surveiller |
+| Carré vert plein (sombre à cadre clair à bord d'un Aegis, à cadre jaune à bord d'un Argo, à cadre blanc à bord d'un Consolidated Outland, brun à cadre clair à bord d'un Drake, gélule noire à cadre ivoire à bord d'un Kruger, parallélogramme cyan clair à bord d'un Mirai, sombre à cadre bleu glacé à bord d'un Origin, noir à cadre blanc à bord d'un RSI, hexagone à cadre jaune citron à bord d'un Banu, parallélogramme à cadre violet à bord d'un Gatac, bleu nuit à cadre bleu à bord d'un Crusader) | Tout va bien |
+| Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis, carré orange plein à bord d'un Argo, d'un Drake, d'un RSI ou d'un Banu, brun à cadre jaune-orange à bord d'un Gatac, carré clair à cadre jaune à bord d'un Consolidated Outland ou d'un Origin, jaune plein à bord d'un Kruger, d'un Mirai ou d'un Crusader) | À surveiller |
 | Carré rouge plein | Grave |
 
 Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi de G-SAFE, ESP et CARDANS, qui sont aussi sur BORD ; sur Mobile, le milieu de la page.

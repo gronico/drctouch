@@ -15,6 +15,7 @@ func TestMaker(t *testing.T) {
 		"ORIG_300i":          "Origin Jumpworks",
 		"BANU_Defender":      "Banu",
 		"GAMA_Syulen":        "Gatac Manufacture",
+		"CRUS_Spirit_C1":     "Crusader Industries",
 		"RSI_Aurora_MR":      "Roberts Space Industries",
 		"inconnu":            "Roberts Space Industries",
 	} {

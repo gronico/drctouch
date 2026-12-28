@@ -926,6 +926,18 @@ html[data-skin="gatac"] {
   --frame: inset 0 0 0 1px #6f4bb0, inset 0 0 18px rgba(165, 107, 255, .16);
   --relief: inset 0 0 0 1px #7650ba, inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 0 #000;
 }
+/* Crusader : aviation civile, châssis anthracite, écrans gris ardoise arrondis, touches cernées d'un anneau clair, titres et onglet
+   ouvert en bandeau clair à texte sombre (blanc sur blanc dans le jeu), valeurs bleu vif, jauges cyan, voyants bleu nuit à nom bleu. */
+html[data-skin="crusader"] {
+  --bg: #121317; --well: #0a0b0e; --surface: #222a2c; --raised: #33363d; --raised-hi: #3d4048; --raised-lo: #2b2e35; --hollow: #2c3235; --line: #4a5057; --edge: #98a1a8;
+  --text: #ffffff; --soft: #dde3e7; --muted: #b0b9bf; --gauge: #7feaf5; --value: #55c2ff;
+  --brand: #dfe4e8; --brand-hi: #eef1f3; --brand-dark: #2b2e35; --brand-text: #7fd0ff; --on-brand: #15181c;
+  --ok: #4ab8f0; --ok-rgb: 74, 184, 240;
+  --lit: #0f1a3a; --lit-line: #5f8dff; --on-lit: #9dbaff; --minor: #ffd21f; --minor-bg: #ffd21f; --on-minor: #101113; --ring: #aab3b9;
+  --radius: 14px;
+  --frame: inset 0 0 0 3px #2b2e35, inset 0 0 0 4px #66727a;
+  --relief: inset 0 0 0 1.5px var(--ring), inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -1109,3 +1121,17 @@ html[data-skin="gatac"] .dk-lampbox[data-lamp="nominal"]::before, html[data-skin
   --ink: var(--lit-line); background: linear-gradient(to bottom right, var(--thick)) 0 0 / var(--cut-size), linear-gradient(to top left, var(--thin)) 100% 0 / var(--cut-size), var(--lit); }
 html[data-skin="gatac"] .dk-lampbox[data-lamp="nominal"]:nth-child(n + 6)::before, html[data-skin="gatac"] .dk-lampbox[data-lamp="minor"]:nth-child(n + 6)::before { background: linear-gradient(to top right, var(--thick)) 0 0 / var(--cut-size), linear-gradient(to bottom left, var(--thin)) 100% 0 / var(--cut-size), var(--lit); }
 html[data-skin="gatac"] .dk-lampbox[data-lamp="minor"]:nth-child(n)::before { --ink: var(--minor); background-color: var(--minor-bg); }
+
+/* Crusader : écrans et touches arrondis, bord de châssis autour des écrans. */
+html[data-skin="crusader"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="crusader"] #page > .stack > .w, html[data-skin="crusader"] #page > .dbg,
+html[data-skin="crusader"] .mfd, html[data-skin="crusader"] .son-row, html[data-skin="crusader"] .dk-instruments, html[data-skin="crusader"] .dk-key[data-kind="annunciators"] { border-radius: 14px; box-shadow: var(--frame); }
+html[data-skin="crusader"] .dk-instruments, html[data-skin="crusader"] .dk-key[data-kind="annunciators"] { background: var(--well); border-radius: calc(var(--k) * .13); }
+html[data-skin="crusader"] .son-row.pinned { box-shadow: inset 6px 0 0 var(--ring), var(--frame); }
+html[data-skin="crusader"] .mfd { border-color: transparent; }
+html[data-skin="crusader"] .dk-key:not([data-kind="annunciators"]) { border-radius: calc(var(--k) * .15); }
+html[data-skin="crusader"] .btn, html[data-skin="crusader"] .chip, html[data-skin="crusader"] #bar #tabs button { border-radius: 12px; }
+html[data-skin="crusader"] .heading, html[data-skin="crusader"] .mfd-name, html[data-skin="crusader"] .dbg-group, html[data-skin="crusader"] .grp-title, html[data-skin="crusader"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 5px; }
+html[data-skin="crusader"][data-nav="rail"] #bar { border-right-color: var(--ok); } html[data-skin="crusader"][data-nav="bar"] #bar { border-top-color: var(--ok); }
+html[data-skin="crusader"] #band { border-bottom-color: var(--line); } html[data-skin="crusader"] #foot { border-top-color: var(--line); }
+html[data-skin="crusader"] .dk-lampbox::before { border-radius: 7px; } html[data-skin="crusader"] .dk-lampbox[data-lamp="nominal"]::before { box-shadow: inset 0 0 0 1.5px var(--lit-line); }
+html[data-skin="crusader"][data-size="phone"] .dk-key[data-kind="annunciators"] { box-shadow: inset 0 0 0 1px var(--line); }

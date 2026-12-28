@@ -13,7 +13,7 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac"], SKINS = { "": "" };
+const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac", "crusader"], SKINS = { "": "" };
 for (const n of NAMES) SKINS[n] = block(`html[data-skin="${n}"] {`);
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
@@ -55,7 +55,7 @@ test("habillages bien différents l'un de l'autre", () => {
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), value = (s) => (/--value: /.test(SKINS[s]) ? color("value", s) : color("text", s));
   const gap = (x, y) => Math.hypot(...rgb(x).map((v, i) => v - rgb(y)[i])), far = (n, a, b) => Math.hypot(...rgb(color(n, a)).map((v, i) => v - rgb(color(n, b))[i]));
   const warm = (s) => { const [r, , b] = rgb(color("surface", s)); return r > b; }; // fond chaud (Origin, Drake) ou froid : la différence se voit d'abord là
-  for (const [i, a] of NAMES.entries()) for (const b of NAMES.slice(i + 1)) assert.ok(warm(a) !== warm(b) || far("brand", a, b) + far("gauge", a, b) + gap(value(a), value(b)) > 180, `onglet, jauges et valeurs : ${a}, ${b}`);
+  for (const [i, a] of NAMES.entries()) for (const b of NAMES.slice(i + 1)) assert.ok(warm(a) !== warm(b) || far("brand", a, b) + far("gauge", a, b) + far("surface", a, b) + gap(value(a), value(b)) > 180, `onglet, jauges, écrans et valeurs : ${a}, ${b}`);
   // Titres d'Aegis : texte blanc lisible, même sur le trait clair des hachures. Rose : le filet des onglets, jamais un texte ni un fond.
   const [, alpha] = SKINS.aegis.match(/--hatch: repeating-linear-gradient\(115deg, rgba\(255, 255, 255, ([.\d]+)\)/);
   const light = "#" + rgb(color("brand", "aegis")).map((v) => Math.round(v + (255 - v) * alpha).toString(16).padStart(2, "0")).join("");
@@ -116,6 +116,14 @@ test("Gatac : violet et lavande, voyant à surveiller bien distinct d'un voyant 
   for (const n of ["violet", "lavender", "brand", "gauge", "value"]) { const [r, g, b] = rgb(c(n)); assert.ok(b > r && r > g, "violet, pas magenta ni bleu : " + n); }
   assert.ok(far("minor", "lit-line") > 180 && far("minor-bg", "lit") > 80, "cadre et fond");
   assert.ok(contrast(c("on-minor"), c("minor-bg")) >= 4.5 && contrast(c("on-title"), c("title")) >= 7);
+});
+
+test("Crusader : titres lisibles, voyant allumé bien distinct d'un éteint", () => {
+  const c = colorOf("crusader"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  assert.ok(contrast(c("on-brand"), c("brand")) >= 7, "titre : sombre sur clair, pas blanc sur blanc comme dans le jeu");
+  assert.ok(contrast(c("on-lit"), c("lit")) >= 7 && contrast(c("on-minor"), c("minor-bg")) >= 7);
+  const [r, , b] = rgb(c("on-lit")), [mr, , mb] = rgb(c("muted"));
+  assert.ok(b - r > 80 && mb - mr < 30, "allumé : nom bleu ; éteint : nom gris");
 });
 
 test("Consolidated : une valeur vert-jaune n'est pas l'alerte jaune, et le cadre de métal le distingue", () => {
