@@ -13,7 +13,7 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin"], SKINS = { "": "" };
+const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi"], SKINS = { "": "" };
 for (const n of NAMES) SKINS[n] = block(`html[data-skin="${n}"] {`);
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
@@ -91,6 +91,14 @@ test("Origin : le bordeaux du décor laisse ressortir l'alerte, le danger et les
   assert.ok(lum(c("bad")) > 2.5 * lum(c("coral")), "filet corail bien plus sombre qu'une alerte");
   for (const [, prop] of css.matchAll(/([a-z-]+): [^;{}]*var\(--coral\)/g)) assert.equal(prop, "--frame", "un filet, jamais un texte ni un voyant");
   assert.ok(contrast(c("on-minor"), c("minor-bg")) >= 7);
+});
+
+test("RSI : l'actif doré est un trait et un texte, un plein orange est une alerte", () => {
+  const c = colorOf("rsi"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(c(a)).map((v, i) => v - rgb(c(b))[i]));
+  assert.ok(far("ok", "minor-bg") > 90 && far("ok", "warn") > 55, "doré, loin du plein orange");
+  assert.ok(contrast(c("on-minor"), c("minor-bg")) >= 4.5 && contrast(c("on-title"), c("title")) >= 4.5);
+  assert.match(css, /html\[data-skin="rsi"\] \.dk-toggle\[data-state="on"\] \.dk-lamp-box \{ fill: var\(--well\); stroke: var\(--ok\);/);
+  assert.ok(!/html\[data-skin="rsi"\] \.(dk-key|btn)\.(auto|danger|protected)/.test(css), "ping auto et danger : ceux de DRCTouch");
 });
 
 test("Consolidated : une valeur vert-jaune n'est pas l'alerte jaune, et le cadre de métal le distingue", () => {

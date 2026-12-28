@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { settle as attend } from "../aide/attendre.mjs";
-import { pairing as askPairing, startServer } from "../aide/serveur.mjs";
+import { baseTheme, pairing as askPairing, startServer } from "../aide/serveur.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -132,6 +132,7 @@ try {
     args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] }); // WebGL sans carte graphique
   // Tablette (iPad paysage).
   const tab = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1180, height: 820 }, hasTouch: true });
+  await baseTheme(tab);
   const page = await tab.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -184,6 +185,7 @@ try {
   // iPad avec Chrome pour iOS : le conseil est d'ouvrir DRCTouch dans Safari.
   const ipadChrome = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1024, height: 768 }, hasTouch: true,
     userAgent: "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1" });
+  await baseTheme(ipadChrome);
   const ip = await ipadChrome.newPage();
   await ip.goto(await pairing());
   await ip.waitForSelector("#fullscreen");
@@ -298,6 +300,7 @@ try {
 
   // Téléphone, sur une autre page en même temps.
   const ph = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await baseTheme(ph);
   const phone = await ph.newPage();
   await phone.goto(await pairing());
   await phone.waitForSelector("#tabs button.tab-deck");

@@ -40,3 +40,6 @@ export async function pairing(admin, get = fetch) {
   const pair = new URL((await r.json()).pair_url);
   return `https://localhost:${pair.port}/${pair.hash}`;
 }
+
+// Le faux vaisseau est un RSI : sans choix gardé, la page s'ouvre dans le thème DRCTouch, celui des captures de la doc.
+export const baseTheme = (context) => context.addInitScript(() => { try { if (!localStorage.getItem("drctouch.theme")) localStorage.setItem("drctouch.theme", "drctouch"); } catch (e) { /* page vide */ } });

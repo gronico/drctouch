@@ -43,12 +43,16 @@ test("Origin reconnu", () => {
   for (const get of [ship("Origin 300i", "Origin Jumpworks", "ORIG_300i"), ship("300i", "Origin Jumpworks"), ship("Origin 600i Explorer"), ship("", "", "ORIG_890Jump")]) assert.equal(shown(get), "origin");
 });
 
+test("RSI reconnu", () => {
+  for (const get of [ship("RSI_Aurora_MR_1001", "Roberts Space Industries", "RSI_Aurora_MR"), ship("Aurora MR", "Roberts Space Industries"), ship("RSI Constellation Andromeda"), ship("", "", "RSI_Zeus_CL")]) assert.equal(shown(get), "rsi");
+});
+
 test("Drake reconnu", () => {
   for (const get of [ship("Drake Cutlass Black", "Drake Interplanetary", "DRAK_Cutlass_Black"), ship("Cutlass Black", "Drake Interplanetary"), ship("Drake Clipper"), ship("", "", "DRAK_Clipper")]) assert.equal(shown(get), "drake");
 });
 
 test("autre constructeur, à pied, jeu pas connecté : couleurs de DRCTouch", () => {
-  for (const get of [ship("RSI_Aurora_MR_1001", "Roberts Space Industries", "RSI_Aurora_MR"), ship("Greycat PTV", "Greycat Industrial"), ship("", "", "Anvilla_X"), NONE]) assert.equal(shown(get), "");
+  for (const get of [ship("Greycat PTV", "Greycat Industrial"), ship("", "", "Anvilla_X"), NONE]) assert.equal(shown(get), "");
   assert.equal(shown(HORNET, false), "");
 });
 
@@ -95,7 +99,7 @@ test("la page : attribut posé puis retiré sans recharger, chemins demandés su
 test("thèmes : DRCTouch, puis chaque marque de la table, nommée et avec son logo", () => {
   assert.deepEqual(THEMES.map((t) => t.id), [BASE, ...Object.values(SKINS)]);
   const { makerLogo } = createRequire(import.meta.url)("../../internal/web/static/deck-core.js");
-  for (const t of THEMES.slice(1)) assert.ok(t.name !== t.code && makerLogo("", t.code), t.id);
+  for (const t of THEMES.slice(1)) assert.ok((t.name !== t.code || t.code === "RSI") && makerLogo("", t.code), t.id);
 });
 
 test("thème montré : le choix à la main d'abord, puis la marque du vaisseau, puis le thème par défaut", () => {
@@ -128,7 +132,7 @@ test("sélecteur : bouton entre CrimeStat et solde, choix qui ferme, étoile qui
   board("DRAK_Clipper"); assert.equal(label(), "Anvil", "reste, quel que soit le vaisseau");
   assert.deepEqual(saved, { "drctouch.theme.defaut": "argo", "drctouch.theme": "anvil" });
   row("DRCTouch").one("theme-pick").fire("click"); assert.ok(!("skin" in html.dataset));
-  board("RSI_Aurora_MR"); row("Auto").one("theme-pick").fire("click"); board("RSI_Aurora_MR");
+  board("GRIN_PTV"); row("Auto").one("theme-pick").fire("click"); board("GRIN_PTV");
   assert.equal(label(), "Auto Argo", "marque sans thème : le défaut");
   button.fire("click"); panel.fire("click", { target: panel }); assert.equal(panel.hidden, true, "toucher à côté ferme");
 });

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { settle as attend } from "../aide/attendre.mjs";
-import { pairing as askPairing, startServer } from "../aide/serveur.mjs";
+import { baseTheme, pairing as askPairing, startServer } from "../aide/serveur.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -31,6 +31,7 @@ const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-
   "kruger-pilote-tablette.png", "kruger-cockpit-tablette.png", "kruger-pilote-telephone.png",
   "mirai-pilote-tablette.png", "mirai-cockpit-tablette.png", "mirai-pilote-telephone.png",
   "origin-pilote-tablette.png", "origin-cockpit-tablette.png", "origin-pilote-telephone.png",
+  "rsi-pilote-tablette.png", "rsi-cockpit-tablette.png", "rsi-pilote-telephone.png",
   "theme-panneau-tablette.png", "theme-panneau-telephone.png"];
 const LIMITE_PAGE = 1000;
 let other; // deuxième faux jeu, à bord d'un vaisseau qui a son habillage
@@ -52,6 +53,7 @@ try {
 
   // ---------- Tablette (iPad paysage) ----------
   const tab = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1180, height: 820 }, hasTouch: true });
+  await baseTheme(tab);
   const page = await tab.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -273,6 +275,7 @@ try {
 
   // deck.json personnalisé : un modèle de plus (4×2 touches, 4 molettes) fait apparaître le choix du modèle.
   const own = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1180, height: 820 }, hasTouch: true });
+  await baseTheme(own);
   const op = await own.newPage();
   op.on("pageerror", (e) => errors.push("deck.json personnalisé : " + e.message));
   await op.route("**/api/deck", async (r) => {
@@ -315,6 +318,7 @@ try {
 
   // ---------- Téléphone : modèle adapté à l'écran ----------
   const phone = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  await baseTheme(phone);
   const pp = await phone.newPage();
   pp.on("pageerror", (e) => errors.push("téléphone : " + e.message));
   await pp.goto(await pairing());
@@ -399,10 +403,10 @@ try {
 
   await settle(() => pp.evaluate(() => document.querySelector(".dk-face").getBoundingClientRect().right > window.innerWidth + 1), (spill) => !spill, "téléphone : la façade déborde");
 
-  // ---------- Habillages : un autre faux jeu, à bord d'un Hornet, d'un Gladius, d'une MOLE, d'une Mustang, d'un Cutlass, d'un Wolf, d'une Fury puis d'un 300i ----------
+  // ---------- Habillages : un autre faux jeu, à bord d'un Hornet, d'un Gladius, d'une MOLE, d'une Mustang, d'un Cutlass, d'un Wolf, d'une Fury, d'un 300i puis d'une Aurora ----------
   const skinOf = (p) => p.evaluate(() => document.documentElement.dataset.skin || "");
-  if ((await skinOf(page)) || (await skinOf(pp))) fail("à bord d'un RSI : couleurs de DRCTouch attendues");
-  // Sélecteur de thème : choix à la main gardé au rechargement, défaut montré par Auto dans un vaisseau sans thème.
+  if ((await skinOf(page)) || (await skinOf(pp))) fail("thème DRCTouch choisi : attendu même à bord d'un RSI");
+  // Sélecteur de thème : choix à la main gardé au rechargement, étoile du défaut, Auto qui suit la marque (sans marque : tests/habillage).
   for (const [p, name] of [[page, "tablette"], [pp, "telephone"]]) {
     await p.click(".theme-button");
     await waitFor(() => p.locator(".theme-box").isVisible(), name + " : panneau des thèmes");
@@ -415,18 +419,20 @@ try {
   await page.click(".theme-button");
   await page.locator('.theme-star[aria-label="Par défaut : Aegis"]').click();
   await page.keyboard.press("Escape");
-  await waitFor(async () => (await skinOf(page)) === "aegis", "Auto dans un RSI : thème par défaut");
+  if ((await skinOf(page)) || (await page.evaluate(() => localStorage.getItem("drctouch.theme.defaut"))) !== "aegis") fail("étoile : défaut gardé, thème choisi à la main inchangé");
   await pick("Drake");
   if ((await skinOf(page)) !== "drake") fail("thème choisi à la main : tout de suite");
   await page.reload();
   if ((await skinOf(page)) !== "drake") fail("thème choisi à la main : gardé, posé dès l'ouverture");
   await waitFor(() => page.locator(".theme-button").isVisible(), "page rechargée");
   await pick("Auto");
+  await waitFor(async () => (await skinOf(page)) === "rsi", "Auto : la marque du vaisseau, avant le défaut");
   await page.click(".theme-button");
   await page.locator('.theme-star[aria-label="Par défaut : DRCTouch"]').click();
   await page.keyboard.press("Escape");
-  await waitFor(async () => (await skinOf(page)) === "", "Auto, défaut DRCTouch");
-  for (const [skin, ship] of [["anvil", "ANVL_Hornet_F7C"], ["aegis", "AEGS_Gladius"], ["argo", "ARGO_MOLE"], ["consolidated", "CNOU_Mustang_Alpha"], ["drake", "DRAK_Cutlass_Black"], ["kruger", "KRIG_L21_Wolf"], ["mirai", "MRAI_Fury"], ["origin", "ORIG_300i"]]) {
+  await pick("DRCTouch");
+  if (await skinOf(page)) fail("retour au thème DRCTouch");
+  for (const [skin, ship] of [["anvil", "ANVL_Hornet_F7C"], ["aegis", "AEGS_Gladius"], ["argo", "ARGO_MOLE"], ["consolidated", "CNOU_Mustang_Alpha"], ["drake", "DRAK_Cutlass_Black"], ["kruger", "KRIG_L21_Wolf"], ["mirai", "MRAI_Fury"], ["origin", "ORIG_300i"], ["rsi", "RSI_Aurora_MR"]]) {
     other = startServer(exe, mkdtempSync(join(tmpdir(), `drctouch-${skin}-`)), { DRCTOUCH_HORS_LIGNE: "1", DRCTOUCH_FAUX_VAISSEAU: ship });
     const otherAdmin = await waitFor(other.admin, "démarrage du faux jeu " + skin);
     for (const [name, size] of [["tablette", { viewport: { width: 1180, height: 820 } }], ["telephone", { viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2 }]]) {
@@ -455,7 +461,7 @@ try {
     for (const f of DOC_SHOTS) copyFileSync(join(shots, f), join(process.env.DOC_CAPTURES, f));
     console.log("captures de la documentation mises à jour dans", process.env.DOC_CAPTURES);
   }
-  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone, habillages Anvil, Aegis, Argo, Consolidated, Drake, Kruger, Mirai et Origin, sélecteur de thème). Captures dans", shots);
+  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone, habillages Anvil, Aegis, Argo, Consolidated, Drake, Kruger, Mirai, Origin et RSI, sélecteur de thème). Captures dans", shots);
 } finally {
   server.stop();
   if (other) other.stop();
