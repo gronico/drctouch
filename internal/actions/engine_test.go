@@ -460,7 +460,7 @@ func TestGameKeysReplaceKeys(t *testing.T) {
 	press := func(b string) string {
 		n := len(kb.events())
 		e.Press(context.Background(), "d", b, nil)
-		e.Release("d", b, nil)
+		e.Release("d", b, func(Result) {})
 		return strings.Join(kb.events()[n:], ",")
 	}
 	if got := press("crouch"); got != "down C,up C" {
@@ -502,4 +502,23 @@ func TestGameActionNeedsKeys(t *testing.T) {
 	if _, err := NewEngine(map[string]*Button{"x": {Native: "v_x", GameAction: "x"}}, &fakeGame{}, &fakeKB{}, Options{}); err == nil {
 		t.Error("game_action sans keys : erreur attendue")
 	}
+}
+
+// Appui d'un automatisme (sans suite) sur un bouton maintenu ou protégé : la suite, qui arrive plus tard,
+// ne fait pas planter le programme, et la touche est relâchée.
+func TestPressWithoutNotify(t *testing.T) {
+	kb := &fakeKB{}
+	e, err := NewEngine(map[string]*Button{"held": {Keys: "C", Mode: ModeHold}, "long": {Keys: "X", Protect: ProtectHold, HoldMs: 20}},
+		&fakeGame{}, kb, Options{MaxKeyHold: 20 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.Press(context.Background(), "keepalive", "held", nil)
+	e.Press(context.Background(), "keepalive", "long", nil)
+	time.Sleep(300 * time.Millisecond)
+	if got := strings.Join(kb.events(), ","); !strings.Contains(got, "down C") || !strings.Contains(got, "up C") || !strings.Contains(got, "up X") {
+		t.Errorf("frappes : %s", got)
+	}
+	e.Press(context.Background(), "keepalive", "long", nil)
+	e.Release("keepalive", "long", nil)
 }

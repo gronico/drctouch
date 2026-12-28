@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -336,7 +337,7 @@ func TestDeckWeaponsInShip(t *testing.T) {
 }
 
 // Page IFCS réunie avec BORD (Tablette) : grille de 8×6 propre à la page, sans bandes
-// tactiles ; chaque bande de la Tablette reste sur une autre page.
+// tactiles ; chaque bande reste sur une autre page, sauf MISSION et VAISSEAU, retirées partout.
 func TestDeckIFCSInShip(t *testing.T) {
 	want := []string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down", "g_current", "flight-instrument",
 		"ifcs_prox_assist_landing", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe", "ifcs_esp",
@@ -369,8 +370,8 @@ func TestDeckIFCSInShip(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		if m.ID == "tablette" && len(strips) != len(deckDials) {
-			t.Errorf("Tablette : bandes %v, toutes attendues sur une page au moins", strips)
+		if want := map[string]bool{"encoder-pilot": true, "encoder-navigation": true, "encoder-instruments": true, "encoder-game": true}; !maps.Equal(strips, want) {
+			t.Errorf("Tablette : bandes %v, attendu %v", strips, want)
 		}
 		for _, k := range want {
 			if !has["Ship"][k] {

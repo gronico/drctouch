@@ -75,6 +75,7 @@ func (e *Engine) end(device, button string, notify func(Result)) func() {
 // l'ancien est annulé ; une touche encore enfoncée passe au nouvel appui sans
 // être levée (takeKeys), avec un nouveau délai de sécurité.
 func (c *Conn) begin(button string, notify func(Result)) pressRun {
+	notify = orSilent(notify)
 	e, device := c.e, c.device
 	refuse := func(st string) pressRun {
 		return func(_ context.Context, reply func(Result)) {
@@ -282,6 +283,7 @@ func (c *Conn) newConfirm(button string) string {
 // en a pas (déjà terminé, bouton jamais tenu, ou tenu par une autre connexion :
 // voir canEndLocked).
 func (c *Conn) end(button string, notify func(Result)) func() {
+	notify = orSilent(notify)
 	e, device := c.e, c.device
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -309,6 +311,15 @@ func (c *Conn) end(button string, notify func(Result)) func() {
 func (p *pendingPress) usesKeys() bool {
 	<-p.ready
 	return p.failed || p.keysDown != nil
+}
+
+// orSilent : les automatismes (Keep Alive, ping) n'attendent pas de suite et passent nil. Un bouton
+// maintenu ou protégé dans un actions.json modifié en aurait une, plus tard, hors de leur appel.
+func orSilent(notify func(Result)) func(Result) {
+	if notify == nil {
+		return func(Result) {}
+	}
+	return notify
 }
 
 // finish termine un appui déjà retiré de la liste : touches levées, ou appui
