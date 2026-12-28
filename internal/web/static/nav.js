@@ -6,11 +6,13 @@
 
 function pages() { return (app.hello && app.hello.layout && app.hello.layout.pages) || []; }
 // Avec l'onglet Deck (deck.js), le Deck est l'affichage principal : de layout.json
-// ne restent que les pages Vaisseau et Diagnostic, puis l'onglet Son (son.js).
+// ne restent que les pages Personnage, Vaisseau, MFD et Diagnostic, puis l'onglet Son (son.js).
 // Sans deck.js, toutes les pages de layout.json sont affichées comme avant.
 // Diagnostic est toujours là, même retirée de layout.json : elle montre aussi tout ce que
 // DRCTouch reçoit et sait faire (debug.js).
-const DECK_APP_PAGES = ["vaisseau", "diag"];
+// Nom trop long pour un onglet de téléphone ; le titre entier reste en info-bulle.
+const TAB_SHORT = { perso: "Perso" };
+const DECK_APP_PAGES = ["perso", "vaisseau", "mfd", "diag"];
 const hasDeck = () => typeof DECK_PAGE !== "undefined";
 function tabs() {
   const kept = hasDeck() ? pages().filter((p) => DECK_APP_PAGES.includes(p.id)) : pages();
@@ -28,7 +30,7 @@ function pickPage() {
   return hasDeck() ? DECK_PAGE.id : (pages()[0] || {}).id;
 }
 
-// Onglets : les pages du Deck (PILOT … SALV, SCAN selon le modèle), puis Vaisseau, Diagnostic
+// Onglets : les pages du Deck (PILOT … SALV, SCAN selon le modèle), puis Personnage, Vaisseau, MFD, Diagnostic
 // et Son en dernier. Reconstruite quand les profils du Deck
 // arrivent ou que le modèle change (deck.js appelle buildTabs).
 function buildTabs() {
@@ -48,7 +50,7 @@ function buildTabs() {
   }
   for (const p of tabs()) {
     if (deckTabs.length && p === DECK_PAGE) continue; // remplacé par ses pages
-    const b = el("button", p.id === "son" ? "tab-son" : "", p.title);
+    const b = el("button", p.id === "son" ? "tab-son" : "", TAB_SHORT[p.id] || p.title);
     b.title = p.title; // nom caché quand la barre est compacte
     b.dataset.page = p.id;
     if (PP_ICONS[p.icon || p.id]) b.prepend(svgIcon(p.icon || p.id));
@@ -142,6 +144,10 @@ function revealTab() {
   const b = document.querySelector('#tabs button[aria-current="page"]');
   if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
+// Chemins lus sur toutes les pages, pour les alertes et le saut quantique.
+function everywhere() {
+  return [...(typeof AlertsCore !== "undefined" ? AlertsCore.PATHS : []), ...(typeof JumpCore !== "undefined" ? JumpCore.PATHS : [])];
+}
 function showPage(id) {
   const p = tabs().find((x) => x.id === id);
   if (!p) return;
@@ -162,24 +168,30 @@ function showPage(id) {
     const d = special();
     app.widgets = d.widgets;
     for (const w of app.widgets) root.append(w.node);
-    send({ t: "subscribe", page: id, paths: d.paths });
+    send({ t: "subscribe", page: id, paths: [...new Set([...d.paths, ...everywhere()])] });
     render();
     renderEvents();
     return;
   }
-  const made = p.widgets.map((w) => ({ type: w.type, widget: makeWidget(w) })).filter((m) => m.widget);
-  app.widgets = made.map((m) => m.widget);
+  const made = p.widgets.map((w) => ({ type: w.type, def: w, widget: makeWidget(w) })).filter((m) => m.widget);
+  app.widgets = [];
   if (p.note) root.append(el("p", "page-note", p.note));
+  // Panneaux que cet appareil masque (panels.js) : ni posés, ni redessinés.
+  const choice = typeof makePanels === "function" ? makePanels(p, again) : null;
+  if (choice) root.append(choice.node);
   for (const z of LayoutCore.zones(made.map((m) => m.type))) {
-    const box = z.cmds ? el("div", "cmds") : root;
-    for (const w of app.widgets.slice(z.from, z.to)) box.append(w.node);
-    if (z.cmds) root.append(box);
+    const part = made.slice(z.from, z.to), box = z.cmds ? el("div", "cmds") : part[0].widget.node;
+    if (z.cmds) for (const m of part) box.append(m.widget.node);
+    if (choice && !choice.add(part.map((m) => m.def), box)) continue;
+    root.append(box);
+    app.widgets.push(...part.map((m) => m.widget));
   }
+  if (choice) growPanels();
 
   // Abonnement : uniquement les chemins utilisés par cette page. Diagnostic montre tout l'état :
   // préfixe vide.
   const everything = typeof DIAG_PAGE !== "undefined" && id === DIAG_PAGE.id;
-  const paths = new Set(p.widgets.flatMap((w) => WidgetsCore.paths(w)));
+  const paths = new Set([...p.widgets.flatMap((w) => WidgetsCore.paths(w)), ...everywhere()]);
   const follow = app.hello.layout.follow;
   if (follow) paths.add(follow.path);
   send({ t: "subscribe", page: id, paths: everything ? [""] : [...paths] });

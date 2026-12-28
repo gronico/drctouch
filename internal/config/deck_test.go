@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -31,9 +32,11 @@ type deckFile struct {
 		ID, Label               string
 		TwinOf                  string `json:"twin_of"`
 		Columns, Rows, Encoders int
+		Fold                    int // colonnes d'un bloc, page debout ; 0 : la grille ne se replie pas
 		Pages                   []struct {
 			Name, Label, Parent string
 			Folder              bool
+			Columns, Rows       int // grille propre à la page ; 0 : celle du modèle
 			Keys                []struct {
 				X, Y                int
 				Kind, Field, Target string
@@ -86,8 +89,7 @@ func TestDeckProfiles(t *testing.T) {
 		t.Errorf("provenance incomplète : %v", d.Source)
 	}
 	want := map[string][3]int{ // colonnes, rangées, molettes
-		"mk2": {5, 3, 0}, "xl": {8, 4, 0}, "plus": {4, 2, 4}, "plus-xl": {9, 4, 6}, "galleon": {3, 4, 4},
-		"virtual": {3, 4, 0}, "mini": {3, 2, 0}, "neo": {4, 2, 0}, "mobile": {5, 3, 0},
+		"tablette": {8, 4, 6}, "mobile": {9, 3, 0},
 	}
 	if len(d.Decks) != len(want) {
 		t.Fatalf("%d modèles, %d attendus", len(d.Decks), len(want))
@@ -100,6 +102,12 @@ func TestDeckProfiles(t *testing.T) {
 		w, ok := want[m.ID]
 		if !ok || m.Columns != w[0] || m.Rows != w[1] || m.Encoders != w[2] {
 			t.Errorf("%s : %d×%d, %d molettes, attendu %v", m.ID, m.Columns, m.Rows, m.Encoders, w)
+		}
+		if m.TwinOf != "" {
+			t.Errorf("%s : lié au modèle %q, chaque modèle doit se suffire", m.ID, m.TwinOf)
+		}
+		if name := map[string]string{"tablette": "Tablette", "mobile": "Mobile"}[m.ID]; name != "" && m.Label != name {
+			t.Errorf("%s : nom affiché %q, %q attendu", m.ID, m.Label, name)
 		}
 		names := map[string]bool{}
 		for _, p := range m.Pages {
@@ -118,9 +126,10 @@ func TestDeckProfiles(t *testing.T) {
 			}
 			where := fmt.Sprintf("%s/%s", m.ID, p.Name)
 			seen := map[string]bool{}
+			columns, rows := cmp.Or(p.Columns, m.Columns), cmp.Or(p.Rows, m.Rows)
 			for _, k := range p.Keys {
 				at := fmt.Sprintf("%d,%d", k.X, k.Y)
-				if k.X < 0 || k.Y < 0 || k.X >= m.Columns || k.Y >= m.Rows {
+				if k.X < 0 || k.Y < 0 || k.X >= columns || k.Y >= rows {
 					t.Errorf("%s : touche %s hors de la grille", where, at)
 				}
 				if seen[at] {
@@ -134,7 +143,7 @@ func TestDeckProfiles(t *testing.T) {
 					t.Errorf("%s %s : page %q absente", where, at, k.Target)
 				}
 				for _, a := range k.Also {
-					if !names[a] && m.ID != "plus" {
+					if !names[a] {
 						t.Errorf("%s %s : page associée %q absente", where, at, a)
 					}
 				}
@@ -169,8 +178,8 @@ func TestDeckProfiles(t *testing.T) {
 			t.Errorf("%s : pages %v", m.ID, labels)
 		}
 	}
-	// Le XL et le + XL ont toutes les pages de l'article de CIG.
-	for _, id := range []string{"xl", "plus-xl"} {
+	// Toutes les pages de l'article de CIG, sauf ARMES et IFCS, réunies avec BORD.
+	for _, id := range []string{"tablette", "mobile"} {
 		for _, m := range d.Decks {
 			if m.ID != id {
 				continue
@@ -181,17 +190,175 @@ func TestDeckProfiles(t *testing.T) {
 					got = append(got, p.Label)
 				}
 			}
-			if strings.Join(got, " ") != "PILOTE BORD ARMES IFCS À PIED SOCIAL MINAGE RÉCUP SCAN" {
+			if strings.Join(got, " ") != "PILOTE BORD À PIED SOCIAL MINAGE RÉCUP SCAN" {
 				t.Errorf("%s : pages %v", id, got)
 			}
 		}
 	}
 }
 
-// Règles de changement de page : celles de StarDeck, vers des pages qui existent.
+// Les onglets ouvrent déjà chaque page : aucune touche ne le fait en double. Dans un dossier, la place 0,0 reste libre pour RETOUR, que deck.js y met.
+func TestDeckNoTabKeys(t *testing.T) {
+	folders := 0
+	for _, m := range loadDeck(t).Decks {
+		first := false // la première colonne sert
+		for _, p := range m.Pages {
+			if p.Folder {
+				folders++
+			}
+			for _, k := range p.Keys {
+				if k.Kind == "page" {
+					t.Errorf("%s/%s %d,%d : touche en double avec l'onglet %s", m.ID, p.Name, k.X, k.Y, k.Target)
+				}
+				if p.Folder && k.X == 0 && k.Y == 0 {
+					t.Errorf("%s/%s : la place 0,0 doit rester à la touche RETOUR", m.ID, p.Name)
+				}
+				first = first || k.X == 0
+			}
+		}
+		if !first {
+			t.Errorf("%s : première colonne vide", m.ID)
+		}
+	}
+	if folders != 9 {
+		t.Errorf("%d dossiers, 9 attendus (4 d'émotes sur Tablette et sur Mobile, RÉGLAGES sur Mobile)", folders)
+	}
+}
+
+// Mobile : 9×3, replié en 3×9 page debout, avec toutes les commandes de la Tablette.
+// Les réglages qui ne tiennent pas sur BORD sont dans son dossier RÉGLAGES.
+func TestDeckMobile(t *testing.T) {
+	keys := map[string]map[string]bool{} // touches de chaque modèle, toutes pages réunies
+	settings := map[string]bool{}
+	opened, parent := false, ""
+	for _, m := range loadDeck(t).Decks {
+		keys[m.ID] = map[string]bool{}
+		if (m.ID == "mobile") != (m.Fold == 3) {
+			t.Errorf("%s : repli par blocs de %d colonnes", m.ID, m.Fold)
+		}
+		for _, p := range m.Pages {
+			if m.ID == "mobile" && (p.Columns != 0 || p.Rows != 0 || len(p.Dials) != 0) {
+				t.Errorf("mobile/%s : ni grille propre ni bandes tactiles attendues", p.Name)
+			}
+			if m.ID == "mobile" && p.Name == "Settings" {
+				parent = p.Parent
+			}
+			for _, k := range p.Keys {
+				id := cmp.Or(k.Field, k.GameAction, k.Target, k.Kind)
+				keys[m.ID][id] = true
+				if m.ID == "mobile" && p.Name == "Settings" {
+					settings[id] = true
+				}
+				if m.ID == "mobile" && p.Name == "Ship" && k.Kind == "folder" && k.Target == "Settings" {
+					opened = true
+				}
+			}
+		}
+	}
+	if !opened || parent != "Ship" {
+		t.Errorf("RÉGLAGES : ouvert depuis BORD %v, page parente %q", opened, parent)
+	}
+	for _, id := range []string{"wpn_prec_lines", "wpn_lag_pip", "wpn_pip_fade", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability",
+		"ifcs_wind_comp", "v_flight_advanced_hud_toggle", "ifcs_prox_assist_landing", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost",
+		"flight-instrument", "v_set_refuel_mode", "status"} {
+		if !settings[id] {
+			t.Errorf("RÉGLAGES : %s absent", id)
+		}
+	}
+	for id := range keys["tablette"] {
+		if !keys["mobile"][id] {
+			t.Errorf("%s : sur la Tablette, absent de Mobile", id)
+		}
+	}
+}
+
+// Page ARMES réunie avec BORD (Tablette) : plus de page à part, et BORD a ses commandes.
+func TestDeckWeaponsInShip(t *testing.T) {
+	want := []string{"wpn_gimbal", "wpn_stagger", "wpn_prec_lines", "wpn_single_pip", "wpn_lag_pip", "wpn_pip_fade", "wpn_magnified"}
+	for _, m := range loadDeck(t).Decks {
+		shown := map[string]bool{} // valeurs de PILOTE et BORD
+		ship := map[string]bool{}
+		for _, p := range m.Pages {
+			if p.Name == "Ship Weapons" {
+				t.Errorf("%s : la page ARMES doit avoir disparu", m.ID)
+			}
+			for _, k := range p.Keys {
+				if p.Name == "Ship" {
+					ship[k.Field] = true
+				}
+				if p.Name == "Ship" || p.Name == "Flight" {
+					shown[k.Field] = true
+				}
+			}
+		}
+		if m.ID != "tablette" {
+			continue
+		}
+		for _, f := range want {
+			if !ship[f] {
+				t.Errorf("%s : %s absent de BORD", m.ID, f)
+			}
+		}
+		if !shown["ann_thr"] {
+			t.Errorf("%s : voyant ann_thr ni sur PILOTE ni sur BORD", m.ID)
+		}
+	}
+}
+
+// Page IFCS réunie avec BORD (Tablette) : grille de 8×6 propre à la page, sans bandes
+// tactiles ; chaque bande de la Tablette reste sur une autre page.
+func TestDeckIFCSInShip(t *testing.T) {
+	want := []string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down", "g_current", "flight-instrument",
+		"ifcs_prox_assist_landing", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe", "ifcs_esp",
+		"ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp"}
+	for _, m := range loadDeck(t).Decks {
+		has := map[string]map[string]bool{"Flight": {}, "Ship": {}}
+		strips := map[string]bool{}
+		for _, p := range m.Pages {
+			if p.Name == "Ship IFCS" {
+				t.Errorf("%s : la page IFCS doit avoir disparu", m.ID)
+			}
+			if at := has[p.Name]; at != nil {
+				for _, k := range p.Keys {
+					at[cmp.Or(k.Field, k.GameAction, k.Kind)] = true
+				}
+			}
+			if m.ID != "tablette" {
+				if p.Columns != 0 || p.Rows != 0 {
+					t.Errorf("%s/%s : grille de page %d×%d inattendue", m.ID, p.Name, p.Columns, p.Rows)
+				}
+				continue
+			}
+			if p.Name == "Ship" && (p.Columns != 8 || p.Rows != 6 || len(p.Dials) != 0) {
+				t.Errorf("%s/BORD : %d×%d, %d bandes ; 8×6 sans bande attendu", m.ID, p.Columns, p.Rows, len(p.Dials))
+			}
+			for _, dl := range p.Dials {
+				strips[dl.Dial] = true
+			}
+		}
+		if m.ID != "tablette" {
+			continue
+		}
+		if m.ID == "tablette" && len(strips) != len(deckDials) {
+			t.Errorf("Tablette : bandes %v, toutes attendues sur une page au moins", strips)
+		}
+		for _, k := range want {
+			if !has["Ship"][k] {
+				t.Errorf("%s : %s absent de BORD", m.ID, k)
+			}
+		}
+		for _, k := range []string{"ifcs_coupled", "ifcs_cruise", "ifcs_speed_limiter"} {
+			if has["Flight"][k] == has["Ship"][k] {
+				t.Errorf("%s : %s doit être sur PILOTE ou sur BORD, pas les deux", m.ID, k)
+			}
+		}
+	}
+}
+
+// Règles de changement de page : celles de StarDeck (artilleur : BORD), vers des pages qui existent.
 func TestDeckSwitchRules(t *testing.T) {
 	d := loadDeck(t)
-	want := map[string]any{"pilot": "Flight", "crew": "Ship", "gunner": "Ship Weapons", "on_foot": "On Foot",
+	want := map[string]any{"pilot": "Flight", "crew": "Ship", "gunner": "Ship", "on_foot": "On Foot",
 		"mining": "Mining", "salvage": "Salvage", "scanning": "Scanning", "space": "same", "eva": "same",
 		"switch_ms": 1000.0, "altitude_ms": 3000.0, "stale_s": 5.0, "dead_timeout_s": 30.0, "manual": "stay"}
 	for k, v := range want {
@@ -200,16 +367,13 @@ func TestDeckSwitchRules(t *testing.T) {
 		}
 	}
 	for _, m := range d.Decks {
-		if m.ID != "xl" {
-			continue
-		}
 		names := map[string]bool{}
 		for _, p := range m.Pages {
 			names[p.Name] = true
 		}
 		for _, k := range []string{"pilot", "crew", "gunner", "on_foot", "mining", "salvage", "scanning"} {
 			if !names[d.Switch[k].(string)] {
-				t.Errorf("règle %s : page %v absente du XL", k, d.Switch[k])
+				t.Errorf("règle %s : page %v absente de %s", k, d.Switch[k], m.ID)
 			}
 		}
 	}
@@ -288,7 +452,7 @@ func TestDeckDangerousActionsProtected(t *testing.T) {
 	}
 }
 
-// Lecture de deck.json à chaque démarrage : rapide malgré ses 120 Ko.
+// Lecture de deck.json à chaque démarrage : rapide malgré ses 85 Ko.
 func BenchmarkDeckLoad(b *testing.B) {
 	s, err := Open(b.TempDir(), secret.Plain{})
 	if err != nil {

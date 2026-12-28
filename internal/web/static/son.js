@@ -331,7 +331,9 @@ function makeSonPage() {
   son.levels = null;
   if (son.state) sonOnState(son.state);
   else sonBuild();
-  // Pas de télémétrie du jeu sur cette page : le PC envoie l'état du son
+  // Cette page ne demande pas de télémétrie : le PC envoie l'état du son
   // (message « audio ») et les niveaux (« levels ») aux pages Son.
-  return { widgets: [{ node, update() {} }], paths: ["audio"] };
+  // Les alertes du vaisseau se règlent ici aussi (alerts.js).
+  const more = typeof makeAlertSettings === "function" ? [makeAlertSettings()] : [];
+  return { widgets: [{ node, update() {} }, ...more], paths: ["audio"] };
 }

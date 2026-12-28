@@ -3,11 +3,11 @@
 // Lance DRCTouch avec le faux jeu, appaire un appareil, puis vérifie la barre
 // des onglets (Deck, Vaisseau, Diagnostic, Son), ces pages, les boutons et deux
 // appareils en parallèle. L'onglet Deck lui-même est vérifié par deck.mjs.
-import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { pairing as askPairing, startServer } from "../aide/serveur.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -37,11 +37,7 @@ if (aurora) writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.f
 // Sans E2E_RSI=1, DRCTouch ne va pas sur Internet : la page montre l'image du joueur.
 // Avec E2E_RSI=1, le vrai modèle 3D est chargé depuis le site de RSI.
 const live = process.env.E2E_RSI === "1";
-const proc = spawn(exe, ["-fake", "-no-browser", "-no-tray", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
-  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, DRCTOUCH_HORS_LIGNE: live ? "" : "1", DRCTOUCH_FAUX_VAISSEAU: ship } });
-let out = "";
-proc.stdout.on("data", (d) => { out += d; });
-proc.stderr.on("data", (d) => { out += d; });
+const server = startServer(exe, data, { DRCTOUCH_HORS_LIGNE: live ? "" : "1", DRCTOUCH_FAUX_VAISSEAU: ship });
 
 // Mesure de temps : meilleur de n essais, pour ne pas échouer sur un ralentissement
 // passager de la machine de test (les runners GitHub sont partagés).
@@ -51,7 +47,7 @@ proc.stderr.on("data", (d) => { out += d; });
 const LIMITE_PAGE = 1000;
 
 // Captures reprises dans la documentation (docs/captures), avec DOC_CAPTURES.
-// Les pages Vol, Énergie et Personnage ne sont plus affichées (le Deck les remplace).
+// Les pages Vol et Énergie ne sont plus affichées (le Deck les remplace).
 const DOC_SHOTS = ["vaisseau-tablette.png", "rotation-tablette.png", "onglets-paysage-0.png", "onglets-paysage-90.png", "onglets-telephone-paysage-0.png", "onglets-telephone-paysage-90.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "diag-suite-tablette.png"];
 
 // Capture d'écran sans le message temporaire (toast) qui cacherait la page.
@@ -124,20 +120,13 @@ async function pageTime(page, id, ready) {
 async function waitFor(f, what, ms = 10000) {
   const end = Date.now() + ms;
   while (Date.now() < end) { const v = await f(); if (v) return v; await new Promise((r) => setTimeout(r, 100)); }
-  fail("délai dépassé : " + what + "\n" + out);
+  fail("délai dépassé : " + what + "\n" + server.output());
 }
 
 let browser;
 try {
-  const admin = await waitFor(() => (out.match(/Administration : (http:\/\/\S+)/) || [])[1], "démarrage");
-  const key = admin.split("#k=")[1];
-  const pairing = async () => {
-    const r = await fetch("http://localhost:18080/admin/api/pairing", {
-      method: "POST", headers: { "X-Admin-Key": key, "Content-Type": "application/json" }, body: "{}",
-    });
-    const j = await r.json();
-    return `https://localhost:18443/#pair=${new URL(j.pair_url).hash.split("=")[1]}`;
-  };
+  const admin = await waitFor(server.admin, "démarrage");
+  const pairing = () => askPairing(admin);
 
   const proxy = live && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: "localhost,127.0.0.1" } : undefined;
   browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, proxy,
@@ -150,12 +139,12 @@ try {
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); else if (m.type() === "warning") console.log("console :", m.text()); });
   await page.goto(await pairing());
   // Le Deck est l'affichage principal : ses pages d'abord, puis seulement
-  // Vaisseau, Diagnostic et Son ; les autres pages de layout.json ne sont plus montrées.
+  // Personnage, Vaisseau, MFD, Diagnostic et Son ; les autres pages de layout.json ne sont plus montrées.
   await page.waitForSelector("#tabs button.tab-deck", { timeout: 10000 });
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => (b.dataset.deck ? "deck:" : "") + b.textContent));
   const appTabs = tabs.filter((t) => !t.startsWith("deck:"));
-  if (JSON.stringify(appTabs) !== JSON.stringify(["Vaisseau", "Diagnostic", "Son"]) || tabs.length < 6 || tabs.slice(-3).some((t) => t.startsWith("deck:")))
-    fail("pages du Deck puis Vaisseau, Diagnostic et Son attendus, obtenu " + tabs.join(", "));
+  if (JSON.stringify(appTabs) !== JSON.stringify(["Perso", "Vaisseau", "MFD", "Diagnostic", "Son"]) || tabs.length < 7 || tabs.slice(-5).some((t) => t.startsWith("deck:")))
+    fail("pages du Deck puis Perso, Vaisseau, MFD, Diagnostic et Son attendus, obtenu " + tabs.join(", "));
   // Tablette en paysage : rail à gauche. Son en bas des onglets, contre plein écran et rotation.
   const rail = await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect(), bar = r("#bar");
@@ -423,6 +412,6 @@ try {
   }
   console.log("OK : pages, boutons, protections et deux appareils vérifiés. Captures dans", shots);
 } finally {
+  server.stop();
   if (browser) await browser.close();
-  proc.kill("SIGINT");
 }

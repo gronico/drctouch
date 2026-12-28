@@ -10,6 +10,8 @@ const require = createRequire(import.meta.url);
 const D = require("../../internal/web/static/deck-core.js");
 const deck = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
 const F = deck.fields;
+// Modèle à molettes d'un deck.json personnalisé (celui du Stream Deck + de StarDeck).
+const plus = { id: "plus", label: "Perso", columns: 4, rows: 2, encoders: 4, pages: ["Flight", "On Foot", "Mining", "Salvage", "Scanning"].map((name) => ({ name, keys: [] })) };
 const ctxOf = (values, optional = []) => ({ values, present: D.presence(values), optional: new Set(optional) });
 const fmt = (id, values, surface = "key") => D.format(F[id], D.read(F[id], ctxOf(values)), surface);
 
@@ -185,24 +187,33 @@ test("place du joueur : même résultat avec les groupes déjà comptés par la 
   }
 });
 
+test("deck.json livré : Tablette et Mobile, rien d'autre", () => {
+  assert.deepEqual(deck.decks.map((d) => d.id), ["tablette", "mobile"]);
+  assert.equal(D.ownModels(deck.decks), false, "pas de choix du modèle à l'écran");
+  assert.equal(D.ownModels([...deck.decks, plus]), true);
+  assert.equal(D.ownModels([]), false);
+});
+
 test("règles de page (switching.rs) sur chaque modèle", () => {
-  const R = deck.switch, xl = deck.decks.find((d) => d.id === "xl"), plus = deck.decks.find((d) => d.id === "plus");
+  const R = deck.switch, big = deck.decks.find((d) => d.id === "tablette");
   const page = (m, values) => D.pickPage(m, D.resolve(R, D.place(values)));
-  assert.equal(page(xl, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.altitude": 1 })), "Flight");
-  assert.equal(page(xl, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.speed": 1 })), "Flight", "espace : même page que pilote");
-  assert.equal(page(xl, seat("CREW", null)), "Ship");
-  assert.equal(page(xl, seat("GUNNER", "TURRET")), "Ship Weapons");
-  const mk2 = deck.decks.find((d) => d.id === "mk2");
-  assert.equal(page(mk2, seat("GUNNER", "TURRET")), "Ship", "sans WEP : SHIP");
-  assert.equal(page(plus, seat("GUNNER", "TURRET")), null, "Stream Deck + sans WEP ni SHIP : on reste");
-  assert.equal(page(xl, { "actor.state.locomotion": "ON_FOOT" }), "On Foot");
-  assert.equal(page(xl, { "actor.state.locomotion": "EVA" }), "On Foot");
-  assert.equal(page(xl, seat("PILOT", "MINING")), "Mining");
-  assert.equal(page(xl, seat("CREW", "SALVAGE")), "Salvage", "sous-mode aussi depuis un siège d'équipage");
-  assert.equal(page(xl, seat("PILOT", "SCANNING")), "Scanning");
-  assert.equal(page(xl, {}), null, "place inconnue : on ne change pas");
-  assert.equal(D.pickPage(xl, D.resolve({ ...R, submodes_from_crew: false }, D.place(seat("CREW", "SALVAGE")))), "Ship");
-  assert.equal(D.pickPage(xl, D.resolve({ ...R, gunner: "none" }, D.place(seat("GUNNER", null)))), null);
+  assert.equal(page(big, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.altitude": 1 })), "Flight");
+  assert.equal(page(big, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.speed": 1 })), "Flight", "espace : même page que pilote");
+  assert.equal(page(big, seat("CREW", null)), "Ship");
+  assert.equal(page(big, seat("GUNNER", "TURRET")), "Ship", "artilleur : BORD, qui a les commandes d'armes");
+  const own = { pages: [...big.pages, { name: "Ship Weapons", keys: [] }] };
+  assert.equal(D.pickPage(own, D.resolve({ ...R, gunner: "Ship Weapons" }, D.place(seat("GUNNER", "TURRET")))), "Ship Weapons", "deck.json personnalisé avec une page ARMES");
+  const mobile = deck.decks.find((d) => d.id === "mobile");
+  assert.equal(page(mobile, seat("GUNNER", "TURRET")), "Ship", "sans WEP : SHIP");
+  assert.equal(page(plus, seat("GUNNER", "TURRET")), null, "modèle sans WEP ni SHIP : on reste");
+  assert.equal(page(big, { "actor.state.locomotion": "ON_FOOT" }), "On Foot");
+  assert.equal(page(big, { "actor.state.locomotion": "EVA" }), "On Foot");
+  assert.equal(page(big, seat("PILOT", "MINING")), "Mining");
+  assert.equal(page(big, seat("CREW", "SALVAGE")), "Salvage", "sous-mode aussi depuis un siège d'équipage");
+  assert.equal(page(big, seat("PILOT", "SCANNING")), "Scanning");
+  assert.equal(page(big, {}), null, "place inconnue : on ne change pas");
+  assert.equal(D.pickPage(big, D.resolve({ ...R, submodes_from_crew: false }, D.place(seat("CREW", "SALVAGE")))), "Ship");
+  assert.equal(D.pickPage(big, D.resolve({ ...R, gunner: "none" }, D.place(seat("GUNNER", null)))), null);
   for (const m of deck.decks) assert.ok(page(m, seat("PILOT", "FLIGHT")), `${m.id} : page pilote`);
 });
 
@@ -238,35 +249,100 @@ test("texte d'une touche : police réduite, puis coupé avec …", () => {
   }
 });
 
-test("molettes : boutons dessinés sauf sur le + XL, dont les bandes prennent la place", () => {
+test("molettes : boutons dessinés sauf sur la Tablette, dont les bandes prennent la place", () => {
   const model = (id) => deck.decks.find((d) => d.id === id);
-  assert.equal(D.dialLayout(model("xl")), null, "XL : pas de molettes");
-  assert.equal(D.dialLayout(model("mk2")), null);
+  assert.equal(D.dialLayout(model("mobile")), null, "Mobile : pas de molettes");
   assert.equal(D.dialLayout(null), null);
-  assert.deepEqual(D.dialLayout(model("plus")), { knobs: true, strip: 1.35 }, "Deck + : quatre lignes tiennent dans une bande");
-  const pxl = D.dialLayout(model("plus-xl"));
-  assert.equal(pxl.knobs, false, "+ XL : ni flèches ni bouton de molette");
-  assert.ok(pxl.strip > 1.35, "+ XL : bandes tactiles plus hautes");
+  assert.deepEqual(D.dialLayout(plus), { knobs: true, strip: 1.35 }, "modèle personnalisé : quatre lignes tiennent dans une bande");
+  const tablette = D.dialLayout(model("tablette"));
+  assert.equal(tablette.knobs, false, "Tablette : ni flèches ni bouton de molette");
+  assert.ok(tablette.strip > 1.35, "Tablette : bandes tactiles plus hautes");
   const units = (id) => D.faceUnits(model(id));
-  assert.ok(Math.abs(units("plus-xl").down - (4 + 3 * 0.12 + 0.44 + 2.1)) < 1e-9);
-  assert.ok(Math.abs(units("plus").down - (2 + 0.12 + 0.44 + 2.4)) < 1e-9);
-  assert.ok(Math.abs(units("xl").down - (4 + 3 * 0.12 + 0.44)) < 1e-9);
-  assert.ok(Math.abs(units("plus-xl").across - (9 + 8 * 0.12 + 0.44)) < 1e-9);
+  assert.ok(Math.abs(units("tablette").down - (4 + 3 * 0.12 + 0.44 + 2.1)) < 1e-9);
+  assert.ok(Math.abs(D.faceUnits(plus).down - (2 + 0.12 + 0.44 + 2.4)) < 1e-9);
+  assert.ok(Math.abs(units("mobile").down - (3 + 2 * 0.12 + 0.44)) < 1e-9);
+  assert.ok(Math.abs(units("tablette").across - (8 + 7 * 0.12 + 0.44)) < 1e-9);
 });
 
-test("modèle par défaut selon l'écran", () => {
-  assert.equal(D.defaultDeck(deck.decks, 1180, 700), "plus-xl", "tablette paysage");
-  assert.equal(D.defaultDeck(deck.decks, 1000, 380), "xl", "écran large mais bas : pas de place pour les molettes");
-  assert.equal(D.defaultDeck(deck.decks, 844, 270), "mk2", "téléphone paysage");
-  assert.equal(D.defaultDeck(deck.decks, 390, 700), "mk2", "téléphone portrait");
-  assert.equal(D.defaultDeck(deck.decks, 250, 600), "mini");
+test("choix gardé par l'appareil : effacé avec le deck.json livré, repris avec un deck.json personnalisé", () => {
+  const kept = {}, storage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } };
+  for (const old of ["tablette", "plus-xl", "mobile", "plus", "xl", "galleon"]) {
+    Object.assign(kept, { m: old, autre: "x" });
+    assert.equal(D.savedModel(deck.decks, storage, "m"), "", `« ${old} » : l'appareil décide`);
+    assert.deepEqual(kept, { autre: "x" }, "les autres réglages restent");
+    delete kept.autre;
+  }
+  const own = [...deck.decks, plus];
+  assert.equal(D.savedModel(own, storage, "m"), "", "rien de choisi");
+  assert.deepEqual(kept, {});
+  for (const [old, id] of [["plus-xl", "tablette"], ["tablette", "tablette"], ["xl", "xl"], ["plus", "plus"]]) {
+    kept.m = old;
+    assert.equal(D.savedModel(own, storage, "m"), id);
+    assert.equal(kept.m, id, "réenregistré");
+  }
 });
 
-test("performance : une page XL entière lue et mise en forme en moins de 2 ms", () => {
+test("grille et molettes propres à une page", () => {
+  const m = { id: "tablette", columns: 8, rows: 4, encoders: 6 }, plain = { dials: [{ at: 0 }] }, own = { columns: 9, rows: 6 };
+  assert.deepEqual(D.pageGrid(m, plain), { columns: 8, rows: 4 }, "sans grille propre : celle du modèle");
+  assert.deepEqual(D.pageGrid(m, own), { columns: 9, rows: 6 });
+  assert.deepEqual(D.faceUnits(m, plain), D.faceUnits(m), "page avec molettes : taille du modèle");
+  assert.equal(D.dialLayout(m, own), null, "page sans molettes : pas de bandes");
+  const u = D.faceUnits(m, own);
+  assert.ok(Math.abs(u.across - (9 + 8 * 0.12 + 0.44)) < 1e-9 && Math.abs(u.down - (6 + 5 * 0.12 + 0.44)) < 1e-9, "place des bandes rendue aux touches");
+});
+
+test("modèle d'après l'appareil : Mobile sur un téléphone, Tablette sinon", () => {
+  assert.equal(D.modelFor(deck.decks, true).id, "mobile");
+  assert.equal(D.modelFor(deck.decks, false).id, "tablette");
+  const own = (id, columns, rows, encoders) => ({ id, columns, rows, encoders, pages: [] });
+  const small = own("neo", 4, 2), dials = own("plus", 4, 2, 4), xl = own("xl", 8, 4), tab = own("tablette", 8, 4, 6), mob = own("mobile", 5, 3);
+  assert.equal(D.modelFor([dials, small, tab], true).id, "neo", "sans Mobile : le plus grand qui tient, sans molettes de préférence");
+  assert.equal(D.modelFor([small, mob, xl], false).id, "xl", "sans Tablette : le plus proche");
+  assert.equal(D.modelFor([small, mob], false).id, "mobile");
+  assert.equal(D.modelFor([tab], true).id, "tablette", "un seul modèle");
+  assert.equal(D.modelFor([], true), undefined, "aucun modèle : pas d'erreur");
+});
+
+test("repli de Mobile page debout : 3×9, chaque bloc de trois colonnes sous le précédent", () => {
+  const mobile = deck.decks.find((d) => d.id === "mobile"), tall = D.fold(mobile, true);
+  assert.equal(D.fold(mobile, false), mobile, "page couchée : rien ne change");
+  assert.deepEqual([tall.columns, tall.rows, tall.id, tall.label], [3, 9, "mobile", "Mobile"]);
+  assert.deepEqual([mobile.columns, mobile.rows], [9, 3], "le modèle d'origine n'est pas modifié");
+  // Grille pleine : 27 places distinctes, dans l'ordre gauche, centre, droite.
+  const full = { id: "m", columns: 9, rows: 3, fold: 3, pages: [{ name: "P", keys: Array.from({ length: 27 }, (_, i) => ({ x: i % 9, y: Math.floor(i / 9), n: i })) }] };
+  const keys = D.fold(full, true).pages[0].keys, order = [];
+  for (const k of keys) { assert.ok(k.x < 3 && k.y < 9, `${k.x},${k.y}`); order[k.y * 3 + k.x] = k.n; }
+  assert.deepEqual(order, [0, 1, 2, 9, 10, 11, 18, 19, 20, 3, 4, 5, 12, 13, 14, 21, 22, 23, 6, 7, 8, 15, 16, 17, 24, 25, 26]);
+  // Pages livrées : mêmes touches, aucune sur une autre, RETOUR toujours libre en haut à gauche.
+  for (const [i, p] of tall.pages.entries()) {
+    const at = new Set(p.keys.map((k) => k.x + "," + k.y));
+    assert.equal(at.size, mobile.pages[i].keys.length, p.name);
+    assert.deepEqual(D.pageGrid(tall, p), { columns: 3, rows: 9 });
+    if (p.folder) assert.ok(!at.has("0,0"), `${p.name} : RETOUR`);
+  }
+  // Sans le champ fold (deck.json d'avant) : comme avant ; page à grille propre : repliée aussi.
+  const tablette = deck.decks.find((d) => d.id === "tablette");
+  assert.equal(D.fold(tablette, true), tablette);
+  assert.equal(D.fold(undefined, true), undefined);
+  const odd = D.fold({ columns: 4, rows: 2, fold: 3, pages: [{ name: "P", columns: 7, rows: 2, keys: [{ x: 6, y: 1 }] }] }, true);
+  assert.deepEqual(odd.pages[0], { name: "P", columns: 3, rows: 6, keys: [{ x: 0, y: 5 }] });
+});
+
+test("page gardée d'un modèle à l'autre : la même, sinon celle d'où vient le dossier, sinon la première", () => {
+  const model = (id) => deck.decks.find((d) => d.id === id), page = (id, name) => D.pageOf(deck.decks, model(id), name).name;
+  for (const p of model("tablette").pages) assert.equal(page("mobile", p.name), p.name);
+  assert.equal(page("mobile", "Settings"), "Settings");
+  assert.equal(page("tablette", "Settings"), "Ship", "RÉGLAGES n'est que sur Mobile : BORD");
+  assert.equal(page("tablette", "Inconnue"), "Flight");
+  assert.equal(page("mobile", ""), "Flight", "aucune page gardée");
+});
+
+test("performance : une page entière lue et mise en forme en moins de 2 ms", () => {
   const values = {};
   for (const f of Object.values(F)) if (f.path) values[f.path] = f.kind === "Bool" ? true : f.kind === "Enum" ? "ON" : 12.5;
-  const xl = deck.decks.find((d) => d.id === "xl");
-  const keys = xl.pages.flatMap((p) => p.keys).filter((k) => k.field);
+  const big = deck.decks.find((d) => d.id === "tablette");
+  const keys = big.pages.flatMap((p) => p.keys).filter((k) => k.field);
   let best = Infinity;
   for (let r = 0; r < 20; r++) {
     const t0 = performance.now();
@@ -340,9 +416,10 @@ test("icônes : chaque action, interrupteur et dossier de deck.json a son fichie
   for (const d of deck.decks) for (const p of d.pages) {
     if (!p.folder) { assert.equal(p.icon, undefined, `${d.id}/${p.name}`); continue; }
     folders++;
+    if (p.name === "Settings") { assert.equal(p.icon, undefined, "RÉGLAGES : dossier de DRCTouch, dessin de dossier sans icône"); continue; }
     assert.ok(p.icon && existsSync(iconFile(D.iconHref(p.icon))), `${d.id}/${p.name} : ${p.icon}`);
   }
-  assert.ok(folders >= 8, `${folders} dossiers`);
+  assert.ok(folders >= 4, `${folders} dossiers`);
   for (const f of [D.EMBLEM, D.CRIME_SEAL]) assert.ok(existsSync(iconFile(D.iconHref(f))), f);
   assert.ok(existsSync(new URL("LICENSE.md", ICONS)), "licence des visuels de CIG gardée avec les fichiers");
 });

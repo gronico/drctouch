@@ -71,16 +71,38 @@ type layoutWidget struct {
 	// panel, stack
 	W       int
 	Widgets []layoutWidget
+
+	// mfd
+	Slots   []string
+	Screens []struct {
+		ID, Title string
+		Widgets   []layoutWidget
+	}
+	Missile *layoutWidget
+
+	// ship_status : modèle 3D au milieu de l'anneau
+	Ship *struct {
+		Path     string
+		NamePath string `json:"name_path"`
+	}
 }
 
 // flattenWidgets renvoie les widgets d'une page, y compris ceux rangés dans
-// une zone (« panel ») ou une pile (« stack »), à toute profondeur.
+// une zone (« panel »), une pile (« stack »), un écran de la page MFD ou son
+// panneau de missile, à toute profondeur.
 func flattenWidgets(ws []layoutWidget) []layoutWidget {
 	out := []layoutWidget{}
 	for _, w := range ws {
 		out = append(out, w)
 		if w.Type == "panel" || w.Type == "stack" {
 			out = append(out, flattenWidgets(w.Widgets)...)
+		}
+		for _, s := range w.Screens {
+			out = append(out, flattenWidgets(s.Widgets)...)
+		}
+		if w.Missile != nil {
+			out = append(out, *w.Missile)
+			out = append(out, flattenWidgets(w.Missile.Widgets)...)
 		}
 	}
 	return out
@@ -155,6 +177,51 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 				}
 				paths = append(paths, w.Global.StatePath)
 				btns = append(btns, w.Global.Power, w.Global.Reset, w.Global.ThrottleUp, w.Global.ThrottleDown)
+			}
+			if w.Type == "power_levels" {
+				if len(w.Columns) != 3 || w.Global == nil || w.Path != "vehicle.class_name" {
+					t.Fatalf("page %s : niveaux d'énergie incomplets", p.ID)
+				}
+				for _, c := range w.Columns {
+					paths = append(paths, c.StatePath)
+					btns = append(btns, c.Toggle, c.Up, c.Down, c.Max, c.Min)
+				}
+				paths = append(paths, w.Global.StatePath)
+				btns = append(btns, w.Global.Reset)
+			}
+			if w.Type == "ship_status" {
+				if w.Ship == nil || w.Ship.Path != "vehicle.class_name" || w.Ship.NamePath != "vehicle.name" {
+					t.Errorf("page %s : état du vaisseau sans son modèle 3D", p.ID)
+				}
+			}
+			if w.Type == "flight" {
+				if w.Path == "" || len(w.Strip) == 0 {
+					t.Errorf("page %s : instruments de vol incomplets", p.ID)
+				}
+				paths = append(paths, w.Path+".heading", w.Path+".vertical_speed_indicator")
+				for _, x := range w.Strip {
+					paths = append(paths, x.Path)
+				}
+			}
+			if w.Type == "mfd" {
+				if w.Missile == nil || w.Missile.Path == "" || len(w.Missile.Widgets) == 0 {
+					t.Errorf("page %s : panneau de missile absent", p.ID)
+				}
+				ids := map[string]bool{}
+				for _, s := range w.Screens {
+					if s.ID == "" || s.Title == "" || len(s.Widgets) == 0 || ids[s.ID] {
+						t.Errorf("page %s : écran %q en double ou incomplet", p.ID, s.ID)
+					}
+					ids[s.ID] = true
+				}
+				if len(w.Slots) != 4 {
+					t.Errorf("page %s : %d places, attendu 4", p.ID, len(w.Slots))
+				}
+				for _, id := range w.Slots {
+					if !ids[id] {
+						t.Errorf("page %s : place vers un écran inconnu, %q", p.ID, id)
+					}
+				}
 			}
 			for _, b := range btns {
 				if buttons[b] == nil {
@@ -358,6 +425,34 @@ func TestDeckIntermediateBuildKnown(t *testing.T) {
 	const sum = "aab90a169bf71fb2bf5aacabf81c5c97ef1006780490b0edc7625751a0ae473a"
 	if !slices.Contains(previousDefaults["deck.json"], sum) {
 		t.Fatalf("deck.json %s absent de previousDefaults", sum)
+	}
+}
+
+// layout.json de la page MFD sans l'écran Quantique, et de la page Cockpit
+// (branche abandonnée, absente de l'historique de celle-ci) : reconnus tous les
+// deux, pour être remplacés au démarrage.
+func TestLayoutBeforeQuantumScreenKnown(t *testing.T) {
+	for _, sum := range []string{
+		"9e04758d768fdf64bf842c3c82ac1c58e5b135391024073742057ec119074651",
+		"8bff40d0313a69b0acc2b72d51f87522d76b4cbe067cb3d2c8c6751d28c794fb",
+	} {
+		if !slices.Contains(previousDefaults["layout.json"], sum) {
+			t.Errorf("layout.json %s absent de previousDefaults", sum)
+		}
+	}
+}
+
+// Le layout.json livré n'est pas dans la liste des anciens : il serait réécrit
+// à chaque démarrage. (actions.json y est, revenu à une version déjà publiée :
+// il est réécrit à l'identique.)
+func TestCurrentLayoutNotPrevious(t *testing.T) {
+	b, err := defaults.ReadFile("defaults/layout.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(b)
+	if slices.Contains(previousDefaults["layout.json"], hex.EncodeToString(sum[:])) {
+		t.Error("layout.json : la version livrée est dans previousDefaults")
 	}
 }
 

@@ -95,7 +95,7 @@ function makeDeckPage() {
 }
 ${presses}
 ${["connect", "send", "onMessage"].map((n) => fn("app.js", n)).join("")}
-${["showPage", "maybeFollow"].map((n) => fn("nav.js", n)).join("")}
+${["everywhere", "showPage", "maybeFollow"].map((n) => fn("nav.js", n)).join("")}
 ${fn("buttons.js", "makeButton")}${fn("deck-svg.js", "bindPress")}
 ${["deckOpenPage", "deckAutoSwitch"].map((n) => fn("deck.js", n)).join("")}
 ({ app, deck, place, held, connect, showPage, makeButton, deckOpenPage, deckAutoSwitch });`, vm.createContext({

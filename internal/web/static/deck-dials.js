@@ -1,7 +1,7 @@
-// DRCTouch : molettes du Deck et leur bande tactile (Stream Deck + et + XL).
+// DRCTouch : molettes du Deck et leur bande tactile (Tablette, et modèles à molettes d'un deck.json personnalisé).
 "use strict";
 
-// Sur le + XL, seules les bandes tactiles sont dessinées (pas de ◀ ● ▶) et elles
+// Sur la Tablette, seules les bandes tactiles sont dessinées (pas de ◀ ● ▶) et elles
 // sont plus hautes ; l'appui de molette passe par le titre de la bande.
 
 // Onglets de chaque molette, comme dans StarDeck. Chaque onglet renvoie des
@@ -128,7 +128,7 @@ function makeDial(d, key, knobs = true) {
     knob.append(left, push, right);
     node.append(knob);
   } else if (def.push) {
-    // Sans bouton de molette (+ XL) : l'appui passe par le titre de la bande.
+    // Sans bouton de molette (Tablette) : l'appui passe par le titre de la bande.
     title.classList.add("dk-strip-push");
     title.setAttribute("role", "button");
     title.setAttribute("aria-label", def.title + " : appuyer sur la molette");

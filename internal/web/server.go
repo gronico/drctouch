@@ -75,7 +75,7 @@ type Deps struct {
 // Server regroupe les gestionnaires HTTP.
 type Server struct {
 	d Deps
-	// deck est deck.json, compressé une fois pour toutes (≈ 120 Ko → 12 Ko) ;
+	// deck est deck.json, compressé une fois pour toutes (≈ 85 Ko → 13 Ko) ;
 	// nil sans mode Deck.
 	deck *asset
 }

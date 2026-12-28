@@ -62,18 +62,18 @@ Les touches sont envoyées en codes de balayage (scan codes), comme un vrai clav
 
 ## deck.json : le mode Deck
 
-Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de chaque modèle de Stream Deck. Ils sont importés de StarDeck (plugin Stream Deck officiel de CIG) par `scripts/import-stardeck.py` ; comme `layout.json`, le fichier est mis à jour tout seul avec DRCTouch tant que tu ne l'as pas modifié.
+Les profils de l'onglet Deck : ce que montre chaque touche et chaque bande tactile des deux modèles, Tablette et Mobile. Ils sont importés de StarDeck (plugin Stream Deck officiel de CIG) par `scripts/import-stardeck.py` ; comme `layout.json`, le fichier est mis à jour tout seul avec DRCTouch tant que tu ne l'as pas modifié.
 
 ```json
 {
-  "switch": {"pilot": "Flight", "crew": "Ship", "gunner": "Ship Weapons", "on_foot": "On Foot",
+  "switch": {"pilot": "Flight", "crew": "Ship", "gunner": "Ship", "on_foot": "On Foot",
              "mining": "Mining", "salvage": "Salvage", "scanning": "Scanning", "switch_ms": 1000, "altitude_ms": 3000},
   "fields": {"gear": {"path": "vehicle.flight.state.gear", "label": "TRAIN", "kind": "Enum", "toggle": "v_toggle_landing_system"}},
   "actions": {"v_lights": {"label": "FEUX", "category": "Vaisseau", "glyph": "3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg"}},
-  "decks": [{"id": "xl", "label": "Stream Deck XL", "columns": 8, "rows": 4, "pages": [
+  "decks": [{"id": "tablette", "label": "Tablette", "columns": 8, "rows": 4, "pages": [
     {"name": "Flight", "label": "PILOTE", "keys": [
-      {"x": 1, "y": 2, "kind": "state-toggle", "field": "gear"},
-      {"x": 2, "y": 3, "kind": "trigger", "game_action": "v_invoke_ping"}
+      {"x": 0, "y": 2, "kind": "state-toggle", "field": "gear"},
+      {"x": 1, "y": 3, "kind": "trigger", "game_action": "v_invoke_ping"}
     ]}
   ]}]
 }
@@ -84,9 +84,11 @@ Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de 
 | `switch` | Règles du changement de page automatique : page pour le siège pilote (`pilot`), dans l'espace (`space`, `same` = comme `pilot`), équipage (`crew`), artilleur (`gunner`), à pied (`on_foot`), EVA (`eva`), minage, salvage, scan ; `none` = ne pas changer. `switch_ms` et `altitude_ms` : délais avant de changer ; `manual` : `stay` (une page choisie à la main reste jusqu'au changement de place), `return` (elle revient après `return_s` secondes) ou `hold` ; `stale_s` : délai sans réponse du PC avant FIGÉ (3 secondes au moins) ; `dead_timeout_s` : durée maximale de la teinte rouge |
 | `fields` | Catalogue des valeurs (`fields.toml` de CIG) : `path` (chemin de télémétrie) ou `extract` (valeur calculée : face de bouclier, contre-mesures, lieu…), `label` (8 caractères), `unit`, `kind`, `precision`, `transform`, `sentinel`, `summarize`, `low`, `high`, `words`, `short` ; `toggle` (action d'un interrupteur, `invert` si l'action fait l'inverse), `cycle` (deux actions : sortir, rentrer) |
 | `actions` | Libellé court et catégorie de chaque action du jeu ; `glyph` : son icône, chemin sous `internal/web/static/sc-icons/` (sans `glyph`, la touche garde un simple rond) ; `danger` : icône en rouge, hachures, ⚠ et MAINTENIR (comme pour toute action protégée dans `actions.json`) |
-| `decks` | Les modèles : `columns`, `rows`, `encoders` (molettes), et leurs `pages` (`name`, `label`, `folder` et `parent` pour un dossier, `icon` pour l'icône d'un dossier) |
+| `decks` | Les modèles : `id`, `label` (nom affiché ; le Stream Deck + XL de StarDeck est `tablette`, et son ancien identifiant `plus-xl` marche encore), `columns`, `rows`, `encoders` (molettes ; en bandes tactiles sur `tablette`, avec leurs boutons ailleurs), `fold` (facultatif : page debout, la grille se replie par blocs de ce nombre de colonnes, l'un sous l'autre ; `3` pour Mobile, qui passe de 9×3 à 3×9 ; sans lui, la grille ne change pas), et leurs `pages` (`name`, `label`, `folder` et `parent` pour un dossier, `icon` pour l'icône d'un dossier, `columns` et `rows` si la page a une autre grille que le modèle ; sans `dials`, une page n'a pas de bandes tactiles et ses touches prennent la place) |
 
-Une touche a une place (`x`, `y`, à partir de 0 en haut à gauche) et un `kind` : `trigger` (`game_action`), `state-toggle` (`field`), `gauge` (`field`, et dans `settings` : `visual` = `number`, `progress`, `ring`, `led_arc` ou `graph`, `progress_style` = `segments`, `range_min`, `range_max`, `accent_color`, `low`, `high`, `press_kind` = `game` avec `press_action`), `annunciator` (`field`), `page` ou `folder` (`target`, `also` = autres pages où elle est allumée), `boost`, `flight-instrument` (`settings.fi_metric` = `speed`, `heading`, `alt`, `radar_alt`, `vsi`, `density`, `g`), `master-mode` (`settings.mm_press` = `cycle`, `nav`, `scm` ou `nav_scm`), `operator-mode`, `quantum-drive`, `pilot`, `mission`, `navigation`, `status`. Une page a aussi ses `dials` : `{"at": 0, "dial": "encoder-pilot"}` (`encoder-pilot`, `encoder-navigation`, `encoder-mission`, `encoder-instruments`, `encoder-game`, `encoder-ship`).
+L'appareil choisit entre `mobile` (téléphone) et `tablette` ; s'il en manque un, il prend le modèle le plus proche. Tu peux ajouter d'autres modèles : une liste apparaît alors au-dessus du Deck, avec **Automatique** en tête, et le choix est gardé par appareil. Avec le fichier livré, la liste n'existe pas et un ancien choix est effacé.
+
+Une touche a une place (`x`, `y`, à partir de 0 en haut à gauche) et un `kind` : `trigger` (`game_action`), `state-toggle` (`field`), `gauge` (`field`, et dans `settings` : `visual` = `number`, `progress`, `ring`, `led_arc` ou `graph`, `progress_style` = `segments`, `range_min`, `range_max`, `accent_color`, `low`, `high`, `press_kind` = `game` avec `press_action`), `annunciator` (`field`), `page` ou `folder` (`target`, `also` = autres pages où elle est allumée ; l'import retire les touches `page`, car les onglets ouvrent déjà chaque page, mais tu peux en remettre ; dans un dossier, la place 0,0 est laissée à la touche RETOUR), `boost`, `flight-instrument` (`settings.fi_metric` = `speed`, `heading`, `alt`, `radar_alt`, `vsi`, `density`, `g`), `master-mode` (`settings.mm_press` = `cycle`, `nav`, `scm` ou `nav_scm`), `operator-mode`, `quantum-drive`, `pilot`, `mission`, `navigation`, `status`. Une page a aussi ses `dials` : `{"at": 0, "dial": "encoder-pilot"}` (`encoder-pilot`, `encoder-navigation`, `encoder-mission`, `encoder-instruments`, `encoder-game`, `encoder-ship`).
 
 `accent_color` est la couleur donnée par StarDeck à une jauge : la page la montre par un petit filet en haut de la touche. Le niveau reste en blanc cassé, puis orange et rouge aux seuils `low` et `high` : la barre de SANTÉ, rouge dans StarDeck même à 100 %, passerait sinon pour une alerte.
 
@@ -112,7 +114,7 @@ python3 scripts/import-stardeck.py /tmp/sc-stardeck-plugin
 }
 ```
 
-Seules les pages **Vaisseau** (`vaisseau`) et **Diagnostic** (`diag`) de `layout.json` sont affichées, après celles du Deck (liste `DECK_APP_PAGES` dans `nav.js`). Diagnostic est toujours là, même retirée de `layout.json` : sous ses cartes, DRCTouch ajoute tout ce qu'il reçoit et sait faire. Chaque page peut avoir une `icon` pour son onglet : `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
+Seules les pages **Personnage** (`perso`), **Vaisseau** (`vaisseau`), **MFD** (`mfd`) et **Diagnostic** (`diag`) de `layout.json` sont affichées, après celles du Deck (liste `DECK_APP_PAGES` dans `nav.js`). Diagnostic est toujours là, même retirée de `layout.json` : sous ses cartes, DRCTouch ajoute tout ce qu'il reçoit et sait faire. Chaque page peut avoir une `icon` pour son onglet : `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
 
 Types de widgets :
 
@@ -135,6 +137,12 @@ Types de widgets :
 | `link` | L'état de la connexion au jeu |
 | `ship` | L'image du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` (voir le [guide](guide.md#image-du-vaisseau)) |
 | `ship_stats` | Le nom, la fiche officielle RSI et les données de jeu du vaisseau (coque, boucliers, résistances, DPS, agilité, quantique, signatures ; Star Citizen Wiki) : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` |
+| `mfd` | La page MFD : `screens` = liste d'écrans `{id, title, widgets}`, `slots` = les quatre `id` affichés au départ, `missile` = `{path, widgets}`, les cartes qui recouvrent la première place quand le voyant `path` signale un missile |
+| `flight` | Les instruments de vol : `path` = `vehicle.flight.instruments` (cap et vitesse verticale), `items` = mesures de chaque côté, la première moitié à gauche (comme un `value`), `strip` = états en bas (`label`, `path`) |
+| `ship_status` | L'état du vaisseau : boucliers en anneau (`path`, total dans `level`), autour du modèle 3D (`ship` = `{path, name_path}`, comme la carte `ship` ; sans lui, une icône), et `items` = jauges `{label, path, max, low, high, optional}` sur les côtés, la première moitié à gauche (`max` : 1 par défaut) |
+| `quantum_drive` | Le voyage quantique en détail : `path` = `vehicle.quantum_travel` (état, préparation et calibrage en barres, destination, temps et distance restants) |
+| `shield_faces` | Les boucliers, chaque face à sa place (`path`), et le total au centre (`level`) |
+| `power_levels` | Les niveaux d'énergie estimés d'après les appuis : `columns` (`state_path`, `toggle`, `up`, `down`, `min`, `max` : boutons d'`actions.json`), `items` = autres systèmes, allumés ou non (`label`, `icon`, `path`, `on`), `global` = centrale (`state_path`) et Répartition égale (`reset`), `path` = `vehicle.class_name` (un autre vaisseau remet les niveaux à « ? ») |
 | `heading` | Un titre de section |
 | `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets : `widgets` = leur liste. En général des boutons, mais aussi des mesures ; pas de `w` pour les widgets d'une zone |
 | `stack` | Une pile : plusieurs cartes l'une sous l'autre dans une seule case de la grille, qui se partagent sa hauteur (`widgets` = leur liste, `w` = largeur de la pile). |

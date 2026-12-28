@@ -200,6 +200,12 @@ var previousDefaults = map[string][]string{
 		"2a671b89671f47720c8936241926396185e262db8c4f8bde8da51d06a9712d45", // develop 1f7bbf9 (page Énergie)
 		"c3c34cb7eb5282c89e354d5a12b38a0ff04412f1dedf260a2949864dfce867f6", // 0.13.0 et develop b8c550d
 		"da200dfd95441b25b1e19f87411fc9b7446f1cc6066215d16e391056b60bc3fb", // develop 524f4ac (Instruments de vol)
+		"9388dd7a1f116b7c43dd54b7d1e7d5cd47bbdd7b00123e0ce9382211d02ccff0", // 0.14.0 à 0.17.0 et feature/spooner (avant la page MFD)
+		"646051c3bbaea7d44b87d279ab820213fa60a059c58e2d9ef752b74f8025d5c6", // feature/spooner-2 (première page MFD)
+		"ddbba3a00375cffc36c4628e1152d16b4dadd8c0f9ffd237adba0edde32043ba", // feature/spooner-2 (page MFD disposée comme dans le jeu)
+		"1d065f876eb0b2dc5b9e25b8d82348d1f4ec0806354d4bf509459cde94497ac6", // feature/spooner-2 (écran Vol, contre-mesures)
+		"9e04758d768fdf64bf842c3c82ac1c58e5b135391024073742057ec119074651", // feature/spooner-2 40567b5 (avant l'écran Quantique)
+		"8bff40d0313a69b0acc2b72d51f87522d76b4cbe067cb3d2c8c6751d28c794fb", // feature/auxhud 1a19cdb (page Cockpit, abandonnée)
 	},
 	// deck.json : profils importés de StarDeck (feature/starDeck-import).
 	"deck.json": {
@@ -208,6 +214,15 @@ var previousDefaults = map[string][]string{
 		"aab90a169bf71fb2bf5aacabf81c5c97ef1006780490b0edc7625751a0ae473a", // version installée par une construction intermédiaire (libellés raccourcis, vitesse en km/h), jamais commitée
 		"cd6b829acb2649d9da58e3c890dddd190299edd17ba8e07807e097d3bc86797d", // develop f8aa811 (dernier sous le nom GroTouch)
 		"4eeaee519d6e5852a9388b31352b296a29060b2c6f1f93a5ae87e7c7b9a09e7b", // develop e031b00 (DRCTouch, avant les icônes de CIG)
+		"cd1108875bf135bf31d52e5964f2a754294a4be6000a668c9cbc784746ce9089", // develop c50dd37 à feature/mfd-quantique 71645d6 (touches de page en double avec les onglets)
+		"f3b09acc45aaee01cbf2d3a13577e4c570f8e887191cab2e6b541fca0deee5ff", // feature/mfd-quantique b35997a (touches ARMES et IFCS encore là)
+		"a4e4af8e38e93775d3c55eae79dce2f0479ef7add763870747c9f7ad41166e2d", // feature/mfd-quantique 2c2e790 (page ARMES à part)
+		"09a99f323b407bb2a46228be769691af85bc00224f41b71a4e4498c6b700df6b", // feature/mfd-quantique 48bc61f (page IFCS à part, bandes tactiles sur BORD)
+		"4f16ebe6caa16558866fb4334b2b3a3f99ea6301b4973a37e36e419f839c19ea", // feature/mfd-quantique 469e34a (modèle « Tablette » encore nommé Stream Deck + XL)
+		"fed797d9711e38eca1fb15efe824baeb9dc211a2d0b488d90b0d61ccb811fbd4", // feature/mfd-quantique cfc382f (modèle « Tablette » sous l'identifiant plus-xl)
+		"9aa56211a96d8926345e3d8ae75f87cc9adb7b6ae4fe32c2cb4a9a5c0bbfb69c", // feature/mfd-quantique c659d68 (modèles XL, MK.2 et Galleon encore là)
+		"733d69d174dda3ac7b02d4618faef899fa39854d00ff7a0d1f63883e7eed78f9", // feature/mfd-quantique d39f158 (Mobile encore en 5×3)
+		"db795868d1232f686e89c7e01cba9a4659011b0ef88961231b92f4d779a4f92c", // feature/mfd-quantique 38663b7 (modèles Stream Deck +, Virtual, Mini et Neo encore là)
 	},
 }
 

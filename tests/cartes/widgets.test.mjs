@@ -1,4 +1,4 @@
-// Dessin des cartes de layout.json (widgets.js, buttons.js, power.js, ship.js) et boucle de dessin
+// Dessin des cartes de layout.json (widgets.js, buttons.js, power.js, mfd.js, ship.js) et boucle de dessin
 // (app.js), sous Node avec un faux document : node --test tests/cartes/
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ const { under } = require("../../internal/web/static/values-core.js");
 const json = (name) => JSON.parse(readFileSync(new URL("../../internal/config/defaults/" + name, import.meta.url), "utf8"));
 const layout = json("layout.json");
 const HELLO = { device: {}, buttons: { ...json("actions.json").buttons }, layout };
-const page = () => runPage(["ship.js", "power.js", "widgets.js"], HELLO, "makeWidget, get");
+const page = () => runPage(["mfd-core.js", "ship.js", "power.js", "widgets.js", "mfd.js"], HELLO, "makeWidget, get");
 
 // Un vaisseau en vol : une valeur plausible pour chaque type de carte.
 const FLYING = {
@@ -24,7 +24,7 @@ const FLYING = {
   "actor.state.location.hierarchy": [{ display_name: "Stanton" }, { display_name: "Hurston" }], "actor.vitals.health.current": 60, "actor.vitals.health.max": 100,
   "actor.state.tracked_contract.details.title": "Livraison",
 };
-const every = (ws, f) => { for (const w of ws || []) { f(w); every(w.widgets, f); } };
+const every = (ws, f) => { for (const w of ws || []) { f(w); every(w.widgets, f); for (const s of w.screens || []) every(s.widgets, f); if (w.missile) every(w.missile.widgets, f); } };
 
 test("chaque carte de layout.json se dessine, et ne lit que les chemins qu'elle annonce", () => {
   const { app, makeWidget } = page();

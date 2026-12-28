@@ -29,7 +29,7 @@ const place = { deck: true, saved: null };
 const DECK_PAGE = { id: "deck", title: "Deck" }, SON_PAGE = { id: "son", title: "Son" }, DECK_APP_PAGES = ["vaisseau", "diag"];
 const hasDeck = () => place.deck, localStorage = { getItem: () => place.saved, setItem(_, v) { place.saved = v; } };
 const markTabs = () => {}, revealTab = () => {};
-${["tabs", "pickPage", "showPage"].map(fn).join("")}
+${["tabs", "pickPage", "everywhere", "showPage"].map(fn).join("")}
 return { place, tabs, pickPage, showPage };
 })()`);
   const root = p.document.querySelector("#page");

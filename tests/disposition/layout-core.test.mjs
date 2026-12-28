@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
-const { TABLET_MIN, RAIL_W, BRAND_MIN_H, CMDS_MIN, describe, room, cross, zones } = require("../../internal/web/static/layout-core.js");
+const { TABLET_MIN, RAIL_W, BRAND_MIN_H, CMDS_MIN, describe, isPhone, room, cross, zones } = require("../../internal/web/static/layout-core.js");
 const { ANGLES, size } = require("../../internal/web/static/rotation-core.js");
 
 test("tablette ou PC en paysage : rail à gauche", () => {
@@ -55,6 +55,23 @@ test("place laissée au contenu : l'écran moins le rail ou la barre", () => {
     assert.ok(r.h < h && r.h > h / 2, `${w}×${h} : ${r.h}`);
   }
   assert.ok(room(390, 844).h < 844 - 116, "deux lignes d'onglets sur téléphone debout");
+});
+
+test("téléphone ou tablette : l'écran d'un appareil tactile, la page d'un PC", () => {
+  const view = (w, h) => ({ w, h }), screen = (width, height) => ({ width, height });
+  for (const [w, h, phone] of [[390, 844, true], [360, 740, true], [430, 932, true], [744, 1133, false], [768, 1024, false], [1180, 820, false], [600, 960, false], [599, 960, true]]) {
+    assert.equal(isPhone(true, screen(w, h), view(w, h)), phone, `${w}×${h}`);
+    assert.equal(isPhone(true, screen(h, w), view(h, w)), phone, `${h}×${w} : même réponse une fois tourné`);
+    assert.equal(isPhone(true, screen(w, h), view(h, w)), phone, "iPad : l'écran garde ses côtés quand la page tourne");
+  }
+  // Tablette tactile : clavier, barres du navigateur, zoom ou partage de l'écran ne changent rien.
+  for (const v of [view(1280, 380), view(800, 540), view(533, 853)]) assert.equal(isPhone(true, screen(1280, 800), v), false, `${v.w}×${v.h}`);
+  // PC : la fenêtre compte.
+  assert.equal(isPhone(false, screen(1920, 1080), view(1600, 900)), false);
+  assert.equal(isPhone(false, screen(1920, 1080), view(500, 900)), true, "fenêtre réduite");
+  // Écran inconnu : d'après la page.
+  assert.equal(isPhone(true, undefined, view(390, 700)), true);
+  assert.equal(isPhone(true, screen(0, 0), view(1180, 820)), false);
 });
 
 test("quatre angles : la disposition suit la page tournée, pas l'écran", () => {

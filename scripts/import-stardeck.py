@@ -7,8 +7,9 @@ Usage :
 
 Écrit internal/config/defaults/deck.json : le catalogue des valeurs (fields.toml),
 les libellés des actions (actions.toml + assets.toml), les règles de changement
-de page automatique et les profils de chaque modèle de Stream Deck
-(profiles.toml + profiles/*.toml), convertis pour DRCTouch :
+de page automatique et les profils des deux modèles de DRCTouch, Tablette (le
+Stream Deck + XL de StarDeck : profiles.toml et profiles/plus-xl.toml) et Mobile,
+convertis pour DRCTouch :
 
   - chemins de télémétrie renommés comme dans DRCTouch (vehicle.state → vehicle) ;
   - une touche qui tape une touche libre du clavier (press_kind = "keys") perd
@@ -19,9 +20,15 @@ de page automatique et les profils de chaque modèle de Stream Deck
     icône (« glyph » d'assets.toml, « danger » pour la dessiner en rouge) et
     chaque dossier la sienne (« icon ») ;
     la police de CIG n'est pas reprise ;
-  - les libellés affichés (pages, touches, actions, valeurs) sont traduits en
+  - les libellés affichés (modèles, pages, touches, actions, valeurs) sont traduits en
     français d'après scripts/stardeck-fr.json ; les identifiants restent ceux de CIG ;
-  - la vitesse reste en m/s, comme le HUD du jeu (FIELD_OVERRIDES).
+  - la vitesse reste en m/s, comme le HUD du jeu (FIELD_OVERRIDES) ;
+  - les touches de page (PILOTE, BORD, ARMES…) sont retirées : les onglets de
+    DRCTouch font la même chose (drop_tab_keys) ;
+  - la page ARMES est réunie avec BORD (merge_weapons), puis la page IFCS
+    (merge_ifcs), sans bandes tactiles sur BORD ;
+  - le modèle Mobile est celui de DRCTouch, pas celui de StarDeck : 9×3 touches,
+    prises sur la Tablette (build_mobile, MOBILE_PAGES).
 
 Aucune dépendance : Python 3.11+ (tomllib).
 """
@@ -39,11 +46,12 @@ OUT = ROOT / "internal" / "config" / "defaults" / "deck.json"
 FR = ROOT / "scripts" / "stardeck-fr.json"
 ICONS = ROOT / "internal" / "web" / "static" / "sc-icons"
 
-# Règles de changement de page de StarDeck (crates/sc-streamdeck/src/switching.rs,
+# Règles de changement de page de StarDeck, sauf l'artilleur (« Ship Weapons » dans
+# StarDeck, page réunie avec BORD : merge_weapons) (crates/sc-streamdeck/src/switching.rs,
 # SwitchRules::default, context.rs Delays::default, life.rs DEFAULT_TIMEOUT,
 # switching.rs DEFAULT_MANUAL_RETURN). « same » = même page que la règle de repli.
 SWITCH = {
-    "pilot": "Flight", "space": "same", "crew": "Ship", "gunner": "Ship Weapons",
+    "pilot": "Flight", "space": "same", "crew": "Ship", "gunner": "Ship",
     "on_foot": "On Foot", "eva": "same", "mining": "Mining", "salvage": "Salvage",
     "scanning": "Scanning", "submodes_from_crew": True,
     "switch_ms": 1000, "altitude_ms": 3000, "manual": "stay", "return_s": 30,
@@ -61,6 +69,68 @@ FIELD_OVERRIDES = {
         "compact": {"precision": 0, "summarize_precision": 0},
     },
 }
+
+# Seul modèle repris de StarDeck, le Stream Deck + XL : c'est la Tablette de DRCTouch.
+SOURCE_MODEL = "plus-xl"
+
+# Ordre des commandes d'IFCS sur BORD (merge_ifcs) ; les autres touches suivent.
+IFCS_ORDER = [
+    "v_ifcs_speed_limiter_down", "ifcs_speed_limiter", "v_ifcs_speed_limiter_up", "ifcs_g_safe", "ifcs_esp",
+    "ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp",
+]
+
+# Pages du modèle Mobile (build_mobile) : trois rangées de neuf touches, nommées par leur
+# valeur, leur action, leur cible ou leur type ; « . » : place vide. Pouces à gauche et à
+# droite, jauges, voyants et statut au centre. Dans RÉGLAGES, 0,0 reste à RETOUR (deck.js).
+MOBILE_PAGES = {
+    "Flight": [
+        "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode v_flightready",
+        "gear vtol ann_hit ann_prox ann_shld ann_wpn ann_misl lights v_invoke_ping",
+        "ifcs_coupled ifcs_cruise boost ann_thr status ann_radr v_emergency_exit ifcs_speed_limiter v_atc_request",
+    ],
+    "Ship": [
+        "pwr_shields pwr_engines pwr_weapons Settings g_current wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
+        "pwr_all doors_open doors_lock v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
+        "v_toggle_all_portlocks light_amp transformation v_eject status v_self_destruct ifcs_gravity_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up",
+    ],
+    "On Foot": [
+        "mobiglas v_starmap health heart_rate oxygen body_temp hunger toggleEquipHelmet visor_wipe",
+        "toggle_flashlight pc_pit_inventory thirst intoxication breathable pressure ext_temp operator-mode .",
+        "pilot mission ambient_radiation gravity status locomotion crew_role uec v_emergency_exit",
+    ],
+    "Social": [
+        "Signal Happy . headtrack_enabled headtrack_recenter_device . . foip_pushtotalk foip_pushtotalk_proximity",
+        "Hostile Mood . hmd_toggle hmd_theater_mode_toggle hmd_recenter . foip_cyclechannel foip_viewownplayer",
+        "v_invoke_ping v_atc_request v_atc_loading_area_request . status . v_emergency_exit v_target_hail v_toggle_docking_request",
+    ],
+    "Mining": [
+        "master-mode v_toggle_mining_laser_type speed shields hull h2_fuel qt_fuel operator-mode v_scanning_trigger_scan",
+        "v_mining_use_consumable1 v_mining_use_consumable2 ann_hit ann_prox ann_shld ann_misl ann_radr gear lights",
+        "v_mining_use_consumable3 v_mining_use_permanent_modifier boost quantum-drive status ifcs_coupled v_jettison_volatile_cargo v_invoke_ping v_atc_request",
+    ],
+    "Salvage": [
+        "master-mode v_salvage_toggle_gimbal_mode speed shields hull h2_fuel qt_fuel operator-mode v_salvage_focus_fracture",
+        "v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right ann_hit ann_prox ann_shld ann_misl ann_radr v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate",
+        "v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing boost quantum-drive status gear lights ifcs_coupled v_invoke_ping",
+    ],
+    "Scanning": [
+        "master-mode v_scanning_trigger_scan speed shields hull h2_fuel qt_fuel operator-mode v_invoke_ping",
+        "v_dec_scan_focus_level v_inc_scan_focus_level ann_hit ann_prox ann_shld ann_misl ann_radr v_target_hail v_toggle_docking_request",
+        "gear lights boost quantum-drive status ifcs_cruise ifcs_coupled v_atc_request v_atc_loading_area_request",
+    ],
+    "Settings": [
+        ". wpn_prec_lines wpn_lag_pip wpn_pip_fade ifcs_core ifcs_command_behaviour ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle",
+        "ifcs_prox_assist_landing ifcs_g_safe_boost_off ifcs_spacebrake_boost flight-instrument v_set_refuel_mode . . . .",
+        ". . . . status . . . .",
+    ],
+}
+
+# Touches de Mobile que la Tablette n'a pas.
+MOBILE_EXTRA = [
+    {"kind": "folder", "label": "RÉGLAGES", "target": "Settings"},
+    {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_decrease_beam_spacing"},
+    {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_increase_beam_spacing"},
+]
 
 # Réglages de touche qui feraient taper une touche libre au PC : refusés.
 DROPPED_SETTINGS = {"press_keys"}
@@ -169,6 +239,7 @@ def apply_fr(fields: dict, acts: dict, decks: list) -> list[str]:
         else:
             missing.append(f"catégorie {a['category']}")
     for d in decks:
+        d["label"] = fr["models"].get(d["id"], d["label"])
         for p in d["pages"]:
             if p["name"] in fr["pages"]:
                 p["label"] = fr["pages"][p["name"]]
@@ -195,6 +266,119 @@ def apply_overrides(fields: dict) -> None:
                 f.pop(k, None)
             else:
                 f[k] = v
+
+
+def drop_tab_keys(decks: list) -> None:
+    """Retire les touches de page : chaque page a déjà son onglet.
+
+    Sur la Tablette, elles remplissaient la première colonne : elle disparaît, et
+    les autres touches avancent d'une place. Dans un dossier, la place 0,0 reste à la
+    touche RETOUR que deck.js y met : les actions se suivent juste après.
+    """
+    for d in decks:
+        for p in d["pages"]:
+            p["keys"] = [k for k in p["keys"] if k["kind"] != "page"]
+        if any(k["x"] == 0 for p in d["pages"] for k in p["keys"]):
+            continue
+        d["columns"] -= 1
+        for p in d["pages"]:
+            for k in p["keys"]:
+                k["x"] -= 1
+            if p.get("folder"):
+                actions = sorted((k for k in p["keys"] if k["kind"] == "trigger"), key=lambda k: (k["y"], k["x"]))
+                for i, k in enumerate(actions, start=1):
+                    k["y"], k["x"] = divmod(i, d["columns"])
+
+
+def content(k: dict) -> dict:
+    """Une touche sans sa place."""
+    return {n: v for n, v in k.items() if n not in ("x", "y")}
+
+
+def merge_weapons(decks: list) -> None:
+    """Réunit la page ARMES (Ship Weapons) avec BORD (Ship), puis la supprime.
+
+    Passent sur BORD, dans ses places vides, les touches qui ne sont ni sur PILOTE ni
+    sur BORD : les commandes d'abord, puis les voyants. Les autres touches ne bougent pas.
+    """
+    for d in decks:
+        pages = {p["name"]: p for p in d["pages"]}
+        weapons = pages.get("Ship Weapons")
+        if weapons is None:
+            continue
+        ship = pages["Ship"]["keys"]
+        known = [content(k) for k in pages["Flight"]["keys"] + ship]
+        used = {(k["x"], k["y"]) for k in ship}
+        free = [(x, y) for y in range(d["rows"]) for x in range(d["columns"]) if (x, y) not in used]
+        moved = sorted((k for k in weapons["keys"] if content(k) not in known),
+                       key=lambda k: (k["kind"] == "annunciator", k["y"], k["x"]))
+        if len(moved) > len(free):
+            raise SystemExit(f"{d['id']} : pas assez de place sur BORD pour les touches d'ARMES")
+        for k, (x, y) in zip(moved, free):
+            k["x"], k["y"] = x, y
+            ship.append(k)
+        d["pages"].remove(weapons)
+
+
+def merge_ifcs(decks: list) -> None:
+    """Réunit la page IFCS (Ship IFCS) avec BORD (Ship), puis la supprime.
+
+    BORD a alors sa propre grille, large de 8 touches : celles d'IFCS qui ne sont ni sur
+    PILOTE ni sur BORD vont dans de nouvelles rangées, sous les autres. Les bandes
+    tactiles de la Tablette quittent BORD pour leur laisser la hauteur : les autres pages les ont.
+    """
+    def rank(k: dict) -> int:
+        name = k.get("field") or k.get("game_action")
+        return IFCS_ORDER.index(name) if name in IFCS_ORDER else len(IFCS_ORDER)
+
+    for d in decks:
+        pages = {p["name"]: p for p in d["pages"]}
+        ifcs = pages.get("Ship IFCS")
+        if ifcs is None:
+            continue
+        ship = pages["Ship"]
+        known = [content(k) for k in pages["Flight"]["keys"] + ship["keys"]]
+        moved = sorted((k for k in ifcs["keys"] if content(k) not in known), key=lambda k: (rank(k), k["y"], k["x"]))
+        for i, k in enumerate(moved):
+            k["x"], k["y"] = i % 8, d["rows"] + i // 8
+        page = {"name": ship["name"], "label": ship["label"], "columns": 8,
+                "rows": d["rows"] + (len(moved) + 7) // 8, "keys": ship["keys"] + moved}
+        d["pages"] = [page if p is ship else p for p in d["pages"] if p is not ifcs]
+
+
+def build_mobile(decks: list) -> None:
+    """Ajoute le modèle Mobile de DRCTouch : 9×3, avec les touches de la Tablette.
+
+    Page debout, deck.js replie la grille par blocs de « fold » colonnes (DeckCore.fold) : 3×9.
+    Mêmes pages que la Tablette, sans bandes tactiles, plus RÉGLAGES, ouvert depuis BORD. Un
+    dossier d'émotes garde ses touches dans l'ordre, après RETOUR, avec le statut en bas au centre.
+    """
+    def name(k: dict) -> str:
+        return k.get("field") or k.get("game_action") or k.get("target") or k["kind"]
+
+    tablette = next(d for d in decks if d["id"] == "tablette")
+    pool: dict[str, dict] = {}
+    for k in [k for p in tablette["pages"] for k in p["keys"]] + MOBILE_EXTRA:
+        pool.setdefault(name(k), k)
+    settings = {"name": "Settings", "label": json.loads(FR.read_text(encoding="utf-8"))["pages"]["Settings"],
+                "folder": True, "parent": "Ship", "keys": []}
+    pages = []
+    for p in [*tablette["pages"], settings]:
+        if p["name"] in MOBILE_PAGES:
+            names = [n for row in MOBILE_PAGES[p["name"]] for n in row.split()]
+        else:
+            keys = sorted((k for k in p["keys"] if k["kind"] != "status"), key=lambda k: (k["y"], k["x"]))
+            names = [".", *map(name, keys)]
+            names += ["."] * (27 - len(names))
+            names[22] = "status"
+        real = [n for n in names if n != "."]
+        lost = [n for n in real if n not in pool]
+        if len(names) != 27 or len(set(real)) != len(real) or lost:
+            raise SystemExit(f"mobile/{p['name']} : 27 places, sans double, attendues ; touches inconnues : {lost}")
+        page = {n: v for n, v in p.items() if n not in ("columns", "rows", "dials")}
+        page["keys"] = [{**pool[n], "x": i % 9, "y": i // 9} for i, n in enumerate(names) if n != "."]
+        pages.append(page)
+    decks.append({"id": "mobile", "label": "Mobile", "columns": 9, "rows": 3, "fold": 3, "pages": pages})
 
 
 def copy_icons(src: pathlib.Path) -> int:
@@ -241,32 +425,17 @@ def main() -> int:
         acts[a["name"]] = x
 
     dropped: list[str] = []
-    files = {}
-    decks = []
-    for dev in load("profiles.toml")["device"]:
-        base = dev.get("twin_of", dev["id"])
-        if base not in files:
-            files[base] = load(f"profiles/{base}.toml")
-        prof = files[base]
-        d = {"id": dev["id"], "label": dev["label"], "columns": dev["columns"], "rows": dev["rows"]}
-        if dev.get("encoders") and "twin_of" not in dev:
-            d["encoders"] = dev["encoders"]
-        if dev.get("dial_positions"):
-            d["dial_positions"] = dev["dial_positions"]
-        if "twin_of" in dev:
-            d["twin_of"] = dev["twin_of"]
-        pages = [convert_page(p, dropped, dev["id"]) for p in prof.get("page", [])]
-        # Dossiers (sous-pages, ex. émotes) : comme une page, avec « parent ».
-        # Sur Stream Deck, la touche 0,0 d'un dossier ramène au parent.
-        for f in prof.get("folder", []):
-            page = convert_page(f, dropped, dev["id"])
-            page["folder"] = True
-            pages.append(page)
-        if "twin_of" in dev:
-            for p in pages:
-                p.pop("dials", None)
-        d["pages"] = pages
-        decks.append(d)
+    dev = next(d for d in load("profiles.toml")["device"] if d["id"] == SOURCE_MODEL)
+    prof = load(f"profiles/{SOURCE_MODEL}.toml")
+    pages = [convert_page(p, dropped, SOURCE_MODEL) for p in prof.get("page", [])]
+    # Dossiers (sous-pages, ex. émotes) : comme une page, avec « parent ».
+    # Sur Stream Deck, la touche 0,0 d'un dossier ramène au parent.
+    for f in prof.get("folder", []):
+        page = convert_page(f, dropped, SOURCE_MODEL)
+        page["folder"] = True
+        pages.append(page)
+    decks = [{"id": "tablette", "label": dev["label"], "columns": dev["columns"], "rows": dev["rows"],
+              "encoders": dev["encoders"], "pages": pages}]
 
     commit = ""
     try:
@@ -274,6 +443,10 @@ def main() -> int:
     except (OSError, subprocess.CalledProcessError):
         pass
     untranslated = apply_fr(fields, acts, decks)
+    drop_tab_keys(decks)
+    merge_weapons(decks)
+    merge_ifcs(decks)
+    build_mobile(decks)
     n_icons = copy_icons(src)
     lost = missing_icons(acts, decks)
     apply_overrides(fields)
@@ -285,7 +458,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées",
         },
         "switch": SWITCH,
         "fields": fields,

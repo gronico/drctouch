@@ -8,7 +8,11 @@ Les touches indiquées sont les raccourcis par défaut du jeu. Si tu as changé 
 
 Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.
 
-Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **Vaisseau** et **Diagnostic**, et **Son** en dernier.
+Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **Personnage**, **Vaisseau**, **MFD** et **Diagnostic**, et **Son** en dernier.
+
+## Personnage
+
+Affiche : Santé, Oxygène, Faim, Soif, Corps (température, cœur), Environnement (température extérieure, radiations, pression, gravité, air respirable), Pilote (solde, CrimeStat, contrat suivi), Position (zone d'armistice), Communication, Keep Alive, Interface, Interactions, Journal. En haut, **Choisir les panneaux** (voir le [guide](guide.md#choisir-les-panneaux)).
 
 ## Vaisseau
 
@@ -29,6 +33,10 @@ Affiche : Vaisseau, Modèle, Alimentation.
 | Sortie d'urgence | `v_emergency_exit` | natif | appui long |
 | Éjection | `v_eject` | natif | appui long |
 | Autodestruction | `v_self_destruct` | natif | double confirmation |
+
+## MFD
+
+Quatre écrans parmi sept : Énergie, État, Armes, Pilotage, Vol, Quantique, Boucliers, et les contre-mesures quand un missile approche (voir le [guide](guide.md#page-mfd)). Leurs boutons sont ceux d'`actions.json` : `weapons_…`, `engines_…`, `shields_…` (touches `F5` à `F7`), `power_weapons`, `power_thrusters`, `power_shields`, `power_reset`, `decoy`, `noise`, `gimbals`, `stagger`, `decoupled`, `gsafe`, `esp`, `proximity`, `gravity_comp`, `cruise`, `speed_limiter`, `lights`, `quantum_mode`, `quantum`.
 
 ## Diagnostic
 
@@ -149,7 +157,7 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 
 ## Deck
 
-Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Vaisseau, Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 9 modèles, pages PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL, MINAGE, RÉCUP, SCAN et dossiers d'émotes, libellés traduits en français (`scripts/stardeck-fr.json`), 1 129 touches en tout. Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
+Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Personnage, Vaisseau, MFD, Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 2 modèles (Tablette et Mobile), pages PILOTE, BORD (avec les commandes d'armes et d'IFCS), À PIED, SOCIAL, MINAGE, RÉCUP, SCAN, dossiers d'émotes et, sur Mobile, dossier RÉGLAGES de BORD, libellés traduits en français (`scripts/stardeck-fr.json`), 489 touches en tout (celles qui doublaient les onglets sont retirées). Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
 
 ## Son
 

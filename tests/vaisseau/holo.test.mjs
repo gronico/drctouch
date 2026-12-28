@@ -109,6 +109,15 @@ test("page quittée : la vue s'arrête d'elle-même et rend son contexte", () =>
   assert.deepEqual(count(e), { program: 0, shader: 0, buffer: 0 });
 });
 
+test("canvas caché (page MFD sur téléphone) : rien n'est dessiné, et la vue reprend quand il revient", () => {
+  const e = setup();
+  e.holoView(e.canvas, mesh());
+  e.canvas.clientWidth = 0;
+  assert.equal(e.tick(16), 0);
+  e.canvas.clientWidth = 300;
+  assert.equal(e.tick(32), 1);
+});
+
 test("programme refusé : erreur, et rien ne reste", () => {
   const e = setup({ link: false });
   assert.throws(() => e.holoView(e.canvas, mesh()), /shader refusé/);

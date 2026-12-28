@@ -2,8 +2,7 @@
 // de StarDeck (plugin Stream Deck officiel de CIG) importés par
 // scripts/import-stardeck.py : touches vivantes (jauges, voyants,
 // interrupteurs, instruments, mode maître, quantique…), molettes et bande
-// tactile des Stream Deck + et + XL, pages PILOT, SHIP, WEP, IFCS, SELF,
-// SOCIAL, MINE, SALV, SCAN choisies toutes seules selon la place du joueur,
+// tactile de la Tablette, pages PILOT, SHIP, SELF, SOCIAL, MINE, SALV, SCAN choisies toutes seules selon la place du joueur,
 // états OFFLINE et STALE, teinte rouge à la mort du personnage.
 // Ce fichier tient l'état du Deck, ses pages et sa façade ; le dessin est dans deck-svg.js, les touches
 // dans deck-keys.js, les molettes dans deck-dials.js, les calculs dans deck-core.js.
@@ -17,11 +16,12 @@ const DECK_PAGE_KEY = "drctouch.deck.page";
 
 const deck = {
   data: null, loading: null, error: "",
-  model: localStorage.getItem(DECK_MODEL_KEY) || "",
+  model: "", // modèle choisi à la main (deck.json personnalisé seulement) ; "" : d'après l'appareil
   auto: localStorage.getItem(DECK_AUTO_KEY) !== "0",
   page: localStorage.getItem(DECK_PAGE_KEY) || "",
   manual: null, // page ouverte à la main : { name, since, resolved }
   tracker: null, ctx: null, history: new Map(), dialTabs: {}, dialStyles: {},
+  shape: "", // modèle et sens de la grille affichés (deckShape)
   deadSince: 0, healthWasZero: false, lastEventSeen: null,
 };
 
@@ -32,7 +32,10 @@ function loadDeckData() {
   deck.loading = fetch("/api/deck", { cache: "no-cache" })
     .then((r) => { if (!r.ok) throw new Error("deck.json absent (" + r.status + ")"); return r.json(); })
     .then((d) => {
+      for (const m of d.decks || []) m.id = DeckCore.modelId(m.id);
       deck.data = d; deck.tracker = new DeckCore.Tracker(d.switch);
+      deck.model = DeckCore.savedModel(d.decks || [], localStorage, DECK_MODEL_KEY);
+      deck.shape = deckShape();
       if (app.hello && typeof buildTabs === "function") buildTabs(); // onglets des pages du Deck
       return d;
     })
@@ -40,18 +43,38 @@ function loadDeckData() {
   return deck.loading;
 }
 
-// Hauteur prise sur la page du Deck par le choix du modèle et l'espace dessous.
+// Hauteur prise par le choix du modèle et l'espace dessous, quand il est affiché (deck.json personnalisé).
 const DECK_HEAD_H = 56;
-// Marges de la page du Deck, en haut et en bas (style.css) : pour l'estimation, avant tout dessin.
-const DECK_PAD = 8;
+const deckPhone = () => LayoutCore.isPhone(!!window.matchMedia && window.matchMedia("(pointer: coarse)").matches, window.screen, viewSize());
 const deckModel = () => {
   const ds = (deck.data && deck.data.decks) || [];
-  const chosen = ds.find((d) => d.id === deck.model);
-  if (chosen) return chosen;
-  const v = viewSize(), room = LayoutCore.room(v.w, v.h);
-  return ds.find((d) => d.id === DeckCore.defaultDeck(ds, room.w, room.h - DECK_HEAD_H - DECK_PAD)) || ds[0];
+  return ds.find((d) => d.id === deck.model) || DeckCore.modelFor(ds, deckPhone());
 };
-const deckPage = (m) => m.pages.find((p) => p.name === deck.page) || m.pages[0];
+// Page debout : la grille de Mobile se replie en hauteur (DeckCore.fold).
+const deckPortrait = () => { const v = viewSize(); return LayoutCore.describe(v.w, v.h).orient === "portrait"; };
+const deckPage = (m) => DeckCore.pageOf(deck.data.decks, m, deck.page);
+function deckShape() {
+  const m = deckModel();
+  return m ? m.id + (m.fold > 0 && deckPortrait() ? ":debout" : "") : "";
+}
+// Écran tourné ou redimensionné : le Deck est refait si son modèle ou le sens de sa grille change, la
+// page ouverte restant ouverte. Un doigt tient une touche : elle reste sous lui, le Deck est refait au
+// relâchement (update de makeDeckPage). Renvoie true si le Deck vient d'être refait.
+function deckFollowScreen() {
+  if (!deck.data || held.any()) return false;
+  const shape = deckShape();
+  if (shape === deck.shape) return false;
+  deck.shape = shape;
+  if (app.hello) buildTabs(); // les pages changent avec le modèle
+  if (app.page === "deck") showPage("deck");
+  return app.page === "deck";
+}
+function deckScreenChanged() {
+  if (!deckFollowScreen() && app.page === "deck" && fitDeck.apply) fitDeck.apply();
+}
+// Après screen.js, chargé avant : la page a déjà sa nouvelle disposition.
+window.addEventListener("resize", deckScreenChanged);
+window.addEventListener("drctouch-rotation", deckScreenChanged);
 const fieldOf = (id) => (deck.data.fields || {})[id];
 const actionLabel = (name) => ((deck.data.actions || {})[name] || {}).label || String(name || "").toUpperCase();
 const sdkButton = (name) => (name ? "sdk:" + name : "");
@@ -171,23 +194,25 @@ function makeDeckPage() {
     loadDeckData().then(again, () => { setText(note, failed()); setTimeout(() => { if (node.isConnected) again(); }, DECK_RETRY_MS); });
     return { widgets: [{ node, update() {} }], paths: ["actor.state", "game"] };
   }
-  const m = deckModel();
+  const m = DeckCore.fold(deckModel(), deckPortrait());
   const page = deckPage(m);
   deck.page = page.name;
 
   // Les pages du Deck sont dans la barre principale (buildTabs dans nav.js). Le changement
   // de page automatique se coupe et se rallume par la pastille d'état du jeu (toggleAuto).
-  const info = el("span", "dk-info"), bar = el("div", "dk-bar");
-  bar.append(deckModelSelect(m), info);
-
   const face = el("div", "dk-face");
-  face.style.setProperty("--cols", m.columns);
-  face.style.setProperty("--rows", m.rows);
+  const size = DeckCore.pageGrid(m, page);
+  face.style.setProperty("--cols", size.columns);
+  face.style.setProperty("--rows", size.rows);
   const { grid, keys } = deckKeys(m, page), { row, dials } = deckDials(m, page);
-  face.append(grid);
+  // Ligne d'état dans la marge du haut de la façade : elle ne prend rien aux touches.
+  const info = el("span", "dk-info");
+  face.append(info, grid);
   if (row) face.append(row);
-  node.append(bar, face);
-  fitDeck(face, m);
+  const choice = DeckCore.ownModels(deck.data.decks);
+  if (choice) node.append(deckModelSelect());
+  node.append(face);
+  fitDeck(face, m, page, choice ? DECK_HEAD_H : 0);
 
   const history = deckHistory(keys);
   widgets.push({
@@ -196,6 +221,7 @@ function makeDeckPage() {
     // changes, toutes.
     update(changes) {
       const now = Date.now();
+      if (deckFollowScreen()) return; // page remplacée
       deckAutoSwitch(now);
       if (app.page !== "deck" || deck.page !== page.name) return; // page remplacée
       const rc = readCtx();
@@ -207,7 +233,7 @@ function makeDeckPage() {
       face.classList.toggle("offline", state === "offline");
       face.classList.toggle("stale", state === "stale");
       face.classList.toggle("dead", deckLife(now));
-      setText(info, (DECK_STATE_FR[state] || "") + deckPlace() + (deck.manual ? " · page choisie à la main" : ""));
+      setText(info, deckPlace() + (deck.manual ? " · page choisie à la main" : ""));
     },
   });
   const needs = new Set(["actor.state", "actor.vitals.health", "vehicle.type", "vehicle.flight.instruments.altitude", "game"]);
@@ -215,19 +241,25 @@ function makeDeckPage() {
   return { widgets, paths: [...needs] };
 }
 
-// Choix du modèle de Stream Deck, gardé par appareil.
-function deckModelSelect(m) {
+// Choix du modèle, gardé par appareil : « Automatique » d'abord, avec le modèle que l'appareil prendrait.
+function deckModelSelect() {
   const sel = el("select", "dk-model");
-  sel.setAttribute("aria-label", "Modèle de Stream Deck");
-  for (const d of deck.data.decks) {
+  sel.setAttribute("aria-label", "Modèle du Deck");
+  const auto = el("option", "", `Automatique (${DeckCore.modelFor(deck.data.decks, deckPhone()).label})`);
+  auto.value = "";
+  sel.append(auto);
+  for (const model of deck.data.decks) {
+    const d = DeckCore.fold(model, deckPortrait()); // la grille telle qu'elle est affichée
     const o = el("option", "", d.label + (d.encoders ? ` (${d.columns}×${d.rows} + ${d.encoders} molettes)` : ` (${d.columns}×${d.rows})`));
     o.value = d.id;
-    if (d.id === m.id) o.selected = true;
+    if (d.id === deck.model) o.selected = true;
     sel.append(o);
   }
   sel.addEventListener("change", () => {
     deck.model = sel.value;
-    localStorage.setItem(DECK_MODEL_KEY, sel.value);
+    if (sel.value) localStorage.setItem(DECK_MODEL_KEY, sel.value);
+    else localStorage.removeItem(DECK_MODEL_KEY);
+    deck.shape = deckShape();
     buildTabs(); // les pages changent avec le modèle
     showPage("deck");
   });
@@ -239,7 +271,8 @@ function deckKeys(m, page) {
   const grid = el("div", "dk-grid"), keys = [], ctx = { model: m, page };
   const byPos = new Map(page.keys.map((k) => [k.x + "," + k.y, k]));
   if (page.folder && !byPos.has("0,0")) byPos.set("0,0", { x: 0, y: 0, kind: "back" });
-  for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.columns; x++) {
+  const { columns, rows } = DeckCore.pageGrid(m, page);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) {
     const k = byPos.get(x + "," + y);
     const b = el("button", "dk-key");
     b.dataset.x = x; b.dataset.y = y;
@@ -258,9 +291,9 @@ function deckKeys(m, page) {
   return { grid, keys };
 }
 
-// Molettes et bande tactile ; row est null sur un modèle sans molettes.
+// Molettes et bande tactile ; row est null sur un modèle ou une page sans molettes.
 function deckDials(m, page) {
-  const dl = DeckCore.dialLayout(m), dials = [];
+  const dl = DeckCore.dialLayout(m, page), dials = [];
   if (!dl) return { row: null, dials };
   const row = el("div", "dk-dials");
   row.classList.toggle("no-knobs", !dl.knobs);
@@ -292,8 +325,7 @@ function deckHistory(keys) {
   };
 }
 
-// Ligne d'état : la liaison, puis la place du joueur en clair.
-const DECK_STATE_FR = { offline: "HORS LIGNE · ", stale: "FIGÉ · " };
+// Ligne d'état : la place du joueur en clair. HORS LIGNE et FIGÉ s'écrivent à sa place (style.css).
 const REGIME_FR = { on_foot: "à pied", eva: "en EVA", vehicle_atmo: "en vaisseau (atmosphère)", vehicle_space: "en vaisseau (espace)" };
 const SEAT_FR = { pilot: "pilote", gunner: "artilleur", crew: "équipage" };
 function deckPlace() {
@@ -302,29 +334,25 @@ function deckPlace() {
   return REGIME_FR[pl.regime] + (pl.seat ? ", " + SEAT_FR[pl.seat] : "") + (pl.operator ? " · " + enumFr(pl.operator).toLowerCase() : "");
 }
 
-// Taille des touches : la façade tient dans la largeur et la hauteur disponibles.
-function fitDeck(face, m) {
+// Taille des touches : la façade tient dans la largeur et la hauteur disponibles, head px en moins
+// pour le choix du modèle.
+function fitDeck(face, m, page, head) {
   const apply = () => {
     // #page a déjà sa taille : tout l'écran moins le rail ou la barre des onglets. Ses marges ne sont pas
     // à prendre : en plein écran sur iPad, l'une d'elles laisse la place de la croix de Safari.
-    const page = $("#page"), s = getComputedStyle(page), px = (side) => parseFloat(s["padding" + side]) || 0;
-    const w = page.clientWidth - px("Left") - px("Right"), h = page.clientHeight - px("Top") - px("Bottom") - DECK_HEAD_H;
+    const box = $("#page"), s = getComputedStyle(box), px = (side) => parseFloat(s["padding" + side]) || 0;
+    const w = box.clientWidth - px("Left") - px("Right"), h = box.clientHeight - px("Top") - px("Bottom") - head;
     // En unités de touche (DeckCore.faceUnits) : touches, espaces, bord, molettes.
-    const { across, down } = DeckCore.faceUnits(m);
+    const { across, down } = DeckCore.faceUnits(m, page);
     const k = Math.max(40, Math.min(150, Math.floor(Math.min(w / across, h / down))));
     face.style.setProperty("--k", k + "px");
+    face.style.setProperty("--avail", w + "px"); // largeur permise à la ligne d'état
     // Page étroite : les flèches des molettes se recouvriraient. On tourne alors en glissant sur la bande.
     face.classList.toggle("tight", !DeckCore.knobsFit(m, w, k));
   };
   // Calculé tout de suite, avant l'insertion dans la page.
   apply();
-  fitDeck.apply = apply;
-  if (!fitDeck.bound) {
-    fitDeck.bound = true;
-    const again = () => { if (app.page === "deck") fitDeck.apply(); };
-    window.addEventListener("resize", again);
-    window.addEventListener("drctouch-rotation", again);
-  }
+  fitDeck.apply = apply; // refait par deckScreenChanged
 }
 
 // Icônes des onglets des pages du Deck, dans le style des autres onglets

@@ -48,7 +48,7 @@ Les boutons ajoutés pour la page Diagnostic s'appellent `sdk:<action>` (par exe
 
 ### Onglet Son
 
-L'onglet Son s'abonne avec `page: "son"` et `paths: ["audio"]` : il ne reçoit aucune valeur du jeu, seulement les messages `audio` et `levels`. Le PC ne lit les niveaux et les lecteurs que tant qu'au moins un appareil affiche l'onglet.
+L'onglet Son s'abonne avec `page: "son"` et `paths: ["audio"]` : il ne reçoit du jeu que ce qui sert aux alertes et à la carte de saut quantique, en plus des messages `audio` et `levels`. Le PC ne lit les niveaux et les lecteurs que tant qu'au moins un appareil affiche l'onglet.
 
 `state` :
 

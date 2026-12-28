@@ -327,6 +327,9 @@ func (s *Server) apply(name string, hold uint32) (string, string) {
 		s.state["power"] = false
 	case "v_master_mode_set_nav", "v_master_mode_set_scm":
 		s.state["nav"] = name == "v_master_mode_set_nav"
+	case "v_toggle_qdrive_engagement":
+		// Saut quantique : alignement, voyage, puis on recommence jusqu'au prochain appui.
+		s.state["quantum"] = !s.state["quantum"]
 	case "v_set_mining_mode", "v_set_salvage_mode", "v_set_scan_mode", "v_set_flight_mode":
 		// Mode opérateur (le Deck change de page selon lui : MINE, SALV, SCAN).
 		s.state["mining"], s.state["salvage"], s.state["scan"] = name == "v_set_mining_mode", name == "v_set_salvage_mode", name == "v_set_scan_mode"
@@ -441,7 +444,7 @@ func ScenarioState(i int, st map[string]bool) string {
     "shields": {"level": %.3f, "faces": [%.3f, %.3f, %.3f, %.3f]},
     "health": 0.97,
     "masterMode": {"mode": %q, "spooled": true},
-    "quantumTravel": {"state": "QUANTUM_TRAVEL_STATE_IDLE"}
+    "quantumTravel": %s
   }},
   "weapons": {"presetIndex": 1, "presetName": "Groupe 1",
     "weapons": [{"name": "BEHR_LaserCannon_S2_1", "isPowered": %v, "readyToFire": %v, "containedInPreset": true},
@@ -463,9 +466,24 @@ func ScenarioState(i int, st map[string]bool) string {
 		gearState, avail(st["coupled"]), avail(st["esp"]), avail(st["gsafe"]), avail(st["gravity"]), avail(st["limiter"]), speed, alt, alt-4, 3*math.Cos(t/5), heading,
 		power, power, power, power, power, power, power,
 		shield, shield, shield*0.9, shield*0.95, shield,
-		masterMode(st), power, power, power, power,
+		masterMode(st), quantumJSON(i, st["quantum"]), power, power, power, power,
 		72+5*math.Sin(t), operatorMode(st), contractJSON(i),
 	)
+}
+
+// quantumJSON : moteur prêt, ou saut en boucle vers Hurston : 10 s d'alignement,
+// puis 50 s de voyage.
+func quantumJSON(i int, on bool) string {
+	if !on {
+		return `{"state": "QUANTUM_TRAVEL_STATE_IDLE"}`
+	}
+	const dest = `"destination": {"id": "hurston", "displayName": "Hurston"}`
+	t := math.Mod(float64(i)/20, 60)
+	if t < 10 {
+		return fmt.Sprintf(`{"state": "QUANTUM_TRAVEL_STATE_ALIGNING", "spoolRatio": %.3f, "calibrationRatio": %.3f, %s}`, math.Min(1, t/6), t/10, dest)
+	}
+	left := 60 - t
+	return fmt.Sprintf(`{"state": "QUANTUM_TRAVEL_STATE_TRAVELING", "spoolRatio": 1, "calibrationRatio": 1, %s, "etaSeconds": %.1f, "remainingDistanceM": %.0f}`, dest, left, left*4.4e8)
 }
 
 func masterMode(st map[string]bool) string {

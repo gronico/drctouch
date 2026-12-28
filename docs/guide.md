@@ -79,7 +79,7 @@ Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son c
 
 ## 4. Utiliser les pages
 
-Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **ARMES**, **IFCS**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**, selon le modèle choisi), puis **Vaisseau** et **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. À côté des onglets, toujours à la même place quelle que soit la page :
+Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **À PIED**, **SOCIAL**, **MINAGE**, **RÉCUP**, **SCAN**), puis **Perso** (page Personnage), **Vaisseau**, **MFD** et **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. À côté des onglets, toujours à la même place quelle que soit la page :
 
 - **État du jeu**, en haut du rail ou dans la barre : « Jeu connecté » avec un voyant vert quand tout va bien (le voyant change de forme et de couleur sinon : carré orange, losange rouge). Voir plus bas pour les autres messages. **Touche-le pour couper le changement automatique d'interface** (les pages du Deck ne changent plus toutes seules ; c'est le seul réglage de ce changement automatique) ; il affiche alors « auto coupé » en dessous, avec un bord en pointillé. Touche-le à nouveau pour le rallumer. Le réglage est gardé par l'appareil.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
@@ -96,26 +96,69 @@ Le changement de page selon ton mode dans le jeu (pilote, à pied, minage, salva
 
 Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
+### Alertes sur tout l'écran et à voix haute
+
+Quelle que soit la page ouverte, l'écran passe au rouge avec le nom du danger, et l'appareil le dit à voix haute :
+
+| Alerte | Quand | Durée |
+| --- | --- | --- |
+| **MISSILE** | Le jeu signale un missile en approche | Tant qu'il approche ; redite toutes les 6 secondes |
+| **COLLISION** | Alerte de proximité majeure, train rentré (en te posant, train sorti, elle se tait) | Tant qu'elle dure |
+| **COQUE CRITIQUE** | Coque à 25 % ou moins | 4 secondes, puis à nouveau après une réparation |
+| **BOUCLIERS TOMBÉS** | Les boucliers étaient levés et tombent à zéro | 4 secondes |
+
+Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent toujours. Les réglages sont en bas de l'onglet **Son**, pour chaque appareil : **Écran rouge**, **Voix** et **Essayer**. Avec plusieurs appareils allumés, coupe la voix sur tous sauf un. La voix est celle de l'appareil ; sur iPad et iPhone, elle marche après un premier toucher de la page.
+
+### Carte de saut quantique
+
+Pendant l'alignement puis le voyage, une bande s'affiche au-dessus de la page : destination, calibrage et charge du moteur, puis temps restant, distance et carburant quantique, avec une barre d'avancement. Les touches du Deck se resserrent pour lui laisser la place. Touche la bande pour la fermer jusqu'au prochain saut.
+
+### Choisir les panneaux
+
+Sur les pages **Personnage** et **Vaisseau**, touche **Choisir les panneaux**, puis chaque panneau à masquer. Les panneaux masqués sont listés en haut : touche leur nom pour les remettre. **Terminer** pour finir. Les autres panneaux prennent la place libérée (sur la page Vaisseau, seulement si le modèle 3D est masqué). Le réglage est gardé par l'appareil ; Diagnostic montre toujours tout.
+
+### Page MFD
+
+Quatre écrans côte à côte, disposés comme les MFD du cockpit, avec les voyants du vaisseau en haut de chacun. **‹** et **›** changent l'écran d'une place ; s'il est déjà affiché ailleurs, les deux s'échangent. Le choix est gardé par l'appareil. Tablette debout : les écrans sont l'un sous l'autre. Téléphone : un seul à la fois.
+
+| Écran | Ce qu'il montre |
+| --- | --- |
+| **Énergie** | Une colonne de segments par système. Armes, moteurs et boucliers ont −, +, MIN et MAX ; **touche leurs segments pour couper ou rallumer le système**. Quantique, support vie, radar et refroidissement n'ont qu'un segment : allumé ou non. État de la centrale, et Répartition égale |
+| **État** | Le modèle 3D de la page Vaisseau, qui tourne et suit le doigt ([détail](#modèle-3d-et-image-du-vaisseau)), entouré des boucliers en anneau : une part par face (AVANT en haut, quel que soit l'angle du modèle), et leur total ; hydrogène, carburant quantique, coque et boost sur les côtés, en % |
+| **Armes** | Armes prêtes, groupe, contre-mesures, leurres, bruit, cardans, tir décalé |
+| **Pilotage** | Découplé, G-safe, ESP, proximité, gravité, régulateur, limiteur, feux |
+| **Vol** | Vitesse, G, altitude radar, vitesse verticale sur une échelle, cap en ruban, train, VTOL et mode. Pas d'horizon artificiel : le jeu ne donne ni l'assiette ni l'inclinaison |
+| **Quantique** | État du moteur, préparation et calibrage en barres, destination, temps et distance restants, carburant quantique, et deux boutons : **Mode quantique** et **Saut quantique**, allumés quand ils sont actifs. Les barres sont vides pendant le voyage ; « — » veut dire que le jeu ne donne pas la valeur |
+| **Boucliers** | Chaque face à sa place avec son pourcentage, le total au centre |
+
+**Missile en approche.** Deux grands boutons, **Leurres** et **Bruit**, recouvrent la première place avec ce qu'il te reste ; l'écran d'avant revient 3 secondes après la fin de l'alerte. **Fermer** le rend tout de suite, jusqu'au prochain missile.
+
+**Les niveaux d'énergie sont estimés.** Le jeu dit si un système est alimenté, jamais à quel niveau. DRCTouch compte donc tes appuis sur cette page : touche **MIN** ou **MAX** une fois pour caler une colonne, puis − et + la font bouger (« ≈ 3 », « ≈ MAX − 2 »). Avant, elle affiche « ? » et des segments en pointillé, avec l'écart de tes appuis (« ? +2 » : deux crans de plus qu'au départ). Elle y revient après Répartition égale, un changement de vaisseau ou un rechargement de la page. L'estimation se trompe si tu règles l'énergie au clavier, dans le cockpit ou sur un autre appareil, ou si le jeu refuse un + faute de puissance disponible : retouche MIN ou MAX. L'écran **État**, lui, ne montre que des valeurs envoyées par le jeu.
+
 ## Onglet Deck
 
-![Onglet Deck, Stream Deck XL, page PILOTE](captures/deck-xl-tablette.png)
+![Onglet Deck sur une tablette, page PILOTE](captures/deck-xl-tablette.png)
 
 Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les profils de **StarDeck**, le plugin Stream Deck officiel de CIG ([article de présentation](https://robertsspaceindustries.com/en/comm-link/transmission/21500-Introducing-Telemetry-StarDeck), [code source](https://github.com/cig-oss/sc-stardeck-plugin)). Pas besoin de Stream Deck ni du logiciel d'Elgato : tout se passe dans la page, avec la même liaison que les autres onglets. Les touches sont posées directement sur le fond noir de la page : pas de cadre autour du Deck.
 
-**Le modèle.** La liste en haut de la page choisit le Stream Deck à reproduire : MK.2 (5×3), XL (8×4), + (4×2 et 4 molettes), + XL (9×4 et 6 molettes), Mini (3×2), Neo (4×2), Galleon 100 SD, Virtual et Mobile. Au premier affichage, DRCTouch prend le plus grand qui tient sur l'écran avec des touches lisibles (+ XL sur une tablette couchée, MK.2 sur un téléphone). Le choix est gardé par appareil.
+**Tablette ou Mobile.** Le Deck a deux présentations, choisies toutes seules d'après l'appareil : **Tablette** (8×4 touches et 6 bandes tactiles ; c'est le Stream Deck + XL de StarDeck) et **Mobile** (9×3 touches). Un téléphone, couché ou debout, prend Mobile ; une tablette prend Tablette. La limite est un écran de 600 px de petit côté : ni la rotation, ni le clavier, ni le zoom, ni le plein écran ne la font franchir. Sur un PC, c'est la taille de la fenêtre qui compte : réduite sous 600 px, elle passe à Mobile. Il n'y a rien à régler. Une petite ligne au-dessus des touches rappelle ta place (« en vaisseau, pilote… »). La liste des modèles n'apparaît que si tu en ajoutes un toi-même dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
 
-**Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes du vaisseau), **ARMES** (armes du vaisseau), **IFCS** (contrôle de vol), **À PIED**, **SOCIAL** (radio, émotes, casque VR), **MINAGE**, **RÉCUP** (salvage) et **SCAN**. Seuls le XL et le + XL ont ARMES et IFCS ; le Stream Deck + a PILOTE, À PIED, MINAGE, RÉCUP et SCAN. Chaque onglet de page a son icône : manche de vol (PILOTE), cadran (BORD), réticule (ARMES), puce (IFCS), silhouette qui marche (À PIED), bulles (SOCIAL), cristal (MINAGE), cadre de découpe (RÉCUP) et radar (SCAN). Les touches de la première colonne (XL, + XL) et les onglets changent de page ; un onglet du Deck ramène aussi au Deck depuis Vaisseau ou Diagnostic. Une touche **dossier** (émotes de la page SOCIAL : SIGNES, JOIE, HOSTILE, HUMEUR) ouvre une sous-page ; sa touche en haut à gauche ramène à la page parente.
+**Sur un téléphone.** Mobile a les mêmes pages et les mêmes commandes que Tablette, sans bandes tactiles : 9×3 touches quand le téléphone est couché, les commandes sous les pouces, les jauges et les voyants au centre. Debout, la grille se replie toute seule en 3×9 : la partie gauche en haut, puis le centre, puis la droite. La page ouverte reste ouverte quand tu tournes le téléphone. Les réglages qui ne tiennent pas sur BORD (lignes de visée, pips, IFCS, stabilité, vent, atterrissage, ravitaillement…) sont dans son dossier **RÉGLAGES**.
+
+**Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes, armes et contrôle de vol du vaisseau), **À PIED**, **SOCIAL** (radio, émotes, casque VR), **MINAGE**, **RÉCUP** (salvage) et **SCAN**. Les pages ARMES et IFCS de StarDeck sont réunies avec BORD, qui a 8×6 touches sur Tablette : les commandes d'armes en haut (cardans, tir décalé, lignes de visée, pips, loupe), le contrôle de vol dans les deux rangées du bas (limiteur de vitesse, G-Safe, ESP, proximité, compensations, stabilité…). Chaque onglet de page a son icône : manche de vol (PILOTE), cadran (BORD), silhouette qui marche (À PIED), bulles (SOCIAL), cristal (MINAGE), cadre de découpe (RÉCUP) et radar (SCAN). Les onglets changent de page, et ramènent aussi au Deck depuis Vaisseau ou Diagnostic. Les touches de page de StarDeck (PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL), en double avec eux, sont retirées : Tablette a une colonne de moins, et des touches plus grandes. Une touche **dossier** (émotes de la page SOCIAL : SIGNES, JOIE, HOSTILE, HUMEUR ; RÉGLAGES de la page BORD sur Mobile) ouvre une sous-page ; sa touche en haut à gauche ramène à la page parente.
+
+![Page BORD sur une tablette : 8×6 touches](captures/deck-bord-tablette.png)
 
 ![Dossier SIGNES de la page SOCIAL](captures/deck-dossier-tablette.png)
 
-**Le changement de page automatique** (allumé par défaut, coupé ou rallumé en touchant la pastille **Jeu connecté**) suit la place du personnage, avec les règles de StarDeck :
+**Le changement de page automatique** (allumé par défaut, coupé ou rallumé en touchant la pastille **Jeu connecté**) suit la place du personnage, avec les règles de StarDeck (sauf l'artilleur, envoyé sur BORD) :
 
 - siège pilote : PILOTE (dans l'atmosphère comme dans l'espace) ;
-- siège d'équipage : BORD ; siège d'artilleur : ARMES, ou BORD sur un modèle sans ARMES ;
+- siège d'équipage ou d'artilleur : BORD ;
 - à pied ou en EVA : À PIED ;
 - en mode minage, salvage ou scan (pilote ou équipage) : MINAGE, RÉCUP ou SCAN.
 
-Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la ligne d'état, à côté du modèle, l'indique (« page choisie à la main »). Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule.
+Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la petite ligne d'état, au-dessus des touches, l'indique (« page choisie à la main »). Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule.
 
 ![Passage automatique sur MINAGE en mode minage](captures/deck-mine-tablette.png)
 
@@ -132,7 +175,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | --- | --- | --- |
 | Action | L'icône de l'action et son nom ; un rond pour les quelques actions sans icône dans StarDeck. Pour une action dangereuse (éjection, sortie d'urgence, autodestruction, larguer la cargaison) : icône rouge, hachures, ⚠ et MAINTENIR | Déclenche l'action du jeu |
 | Interrupteur | Un système, l'icône de son action et, en bas, un voyant avec son état : ON (plein, vert), OFF (creux), DÉPLOIE / RENTRE (train, orange clignotant), N/I (pas installé sur ce vaisseau, en pointillé) ; l'interrupteur à glissière si l'action n'a pas d'icône | Bascule le système |
-| Jauge | Une valeur (VITESSE, BOUCLIER, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau (titre et valeur lisibles au-dessus et au centre de l'arc), arc de voyants ou courbe ; en blanc cassé, puis orange et rouge aux seuils de CIG (carburant bas, santé basse…). Un petit filet en haut reprend la couleur donnée par StarDeck à la jauge (rouge pour la santé) | Rien, sauf la jauge G du XL (remise à zéro du G max) |
+| Jauge | Une valeur (VITESSE, BOUCLIER, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau (titre et valeur lisibles au-dessus et au centre de l'arc), arc de voyants ou courbe ; en blanc cassé, puis orange et rouge aux seuils de CIG (carburant bas, santé basse…). Un petit filet en haut reprend la couleur donnée par StarDeck à la jauge (rouge pour la santé) | Rien, sauf le G-mètre de la page BORD (remise à zéro du G max) |
 | Voyant | Un voyant d'alerte du vaisseau (IMPACT, PROX, MISSILE…) : éteint, normal (petit voyant vert), puis toute la touche en orange (mineur) ou en rouge (majeur), clignotante si le jeu la fait clignoter | Rien |
 | BOOST | La réserve de boost (segments), la sortie quand il est engagé, rouge clignotant s'il est critique | Rien |
 | Instrument de vol | Vitesse (en m/s comme le HUD du jeu et la page Vaisseau ; « 25k » au-delà de 10 000 m/s), cap, altitude, altitude radar, vitesse verticale, densité de l'atmosphère, G | Rien |
@@ -141,11 +184,9 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | QUANTIQUE | L'état du moteur quantique (OFF, PRÊT, ALIGN avec l'avancement, EN ROUTE avec le temps restant) | Engage ou désengage le saut |
 | CRIMESTAT, MISSION, LIEU | Sceau CrimeStat du jeu avec le niveau de recherche (gris à 0, orange à 1 et 2, rouge à partir de 3) et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
 | JEU | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), dans la couleur de l'état, avec les FPS quand le jeu les envoie, sur l'emblème de StarDeck en filigrane | Rien |
-| Page, dossier, retour | Le nom de la page (en rouge sombre quand elle est affichée) ; un dossier montre aussi son icône (celle de StarDeck) et l’étiquette DOSSIER | Change de page sur cet appareil |
+| Dossier, retour | Le nom du dossier, son icône (celle de StarDeck ; un simple dossier pour RÉGLAGES) et l’étiquette DOSSIER | Change de page sur cet appareil |
 
-**Les molettes** (Stream Deck + et + XL). Sous les touches, chaque molette a sa bande tactile et ses onglets : **PILOTE** (PILOTE, LOI, SIÈGE), **NAVIGATION** (LIEU, QT), **MISSION** (CONTRAT, OBJECTIF), **INSTRUMENTS** (TOUT, CAP, VIT, ALT, ATM, G), **JEU** (ÉTAT, PERF, CHARGE, RÉSEAU) et **VAISSEAU** (TOUT, BCL, CARB, ARMES). Le titre de la bande VAISSEAU montre le logo du constructeur (Aegis, Anvil, Drake, RSI…) et le nom du vaisseau, comme StarDeck. Sur le Stream Deck +, les flèches ◀ ▶ « tournent » la molette (onglet précédent ou suivant) ; toucher un onglet ou glisser le doigt sur la bande fait de même. Quand la place manque (téléphone debout), les flèches disparaissent et il reste l'appui. Appuyer au centre de la molette NAVIGATION passe en mode quantique ; celui de la molette INSTRUMENTS remet à zéro le G max. Sur le + XL, il n'y a ni flèches ni bouton de molette : les six bandes tactiles prennent leur place, plus hautes ; on change d'onglet en le touchant ou en glissant le doigt, et l'appui de molette (NAVIGATION, INSTRUMENTS) se fait en touchant le titre de la bande.
-
-![Stream Deck + avec ses quatre molettes](captures/deck-plus-tablette.png)
+**Les bandes tactiles** (Tablette seulement ; pas sur la page BORD, où les touches prennent toute la place). Sous les touches, les molettes de StarDeck sont des bandes tactiles, chacune avec ses onglets : **PILOTE** (PILOTE, LOI, SIÈGE), **NAVIGATION** (LIEU, QT), **MISSION** (CONTRAT, OBJECTIF), **INSTRUMENTS** (TOUT, CAP, VIT, ALT, ATM, G), **JEU** (ÉTAT, PERF, CHARGE, RÉSEAU) et **VAISSEAU** (TOUT, BCL, CARB, ARMES). Le titre de la bande VAISSEAU montre le logo du constructeur (Aegis, Anvil, Drake, RSI…) et le nom du vaisseau, comme StarDeck. On change d'onglet en le touchant ou en glissant le doigt sur la bande. Toucher le titre de la bande NAVIGATION passe en mode quantique ; celui de la bande INSTRUMENTS remet à zéro le G max.
 
 **Les états du Deck**, comme sur StarDeck :
 
@@ -156,9 +197,11 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 
 Les commandes dangereuses (éjection, sortie de siège, autodestruction, larguer la cargaison…) demandent un appui long ou une confirmation, comme partout dans DRCTouch.
 
-![Onglet Deck sur un téléphone](captures/deck-telephone.png)
+![Onglet Deck sur un téléphone debout : grille 3×9](captures/deck-telephone.png)
 
-Les icônes sont celles de CIG, sous leur propre licence (`internal/web/static/sc-icons/LICENSE.md`, gardée avec les fichiers) : usage gratuit, seulement dans un logiciel lié à Star Citizen, sans laisser croire que CIG soutient le projet. Différences avec le plugin d'Elgato : pas de police de CIG, pas de réglages touche par touche (couleurs, polices) dans la page, et la touche Santé de la page À PIED ne tape plus la touche `V` (DRCTouch n'envoie que des boutons de sa liste). Les profils se changent dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
+![Le même téléphone couché : grille 9×3](captures/deck-telephone-couche.png)
+
+Les icônes sont celles de CIG, sous leur propre licence (`internal/web/static/sc-icons/LICENSE.md`, gardée avec les fichiers) : usage gratuit, seulement dans un logiciel lié à Star Citizen, sans laisser croire que CIG soutient le projet. Différences avec le plugin d'Elgato : pas de police de CIG, pas de réglages touche par touche (couleurs, polices) dans la page, pas de touche en double avec les onglets, et la touche Santé de la page À PIED ne tape plus la touche `V` (DRCTouch n'envoie que des boutons de sa liste). Les profils se changent dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
 
 ## Onglet Son
 
@@ -267,8 +310,8 @@ La mise en page suit toute seule la rotation du téléphone ou de la tablette, s
 
 - **Tablette couchée, PC** : le rail à gauche, sur toute la hauteur ; la page prend le reste. Avec assez de hauteur, le blason, sans fond, est en tête du rail.
 - **Tablette debout** : la barre en bas, l'état du jeu au-dessus des onglets.
-- **Téléphone debout** : la même barre, les onglets sur deux lignes pour rester faciles à toucher. Le Deck prend un modèle plus petit (MK.2, Neo ou Mini) pour garder des touches lisibles.
-- **Téléphone couché** : la barre en bas tient sur une ligne et les cartes sont plus compactes, pour laisser la place au contenu.
+- **Téléphone debout** : la même barre, les onglets sur deux lignes pour rester faciles à toucher. Le Deck prend le modèle Mobile, sa grille repliée en 3×9.
+- **Téléphone couché** : la barre en bas tient sur une ligne et les cartes sont plus compactes, pour laisser la place au contenu ; le Deck Mobile s'étale en 9×3.
 - **Onglets à la taille de l'écran** : comme les touches du Deck, les onglets (icône et nom) se partagent la place, à chaque angle du bouton ⟲. S'ils sont trop étroits pour leur nom, ils ne gardent que leur icône (le nom s'affiche au survol) ; dans un rail trop court, Vaisseau et Diagnostic se rangent côte à côte. S'il y en a vraiment trop, ils défilent du doigt et l'onglet ouvert reste toujours visible.
 
 La disposition suit la page telle que tu la vois, même tournée par ⟲ : une tablette couchée tournée de 90° prend celle d'une tablette debout.
