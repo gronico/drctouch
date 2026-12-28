@@ -227,6 +227,7 @@ var previousDefaults = map[string][]string{
 		"81b90f8b0eb8781a3a052a64e96663628284729bfa14071a25c937652a17bbd3", // feature/mfd-quantique d72a175 à 9bed121 (bandes MISSION, et VAISSEAU sur PILOTE)
 		"49899ea8b72f23b156712d4bb0aa73f41e08f6eca23efedd9c90f420bea16411", // feature/mfd-quantique b7353ea (bandes VAISSEAU sur MINAGE, RÉCUP et SCAN)
 		"77a647698105aea0b1423b51fe32318af53ab0d84fe0417e37d3e40900aed2ca", // feature/mfd-quantique 377480f à c3dc01a (bandes JEU sur À PIED et SOCIAL)
+		"fd2a0f0ce76a326b92ccb823d69bb730497f1202e6bc826bfb5a7967dcb4b72a", // feature/mfd-quantique 30bfe39 (bandes NAVIGATION)
 	},
 }
 

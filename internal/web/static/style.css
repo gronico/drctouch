@@ -419,6 +419,14 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-push { flex: 0 1 calc(var(--k) * .7); aspect-ratio: 1; min-width: var(--touch); min-height: var(--touch); padding: 0; }
 .dk-face.tight .dk-turn { display: none; }
 .dk-push:disabled { opacity: .5; cursor: default; }
+/* Une seule bande sur la page (DeckCore.dialLayout) : basse, onglets d'un côté, valeurs en ligne de l'autre. */
+.dk-dials.low .dk-strip { flex-direction: row; align-items: center; gap: 12px; min-height: calc(var(--touch) + 8px); padding: 4px 14px 4px 4px; }
+.dk-dials.low .dk-strip-same { display: none; }
+.dk-dials.low .dk-strip-tabs { flex-wrap: nowrap; gap: 4px; }
+.dk-dials.low .dk-tab { flex: 0 0 auto; min-width: 64px; min-height: var(--touch); padding: 0 10px; font-size: 1em; line-height: 1; }
+.dk-dials.low .dk-strip-body { flex-direction: row; justify-content: flex-end; gap: 24px; max-width: none; min-width: 0; }
+.dk-dials.low .dk-line { min-width: 0; margin: 0; }
+.dk-dials.low .dk-strip-push { align-self: center; flex: none; min-height: var(--touch); margin: 0; line-height: var(--touch); padding: 0 10px; }
 /* Tablette : bandes tactiles seules, l'appui de molette passe par le titre. */
 .dk-strip-push { align-self: flex-start; max-width: 100%; margin: -2px 0 0 -4px; padding: 2px 8px; border-radius: 4px; background: var(--raised); cursor: pointer; }
 .dk-strip-push.pressed, .dk-strip-push.flash-ok { background: var(--ok); color: var(--on-state); }

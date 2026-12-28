@@ -91,6 +91,8 @@ function makeDial(d, key, knobs = true) {
   });
   const body = el("div", "dk-strip-body");
   const title = el("div", "dk-strip-title", def.title);
+  // Titre qui répète un onglet (PILOTE) : inutile dans une bande basse.
+  title.classList.toggle("dk-strip-same", tabNames.some((t) => DIAL_TAB_FR[t] === def.title));
   strip.append(title, head, body);
   let shownHead = null;
   // Titre vivant (VAISSEAU) : logo teinté dans un petit SVG, puis le texte.

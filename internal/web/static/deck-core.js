@@ -442,11 +442,13 @@
   // Molettes d'un modèle : null sans molettes ; knobs = boutons de molette (◀ ● ▶)
   // dessinés sous les bandes tactiles ; strip = hauteur des bandes, en touches.
   // La Tablette n'a que ses bandes tactiles : elles prennent la place des boutons.
+  // Une seule bande sur la page : elle est basse (low), onglets et valeurs sur une ligne.
   // Une page sans molette (dials) laisse toute la place aux touches.
   function dialLayout(m, page) {
     if (!m || !m.encoders || (page && !(page.dials || []).length)) return null;
     const knobs = m.id !== "tablette";
-    return { knobs, strip: knobs ? 1.35 : 1.92 };
+    const low = !knobs && !!page && page.dials.length === 1;
+    return { knobs, low, strip: knobs ? 1.35 : low ? 0.6 : 1.92 };
   }
 
   // Grille d'une page : celle du modèle, sauf si la page a la sienne (columns, rows).

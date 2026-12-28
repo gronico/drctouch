@@ -253,7 +253,7 @@ test("molettes : boutons dessinés sauf sur la Tablette, dont les bandes prennen
   const model = (id) => deck.decks.find((d) => d.id === id);
   assert.equal(D.dialLayout(model("mobile")), null, "Mobile : pas de molettes");
   assert.equal(D.dialLayout(null), null);
-  assert.deepEqual(D.dialLayout(plus), { knobs: true, strip: 1.35 }, "modèle personnalisé : quatre lignes tiennent dans une bande");
+  assert.deepEqual(D.dialLayout(plus), { knobs: true, low: false, strip: 1.35 }, "modèle personnalisé : quatre lignes tiennent dans une bande");
   const tablette = D.dialLayout(model("tablette"));
   assert.equal(tablette.knobs, false, "Tablette : ni flèches ni bouton de molette");
   assert.ok(tablette.strip > 1.35, "Tablette : bandes tactiles plus hautes");
@@ -262,6 +262,14 @@ test("molettes : boutons dessinés sauf sur la Tablette, dont les bandes prennen
   assert.ok(Math.abs(D.faceUnits(plus).down - (2 + 0.12 + 0.24 + 2.4)) < 1e-9);
   assert.ok(Math.abs(units("mobile").down - (3 + 2 * 0.12 + 0.24)) < 1e-9);
   assert.ok(Math.abs(units("tablette").across - (8 + 7 * 0.12 + 0.24)) < 1e-9);
+});
+
+test("une seule bande sur la page : basse, et la hauteur revient aux touches", () => {
+  const m = { id: "tablette", columns: 8, rows: 4, encoders: 3 }, one = { dials: [{ at: 0, dial: "encoder-ship" }] }, two = { dials: [...one.dials, { at: 1, dial: "encoder-game" }] };
+  assert.equal(D.dialLayout(m, one).low, true, "n'importe quelle bande, pas seulement PILOTE");
+  assert.equal(D.dialLayout(m, two).low, false);
+  assert.ok(D.faceUnits(m, two).down - D.faceUnits(m, one).down > 1.3);
+  assert.deepEqual(D.dialLayout(plus, one), D.dialLayout(plus, two), "molettes à boutons : rien ne change");
 });
 
 test("choix gardé par l'appareil : effacé avec le deck.json livré, repris avec un deck.json personnalisé", () => {
@@ -283,7 +291,7 @@ test("choix gardé par l'appareil : effacé avec le deck.json livré, repris ave
 });
 
 test("grille et molettes propres à une page", () => {
-  const m = { id: "tablette", columns: 8, rows: 4, encoders: 6 }, plain = { dials: [{ at: 0 }] }, own = { columns: 9, rows: 6 };
+  const m = { id: "tablette", columns: 8, rows: 4, encoders: 6 }, plain = { dials: [{ at: 0 }, { at: 1 }] }, own = { columns: 9, rows: 6 };
   assert.deepEqual(D.pageGrid(m, plain), { columns: 8, rows: 4 }, "sans grille propre : celle du modèle");
   assert.deepEqual(D.pageGrid(m, own), { columns: 9, rows: 6 });
   assert.deepEqual(D.faceUnits(m, plain), D.faceUnits(m), "page avec molettes : taille du modèle");

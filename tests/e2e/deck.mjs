@@ -107,11 +107,16 @@ try {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   await settle(() => keyAt(page, 0, 1).locator("svg").getAttribute("data-lamp"), (v) => v === "nominal", "voyant HIT : nominal attendu");
-  // Bandes tactiles : quatre zones égales, sur toute la largeur, chacune avec ses onglets sur une rangée.
+  // Page avec une seule bande : basse, onglets de 44 px et valeurs sur la même ligne, rien de coupé.
+  const lowStrip = (where) => settle(() => page.evaluate(() => { const r = (e) => e.getBoundingClientRect(), s = r(document.querySelector(".dk-strip")), tabs = [...document.querySelectorAll(".dk-tab")].map(r), lines = [...document.querySelectorAll(".dk-line")].map(r);
+    return { n: document.querySelectorAll(".dk-dial").length, h: s.height, touch: Math.min(...tabs.map((t) => Math.min(t.width, t.height))), lines: lines.length,
+      row: new Set([...tabs, ...lines].map((t) => Math.round((t.top + t.bottom) / 2 / 6))).size <= 2, cut: [...document.querySelectorAll(".dk-line-v")].some((v) => v.scrollWidth > v.clientWidth + 1), end: Math.max(...lines.map((l) => l.right)) <= s.right }; }),
+  (d) => d.n === 1 && d.h <= 80 && d.touch >= 44 && d.lines === 3 && d.row && !d.cut && d.end, where + " : bande basse d'une ligne");
+  // Bandes tactiles : trois zones égales, sur toute la largeur, chacune avec ses onglets sur une rangée.
   await settle(() => page.$$eval(".dk-dial", (ds) => { const r = document.querySelector(".dk-dials").getBoundingClientRect(), w = ds.map((d) => d.getBoundingClientRect());
     return { zones: ds.map((d) => d.dataset.dial).join(" "), same: Math.max(...w.map((x) => x.width)) - Math.min(...w.map((x) => x.width)) < 1, end: Math.abs(r.right - w[w.length - 1].right) < 1,
       row: ds.every((d) => new Set([...d.querySelectorAll(".dk-tab")].map((t) => t.offsetTop)).size === 1) }; }),
-  (d) => d.zones === "encoder-pilot encoder-navigation encoder-instruments encoder-instruments" && d.same && d.end && d.row, "bandes tactiles de PILOTE");
+  (d) => d.zones === "encoder-pilot encoder-instruments encoder-instruments" && d.same && d.end && d.row, "bandes tactiles de PILOTE");
   // Mise à jour de toute la page : bien en dessous des 100 ms entre deux envois.
   const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 50; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 50; });
   console.log("mise à jour de la page PILOT (32 touches) :", upd.toFixed(2), "ms");
@@ -144,7 +149,8 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "Mining", "page MINE automatique", 5000);
   const delay = Date.now() - t0;
   console.log("passage automatique sur MINE :", delay, "ms");
-  await settle(() => page.$$eval(".dk-dial", (ds) => ds.map((d) => d.dataset.dial).join(" ")), (z) => z === "encoder-pilot encoder-navigation", "MINAGE : bandes PILOTE et NAVIGATION seulement");
+  await settle(() => page.$$eval(".dk-dial", (ds) => ds.map((d) => d.dataset.dial).join(" ")), (z) => z === "encoder-pilot", "MINAGE : bande PILOTE seulement");
+  await lowStrip("MINAGE");
   if (delay < 900) fail("le changement de page doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, "deck-mine-tablette.png") });
@@ -172,7 +178,7 @@ try {
   await settle(() => keyText(page, 0, 0), (t) => /RETOUR/.test(t), "touche retour du dossier absente");
   if ((await page.getAttribute('#tabs button[data-deck="Social"]', "aria-current")) !== "page") fail("dossier ouvert : l'onglet SOCIAL doit rester allumé");
   await settle(() => keyText(page, 1, 0), (t) => /COUCOU|ÉMOTE/.test(t), "émote du dossier");
-  if ((await page.$$eval(".dk-dial", (ds) => ds.map((d) => d.dataset.dial).join(" "))) !== "encoder-pilot encoder-navigation") fail("dossier d'émotes : bandes PILOTE et NAVIGATION seulement");
+  await lowStrip("dossier d'émotes");
   await page.screenshot({ path: join(shots, "deck-dossier-tablette.png") });
   await keyAt(page, 0, 0).click();
   await settle(() => deckPageName(page), (n) => n === "Social", "retour du dossier vers SOCIAL");
@@ -195,7 +201,7 @@ try {
   await page.evaluate(() => { app.events.unshift({ type: "ACTOR_RESPAWN", time_ms: Date.now() }); render(); });
   await waitFor(() => page.evaluate(() => !document.querySelector(".dk-face").classList.contains("dead")), "teinte retirée à la réapparition");
 
-  // Tablette : quatre bandes tactiles sur PILOTE, aucune sur BORD, dont les touches tiennent dans l'écran.
+  // Tablette : trois bandes tactiles sur PILOTE, aucune sur BORD, dont les touches tiennent dans l'écran.
   await page.click('#tabs button[data-deck="Flight"]');
   await page.waitForSelector(".dk-dial[data-dial]");
   await page.click('#tabs button[data-deck="Ship"]');

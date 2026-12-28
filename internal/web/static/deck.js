@@ -294,6 +294,7 @@ function deckDials(m, page) {
   if (!dl) return { row: null, dials };
   const row = el("div", "dk-dials");
   row.classList.toggle("no-knobs", !dl.knobs);
+  row.classList.toggle("low", dl.low);
   row.style.setProperty("--strip", dl.strip);
   // Bandes tactiles seules : celles de la page se partagent toute la largeur, sans trou. Avec des boutons,
   // chaque molette garde sa place.

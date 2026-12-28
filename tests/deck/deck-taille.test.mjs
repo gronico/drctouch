@@ -102,9 +102,11 @@ test("bandes tactiles : à parts égales sur toute la largeur ; une molette à b
   const row = (m, page) => run(["dom.js"], { DeckCore, m, page }, `const makeDial = (d) => ({ node: el("div", "dk-dial", d.dial) });
 ${fn(read("deck.js"), "deckDials")}
 const { row, dials } = deckDials(m, page);
-({ n: dials.length, all: row.childNodes.map((x) => x.textContent || "vide").join(" "), style: row.style });`);
+({ n: dials.length, low: row.classList.contains("low"), all: row.childNodes.map((x) => x.textContent || "vide").join(" "), style: row.style });`);
   const tablette = decks.find((d) => d.id === "tablette"), flight = row(tablette, tablette.pages.find((p) => p.name === "Flight"));
-  assert.equal(flight.all, "encoder-pilot encoder-navigation encoder-instruments encoder-instruments");
+  assert.equal(flight.all, "encoder-pilot encoder-instruments encoder-instruments");
+  assert.equal(flight.low, false);
+  assert.equal(row(tablette, tablette.pages.find((p) => p.name === "On Foot")).low, true, "PILOTE seule : bande basse");
   const holes = { dials: [{ at: 5, dial: "b" }, { at: 0, dial: "a" }] };
   assert.equal(row(tablette, holes).all, "a b", "deck.json personnalisé avec des trous");
   assert.equal(row({ ...plus, encoders: 6 }, holes).all, "a vide vide vide vide b");
@@ -143,7 +145,7 @@ ${["deckShape", "makeDeckPage", "deckModelSelect"].map((n) => fn(read("deck.js")
     assert.equal(p.heads.join(), phone ? "mobile 0" : "tablette 0", "toute la hauteur va aux touches");
   }
   const p = page([...decks, plus], true), sel = p.node.one("dk-model"), names = () => sel.childNodes.map((o) => o.textContent);
-  assert.deepEqual(names(), ["Automatique (Mobile)", "Tablette (8×4 + 4 molettes)", "Mobile (3×9)", "plus (4×2 + 4 molettes)"]);
+  assert.deepEqual(names(), ["Automatique (Mobile)", "Tablette (8×4 + 3 molettes)", "Mobile (3×9)", "plus (4×2 + 4 molettes)"]);
   assert.equal(sel.childNodes.some((o) => o.selected), false, "aucun choix : la première ligne, Automatique");
   assert.equal(p.heads.join(), "mobile " + HEAD);
   sel.value = "plus"; sel.fire("change");
