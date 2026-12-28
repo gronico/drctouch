@@ -192,7 +192,7 @@ func TestDeckProfiles(t *testing.T) {
 					got = append(got, p.Label)
 				}
 			}
-			if strings.Join(got, " ") != "PILOTE BORD À PIED SOCIAL MINAGE RÉCUP SCAN" {
+			if strings.Join(got, " ") != "PILOTE BORD À PIED MINAGE RÉCUP SCAN" {
 				t.Errorf("%s : pages %v", id, got)
 			}
 		}
@@ -222,8 +222,8 @@ func TestDeckNoTabKeys(t *testing.T) {
 			t.Errorf("%s : première colonne vide", m.ID)
 		}
 	}
-	if folders != 9 {
-		t.Errorf("%d dossiers, 9 attendus (4 d'émotes sur Tablette et sur Mobile, RÉGLAGES sur Mobile)", folders)
+	if folders != 11 {
+		t.Errorf("%d dossiers, 11 attendus (4 d'émotes sur Tablette et sur Mobile ; RÉGLAGES, ÉMOTES et VR sur Mobile)", folders)
 	}
 }
 
@@ -234,7 +234,6 @@ func TestDeckDialsNotRepeated(t *testing.T) {
 	want := map[string]string{
 		"Flight":   "instruments instruments",
 		"On Foot":  "",
-		"Social":   "",
 		"Signal":   "",
 		"Happy":    "",
 		"Hostile":  "",
@@ -274,7 +273,7 @@ func TestDeckMobile(t *testing.T) {
 			t.Errorf("%s : repli par blocs de %d colonnes", m.ID, m.Fold)
 		}
 		for _, p := range m.Pages {
-			if m.ID == "mobile" && p.Name != "On Foot" && (p.Columns != 0 || p.Rows != 0) || m.ID == "mobile" && len(p.Dials) != 0 {
+			if m.ID == "mobile" && (p.Columns != 0 || p.Rows != 0 || len(p.Dials) != 0) {
 				t.Errorf("mobile/%s : ni grille propre ni bandes tactiles attendues", p.Name)
 			}
 			if m.ID == "mobile" && p.Name == "Settings" {
@@ -309,29 +308,53 @@ func TestDeckMobile(t *testing.T) {
 	}
 }
 
-// À PIED : ni CRIMESTAT, ni MISSION, ni DÉPLAC, ni RÔLE, ni UEC ; toutes les autres touches
-// restent, en 7×3 sans place vide.
-func TestDeckOnFootTrimmed(t *testing.T) {
-	keep := []string{"mobiglas", "v_starmap", "toggle_flashlight", "visor_wipe", "toggleEquipHelmet", "pc_pit_inventory", "v_emergency_exit",
-		"operator-mode", "status", "health", "heart_rate", "oxygen", "body_temp", "intoxication", "hunger", "thirst", "gravity",
-		"ambient_radiation", "breathable", "ext_temp", "pressure"}
-	slices.Sort(keep)
+// À PIED : sans CRIMESTAT, MISSION, DÉPLAC, RÔLE ni UEC, et réunie avec SOCIAL. Toutes les autres
+// commandes de SOCIAL restent : sur la page, ou dans ses dossiers (ÉMOTES et VR sur Mobile) ; celles de
+// vaisseau, sur une autre page de Mobile.
+func TestDeckOnFootWithSocial(t *testing.T) {
+	foot := strings.Fields("mobiglas v_starmap toggle_flashlight visor_wipe toggleEquipHelmet pc_pit_inventory v_emergency_exit operator-mode status " +
+		"health heart_rate oxygen body_temp intoxication hunger thirst gravity ambient_radiation breathable ext_temp pressure " +
+		"foip_pushtotalk foip_pushtotalk_proximity foip_cyclechannel foip_viewownplayer")
+	emotes := strings.Fields("Signal Happy Hostile Mood")
+	vr := strings.Fields("headtrack_enabled headtrack_recenter_device hmd_toggle hmd_theater_mode_toggle hmd_recenter")
+	ship := strings.Fields("v_invoke_ping v_atc_request v_atc_loading_area_request v_target_hail v_toggle_docking_request")
+	want := map[string]map[string][]string{
+		"tablette": {"On Foot": slices.Concat(foot, emotes, vr, ship)},
+		"mobile":   {"On Foot": append([]string{"Emotes", "VR"}, foot...), "Emotes": append([]string{"status"}, emotes...), "VR": append([]string{"status"}, vr...)},
+	}
 	for _, m := range loadDeck(t).Decks {
+		has, parent := map[string][]string{}, map[string]string{}
+		others := map[string]bool{}
 		for _, p := range m.Pages {
-			if p.Name != "On Foot" {
-				continue
-			}
-			got, at := []string{}, map[[2]int]bool{}
+			parent[p.Name] = p.Parent
 			for _, k := range p.Keys {
-				got = append(got, cmp.Or(k.Field, k.GameAction, k.Target, k.Kind))
-				at[[2]int{k.X, k.Y}] = true
+				id := cmp.Or(k.Field, k.GameAction, k.Target, k.Kind)
+				has[p.Name] = append(has[p.Name], id)
+				others[id] = true
 			}
+			if p.Name == "On Foot" && m.ID == "tablette" && (p.Columns != 8 || p.Rows != 5) {
+				t.Errorf("tablette : grille %d×%d, 8×5 attendue", p.Columns, p.Rows)
+			}
+		}
+		for page, ids := range want[m.ID] {
+			got := has[page]
 			slices.Sort(got)
-			if !slices.Equal(got, keep) {
-				t.Errorf("%s : touches %v, attendu %v", m.ID, got, keep)
+			slices.Sort(ids)
+			if !slices.Equal(got, ids) {
+				t.Errorf("%s/%s : touches %v, attendu %v", m.ID, page, got, ids)
 			}
-			if p.Columns != 7 || p.Rows != 3 || len(at) != 21 {
-				t.Errorf("%s : grille %d×%d, %d places prises ; 7×3 pleine attendue", m.ID, p.Columns, p.Rows, len(at))
+		}
+		if _, ok := has["Social"]; ok {
+			t.Errorf("%s : la page SOCIAL doit avoir disparu", m.ID)
+		}
+		for _, id := range ship {
+			if !others[id] {
+				t.Errorf("%s : %s sur aucune page", m.ID, id)
+			}
+		}
+		for _, n := range emotes {
+			if w := map[string]string{"tablette": "On Foot", "mobile": "Emotes"}[m.ID]; parent[n] != w {
+				t.Errorf("%s/%s : RETOUR vers %q, %q attendu", m.ID, n, parent[n], w)
 			}
 		}
 	}
@@ -389,7 +412,7 @@ func TestDeckIFCSInShip(t *testing.T) {
 				}
 			}
 			if m.ID != "tablette" {
-				if p.Name != "On Foot" && (p.Columns != 0 || p.Rows != 0) {
+				if p.Columns != 0 || p.Rows != 0 {
 					t.Errorf("%s/%s : grille de page %d×%d inattendue", m.ID, p.Name, p.Columns, p.Rows)
 				}
 				continue

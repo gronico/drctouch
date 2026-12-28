@@ -326,8 +326,7 @@ test("repli de Mobile page debout : 3×9, chaque bloc de trois colonnes sous le 
   for (const [i, p] of tall.pages.entries()) {
     const at = new Set(p.keys.map((k) => k.x + "," + k.y));
     assert.equal(at.size, mobile.pages[i].keys.length, p.name);
-    assert.deepEqual(D.pageGrid(tall, p), { columns: 3, rows: p.name === "On Foot" ? 7 : 9 }, p.name);
-    if (p.name === "On Foot") assert.equal(at.size, 21, "À PIED : 3×7 sans trou");
+    assert.deepEqual(D.pageGrid(tall, p), { columns: 3, rows: 9 });
     if (p.folder) assert.ok(!at.has("0,0"), `${p.name} : RETOUR`);
   }
   // Sans le champ fold (deck.json d'avant) : comme avant ; page à grille propre : repliée aussi.
@@ -336,8 +335,6 @@ test("repli de Mobile page debout : 3×9, chaque bloc de trois colonnes sous le 
   assert.equal(D.fold(undefined, true), undefined);
   const odd = D.fold({ columns: 4, rows: 2, fold: 3, pages: [{ name: "P", columns: 7, rows: 2, keys: [{ x: 6, y: 1 }] }] }, true);
   assert.deepEqual(odd.pages[0], { name: "P", columns: 3, rows: 6, keys: [{ x: 0, y: 5 }] });
-  const flip = D.fold({ columns: 9, rows: 3, fold: 3, pages: [{ name: "P", columns: 7, rows: 3, keys: [{ x: 6, y: 1 }] }] }, true);
-  assert.deepEqual(flip.pages[0], { name: "P", columns: 3, rows: 7, keys: [{ x: 1, y: 6 }] }, "7×3 : tournée, une colonne par rangée");
 });
 
 test("page gardée d'un modèle à l'autre : la même, sinon celle d'où vient le dossier, sinon la première", () => {
@@ -345,8 +342,21 @@ test("page gardée d'un modèle à l'autre : la même, sinon celle d'où vient l
   for (const p of model("tablette").pages) assert.equal(page("mobile", p.name), p.name);
   assert.equal(page("mobile", "Settings"), "Settings");
   assert.equal(page("tablette", "Settings"), "Ship", "RÉGLAGES n'est que sur Mobile : BORD");
+  assert.equal(page("tablette", "Emotes"), "On Foot");
+  for (const id of ["tablette", "mobile"]) assert.equal(page(id, "Social"), "On Foot", "SOCIAL, retirée mais gardée par l'appareil");
   assert.equal(page("tablette", "Inconnue"), "Flight");
   assert.equal(page("mobile", ""), "Flight", "aucune page gardée");
+});
+
+test("onglet allumé : la page, ou celle d'où vient le dossier, même imbriqué", () => {
+  const tab = (id, name) => { const m = deck.decks.find((d) => d.id === id); return D.tabOf(m, m.pages.find((p) => p.name === name)); };
+  assert.equal(tab("mobile", "Signal"), "On Foot", "ÉMOTES > SIGNES");
+  assert.equal(tab("mobile", "VR"), "On Foot");
+  assert.equal(tab("tablette", "Signal"), "On Foot");
+  assert.equal(tab("mobile", "Settings"), "Ship");
+  assert.equal(tab("mobile", "Mining"), "Mining");
+  const loop = { pages: [{ name: "A", folder: true, parent: "B" }, { name: "B", folder: true, parent: "A" }] };
+  assert.ok(D.tabOf(loop, loop.pages[0]), "deck.json personnalisé en boucle : pas de blocage");
 });
 
 test("performance : une page entière lue et mise en forme en moins de 2 ms", () => {

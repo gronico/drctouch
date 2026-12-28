@@ -95,7 +95,7 @@ try {
   if ((await page.locator(".dk-key").count()) !== 32) fail("Tablette : 32 touches attendues");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page PILOTE : aucune touche ne doit doubler un onglet");
   const deckTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
-  if (deckTabs !== "PILOTE BORD À PIED SOCIAL MINAGE RÉCUP SCAN") fail("onglets des pages de la Tablette : " + deckTabs);
+  if (deckTabs !== "PILOTE BORD À PIED MINAGE RÉCUP SCAN") fail("onglets des pages de la Tablette : " + deckTabs);
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
   // Bandeau du haut : lieu et mission.
   await waitFor(async () => /Crusader.*Zone libre.*UEE.*Stanton.*Livraison vers Area18.*\d\/5/.test(await page.textContent("#band")), "bandeau : lieu, zone, juridiction et mission", 25000);
@@ -163,23 +163,25 @@ try {
   if ((await page.getAttribute("#link", "data-auto")) !== "on") fail("pastille d'état : auto rallumé attendu");
   await waitFor(async () => (await deckPageName(page)) === "Flight", "auto rallumé : retour sur PILOT");
 
-  // Dossier (SOCIAL → SIGNAL) et touche retour.
+  // Dossier (À PIED → SIGNAL) et touche retour.
   // Depuis Vaisseau, un onglet du Deck ramène sur le Deck.
   await page.click('#tabs button[data-page="vaisseau"]');
-  await page.click('#tabs button[data-deck="Social"]');
-  await page.waitForSelector(".dk-key[data-kind]");
-  await keyAt(page, 1, 0).click();
+  await page.click('#tabs button[data-deck="On Foot"]');
+  await waitFor(async () => (await deckPageName(page)) === "On Foot" && (await page.locator(".dk-key").count()) === 40, "À PIED : grille 8×5");
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(shots, "deck-a-pied-tablette.png") });
+  await keyAt(page, 4, 3).click();
   await waitFor(async () => (await deckPageName(page)) === "Signal", "dossier SIGNAL");
   await settle(() => keyText(page, 0, 0), (t) => /RETOUR/.test(t), "touche retour du dossier absente");
-  if ((await page.getAttribute('#tabs button[data-deck="Social"]', "aria-current")) !== "page") fail("dossier ouvert : l'onglet SOCIAL doit rester allumé");
+  if ((await page.getAttribute('#tabs button[data-deck="On Foot"]', "aria-current")) !== "page") fail("dossier ouvert : l'onglet À PIED doit rester allumé");
   await settle(() => keyText(page, 1, 0), (t) => /COUCOU|ÉMOTE/.test(t), "émote du dossier");
   await page.screenshot({ path: join(shots, "deck-dossier-tablette.png") });
   await keyAt(page, 0, 0).click();
-  await settle(() => deckPageName(page), (n) => n === "Social", "retour du dossier vers SOCIAL");
+  await settle(() => deckPageName(page), (n) => n === "On Foot", "retour du dossier vers À PIED");
 
   // Commande dangereuse : appui long protégé (barre qui se remplit), relâcher annule.
-  const exit = keyAt(page, 6, 3);
-  await settle(() => keyText(page, 6, 3), (t) => /SORTIE URG/.test(t), "touche sortie de siège");
+  const exit = keyAt(page, 5, 4);
+  await settle(() => keyText(page, 5, 4), (t) => /SORTIE URG/.test(t), "touche sortie de siège");
   const box = await exit.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -285,6 +287,14 @@ try {
   await footFree("téléphone couché");
   await pp.waitForTimeout(500);
   await pp.screenshot({ path: join(shots, "deck-telephone-couche.png") });
+  // Dossiers imbriqués : À PIED → ÉMOTES → SIGNES, onglet toujours allumé, RETOUR un dossier à la fois.
+  await pp.click('#tabs button[data-deck="On Foot"]');
+  for (const [target, name] of [["ÉMOTES", "Emotes"], ["SIGNES", "Signal"]]) {
+    await pp.locator('.dk-key[data-kind="folder"]', { hasText: target }).click();
+    await waitFor(async () => (await deckPageName(pp)) === name, "téléphone : dossier " + target);
+    if ((await pp.getAttribute('#tabs button[data-deck="On Foot"]', "aria-current")) !== "page") fail(target + " : l'onglet À PIED doit rester allumé");
+  }
+  for (const name of ["Emotes", "On Foot"]) { await keyAt(pp, 0, 0).click(); await waitFor(async () => (await deckPageName(pp)) === name, "RETOUR vers " + name); }
   // Dossier RÉGLAGES de BORD : gardé à la rotation, onglet BORD allumé, RETOUR en haut à gauche.
   await pp.click('#tabs button[data-deck="Ship"]');
   await pp.locator('.dk-key[data-kind="folder"]').click();

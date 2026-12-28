@@ -100,8 +100,7 @@ function deckPageTabs() {
 function deckCurrentTab() {
   const m = deck.data && deckModel();
   if (!m) return "";
-  const p = deckPage(m);
-  return p.folder && p.parent ? p.parent : p.name;
+  return DeckCore.tabOf(m, deckPage(m));
 }
 
 // Ouvre une page du Deck. Choisie à la main (onglet ou touche), elle fait aussi

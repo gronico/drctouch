@@ -487,29 +487,35 @@
 
   // Page debout : un modèle qui a « fold » (nombre de colonnes) replie sa grille par blocs de cette
   // largeur, posés l'un sous l'autre dans l'ordre (gauche, centre, droite). Sans fold, ou page
-  // couchée : le modèle tel quel. Page haute de « fold » rangées mais dont la largeur n'est pas un multiple
-  // (À PIED, 7×3) : tournée, chaque colonne devient une rangée (3×7), pour ne pas laisser de trou.
+  // couchée : le modèle tel quel.
   function fold(m, portrait) {
     const n = m && m.fold;
     if (!portrait || !(n > 0)) return m;
-    const flip = (g) => g.rows === n && g.columns % n > 0;
-    const turned = (g) => (flip(g) ? { columns: g.rows, rows: g.columns } : { columns: Math.min(n, g.columns), rows: Math.ceil(g.columns / n) * g.rows });
-    const move = (g, k) => (flip(g) ? { x: k.y, y: k.x } : { x: k.x % n, y: Math.floor(k.x / n) * g.rows + k.y });
+    const turned = (g) => ({ columns: Math.min(n, g.columns), rows: Math.ceil(g.columns / n) * g.rows });
     return {
       ...m, ...turned(m),
       pages: m.pages.map((p) => {
         const g = pageGrid(m, p);
-        return { ...p, ...turned(g), keys: p.keys.map((k) => ({ ...k, ...move(g, k) })) };
+        return { ...p, ...turned(g), keys: p.keys.map((k) => ({ ...k, x: k.x % n, y: Math.floor(k.x / n) * g.rows + k.y })) };
       }),
     };
   }
 
   // Page à montrer sur un modèle : celle qui porte ce nom, sinon la page d'où s'ouvre ce dossier
-  // sur un autre modèle (RÉGLAGES n'existe que sur Mobile : BORD sur Tablette), sinon la première.
+  // sur un autre modèle (RÉGLAGES n'existe que sur Mobile : BORD sur Tablette), sinon la page qui a repris une page
+  // retirée (gardée par l'appareil), sinon la première.
+  const MERGED = { Social: "On Foot" };
   function pageOf(decks, m, name) {
     const has = (n) => m.pages.find((p) => p.name === n);
     const parents = decks.flatMap((d) => d.pages).filter((p) => p.name === name && p.parent).map((p) => p.parent);
-    return has(name) || parents.map(has).find(Boolean) || m.pages[0];
+    return has(name) || parents.map(has).find(Boolean) || has(MERGED[name]) || m.pages[0];
+  }
+
+  // Onglet d'une page : elle-même, ou pour un dossier, même dans un autre dossier (ÉMOTES > SIGNES), la page d'où il s'ouvre.
+  function tabOf(m, page) {
+    let p = page;
+    for (let i = 0; i < 5 && p.folder && p.parent; i++) p = m.pages.find((x) => x.name === p.parent) || { name: p.parent };
+    return p.name;
   }
 
   // ---------- Icônes de CIG (tools/sc-icons de StarDeck, copiées dans sc-icons/) ----------
@@ -570,7 +576,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf,
+    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

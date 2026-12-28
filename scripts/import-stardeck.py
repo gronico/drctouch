@@ -81,7 +81,7 @@ IFCS_ORDER = [
 
 # Pages du modèle Mobile (build_mobile) : trois rangées de neuf touches, nommées par leur
 # valeur, leur action, leur cible ou leur type ; « . » : place vide. Pouces à gauche et à
-# droite, jauges, voyants et statut au centre. Dans RÉGLAGES, 0,0 reste à RETOUR (deck.js).
+# droite, jauges, voyants et statut au centre. Dans les dossiers, 0,0 reste à RETOUR (deck.js).
 MOBILE_PAGES = {
     "Flight": [
         "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode v_flightready",
@@ -94,14 +94,19 @@ MOBILE_PAGES = {
         "v_toggle_all_portlocks light_amp transformation v_eject status v_self_destruct ifcs_gravity_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up",
     ],
     "On Foot": [
-        "mobiglas v_starmap health heart_rate oxygen toggleEquipHelmet visor_wipe",
-        "toggle_flashlight pc_pit_inventory hunger thirst body_temp intoxication operator-mode",
-        "ambient_radiation gravity breathable pressure ext_temp status v_emergency_exit",
+        "mobiglas v_starmap toggle_flashlight health heart_rate oxygen operator-mode foip_pushtotalk foip_pushtotalk_proximity",
+        "pc_pit_inventory toggleEquipHelmet visor_wipe hunger thirst body_temp intoxication foip_cyclechannel foip_viewownplayer",
+        "Emotes VR ambient_radiation gravity breathable pressure ext_temp status v_emergency_exit",
     ],
-    "Social": [
-        "Signal Happy . headtrack_enabled headtrack_recenter_device . . foip_pushtotalk foip_pushtotalk_proximity",
-        "Hostile Mood . hmd_toggle hmd_theater_mode_toggle hmd_recenter . foip_cyclechannel foip_viewownplayer",
-        "v_invoke_ping v_atc_request v_atc_loading_area_request . status . v_emergency_exit v_target_hail v_toggle_docking_request",
+    "Emotes": [
+        ". Signal Happy Hostile Mood . . . .",
+        ". . . . . . . . .",
+        ". . . . status . . . .",
+    ],
+    "VR": [
+        ". headtrack_enabled headtrack_recenter_device hmd_toggle hmd_theater_mode_toggle hmd_recenter . . .",
+        ". . . . . . . . .",
+        ". . . . status . . . .",
     ],
     "Mining": [
         "master-mode v_toggle_mining_laser_type speed shields hull h2_fuel qt_fuel operator-mode v_scanning_trigger_scan",
@@ -125,9 +130,31 @@ MOBILE_PAGES = {
     ],
 }
 
+# Dossiers de Mobile que la Tablette n'a pas : page d'où ils s'ouvrent et icône.
+MOBILE_FOLDERS = {
+    "Settings": ("Ship", None),
+    "Emotes": ("On Foot", "2-player/emote_wave__icon_common_hand.svg"),
+    "VR": ("On Foot", "2-player/hmd_toggle__icon_common_cross_section.svg"),
+}
+
+# À PIED (On Foot) réunie avec SOCIAL (Social) sur la Tablette, 8×5 (merge_social) : état du corps, milieu et casque
+# VR, équipement et suivi de tête, voix et émotes, vaisseau et statut.
+FOOT_ROWS = [
+    "health heart_rate oxygen body_temp intoxication hunger thirst operator-mode",
+    "gravity ambient_radiation breathable ext_temp pressure hmd_toggle hmd_theater_mode_toggle hmd_recenter",
+    "mobiglas v_starmap toggle_flashlight visor_wipe toggleEquipHelmet pc_pit_inventory headtrack_enabled headtrack_recenter_device",
+    "foip_pushtotalk foip_pushtotalk_proximity foip_cyclechannel foip_viewownplayer Signal Happy Hostile Mood",
+    "v_invoke_ping v_atc_request v_atc_loading_area_request v_target_hail v_toggle_docking_request v_emergency_exit status",
+]
+
+# Touches d'À PIED retirées : les bandeaux du haut et du bas les montrent déjà, ou elles n'y servent pas.
+FOOT_DROPPED = {"pilot", "mission", "locomotion", "crew_role", "uec"}
+
 # Touches de Mobile que la Tablette n'a pas.
 MOBILE_EXTRA = [
     {"kind": "folder", "label": "RÉGLAGES", "target": "Settings"},
+    {"kind": "folder", "label": "ÉMOTES", "target": "Emotes"},
+    {"kind": "folder", "label": "VR", "target": "VR"},
     {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_decrease_beam_spacing"},
     {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_increase_beam_spacing"},
 ]
@@ -365,32 +392,32 @@ def drop_dials(decks: list) -> None:
         d["encoders"] = max(len(p.get("dials", [])) for p in d["pages"])
 
 
-def trim_on_foot(decks: list) -> None:
-    """Retire d'À PIED (On Foot) ce que les bandeaux du haut et du bas montrent déjà, ou qui n'y sert pas :
-    CRIMESTAT, MISSION, DÉPLAC, RÔLE et UEC, seuls dans la troisième rangée. La quatrième remonte, MODE OP et JEU finissent la deuxième : 7×3, sans place vide.
+def merge_social(decks: list) -> None:
+    """Réunit SOCIAL (Social) avec À PIED (On Foot), rangée comme FOOT_ROWS, puis la supprime.
+
+    Ses dossiers s'ouvrent alors d'À PIED. Les touches de FOOT_DROPPED sont retirées ; toutes les autres restent.
     """
+    names = [n for row in FOOT_ROWS for n in row.split()]
     for d in decks:
+        pages = {p["name"]: p for p in d["pages"]}
+        social, foot = pages["Social"], pages["On Foot"]
+        by = {k.get("field") or k.get("game_action") or k.get("target") or k["kind"]: k for k in foot["keys"] + social["keys"]}
+        if set(by) - FOOT_DROPPED != set(names):
+            raise SystemExit(f"{d['id']}/À PIED : touches à placer dans FOOT_ROWS : {set(by) - FOOT_DROPPED ^ set(names)}")
+        foot["keys"] = [{**by[n], "x": x, "y": y} for y, row in enumerate(FOOT_ROWS) for x, n in enumerate(row.split())]
+        foot["columns"], foot["rows"] = 8, len(FOOT_ROWS)
+        d["pages"].remove(social)
         for p in d["pages"]:
-            if p["name"] != "On Foot":
-                continue
-            p["keys"] = [k for k in p["keys"] if k["kind"] not in ("pilot", "mission")
-                         and k.get("field") not in ("locomotion", "crew_role", "uec")]
-            if any(k["y"] == 2 for k in p["keys"]):
-                raise SystemExit("À PIED : troisième rangée encore occupée")
-            for k in p["keys"]:
-                k["y"] -= k["y"] == 3
-                if k["kind"] in ("operator-mode", "status"):
-                    k["x"], k["y"] = 5 + (k["kind"] == "status"), 1
-            p["keys"].sort(key=lambda k: (k["y"], k["x"]))
-            p["columns"], p["rows"] = 7, 3
+            if p.get("parent") == "Social":
+                p["parent"] = "On Foot"
 
 
 def build_mobile(decks: list) -> None:
     """Ajoute le modèle Mobile de DRCTouch : 9×3, avec les touches de la Tablette.
 
     Page debout, deck.js replie la grille par blocs de « fold » colonnes (DeckCore.fold) : 3×9.
-    À PIED a sa propre grille, 7×3, sans place vide ; tournée debout : 3×7.
-    Mêmes pages que la Tablette, sans bandes tactiles, plus RÉGLAGES, ouvert depuis BORD. Un
+    Mêmes pages que la Tablette, sans bandes tactiles, plus les dossiers de MOBILE_FOLDERS :
+    RÉGLAGES, ouvert depuis BORD, ÉMOTES (qui ouvre les quatre dossiers d'émotes) et VR, depuis À PIED. Un
     dossier d'émotes garde ses touches dans l'ordre, après RETOUR, avec le statut en bas au centre.
     """
     def name(k: dict) -> str:
@@ -400,14 +427,13 @@ def build_mobile(decks: list) -> None:
     pool: dict[str, dict] = {}
     for k in [k for p in tablette["pages"] for k in p["keys"]] + MOBILE_EXTRA:
         pool.setdefault(name(k), k)
-    settings = {"name": "Settings", "label": json.loads(FR.read_text(encoding="utf-8"))["pages"]["Settings"],
-                "folder": True, "parent": "Ship", "keys": []}
+    labels = json.loads(FR.read_text(encoding="utf-8"))["pages"]
+    folders = [{"name": n, "label": labels[n], "folder": True, "parent": parent, **({"icon": icon} if icon else {}), "keys": []}
+               for n, (parent, icon) in MOBILE_FOLDERS.items()]
     pages = []
-    for p in [*tablette["pages"], settings]:
-        wide = 9
+    for p in [*tablette["pages"], *folders]:
         if p["name"] in MOBILE_PAGES:
             names = [n for row in MOBILE_PAGES[p["name"]] for n in row.split()]
-            wide = len(names) // 3
         else:
             keys = sorted((k for k in p["keys"] if k["kind"] != "status"), key=lambda k: (k["y"], k["x"]))
             names = [".", *map(name, keys)]
@@ -415,12 +441,12 @@ def build_mobile(decks: list) -> None:
             names[22] = "status"
         real = [n for n in names if n != "."]
         lost = [n for n in real if n not in pool]
-        if len(names) != 3 * wide or wide > 9 or len(set(real)) != len(real) or lost:
-            raise SystemExit(f"mobile/{p['name']} : 3 rangées égales de 9 places au plus, sans double, attendues ; touches inconnues : {lost}")
+        if len(names) != 27 or len(set(real)) != len(real) or lost:
+            raise SystemExit(f"mobile/{p['name']} : 27 places, sans double, attendues ; touches inconnues : {lost}")
         page = {n: v for n, v in p.items() if n not in ("columns", "rows", "dials")}
-        if wide != 9:
-            page["columns"], page["rows"] = wide, 3
-        page["keys"] = [{**pool[n], "x": i % wide, "y": i // wide} for i, n in enumerate(names) if n != "."]
+        if p.get("folder") and p.get("parent") == "On Foot" and p["name"] not in MOBILE_FOLDERS:
+            page["parent"] = "Emotes"
+        page["keys"] = [{**pool[n], "x": i % 9, "y": i // 9} for i, n in enumerate(names) if n != "."]
         pages.append(page)
     decks.append({"id": "mobile", "label": "Mobile", "columns": 9, "rows": 3, "fold": 3, "pages": pages})
 
@@ -491,7 +517,7 @@ def main() -> int:
     merge_weapons(decks)
     merge_ifcs(decks)
     drop_dials(decks)
-    trim_on_foot(decks)
+    merge_social(decks)
     build_mobile(decks)
     n_icons = copy_icons(src)
     lost = missing_icons(acts, decks)
@@ -504,7 +530,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION retirées, touches CRIMESTAT, MISSION, DÉPLAC, RÔLE et UEC retirées d'À PIED",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION retirées, touches CRIMESTAT, MISSION, DÉPLAC, RÔLE et UEC retirées d'À PIED, SOCIAL réunie avec À PIED",
         },
         "switch": SWITCH,
         "fields": fields,
