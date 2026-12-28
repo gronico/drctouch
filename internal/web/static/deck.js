@@ -294,10 +294,12 @@ function deckDials(m, page) {
   if (!dl) return { row: null, dials };
   const row = el("div", "dk-dials");
   row.classList.toggle("no-knobs", !dl.knobs);
-  row.style.setProperty("--dials", m.encoders);
   row.style.setProperty("--strip", dl.strip);
-  for (let i = 0; i < m.encoders; i++) {
-    const d = (page.dials || []).find((x) => x.at === i);
+  // Bandes tactiles seules : celles de la page se partagent toute la largeur, sans trou. Avec des boutons,
+  // chaque molette garde sa place.
+  const places = dl.knobs ? Array.from({ length: m.encoders }, (_, i) => page.dials.find((x) => x.at === i)) : [...page.dials].sort((a, b) => a.at - b.at);
+  row.style.setProperty("--dials", places.length);
+  for (const [i, d] of places.entries()) {
     if (!d) { row.append(el("div", "dk-dial empty")); continue; }
     const dial = makeDial(d, m.id + ":" + page.name + ":" + i, dl.knobs);
     dials.push(dial);

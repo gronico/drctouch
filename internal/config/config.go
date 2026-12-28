@@ -224,6 +224,7 @@ var previousDefaults = map[string][]string{
 		"9aa56211a96d8926345e3d8ae75f87cc9adb7b6ae4fe32c2cb4a9a5c0bbfb69c", // feature/mfd-quantique c659d68 (modèles XL, MK.2 et Galleon encore là)
 		"733d69d174dda3ac7b02d4618faef899fa39854d00ff7a0d1f63883e7eed78f9", // feature/mfd-quantique d39f158 (Mobile encore en 5×3)
 		"db795868d1232f686e89c7e01cba9a4659011b0ef88961231b92f4d779a4f92c", // feature/mfd-quantique 38663b7 (modèles Stream Deck +, Virtual, Mini et Neo encore là)
+		"81b90f8b0eb8781a3a052a64e96663628284729bfa14071a25c937652a17bbd3", // feature/mfd-quantique d72a175 à 9bed121 (bandes MISSION, et VAISSEAU sur PILOTE)
 	},
 }
 

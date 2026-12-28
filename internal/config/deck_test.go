@@ -89,7 +89,7 @@ func TestDeckProfiles(t *testing.T) {
 		t.Errorf("provenance incomplète : %v", d.Source)
 	}
 	want := map[string][3]int{ // colonnes, rangées, molettes
-		"tablette": {8, 4, 6}, "mobile": {9, 3, 0},
+		"tablette": {8, 4, 5}, "mobile": {9, 3, 0},
 	}
 	if len(d.Decks) != len(want) {
 		t.Fatalf("%d modèles, %d attendus", len(d.Decks), len(want))
@@ -222,6 +222,36 @@ func TestDeckNoTabKeys(t *testing.T) {
 	}
 	if folders != 9 {
 		t.Errorf("%d dossiers, 9 attendus (4 d'émotes sur Tablette et sur Mobile, RÉGLAGES sur Mobile)", folders)
+	}
+}
+
+// Bandes tactiles : ni MISSION (le bandeau du haut la montre), ni VAISSEAU sur PILOTE (déjà dans les
+// touches du haut) ; celles qui restent se suivent sans trou.
+func TestDeckDialsNotRepeated(t *testing.T) {
+	want := map[string]string{
+		"Flight":   "pilot navigation instruments instruments",
+		"On Foot":  "pilot navigation game",
+		"Social":   "pilot navigation game",
+		"Mining":   "pilot navigation ship",
+		"Salvage":  "pilot navigation ship",
+		"Scanning": "pilot navigation instruments instruments ship",
+	}
+	for _, m := range loadDeck(t).Decks {
+		for _, p := range m.Pages {
+			got := []string{}
+			for i, dl := range p.Dials {
+				if dl.At != i {
+					t.Errorf("%s/%s : bande %d à la place %d", m.ID, p.Name, i, dl.At)
+				}
+				if dl.Dial == "encoder-mission" {
+					t.Errorf("%s/%s : bande MISSION encore là", m.ID, p.Name)
+				}
+				got = append(got, strings.TrimPrefix(dl.Dial, "encoder-"))
+			}
+			if w := want[p.Name]; m.ID == "tablette" && w != "" && strings.Join(got, " ") != w {
+				t.Errorf("tablette/%s : bandes %v, attendu %s", p.Name, got, w)
+			}
+		}
 	}
 }
 

@@ -107,6 +107,11 @@ try {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   await settle(() => keyAt(page, 0, 1).locator("svg").getAttribute("data-lamp"), (v) => v === "nominal", "voyant HIT : nominal attendu");
+  // Bandes tactiles : quatre zones égales, sur toute la largeur, chacune avec ses onglets sur une rangée.
+  await settle(() => page.$$eval(".dk-dial", (ds) => { const r = document.querySelector(".dk-dials").getBoundingClientRect(), w = ds.map((d) => d.getBoundingClientRect());
+    return { zones: ds.map((d) => d.dataset.dial).join(" "), same: Math.max(...w.map((x) => x.width)) - Math.min(...w.map((x) => x.width)) < 1, end: Math.abs(r.right - w[w.length - 1].right) < 1,
+      row: ds.every((d) => new Set([...d.querySelectorAll(".dk-tab")].map((t) => t.offsetTop)).size === 1) }; }),
+  (d) => d.zones === "encoder-pilot encoder-navigation encoder-instruments encoder-instruments" && d.same && d.end && d.row, "bandes tactiles de PILOTE");
   // Mise à jour de toute la page : bien en dessous des 100 ms entre deux envois.
   const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 50; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 50; });
   console.log("mise à jour de la page PILOT (32 touches) :", upd.toFixed(2), "ms");

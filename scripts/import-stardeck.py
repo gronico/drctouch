@@ -346,6 +346,23 @@ def merge_ifcs(decks: list) -> None:
         d["pages"] = [page if p is ship else p for p in d["pages"] if p is not ifcs]
 
 
+def drop_dials(decks: list) -> None:
+    """Retire les bandes tactiles qui répètent le reste de l'écran, et resserre les autres.
+
+    MISSION, partout : le bandeau du haut la montre. VAISSEAU, sur PILOTE : ses valeurs sont
+    dans les touches du haut. « encoders » devient le plus grand nombre de bandes d'une page.
+    """
+    for d in decks:
+        for p in d["pages"]:
+            kept = [x for x in p.get("dials", []) if x["dial"] != "encoder-mission"
+                    and not (p["name"] == "Flight" and x["dial"] == "encoder-ship")]
+            for i, x in enumerate(kept):
+                x["at"] = i
+            if "dials" in p:
+                p["dials"] = kept
+        d["encoders"] = max(len(p.get("dials", [])) for p in d["pages"])
+
+
 def build_mobile(decks: list) -> None:
     """Ajoute le modèle Mobile de DRCTouch : 9×3, avec les touches de la Tablette.
 
@@ -446,6 +463,7 @@ def main() -> int:
     drop_tab_keys(decks)
     merge_weapons(decks)
     merge_ifcs(decks)
+    drop_dials(decks)
     build_mobile(decks)
     n_icons = copy_icons(src)
     lost = missing_icons(acts, decks)
@@ -458,7 +476,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles MISSION, et VAISSEAU sur PILOTE, retirées",
         },
         "switch": SWITCH,
         "fields": fields,
