@@ -143,7 +143,7 @@ ${["deckShape", "makeDeckPage", "deckModelSelect"].map((n) => fn(read("deck.js")
     assert.equal(p.heads.join(), phone ? "mobile 0" : "tablette 0", "toute la hauteur va aux touches");
   }
   const p = page([...decks, plus], true), sel = p.node.one("dk-model"), names = () => sel.childNodes.map((o) => o.textContent);
-  assert.deepEqual(names(), ["Automatique (Mobile)", "Tablette (8×4 + 5 molettes)", "Mobile (3×9)", "plus (4×2 + 4 molettes)"]);
+  assert.deepEqual(names(), ["Automatique (Mobile)", "Tablette (8×4 + 4 molettes)", "Mobile (3×9)", "plus (4×2 + 4 molettes)"]);
   assert.equal(sel.childNodes.some((o) => o.selected), false, "aucun choix : la première ligne, Automatique");
   assert.equal(p.heads.join(), "mobile " + HEAD);
   sel.value = "plus"; sel.fire("change");

@@ -225,6 +225,7 @@ var previousDefaults = map[string][]string{
 		"733d69d174dda3ac7b02d4618faef899fa39854d00ff7a0d1f63883e7eed78f9", // feature/mfd-quantique d39f158 (Mobile encore en 5×3)
 		"db795868d1232f686e89c7e01cba9a4659011b0ef88961231b92f4d779a4f92c", // feature/mfd-quantique 38663b7 (modèles Stream Deck +, Virtual, Mini et Neo encore là)
 		"81b90f8b0eb8781a3a052a64e96663628284729bfa14071a25c937652a17bbd3", // feature/mfd-quantique d72a175 à 9bed121 (bandes MISSION, et VAISSEAU sur PILOTE)
+		"49899ea8b72f23b156712d4bb0aa73f41e08f6eca23efedd9c90f420bea16411", // feature/mfd-quantique b7353ea (bandes VAISSEAU sur MINAGE, RÉCUP et SCAN)
 	},
 }
 

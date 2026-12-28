@@ -408,7 +408,8 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 /* Les onglets se serrent pour tenir sur une rangée, et s'élargissent s'il y a la place. */
 .dk-tab { flex: 1 1 0; max-width: 5em; padding: 0 2px; border: 0; border-radius: 4px; background: var(--raised); color: var(--soft); font: 700 .85em/1.9 var(--font-num); cursor: pointer; }
 .dk-tab[aria-current="true"] { background: var(--brand); color: #fff; }
-.dk-strip-body { flex: 1; display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow: hidden; }
+/* Zone très large (deux par page) : la valeur reste près de son libellé. */
+.dk-strip-body { max-width: calc(var(--k) * 2.8); flex: 1; display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow: hidden; }
 /* Centré tant que tout tient ; sinon les premières lignes restent visibles. */
 .dk-line:first-child { margin-top: auto; } .dk-line:last-child { margin-bottom: auto; }
 .dk-line { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; white-space: nowrap; }

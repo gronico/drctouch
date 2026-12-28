@@ -144,6 +144,7 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "Mining", "page MINE automatique", 5000);
   const delay = Date.now() - t0;
   console.log("passage automatique sur MINE :", delay, "ms");
+  await settle(() => page.$$eval(".dk-dial", (ds) => ds.map((d) => d.dataset.dial).join(" ")), (z) => z === "encoder-pilot encoder-navigation", "MINAGE : bandes PILOTE et NAVIGATION seulement");
   if (delay < 900) fail("le changement de page doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, "deck-mine-tablette.png") });
@@ -193,7 +194,7 @@ try {
   await page.evaluate(() => { app.events.unshift({ type: "ACTOR_RESPAWN", time_ms: Date.now() }); render(); });
   await waitFor(() => page.evaluate(() => !document.querySelector(".dk-face").classList.contains("dead")), "teinte retirée à la réapparition");
 
-  // Tablette : six bandes tactiles sur PILOTE, aucune sur BORD, dont les touches tiennent dans l'écran.
+  // Tablette : quatre bandes tactiles sur PILOTE, aucune sur BORD, dont les touches tiennent dans l'écran.
   await page.click('#tabs button[data-deck="Flight"]');
   await page.waitForSelector(".dk-dial[data-dial]");
   await page.click('#tabs button[data-deck="Ship"]');
