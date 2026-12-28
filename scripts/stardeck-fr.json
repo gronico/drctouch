@@ -5,7 +5,7 @@
   "Salvage": "RÉCUP", "Scanning": "SCAN", "Ship Weapons": "ARMES", "Ship IFCS": "IFCS",
   "Signal": "SIGNES", "Happy": "JOIE", "Hostile": "HOSTILE", "Mood": "HUMEUR"
  },
- "models": {"plus-xl": "Tablette"},
+ "models": {"tablette": "Tablette"},
  "key_labels": {
   "PILOT": "PILOTE", "COMMS": "RADIO", "HEART RATE": "POULS", "G METER": "G-MÈTRE", "PWR": "ÉNERGIE"
  },

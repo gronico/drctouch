@@ -67,6 +67,9 @@ FIELD_OVERRIDES = {
     },
 }
 
+# Identifiants de modèle propres à DRCTouch ; les fichiers de StarDeck gardent les leurs.
+MODEL_IDS = {"plus-xl": "tablette"}
+
 # Ordre des commandes d'IFCS sur BORD (merge_ifcs) ; les autres touches suivent.
 IFCS_ORDER = [
     "v_ifcs_speed_limiter_down", "ifcs_speed_limiter", "v_ifcs_speed_limiter_up", "ifcs_g_safe", "ifcs_esp",
@@ -212,7 +215,7 @@ def apply_overrides(fields: dict) -> None:
 def drop_tab_keys(decks: list) -> None:
     """Retire les touches de page : chaque page a déjà son onglet.
 
-    Sur le XL et le + XL, elles remplissaient la première colonne : elle disparaît, et
+    Sur le XL et la Tablette, elles remplissaient la première colonne : elle disparaît, et
     les autres touches avancent d'une place. Dans un dossier, la place 0,0 reste à la
     touche RETOUR que deck.js y met : les actions se suivent juste après.
     """
@@ -266,7 +269,7 @@ def merge_ifcs(decks: list) -> None:
 
     BORD a alors sa propre grille, large de 8 touches : celles d'IFCS qui ne sont ni sur
     PILOTE ni sur BORD vont dans de nouvelles rangées, sous les autres. Les bandes
-    tactiles du + XL quittent BORD pour leur laisser la hauteur : les autres pages les ont.
+    tactiles de la Tablette quittent BORD pour leur laisser la hauteur : les autres pages les ont.
     """
     def rank(k: dict) -> int:
         name = k.get("field") or k.get("game_action")
@@ -344,13 +347,13 @@ def main() -> int:
         if base not in files:
             files[base] = load(f"profiles/{base}.toml")
         prof = files[base]
-        d = {"id": dev["id"], "label": dev["label"], "columns": dev["columns"], "rows": dev["rows"]}
+        d = {"id": MODEL_IDS.get(dev["id"], dev["id"]), "label": dev["label"], "columns": dev["columns"], "rows": dev["rows"]}
         if dev.get("encoders") and "twin_of" not in dev:
             d["encoders"] = dev["encoders"]
         if dev.get("dial_positions"):
             d["dial_positions"] = dev["dial_positions"]
         if "twin_of" in dev:
-            d["twin_of"] = dev["twin_of"]
+            d["twin_of"] = MODEL_IDS.get(dev["twin_of"], dev["twin_of"])
         pages = [convert_page(p, dropped, dev["id"]) for p in prof.get("page", [])]
         # Dossiers (sous-pages, ex. émotes) : comme une page, avec « parent ».
         # Sur Stream Deck, la touche 0,0 d'un dossier ramène au parent.

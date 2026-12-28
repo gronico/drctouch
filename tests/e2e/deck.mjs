@@ -193,15 +193,15 @@ try {
   await page.evaluate(() => { app.events.unshift({ type: "ACTOR_RESPAWN", time_ms: Date.now() }); render(); });
   await waitFor(() => page.evaluate(() => !document.querySelector(".dk-face").classList.contains("dead")), "teinte retirée à la réapparition");
 
-  // + XL : six bandes tactiles sur PILOTE, aucune sur BORD, dont les touches tiennent dans l'écran.
-  await page.selectOption(".dk-model", "plus-xl");
+  // Tablette : six bandes tactiles sur PILOTE, aucune sur BORD, dont les touches tiennent dans l'écran.
+  await page.selectOption(".dk-model", "tablette");
   await page.click('#tabs button[data-deck="Flight"]');
   await page.waitForSelector(".dk-dial[data-dial]");
   await page.click('#tabs button[data-deck="Ship"]');
-  await waitFor(async () => (await page.locator(".dk-key").count()) === 48, "+ XL, page BORD : grille 8×6");
-  if (await page.locator(".dk-dials").count()) fail("+ XL, page BORD : les bandes tactiles doivent avoir disparu");
+  await waitFor(async () => (await page.locator(".dk-key").count()) === 48, "Tablette, page BORD : grille 8×6");
+  if (await page.locator(".dk-dials").count()) fail("Tablette, page BORD : les bandes tactiles doivent avoir disparu");
   const spill = await page.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.bottom > window.innerHeight + 1; });
-  if (spill) fail("+ XL, page BORD : la façade déborde de l'écran");
+  if (spill) fail("Tablette, page BORD : la façade déborde de l'écran");
   await page.screenshot({ path: join(shots, "deck-bord-tablette.png") });
 
   // Stream Deck + : 4×2 touches, 4 molettes avec onglets et bande tactile.

@@ -376,7 +376,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-qd .dk-value { fill: var(--muted); } .dk-qd[data-state="idle"] .dk-value { fill: var(--text); }
 .dk-qd[data-state="aligning"] .dk-value { fill: var(--warn); } .dk-qd[data-state="traveling"] .dk-value { fill: var(--ok); }
 
-/* Molettes et bandes tactiles (Stream Deck + et + XL). */
+/* Molettes et bandes tactiles (Stream Deck + et Tablette). */
 .dk-dials { display: grid; grid-template-columns: repeat(var(--dials), minmax(0, 1fr)); gap: calc(var(--k) * .12); }
 .dk-dial { display: flex; flex-direction: column; align-items: center; gap: calc(var(--k) * .12); min-width: 0; }
 .dk-dial.empty { visibility: hidden; }
@@ -399,7 +399,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-push { flex: 0 1 calc(var(--k) * .7); aspect-ratio: 1; min-width: var(--touch); min-height: var(--touch); padding: 0; }
 .dk-face.tight .dk-turn { display: none; }
 .dk-push:disabled { opacity: .5; cursor: default; }
-/* + XL : bandes tactiles seules, l'appui de molette passe par le titre. */
+/* Tablette : bandes tactiles seules, l'appui de molette passe par le titre. */
 .dk-strip-push { align-self: flex-start; max-width: 100%; margin: -2px 0 0 -4px; padding: 2px 8px; border-radius: 4px; background: var(--raised); cursor: pointer; }
 .dk-strip-push.pressed, .dk-strip-push.flash-ok { background: var(--ok); color: var(--on-state); }
 

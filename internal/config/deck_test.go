@@ -88,7 +88,7 @@ func TestDeckProfiles(t *testing.T) {
 		t.Errorf("provenance incomplète : %v", d.Source)
 	}
 	want := map[string][3]int{ // colonnes, rangées, molettes
-		"mk2": {5, 3, 0}, "xl": {7, 4, 0}, "plus": {4, 2, 4}, "plus-xl": {8, 4, 6}, "galleon": {3, 4, 4},
+		"mk2": {5, 3, 0}, "xl": {7, 4, 0}, "plus": {4, 2, 4}, "tablette": {8, 4, 6}, "galleon": {3, 4, 4},
 		"virtual": {3, 4, 0}, "mini": {3, 2, 0}, "neo": {4, 2, 0}, "mobile": {5, 3, 0},
 	}
 	if len(d.Decks) != len(want) {
@@ -103,8 +103,8 @@ func TestDeckProfiles(t *testing.T) {
 		if !ok || m.Columns != w[0] || m.Rows != w[1] || m.Encoders != w[2] {
 			t.Errorf("%s : %d×%d, %d molettes, attendu %v", m.ID, m.Columns, m.Rows, m.Encoders, w)
 		}
-		if m.ID == "plus-xl" && m.Label != "Tablette" {
-			t.Errorf("plus-xl : nom affiché %q, « Tablette » attendu", m.Label)
+		if m.ID == "tablette" && m.Label != "Tablette" {
+			t.Errorf("tablette : nom affiché %q, « Tablette » attendu", m.Label)
 		}
 		names := map[string]bool{}
 		for _, p := range m.Pages {
@@ -175,8 +175,8 @@ func TestDeckProfiles(t *testing.T) {
 			t.Errorf("%s : pages %v", m.ID, labels)
 		}
 	}
-	// Le XL et le + XL ont toutes les pages de l'article de CIG, sauf ARMES et IFCS, réunies avec BORD.
-	for _, id := range []string{"xl", "plus-xl"} {
+	// Le XL et la Tablette ont toutes les pages de l'article de CIG, sauf ARMES et IFCS, réunies avec BORD.
+	for _, id := range []string{"xl", "tablette"} {
 		for _, m := range d.Decks {
 			if m.ID != id {
 				continue
@@ -218,11 +218,11 @@ func TestDeckNoTabKeys(t *testing.T) {
 		}
 	}
 	if folders != 8 {
-		t.Errorf("%d dossiers d'émotes, 8 attendus (XL et + XL)", folders)
+		t.Errorf("%d dossiers d'émotes, 8 attendus (XL et Tablette)", folders)
 	}
 }
 
-// Page ARMES réunie avec BORD (XL et + XL) : plus de page à part, et BORD a ses commandes.
+// Page ARMES réunie avec BORD (XL et Tablette) : plus de page à part, et BORD a ses commandes.
 func TestDeckWeaponsInShip(t *testing.T) {
 	want := []string{"wpn_gimbal", "wpn_stagger", "wpn_prec_lines", "wpn_single_pip", "wpn_lag_pip", "wpn_pip_fade", "wpn_magnified"}
 	for _, m := range loadDeck(t).Decks {
@@ -241,7 +241,7 @@ func TestDeckWeaponsInShip(t *testing.T) {
 				}
 			}
 		}
-		if m.ID != "xl" && m.ID != "plus-xl" {
+		if m.ID != "xl" && m.ID != "tablette" {
 			continue
 		}
 		for _, f := range want {
@@ -255,8 +255,8 @@ func TestDeckWeaponsInShip(t *testing.T) {
 	}
 }
 
-// Page IFCS réunie avec BORD (XL et + XL) : grille de 8×6 propre à la page, sans bandes
-// tactiles ; chaque bande du + XL reste sur une autre page.
+// Page IFCS réunie avec BORD (XL et Tablette) : grille de 8×6 propre à la page, sans bandes
+// tactiles ; chaque bande de la Tablette reste sur une autre page.
 func TestDeckIFCSInShip(t *testing.T) {
 	want := []string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down", "g_current", "flight-instrument",
 		"ifcs_prox_assist_landing", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe", "ifcs_esp",
@@ -273,7 +273,7 @@ func TestDeckIFCSInShip(t *testing.T) {
 					at[cmp.Or(k.Field, k.GameAction, k.Kind)] = true
 				}
 			}
-			if m.ID != "xl" && m.ID != "plus-xl" {
+			if m.ID != "xl" && m.ID != "tablette" {
 				if p.Columns != 0 || p.Rows != 0 {
 					t.Errorf("%s/%s : grille de page %d×%d inattendue", m.ID, p.Name, p.Columns, p.Rows)
 				}
@@ -286,11 +286,11 @@ func TestDeckIFCSInShip(t *testing.T) {
 				strips[dl.Dial] = true
 			}
 		}
-		if m.ID != "xl" && m.ID != "plus-xl" {
+		if m.ID != "xl" && m.ID != "tablette" {
 			continue
 		}
-		if m.ID == "plus-xl" && len(strips) != len(deckDials) {
-			t.Errorf("+ XL : bandes %v, toutes attendues sur une page au moins", strips)
+		if m.ID == "tablette" && len(strips) != len(deckDials) {
+			t.Errorf("Tablette : bandes %v, toutes attendues sur une page au moins", strips)
 		}
 		for _, k := range want {
 			if !has["Ship"][k] {

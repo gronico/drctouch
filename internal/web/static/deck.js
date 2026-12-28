@@ -2,7 +2,7 @@
 // de StarDeck (plugin Stream Deck officiel de CIG) importés par
 // scripts/import-stardeck.py : touches vivantes (jauges, voyants,
 // interrupteurs, instruments, mode maître, quantique…), molettes et bande
-// tactile des Stream Deck + et + XL, pages PILOT, SHIP, SELF,
+// tactile des Stream Deck + et de la Tablette, pages PILOT, SHIP, SELF,
 // SOCIAL, MINE, SALV, SCAN choisies toutes seules selon la place du joueur,
 // états OFFLINE et STALE, teinte rouge à la mort du personnage.
 // Ce fichier tient l'état du Deck, ses pages et sa façade ; le dessin est dans deck-svg.js, les touches
@@ -17,7 +17,7 @@ const DECK_PAGE_KEY = "drctouch.deck.page";
 
 const deck = {
   data: null, loading: null, error: "",
-  model: localStorage.getItem(DECK_MODEL_KEY) || "",
+  model: DeckCore.savedModel(localStorage, DECK_MODEL_KEY),
   auto: localStorage.getItem(DECK_AUTO_KEY) !== "0",
   page: localStorage.getItem(DECK_PAGE_KEY) || "",
   manual: null, // page ouverte à la main : { name, since, resolved }
@@ -32,6 +32,7 @@ function loadDeckData() {
   deck.loading = fetch("/api/deck", { cache: "no-cache" })
     .then((r) => { if (!r.ok) throw new Error("deck.json absent (" + r.status + ")"); return r.json(); })
     .then((d) => {
+      for (const m of d.decks || []) m.id = DeckCore.modelId(m.id);
       deck.data = d; deck.tracker = new DeckCore.Tracker(d.switch);
       if (app.hello && typeof buildTabs === "function") buildTabs(); // onglets des pages du Deck
       return d;

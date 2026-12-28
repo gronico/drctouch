@@ -240,24 +240,35 @@ test("texte d'une touche : police réduite, puis coupé avec …", () => {
   }
 });
 
-test("molettes : boutons dessinés sauf sur le + XL, dont les bandes prennent la place", () => {
+test("molettes : boutons dessinés sauf sur la Tablette, dont les bandes prennent la place", () => {
   const model = (id) => deck.decks.find((d) => d.id === id);
   assert.equal(D.dialLayout(model("xl")), null, "XL : pas de molettes");
   assert.equal(D.dialLayout(model("mk2")), null);
   assert.equal(D.dialLayout(null), null);
   assert.deepEqual(D.dialLayout(model("plus")), { knobs: true, strip: 1.35 }, "Deck + : quatre lignes tiennent dans une bande");
-  const pxl = D.dialLayout(model("plus-xl"));
-  assert.equal(pxl.knobs, false, "+ XL : ni flèches ni bouton de molette");
-  assert.ok(pxl.strip > 1.35, "+ XL : bandes tactiles plus hautes");
+  const tablette = D.dialLayout(model("tablette"));
+  assert.equal(tablette.knobs, false, "Tablette : ni flèches ni bouton de molette");
+  assert.ok(tablette.strip > 1.35, "Tablette : bandes tactiles plus hautes");
   const units = (id) => D.faceUnits(model(id));
-  assert.ok(Math.abs(units("plus-xl").down - (4 + 3 * 0.12 + 0.44 + 2.1)) < 1e-9);
+  assert.ok(Math.abs(units("tablette").down - (4 + 3 * 0.12 + 0.44 + 2.1)) < 1e-9);
   assert.ok(Math.abs(units("plus").down - (2 + 0.12 + 0.44 + 2.4)) < 1e-9);
   assert.ok(Math.abs(units("xl").down - (4 + 3 * 0.12 + 0.44)) < 1e-9);
-  assert.ok(Math.abs(units("plus-xl").across - (8 + 7 * 0.12 + 0.44)) < 1e-9);
+  assert.ok(Math.abs(units("tablette").across - (8 + 7 * 0.12 + 0.44)) < 1e-9);
+});
+
+test("ancien identifiant plus-xl : le choix gardé par l'appareil passe à tablette", () => {
+  const kept = {}, storage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+  assert.equal(D.savedModel(storage, "m"), "", "rien de choisi");
+  assert.deepEqual(kept, {});
+  for (const [old, id] of [["plus-xl", "tablette"], ["tablette", "tablette"], ["xl", "xl"], ["plus", "plus"]]) {
+    kept.m = old;
+    assert.equal(D.savedModel(storage, "m"), id);
+    assert.equal(kept.m, id, "réenregistré");
+  }
 });
 
 test("grille et molettes propres à une page", () => {
-  const m = { id: "plus-xl", columns: 8, rows: 4, encoders: 6 }, plain = { dials: [{ at: 0 }] }, own = { columns: 9, rows: 6 };
+  const m = { id: "tablette", columns: 8, rows: 4, encoders: 6 }, plain = { dials: [{ at: 0 }] }, own = { columns: 9, rows: 6 };
   assert.deepEqual(D.pageGrid(m, plain), { columns: 8, rows: 4 }, "sans grille propre : celle du modèle");
   assert.deepEqual(D.pageGrid(m, own), { columns: 9, rows: 6 });
   assert.deepEqual(D.faceUnits(m, plain), D.faceUnits(m), "page avec molettes : taille du modèle");
@@ -267,7 +278,7 @@ test("grille et molettes propres à une page", () => {
 });
 
 test("modèle par défaut selon l'écran", () => {
-  assert.equal(D.defaultDeck(deck.decks, 1180, 700), "plus-xl", "tablette paysage");
+  assert.equal(D.defaultDeck(deck.decks, 1180, 700), "tablette", "tablette paysage");
   assert.equal(D.defaultDeck(deck.decks, 1000, 380), "xl", "écran large mais bas : pas de place pour les molettes");
   assert.equal(D.defaultDeck(deck.decks, 844, 270), "mk2", "téléphone paysage");
   assert.equal(D.defaultDeck(deck.decks, 390, 700), "mk2", "téléphone portrait");

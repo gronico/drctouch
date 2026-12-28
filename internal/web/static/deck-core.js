@@ -425,13 +425,22 @@
     return { text: chars.length > room ? chars.slice(0, Math.max(1, room - 1)).join("").trimEnd() + "…" : text, size };
   }
 
+  // Ancien identifiant d'un modèle : encore dans un deck.json personnalisé ou le choix gardé par un appareil.
+  const modelId = (id) => (id === "plus-xl" ? "tablette" : id);
+  // Modèle choisi sur cet appareil, réenregistré sous son nouvel identifiant.
+  function savedModel(storage, key) {
+    const old = storage.getItem(key) || "", id = modelId(old);
+    if (id !== old) storage.setItem(key, id);
+    return id;
+  }
+
   // Molettes d'un modèle : null sans molettes ; knobs = boutons de molette (◀ ● ▶)
   // dessinés sous les bandes tactiles ; strip = hauteur des bandes, en touches.
-  // Le + XL n'a que ses bandes tactiles : elles prennent la place des boutons.
+  // La Tablette n'a que ses bandes tactiles : elles prennent la place des boutons.
   // Une page sans molette (dials) laisse toute la place aux touches.
   function dialLayout(m, page) {
     if (!m || !m.encoders || (page && !(page.dials || []).length)) return null;
-    const knobs = m.id !== "plus-xl";
+    const knobs = m.id !== "tablette";
     return { knobs, strip: knobs ? 1.35 : 1.92 };
   }
 
@@ -461,7 +470,7 @@
   function defaultDeck(decks, width, height) {
     // Même calcul que la façade (deck.js fitDeck).
     const fit = (d) => { const u = faceUnits(d); return Math.min(width / u.across, height / u.down); };
-    const order = ["plus-xl", "xl", "mk2", "plus", "neo", "mini"];
+    const order = ["tablette", "xl", "mk2", "plus", "neo", "mini"];
     for (const id of order) {
       const d = decks.find((x) => x.id === id);
       if (d && fit(d) >= 64) return d.id;
@@ -528,7 +537,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, dialLayout, pageGrid, faceUnits, knobsFit, defaultDeck,
+    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, modelId, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, defaultDeck,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

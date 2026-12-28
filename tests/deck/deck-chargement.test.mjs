@@ -5,7 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { run } from "../aide/faux-dom.mjs";
+
+const { modelId } = createRequire(import.meta.url)("../../internal/web/static/deck-core.js");
 
 const source = readFileSync(new URL("../../internal/web/static/deck.js", import.meta.url), "utf8");
 // Une fonction de deck.js, telle quelle.
@@ -18,9 +21,9 @@ function open(replies) {
   let asked = 0;
   const page = run(["dom.js"], {
     fetch: async () => { const r = replies[Math.min(asked++, replies.length - 1)]; if (r instanceof Error) throw r; return r; },
-    setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, shown,
+    setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, shown, modelId,
   }, `const app = { page: "deck", hello: null }, deck = { data: null, loading: null, error: "" };
-const DeckCore = { Tracker: class {} };
+const DeckCore = { Tracker: class {}, modelId };
 ${retry[0]}
 // Page affichée : celle d'avant est retirée. Avec les profils, le vrai dessin commence : pas ici.
 function showPage() {
@@ -31,7 +34,7 @@ function showPage() {
   shown.push(node);
 }
 ${fn("loadDeckData")}${fn("makeDeckPage")}
-({ app, showPage });`);
+({ app, deck, showPage });`);
   const settle = async () => { for (let i = 0; i < 50; i++) await null; };
   return { ...page, timers, shown, settle, asked: () => asked, text: () => shown.at(-1).textContent };
 }
@@ -74,4 +77,11 @@ test("page quittée pendant l'attente : rien n'est redemandé", async () => {
   p.timers.shift().f();
   await p.settle();
   assert.equal(p.asked(), 1);
+});
+
+test("deck.json personnalisé avec l'ancien identifiant plus-xl : lu comme tablette", async () => {
+  const p = open([{ ok: true, status: 200, json: async () => ({ decks: [{ id: "plus-xl" }, { id: "xl" }], switch: {} }) }]);
+  p.showPage();
+  await p.settle();
+  assert.equal(p.deck.data.decks.map((d) => d.id).join(" "), "tablette xl");
 });
