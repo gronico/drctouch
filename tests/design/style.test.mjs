@@ -53,6 +53,16 @@ test("plus de cyan ni de bleu : aucune couleur froide dans la page", () => {
   }
 });
 
+test("onglets de test : rayures sous le nom, qui reste lisible, onglet ouvert compris", () => {
+  const [, alpha] = css.match(/--test-stripes: repeating-linear-gradient\(135deg, rgba\(255, 88, 71, ([.\d]+)\)/);
+  const over = (bg) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(color("bad").slice(i, i + 2), 16) * alpha + parseInt(bg.slice(i, i + 2), 16) * (1 - alpha)).toString(16).padStart(2, "0")).join("");
+  assert.equal(color("bad").toLowerCase(), "#ff5847", "même rouge que --bad");
+  assert.ok(contrast(color("soft"), over(color("surface"))) >= 4.5, "onglet fermé");
+  assert.ok(contrast("#ffffff", over(color("brand"))) >= 4.5, "onglet ouvert");
+  const at = (rule) => { const i = css.indexOf(rule); assert.ok(i >= 0, rule); return i; };
+  assert.ok(at("#bar #tabs button.tab-test {") > at('#bar #tabs button[aria-current="page"] {'), "après la règle de l'onglet ouvert, qui effacerait les rayures");
+});
+
 test("aucune ressource distante, aucune police téléchargée", () => {
   assert.ok(!/@import|@font-face/.test(css));
   for (const [, url] of css.matchAll(/url\("?([^")]+)/g)) assert.match(url, /^(data:image\/svg\+xml,|\/)/);

@@ -13,6 +13,8 @@ function pages() { return (app.hello && app.hello.layout && app.hello.layout.pag
 // Nom trop long pour un onglet de téléphone ; le titre entier reste en info-bulle.
 const TAB_SHORT = { perso: "Perso" };
 const DECK_APP_PAGES = ["perso", "vaisseau", "cockpit", "mfd", "diag"];
+// Onglets de test : rayures rouges sur leur bouton (tab-test, style.css). Seule liste à modifier.
+const TEST_TABS = ["perso", "vaisseau", "cockpit", "mfd"];
 const hasDeck = () => typeof DECK_PAGE !== "undefined";
 function tabs() {
   const kept = hasDeck() ? pages().filter((p) => DECK_APP_PAGES.includes(p.id)) : pages();
@@ -53,6 +55,7 @@ function buildTabs() {
     const b = el("button", p.id === "son" ? "tab-son" : "", TAB_SHORT[p.id] || p.title);
     b.title = p.title; // nom caché quand la barre est compacte
     b.dataset.page = p.id;
+    if (TEST_TABS.includes(p.id)) { b.classList.add("tab-test"); b.setAttribute("aria-label", p.title + ", onglet de test"); }
     if (PP_ICONS[p.icon || p.id]) b.prepend(svgIcon(p.icon || p.id));
     b.addEventListener("click", () => {
       if (app.follow) setFollow(false); // un choix manuel fige la page
