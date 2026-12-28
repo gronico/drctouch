@@ -35,6 +35,10 @@ test("Kruger reconnu", () => {
   for (const get of [ship("Kruger L-21 Wolf", "Kruger Intergalactic", "KRIG_L21_Wolf"), ship("P-52 Merlin", "Kruger Intergalactic"), ship("Kruger P-72 Archimedes"), ship("", "", "KRIG_P52_Merlin")]) assert.equal(shown(get), "kruger");
 });
 
+test("Mirai reconnu", () => {
+  for (const get of [ship("Mirai Fury", "Mirai", "MRAI_Fury"), ship("Fury MX", "Mirai"), ship("Mirai Guardian"), ship("", "", "MRAI_Pulse")]) assert.equal(shown(get), "mirai");
+});
+
 test("Drake reconnu", () => {
   for (const get of [ship("Drake Cutlass Black", "Drake Interplanetary", "DRAK_Cutlass_Black"), ship("Cutlass Black", "Drake Interplanetary"), ship("Drake Clipper"), ship("", "", "DRAK_Clipper")]) assert.equal(shown(get), "drake");
 });

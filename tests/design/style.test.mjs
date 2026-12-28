@@ -13,7 +13,7 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger"], SKINS = { "": "" };
+const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai"], SKINS = { "": "" };
 for (const n of NAMES) SKINS[n] = block(`html[data-skin="${n}"] {`);
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
@@ -73,6 +73,13 @@ for (const skin of ["argo", "drake"]) test(`${skin} : jaune ou ambre normal, l'a
   assert.ok(!/html\[data-skin="(argo|drake)"\] \.(dk-key|btn)\.(auto|danger|protected)/.test(css), "ping auto et danger : ceux de DRCTouch");
 });
 
+test("Mirai : le magenta n'est qu'un trait, loin du rouge des alertes", () => {
+  const c = colorOf("mirai"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  assert.ok(Math.hypot(...rgb(c("magenta")).map((v, i) => v - rgb(c("bad"))[i])) > 100);
+  for (const [, prop] of css.matchAll(/([a-z-]+): [^;{}]*var\(--magenta\)/g)) assert.match(prop, /^(--side|--frame|border-right-color|border-top-color)$/);
+  assert.ok(contrast(c("on-title"), c("title")) >= 4.5 && contrast(c("on-minor"), c("minor-bg")) >= 4.5, "titres et voyant à surveiller");
+});
+
 test("Consolidated : une valeur vert-jaune n'est pas l'alerte jaune, et le cadre de métal le distingue", () => {
   const c = colorOf("consolidated"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(c(a)).map((v, i) => v - rgb(c(b))[i]));
   for (const bg of ["well", "surface", "raised-hi"]) assert.ok(contrast(c("value"), c(bg)) >= 7, "valeur sur " + bg);
@@ -88,7 +95,7 @@ for (const skin of NAMES) test(`habillage ${skin} : onglet ouvert, titres et voy
   assert.ok(SKINS[skin].length > 100, "bloc de variables");
   assert.ok(contrast(c("on-brand"), c("brand")) >= 4.5 && contrast(c("on-brand"), c("brand-hi")) >= 4.5, "texte sur le bandeau");
   assert.ok(contrast(c("brand"), c("surface")) >= (skin === "anvil" ? 7 : 2.3), "onglet ouvert, plus clair que les autres (sauf Anvil : un trait clair en plus)");
-  for (const skin of Object.keys(SKINS)) assert.ok(contrast(color("text", skin), color("lit", skin)) >= 4.5, "voyant allumé : texte clair sur le carré plein " + skin);
+  for (const skin of Object.keys(SKINS)) assert.ok(contrast(color(/--on-lit: /.test(SKINS[skin]) ? "on-lit" : "text", skin), color("lit", skin)) >= 4.5, "voyant allumé : nom lisible sur le carré plein " + skin);
   for (const bg of ["well", "surface"]) {
     assert.ok(contrast(c("minor"), c(bg)) >= 4.5, "voyant à surveiller, sur " + bg);
     assert.ok(contrast(c("edge"), c(bg)) >= 4.5, "voyant éteint, le nom seul, sur " + bg);

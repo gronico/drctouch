@@ -414,7 +414,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-lampbox { position: relative; z-index: 0; display: flex; align-items: center; justify-content: center; min-width: 0; color: var(--muted); font: 700 calc(var(--k) * min(.2, var(--w, 1) * .062))/1 var(--font-num); white-space: nowrap; }
 .dk-lampbox::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 3px; }
 .dk-lampbox[data-lamp="unknown"] { opacity: .55; }
-.dk-lampbox[data-lamp="nominal"] { color: var(--text); } .dk-lampbox[data-lamp="nominal"]::before { background: var(--lit); box-shadow: inset 0 0 0 1px var(--lit-line, var(--ok)); }
+.dk-lampbox[data-lamp="nominal"] { color: var(--on-lit, var(--text)); } .dk-lampbox[data-lamp="nominal"]::before { background: var(--lit); box-shadow: inset 0 0 0 1px var(--lit-line, var(--ok)); }
 .dk-lampbox[data-lamp="minor"] { color: var(--on-minor, var(--minor)); } .dk-lampbox[data-lamp="minor"]::before { background: var(--minor-bg, none); box-shadow: inset 0 0 0 2px var(--minor); }
 .dk-lampbox[data-lamp="major"] { color: var(--on-state); } .dk-lampbox[data-lamp="major"]::before { background: var(--bad); }
 .dk-lampbox.flash::before { animation: dk-pulse .6s steps(2) infinite; }
@@ -864,6 +864,17 @@ html[data-skin="kruger"] {
   --frame: inset 0 0 0 1px var(--ivory);
   --relief: inset 0 0 0 1px #8c8875, 0 2px 0 #000;
 }
+/* Mirai : indigo profond, écrans en biais bordés d'un trait magenta à gauche et à droite, titres indigo à cadre bleu,
+   valeurs bleu ciel, jauges, touches actives et onglet ouvert cyan clair. Le magenta : des traits, jamais un texte ni un voyant. */
+html[data-skin="mirai"] {
+  --bg: #080520; --well: #05031a; --surface: #120e42; --raised: #211c63; --raised-hi: #2c2679; --raised-lo: #1a1552; --hollow: #1b1656; --line: #37319a; --edge: #8593dd;
+  --text: #f0faff; --soft: #bccdf8; --muted: #9aa9e6; --gauge: #5ce0ff; --value: #72d0ff;
+  --brand: #8deaff; --brand-hi: #b0f2ff; --brand-dark: #1d2a7a; --brand-text: #72d0ff; --on-brand: #0d0838; --title: #2a2387; --on-title: #a9e2ff;
+  --ok: #8deaff; --ok-rgb: 141, 234, 255;
+  --lit: #8deaff; --on-lit: #0d0838; --minor: #ffe23d; --minor-bg: #ffe23d; --on-minor: #16104a; --magenta: #ff3fb4; --blue: #4a7df0;
+  --radius: 3px; --cut-x: 10px; --cut-y: 20px; --rim: 3px;
+  --relief: inset 0 0 0 1px #4a49b8, inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -873,14 +884,14 @@ html[data-skin] .dk-key.passive { box-shadow: inset 0 0 0 1px var(--line); }
 html[data-skin] #band { border-bottom-color: var(--brand); } html[data-skin] #foot { border-top-color: var(--brand); }
 /* Titres en bandeau : le débord vient de l'ombre, la place prise ne change pas. */
 html[data-skin] .heading, html[data-skin] .mfd-name, html[data-skin] .dbg-group, html[data-skin] .grp-title, html[data-skin] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 2px; background: var(--title, var(--brand)); color: var(--on-title, var(--on-brand)); box-shadow: 0 0 0 3px var(--title, var(--brand)); }
-/* Voyants d'alerte : éteint, le nom seul ; bon, carré plein, avec un cadre si --lit-line ; à surveiller, cadre et nom --minor,
+/* Voyants d'alerte : éteint, le nom seul ; bon, carré plein (nom --on-lit), avec un cadre si --lit-line ; à surveiller, cadre et nom --minor,
    ou plein si --minor-bg et --on-minor ; grave, plein rouge comme partout. */
 html[data-skin] .dk-ann .dk-lamp-led { stroke: none; }
 html[data-skin] .dk-ann[data-lamp="nominal"] .dk-lamp { fill: var(--lit); stroke: var(--lit-line, none); stroke-width: 3; }
-html[data-skin] .dk-ann[data-lamp="nominal"] .dk-lamp-text, html[data-skin] .dk-ann[data-lamp="nominal"] .dk-lamp-led { fill: var(--text); }
+html[data-skin] .dk-ann[data-lamp="nominal"] .dk-lamp-text, html[data-skin] .dk-ann[data-lamp="nominal"] .dk-lamp-led { fill: var(--on-lit, var(--text)); }
 html[data-skin] .dk-ann[data-lamp="minor"] .dk-lamp { fill: var(--minor-bg, none); stroke: var(--minor); stroke-width: 7; }
 html[data-skin] .dk-ann[data-lamp="minor"] .dk-lamp-text, html[data-skin] .dk-ann[data-lamp="minor"] .dk-lamp-led { fill: var(--on-minor, var(--minor)); }
-html[data-skin] .ann .NOMINAL, html[data-skin] .pp-pill.ON, html[data-skin] .pp-pill.NOMINAL { background: var(--lit); color: var(--text); box-shadow: inset 0 0 0 1px var(--lit-line, transparent); }
+html[data-skin] .ann .NOMINAL, html[data-skin] .pp-pill.ON, html[data-skin] .pp-pill.NOMINAL { background: var(--lit); color: var(--on-lit, var(--text)); box-shadow: inset 0 0 0 1px var(--lit-line, transparent); }
 html[data-skin] .ann .MINOR_ON, html[data-skin] .ann .MINOR_FLASHING, html[data-skin] .pp-pill.MINOR_ON, html[data-skin] .pp-pill.MINOR_FLASHING { background: var(--minor-bg, var(--well)); color: var(--on-minor, var(--minor)); box-shadow: inset 0 0 0 2px var(--minor); }
 
 /* Aegis : deux coins coupés, leur trait dessiné dans le fond. Les touches gardent quatre coins presque droits. */
@@ -946,3 +957,24 @@ html[data-skin="kruger"] #bar #tabs button[aria-current="page"]:not(.tab-test) {
 html[data-skin="kruger"] #band { border-bottom-color: var(--ivory); } html[data-skin="kruger"] #foot { border-top-color: var(--ivory); }
 html[data-skin="kruger"][data-nav="rail"] #bar { border-right-color: var(--ivory); } html[data-skin="kruger"][data-nav="bar"] #bar { border-top-color: var(--ivory); }
 html[data-skin="kruger"] .dk-lampbox::before, html[data-skin="kruger"] .ann span, html[data-skin="kruger"] .pp-pill { border-radius: 999px; }
+
+/* Mirai : quatre coins en biais, trait magenta aux deux bords ; voyants en parallélogrammes, penchés vers l'extérieur comme
+   ceux des deux écrans du cockpit (première ligne d'un côté, seconde de l'autre). */
+html[data-skin="mirai"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="mirai"] #page > .stack > .w, html[data-skin="mirai"] #page > .dbg,
+html[data-skin="mirai"] .mfd, html[data-skin="mirai"] .son-row, html[data-skin="mirai"] .dk-instruments, html[data-skin="mirai"] .dk-key[data-kind="annunciators"] {
+  --side: var(--magenta) calc(50% + var(--rim) * .8), transparent calc(50% + var(--rim) * .8 + .5px); --cut-size: var(--cut-x) var(--cut-y) no-repeat;
+  --corners: linear-gradient(to bottom right, var(--side)) 0 0 / var(--cut-size), linear-gradient(to bottom left, var(--side)) 100% 0 / var(--cut-size),
+    linear-gradient(to top right, var(--side)) 0 100% / var(--cut-size), linear-gradient(to top left, var(--side)) 100% 100% / var(--cut-size);
+  --frame: inset var(--rim) 0 0 var(--magenta), inset calc(var(--rim) * -1) 0 0 var(--magenta), inset 0 0 0 1px var(--blue), inset 0 0 22px rgba(92, 120, 255, .22);
+  border-radius: 0; background: var(--corners), var(--surface); box-shadow: var(--frame);
+  clip-path: polygon(var(--cut-x) 0, calc(100% - var(--cut-x)) 0, 100% var(--cut-y), 100% calc(100% - var(--cut-y)), calc(100% - var(--cut-x)) 100%, var(--cut-x) 100%, 0 calc(100% - var(--cut-y)), 0 var(--cut-y)); }
+html[data-skin="mirai"] .dk-instruments, html[data-skin="mirai"] .dk-key[data-kind="annunciators"] { --cut-x: calc(var(--k) * .06); --cut-y: calc(var(--k) * .2); --rim: calc(var(--k) * .024); background-color: var(--well); }
+html[data-skin="mirai"] .son-row.pinned { box-shadow: var(--frame), inset 9px 0 0 var(--ok); }
+html[data-skin="mirai"] .mfd { border-color: transparent; }
+html[data-skin="mirai"] .dk-key:not([data-kind="annunciators"]), html[data-skin="mirai"] .chip, html[data-skin="mirai"] #bar #tabs button { border-radius: 3px; }
+html[data-skin="mirai"] .heading, html[data-skin="mirai"] .mfd-name, html[data-skin="mirai"] .dbg-group, html[data-skin="mirai"] .grp-title, html[data-skin="mirai"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; box-shadow: 0 0 0 3px var(--title), 0 0 0 4px var(--blue); }
+html[data-skin="mirai"][data-nav="rail"] #bar { border-right-color: var(--magenta); } html[data-skin="mirai"][data-nav="bar"] #bar { border-top-color: var(--magenta); }
+html[data-skin="mirai"] #band { border-bottom-color: var(--blue); } html[data-skin="mirai"] #foot { border-top-color: var(--blue); }
+html[data-skin="mirai"] .dk-lampbox::before { --lean: calc(var(--k) * .07); border-radius: 0; clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+html[data-skin="mirai"][data-size="phone"] .dk-lampbox::before { --lean: calc(var(--k) * .035); }
+html[data-skin="mirai"] .dk-lampbox:nth-child(n + 6)::before { clip-path: polygon(0 0, calc(100% - var(--lean)) 0, 100% 100%, var(--lean) 100%); }

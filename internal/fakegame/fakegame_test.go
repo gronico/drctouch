@@ -11,6 +11,7 @@ func TestMaker(t *testing.T) {
 		"CNOU_Mustang_Alpha": "Consolidated Outland",
 		"DRAK_Clipper":       "Drake Interplanetary",
 		"KRIG_L21_Wolf":      "Kruger Intergalactic",
+		"MRAI_Fury":          "Mirai",
 		"RSI_Aurora_MR":      "Roberts Space Industries",
 		"inconnu":            "Roberts Space Industries",
 	} {

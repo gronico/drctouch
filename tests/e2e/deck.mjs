@@ -29,6 +29,7 @@ const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-
   "consolidated-pilote-tablette.png", "consolidated-cockpit-tablette.png", "consolidated-pilote-telephone.png",
   "drake-pilote-tablette.png", "drake-cockpit-tablette.png", "drake-pilote-telephone.png",
   "kruger-pilote-tablette.png", "kruger-cockpit-tablette.png", "kruger-pilote-telephone.png",
+  "mirai-pilote-tablette.png", "mirai-cockpit-tablette.png", "mirai-pilote-telephone.png",
   "theme-panneau-tablette.png", "theme-panneau-telephone.png"];
 const LIMITE_PAGE = 1000;
 let other; // deuxième faux jeu, à bord d'un vaisseau qui a son habillage
@@ -397,7 +398,7 @@ try {
 
   await settle(() => pp.evaluate(() => document.querySelector(".dk-face").getBoundingClientRect().right > window.innerWidth + 1), (spill) => !spill, "téléphone : la façade déborde");
 
-  // ---------- Habillages : un autre faux jeu, à bord d'un Hornet, d'un Gladius, d'une MOLE, d'une Mustang, d'un Cutlass puis d'un Wolf ----------
+  // ---------- Habillages : un autre faux jeu, à bord d'un Hornet, d'un Gladius, d'une MOLE, d'une Mustang, d'un Cutlass, d'un Wolf puis d'une Fury ----------
   const skinOf = (p) => p.evaluate(() => document.documentElement.dataset.skin || "");
   if ((await skinOf(page)) || (await skinOf(pp))) fail("à bord d'un RSI : couleurs de DRCTouch attendues");
   // Sélecteur de thème : choix à la main gardé au rechargement, défaut montré par Auto dans un vaisseau sans thème.
@@ -424,7 +425,7 @@ try {
   await page.locator('.theme-star[aria-label="Par défaut : DRCTouch"]').click();
   await page.keyboard.press("Escape");
   await waitFor(async () => (await skinOf(page)) === "", "Auto, défaut DRCTouch");
-  for (const [skin, ship] of [["anvil", "ANVL_Hornet_F7C"], ["aegis", "AEGS_Gladius"], ["argo", "ARGO_MOLE"], ["consolidated", "CNOU_Mustang_Alpha"], ["drake", "DRAK_Cutlass_Black"], ["kruger", "KRIG_L21_Wolf"]]) {
+  for (const [skin, ship] of [["anvil", "ANVL_Hornet_F7C"], ["aegis", "AEGS_Gladius"], ["argo", "ARGO_MOLE"], ["consolidated", "CNOU_Mustang_Alpha"], ["drake", "DRAK_Cutlass_Black"], ["kruger", "KRIG_L21_Wolf"], ["mirai", "MRAI_Fury"]]) {
     other = startServer(exe, mkdtempSync(join(tmpdir(), `drctouch-${skin}-`)), { DRCTOUCH_HORS_LIGNE: "1", DRCTOUCH_FAUX_VAISSEAU: ship });
     const otherAdmin = await waitFor(other.admin, "démarrage du faux jeu " + skin);
     for (const [name, size] of [["tablette", { viewport: { width: 1180, height: 820 } }], ["telephone", { viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2 }]]) {
@@ -453,7 +454,7 @@ try {
     for (const f of DOC_SHOTS) copyFileSync(join(shots, f), join(process.env.DOC_CAPTURES, f));
     console.log("captures de la documentation mises à jour dans", process.env.DOC_CAPTURES);
   }
-  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone, habillages Anvil, Aegis, Argo, Consolidated, Drake et Kruger, sélecteur de thème). Captures dans", shots);
+  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone, habillages Anvil, Aegis, Argo, Consolidated, Drake, Kruger et Mirai, sélecteur de thème). Captures dans", shots);
 } finally {
   server.stop();
   if (other) other.stop();
