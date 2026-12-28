@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -273,7 +274,7 @@ func TestDeckMobile(t *testing.T) {
 			t.Errorf("%s : repli par blocs de %d colonnes", m.ID, m.Fold)
 		}
 		for _, p := range m.Pages {
-			if m.ID == "mobile" && (p.Columns != 0 || p.Rows != 0 || len(p.Dials) != 0) {
+			if m.ID == "mobile" && p.Name != "On Foot" && (p.Columns != 0 || p.Rows != 0) || m.ID == "mobile" && len(p.Dials) != 0 {
 				t.Errorf("mobile/%s : ni grille propre ni bandes tactiles attendues", p.Name)
 			}
 			if m.ID == "mobile" && p.Name == "Settings" {
@@ -304,6 +305,34 @@ func TestDeckMobile(t *testing.T) {
 	for id := range keys["tablette"] {
 		if !keys["mobile"][id] {
 			t.Errorf("%s : sur la Tablette, absent de Mobile", id)
+		}
+	}
+}
+
+// À PIED : ni CRIMESTAT, ni MISSION, ni DÉPLAC, ni RÔLE, ni UEC ; toutes les autres touches
+// restent, en 7×3 sans place vide.
+func TestDeckOnFootTrimmed(t *testing.T) {
+	keep := []string{"mobiglas", "v_starmap", "toggle_flashlight", "visor_wipe", "toggleEquipHelmet", "pc_pit_inventory", "v_emergency_exit",
+		"operator-mode", "status", "health", "heart_rate", "oxygen", "body_temp", "intoxication", "hunger", "thirst", "gravity",
+		"ambient_radiation", "breathable", "ext_temp", "pressure"}
+	slices.Sort(keep)
+	for _, m := range loadDeck(t).Decks {
+		for _, p := range m.Pages {
+			if p.Name != "On Foot" {
+				continue
+			}
+			got, at := []string{}, map[[2]int]bool{}
+			for _, k := range p.Keys {
+				got = append(got, cmp.Or(k.Field, k.GameAction, k.Target, k.Kind))
+				at[[2]int{k.X, k.Y}] = true
+			}
+			slices.Sort(got)
+			if !slices.Equal(got, keep) {
+				t.Errorf("%s : touches %v, attendu %v", m.ID, got, keep)
+			}
+			if p.Columns != 7 || p.Rows != 3 || len(at) != 21 {
+				t.Errorf("%s : grille %d×%d, %d places prises ; 7×3 pleine attendue", m.ID, p.Columns, p.Rows, len(at))
+			}
 		}
 	}
 }
@@ -360,7 +389,7 @@ func TestDeckIFCSInShip(t *testing.T) {
 				}
 			}
 			if m.ID != "tablette" {
-				if p.Columns != 0 || p.Rows != 0 {
+				if p.Name != "On Foot" && (p.Columns != 0 || p.Rows != 0) {
 					t.Errorf("%s/%s : grille de page %d×%d inattendue", m.ID, p.Name, p.Columns, p.Rows)
 				}
 				continue

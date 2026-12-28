@@ -326,7 +326,8 @@ test("repli de Mobile page debout : 3×9, chaque bloc de trois colonnes sous le 
   for (const [i, p] of tall.pages.entries()) {
     const at = new Set(p.keys.map((k) => k.x + "," + k.y));
     assert.equal(at.size, mobile.pages[i].keys.length, p.name);
-    assert.deepEqual(D.pageGrid(tall, p), { columns: 3, rows: 9 });
+    assert.deepEqual(D.pageGrid(tall, p), { columns: 3, rows: p.name === "On Foot" ? 7 : 9 }, p.name);
+    if (p.name === "On Foot") assert.equal(at.size, 21, "À PIED : 3×7 sans trou");
     if (p.folder) assert.ok(!at.has("0,0"), `${p.name} : RETOUR`);
   }
   // Sans le champ fold (deck.json d'avant) : comme avant ; page à grille propre : repliée aussi.
@@ -335,6 +336,8 @@ test("repli de Mobile page debout : 3×9, chaque bloc de trois colonnes sous le 
   assert.equal(D.fold(undefined, true), undefined);
   const odd = D.fold({ columns: 4, rows: 2, fold: 3, pages: [{ name: "P", columns: 7, rows: 2, keys: [{ x: 6, y: 1 }] }] }, true);
   assert.deepEqual(odd.pages[0], { name: "P", columns: 3, rows: 6, keys: [{ x: 0, y: 5 }] });
+  const flip = D.fold({ columns: 9, rows: 3, fold: 3, pages: [{ name: "P", columns: 7, rows: 3, keys: [{ x: 6, y: 1 }] }] }, true);
+  assert.deepEqual(flip.pages[0], { name: "P", columns: 3, rows: 7, keys: [{ x: 1, y: 6 }] }, "7×3 : tournée, une colonne par rangée");
 });
 
 test("page gardée d'un modèle à l'autre : la même, sinon celle d'où vient le dossier, sinon la première", () => {

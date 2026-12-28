@@ -487,16 +487,19 @@
 
   // Page debout : un modèle qui a « fold » (nombre de colonnes) replie sa grille par blocs de cette
   // largeur, posés l'un sous l'autre dans l'ordre (gauche, centre, droite). Sans fold, ou page
-  // couchée : le modèle tel quel.
+  // couchée : le modèle tel quel. Page haute de « fold » rangées mais dont la largeur n'est pas un multiple
+  // (À PIED, 7×3) : tournée, chaque colonne devient une rangée (3×7), pour ne pas laisser de trou.
   function fold(m, portrait) {
     const n = m && m.fold;
     if (!portrait || !(n > 0)) return m;
-    const turned = (g) => ({ columns: Math.min(n, g.columns), rows: Math.ceil(g.columns / n) * g.rows });
+    const flip = (g) => g.rows === n && g.columns % n > 0;
+    const turned = (g) => (flip(g) ? { columns: g.rows, rows: g.columns } : { columns: Math.min(n, g.columns), rows: Math.ceil(g.columns / n) * g.rows });
+    const move = (g, k) => (flip(g) ? { x: k.y, y: k.x } : { x: k.x % n, y: Math.floor(k.x / n) * g.rows + k.y });
     return {
       ...m, ...turned(m),
       pages: m.pages.map((p) => {
         const g = pageGrid(m, p);
-        return { ...p, ...turned(g), keys: p.keys.map((k) => ({ ...k, x: k.x % n, y: Math.floor(k.x / n) * g.rows + k.y })) };
+        return { ...p, ...turned(g), keys: p.keys.map((k) => ({ ...k, ...move(g, k) })) };
       }),
     };
   }

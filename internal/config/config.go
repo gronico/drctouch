@@ -229,6 +229,7 @@ var previousDefaults = map[string][]string{
 		"77a647698105aea0b1423b51fe32318af53ab0d84fe0417e37d3e40900aed2ca", // feature/mfd-quantique 377480f à c3dc01a (bandes JEU sur À PIED et SOCIAL)
 		"fd2a0f0ce76a326b92ccb823d69bb730497f1202e6bc826bfb5a7967dcb4b72a", // feature/mfd-quantique 30bfe39 (bandes NAVIGATION)
 		"bd174438dd5bf9f74c84b52a075fef23d86893fe6fc5750183f17f88621af54f", // feature/mfd-quantique fde5248 à b3bb174 (bandes PILOTE)
+		"1d9884dd1100d44abd3c20d7de878a69ac35e2b7732cd3fd686a544883fe451c", // feature/mfd-quantique c57c040 (CRIMESTAT, MISSION, DÉPLAC, RÔLE et UEC sur À PIED)
 	},
 }
 
