@@ -276,9 +276,9 @@ function makeKeepAlive(w) {
     btn.classList.toggle("on", !!st.on);
     if (!st.on) { setText(info, KA_TEXT); setClass(info, "ka-info"); return; }
     const left = Math.max(0, Math.round((Date.parse(st.next) - Date.now()) / 1000));
-    let txt = `Actif · prochain geste dans ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-    const bad = st.result && st.result !== "OK";
-    if (bad) txt += " · dernier geste : " + ((RESULT_TEXT[st.result] || [st.result])[0]);
+    const { text, bad } = modeResult(st);
+    let txt = `Actif · ${st.retry ? "nouvel essai" : "prochain geste"} dans ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    if (text) txt += " · dernier geste : " + text;
     setText(info, txt);
     setClass(info, "ka-info" + (bad ? " warn" : ""));
   };

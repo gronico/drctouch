@@ -129,6 +129,22 @@ test("aucun rôle dans l'accueil du PC : boutons et Keep Alive actifs", () => {
   assert.equal(p.sent.at(-1).name, "keepalive");
 });
 
+test("Keep Alive : refus dit en clair avec le nouvel essai, touche envoyée sans parler de réussite", () => {
+  const p = runPage(["mfd-core.js", "ship.js", "power.js", "cockpit.js", "widgets.js", "mfd.js"], HELLO, "makeWidget, app");
+  const show = (st) => {
+    p.app.modes.keepalive = { on: true, next: new Date(Date.now() + 10000).toISOString(), ...st };
+    return p.makeWidget({ type: "keepalive" }).node.one("ka-info");
+  };
+  const refused = show({ result: "FILTERED", retry: true });
+  assert.match(refused.textContent, /nouvel essai dans 0:(10|09) · dernier geste : Refusé par le jeu/);
+  assert.match(refused.className, /warn/);
+  const sent = show({ result: "KEYS_SENT" });
+  assert.match(sent.textContent, /prochain geste dans .* · dernier geste : touche envoyée/);
+  assert.doesNotMatch(sent.className, /warn/);
+  assert.match(show({ result: "OK" }).textContent, /accepté par le jeu/);
+  assert.doesNotMatch(show({}).textContent, /dernier geste/);
+});
+
 test("fiche du vaisseau : rien pour une valeur non publiée, un lien seulement en https", () => {
   const p = runPage(["ship.js"], HELLO, "statLines, combatSections, shipUrl, creditLink");
   const lines = (list) => list.map((l) => l.join(" : ")).join(" | ");

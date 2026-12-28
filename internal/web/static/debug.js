@@ -82,9 +82,9 @@ function modeText(s) {
   if (!s) return "état pas encore reçu";
   const t = (iso) => { const d = Date.parse(iso); return d > 0 ? new Date(d).toLocaleTimeString("fr-FR") : ""; };
   const parts = [s.on ? "actif" : "arrêté"];
-  if (s.on && t(s.next)) parts.push("prochain : " + t(s.next));
+  if (s.on && t(s.next)) parts.push((s.retry ? "nouvel essai : " : "prochain : ") + t(s.next));
   if (t(s.last)) parts.push("dernier : " + t(s.last));
-  if (s.result) parts.push("résultat : " + ((RESULT_TEXT[s.result] || [s.result])[0]));
+  if (s.result) parts.push("résultat : " + modeResult(s).text);
   return parts.join(" · ");
 }
 

@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -447,5 +448,58 @@ func TestKeysOnlyButtonCanBeTappedFast(t *testing.T) {
 	}
 	if n := len(kb.events()); n != 4 {
 		t.Fatalf("frappes : %d événements", n)
+	}
+}
+
+// Touche choisie dans le jeu : elle remplace keys pour les seuls boutons qui nomment leur action.
+func TestGameKeysReplaceKeys(t *testing.T) {
+	e, _, kb := newEngine(t, map[string]*Button{
+		"crouch": {Keys: "C", GameAction: "crouch"}, "other": {Keys: "C"}, "held": {Keys: "X", GameAction: "sprint", Mode: ModeHold}})
+	combo, _ := ParseKeys("LAlt+N")
+	ctrl, _ := ParseKeys("LCtrl")
+	press := func(b string) string {
+		n := len(kb.events())
+		e.Press(context.Background(), "d", b, nil)
+		e.Release("d", b, nil)
+		return strings.Join(kb.events()[n:], ",")
+	}
+	if got := press("crouch"); got != "down C,up C" {
+		t.Errorf("sans réglage du jeu : %s", got)
+	}
+	e.SetGameKeys(map[string]GameKey{"crouch": {Keys: combo}, "sprint": {Keys: ctrl}, "": {Keys: ctrl}})
+	time.Sleep(100 * time.Millisecond) // anti-rebond
+	if got := press("crouch"); got != "down LAlt,down N,up N,up LAlt" {
+		t.Errorf("combinaison du jeu : %s", got)
+	}
+	if got := press("other"); got != "down C,up C" {
+		t.Errorf("bouton sans game_action : %s", got)
+	}
+	if got := press("held"); got != "down LCtrl,up LCtrl" {
+		t.Errorf("bouton maintenu : %s", got)
+	}
+	e.SetGameKeys(nil)
+	time.Sleep(100 * time.Millisecond)
+	if got := press("crouch"); got != "down C,up C" {
+		t.Errorf("réglage retiré : %s", got)
+	}
+}
+
+// Action à maintenir : la touche reste enfoncée 1,5 s, puis elle est toujours relâchée.
+func TestGameKeyHeld(t *testing.T) {
+	e, _, kb := newEngine(t, map[string]*Button{"crouch": {Keys: "C", GameAction: "crouch"}})
+	ctrl, _ := ParseKeys("LCtrl")
+	e.SetGameKeys(map[string]GameKey{"crouch": {Keys: ctrl, Hold: true}})
+	start := time.Now()
+	if r := e.Press(context.Background(), "d", "crouch", nil); r.Status != StatusKeysSent {
+		t.Fatalf("statut %s", r.Status)
+	}
+	if d := time.Since(start); d < holdTap || strings.Join(kb.events(), ",") != "down LCtrl,up LCtrl" {
+		t.Errorf("%v, %v", d, kb.events())
+	}
+}
+
+func TestGameActionNeedsKeys(t *testing.T) {
+	if _, err := NewEngine(map[string]*Button{"x": {Native: "v_x", GameAction: "x"}}, &fakeGame{}, &fakeKB{}, Options{}); err == nil {
+		t.Error("game_action sans keys : erreur attendue")
 	}
 }

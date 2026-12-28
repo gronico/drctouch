@@ -116,6 +116,14 @@ const RESULT_TEXT = {
   UNAVAILABLE: ["Action indisponible", "bad"], ERROR: ["Erreur", "bad"], UNKNOWN_BUTTON: ["Bouton inconnu", "bad"],
 };
 
+// Dernier geste d'un automatisme du PC : { text, bad }. Une touche envoyée ne dit pas si le jeu a réagi.
+function modeResult(st) {
+  if (!st.result) return { text: "", bad: false };
+  if (st.result === "OK") return { text: "accepté par le jeu", bad: false };
+  if (st.result === "KEYS_SENT") return { text: "touche envoyée", bad: false };
+  return { text: (RESULT_TEXT[st.result] || [st.result])[0], bad: true };
+}
+
 function onResult(m) {
   const node = pending.get(m.id) || pending.get(m.button);
   if (m.id) pending.delete(m.id);

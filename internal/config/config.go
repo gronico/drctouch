@@ -176,7 +176,7 @@ var previousDefaults = map[string][]string{
 		"601c98a1eba5a652b34d12e8f003b57a7d9c85aa25755bd7d770ee90ed0ca337", // 0.2 à 0.4
 		"67ded5cff7de099cdfa3156cbc7ca1f707c1a0afc4185438308d988591f96f9e", // 0.5 à 0.8
 		"732ad430dbe5d77b26e4bc656c3112764bf77935ae77465f82deb196a72b3c94", // 0.9.0
-		"f701d37fc7b425b16765baaf8618f053b41b4de85ab9e3338370bb48d75aa250", // 0.10.0 à 0.12.0
+		"f701d37fc7b425b16765baaf8618f053b41b4de85ab9e3338370bb48d75aa250", // 0.10.0 à 0.12.0, puis develop jusqu'à 761b2c3 (avant game_action)
 		"7145085fbb56ff180da46a08cbf9ba2cac77a0a6a9086d9a54ac33845309f60d", // develop (boutons ON et OFF un par un)
 	},
 	"layout.json": {

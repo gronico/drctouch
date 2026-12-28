@@ -91,6 +91,7 @@ func (a *App) openEngine(ctx context.Context) error {
 	}); err != nil {
 		return err
 	}
+	a.startGameKeys(ctx, buttons)
 	a.Game.OnLink(func(l game.Link, msg string) {
 		a.log.Info("liaison avec le jeu", "état", l, "détail", msg)
 		if a.opt.OnLink != nil {
@@ -167,7 +168,7 @@ func (a *App) openHub(context.Context) error {
 // modes renvoie les automatismes pilotés depuis les tablettes. Leurs appuis
 // passent par le moteur comme les autres.
 //
-//	keepalive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes ;
+//	keepalive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes, plus tôt après un refus ;
 //	autoping  : ping radar toutes les 3 secondes (appui long sur Ping radar).
 func (a *App) modes() map[string]hub.Mode {
 	out := map[string]hub.Mode{}

@@ -95,14 +95,105 @@ func TestStopDuringPause(t *testing.T) {
 	}
 }
 
+// Refus : dit tout de suite, premier nouvel essai au bout de 10 s.
 func TestResultReported(t *testing.T) {
 	rec := &recorder{res: "NOT_FOREGROUND"}
 	r := fast(rec, time.Hour)
 	r.Set(true)
 	defer r.Stop()
 	wait(t, func() bool { return r.Status().Result == "NOT_FOREGROUND" }, "résultat")
+	st := r.Status()
+	if d := time.Until(st.Next); !st.Retry || d < 8*time.Second || d > 10*time.Second {
+		t.Fatalf("nouvel essai dans %v, attendu 10 s : %+v", d, st)
+	}
+	// Touche envoyée : pas un refus, mais pas non plus un accord du jeu.
+	rec2 := &recorder{res: "KEYS_SENT"}
+	r2 := fast(rec2, time.Hour)
+	r2.Set(true)
+	defer r2.Stop()
+	wait(t, func() bool { return r2.Status().Result == "KEYS_SENT" }, "touche envoyée")
+	if st := r2.Status(); st.Retry || time.Until(st.Next) < 59*time.Minute {
+		t.Fatalf("rythme normal attendu : %+v", st)
+	}
+}
+
+// Trois nouveaux essais, puis le rythme normal.
+func TestRetriesThenNormalPace(t *testing.T) {
+	rec := &recorder{res: "FILTERED"}
+	r := fast(rec, time.Hour)
+	r.Gestures = []Gesture{{"flashlight"}}
+	r.Rand = func() float64 { return 0 }
+	r.Retries = []time.Duration{time.Millisecond, time.Millisecond, time.Millisecond}
+	r.Set(true)
+	defer r.Stop()
+	wait(t, func() bool { st := r.Status(); return !st.Last.IsZero() && !st.Retry }, "fin des nouveaux essais")
+	// Premier appui refusé : le second ne part pas, il allumerait la lampe.
+	if g := rec.got(); len(g) != 4 {
+		t.Fatalf("un seul appui par essai, quatre essais attendus : %v", g)
+	}
 	if st := r.Status(); time.Until(st.Next) < 59*time.Minute {
-		t.Fatalf("prochain geste = %v", st.Next)
+		t.Fatalf("rythme normal attendu : %+v", st)
+	}
+	if want := []time.Duration{10 * time.Second, 20 * time.Second, 40 * time.Second}; !reflect.DeepEqual(retryDelays, want) {
+		t.Errorf("délais = %v", retryDelays)
+	}
+}
+
+// script répond aux appuis dans l'ordre, puis OK.
+func script(rec *recorder, answers ...string) func(context.Context, string) string {
+	return func(ctx context.Context, b string) string {
+		rec.press(ctx, b)
+		if n := len(rec.got()); n <= len(answers) {
+			return answers[n-1]
+		}
+		return "OK"
+	}
+}
+
+// Second appui refusé (lampe restée allumée) : il repart seul, avant tout autre geste.
+func TestOwedPressComesFirst(t *testing.T) {
+	rec := &recorder{}
+	r := &Runner{PauseMin: time.Millisecond, PauseMax: time.Millisecond}
+	r.Press = script(rec, "OK", "FILTERED", "NOT_FOREGROUND")
+	res, owed := r.cycle(context.Background(), "", []string{"flashlight", "flashlight", "crouch", "crouch"})
+	if res != "FILTERED" || owed != "flashlight" || len(rec.got()) != 2 {
+		t.Fatalf("%s, dû %q, appuis %v", res, owed, rec.got())
+	}
+	// Encore refusé : rien d'autre ne part.
+	if res, owed = r.cycle(context.Background(), owed, []string{"crouch", "crouch"}); res != "NOT_FOREGROUND" || owed != "flashlight" || len(rec.got()) != 3 {
+		t.Fatalf("%s, dû %q, appuis %v", res, owed, rec.got())
+	}
+	if res, owed = r.cycle(context.Background(), owed, []string{"crouch", "crouch"}); res != "OK" || owed != "" {
+		t.Fatalf("%s, dû %q", res, owed)
+	}
+	if g := strings.Join(rec.got(), ","); g != "flashlight,flashlight,flashlight,flashlight,crouch,crouch" {
+		t.Fatalf("appuis = %s", g)
+	}
+}
+
+// Un geste refusé n'empêche pas l'autre ; le refus reste affiché.
+func TestRefusedGestureSkipped(t *testing.T) {
+	rec := &recorder{}
+	r := &Runner{PauseMin: time.Millisecond, PauseMax: time.Millisecond}
+	r.Press = script(rec, "FILTERED", "KEYS_SENT", "KEYS_SENT")
+	res, owed := r.cycle(context.Background(), "", []string{"flashlight", "flashlight", "crouch", "crouch"})
+	if g := strings.Join(rec.got(), ","); res != "FILTERED" || owed != "" || g != "flashlight,crouch,crouch" {
+		t.Fatalf("%s, dû %q, appuis %s", res, owed, g)
+	}
+}
+
+// Arrêt alors que le second appui a été refusé : une dernière tentative le joue.
+func TestStopPlaysOwedPress(t *testing.T) {
+	rec := &recorder{}
+	r := fast(rec, time.Hour)
+	r.Gestures = []Gesture{{"crouch"}}
+	r.Rand = func() float64 { return 0 }
+	r.Press = script(rec, "KEYS_SENT", "NOT_FOREGROUND")
+	r.Set(true)
+	wait(t, func() bool { return r.Status().Retry }, "second appui refusé")
+	r.Set(false)
+	if g := rec.got(); len(g) != 3 {
+		t.Fatalf("appuis = %v", g)
 	}
 }
 

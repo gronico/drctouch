@@ -50,6 +50,7 @@ Chaque bouton a un identifiant. La page ne peut déclencher que les boutons de c
 | `label` | Texte du bouton |
 | `native` | Nom de l'action du jeu : une des 193 de la liste officielle (`internal/config/defaults/actions-officielles.json`) ; `actions-du-jeu.json` donne celles que ton jeu accepte réellement |
 | `keys` | Touches à simuler, par exemple `N`, `LAlt+N`, `RCtrl+F5` |
+| `game_action` | Nom de l'action dans les réglages de touches de Star Citizen (`crouch`, `toggle_flashlight`) : si tu y as choisi une autre touche de clavier, elle remplace `keys`, qui reste obligatoire et sert de secours (réglage absent, illisible, souris, manette ou touche inconnue). DRCTouch lit `<canal>\user\client\0\Profiles\default\actionmaps.xml` du jeu, sans jamais l'écrire, et le relit quand il change. Une action réglée sur « hold » est tenue 1,5 s. Utilisé pour la lampe et l'accroupi |
 | `prefer` | `keys` pour toujours utiliser les touches même si l'action native existe |
 | `mode` | `hold` : maintenu tant que le doigt est posé (10 s maximum). En natif, seulement pour les actions que le jeu déclare maintenables (`holdable`) ; sinon touches, ou simple appui |
 | `protect` | `hold` : appui long exigé ; `confirm` : un second appui dans les 5 s exigé |

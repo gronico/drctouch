@@ -212,9 +212,10 @@ func (e *Engine) holdKeys(p *pendingPress, b *Button, notify func(Result)) (Resu
 	if p.prev != nil {
 		<-p.prev // l'appui précédent finit de lever les mêmes touches
 	}
+	keys, _ := e.keysOf(b)
 	r, ok := e.checkForeground(p.button)
 	if ok {
-		if err := e.kb.Down(b.keys); err != nil {
+		if err := e.kb.Down(keys); err != nil {
 			r, ok = keyError(p.button, err), false
 		}
 	}
@@ -225,7 +226,7 @@ func (e *Engine) holdKeys(p *pendingPress, b *Button, notify func(Result)) (Resu
 		} // sinon un relâchement est déjà passé : il attend ready et libère la place
 		return r, false
 	}
-	p.keysDown = b.keys
+	p.keysDown = keys
 	e.armSafety(p, notify)
 	return Result{}, true
 }

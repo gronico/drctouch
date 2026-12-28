@@ -133,3 +133,10 @@ test("automatisme : l'appui demande l'inverse de l'état connu", () => {
   b.fire("click");
   assert.equal(d.sent.map((m) => `${m.t} ${m.name} ${m.on}`).join("|"), "mode keepalive true|mode keepalive false");
 });
+
+test("automatisme : refus et nouvel essai en clair", () => {
+  const { modeText } = runPage(["ship.js", "power.js", "cockpit.js", "widgets.js", "debug.js"], HELLO, "modeText");
+  const next = new Date().toISOString();
+  assert.match(modeText({ on: true, next, retry: true, result: "NOT_FOREGROUND" }), /nouvel essai : .* · résultat : Star Citizen n'est pas au premier plan/);
+  assert.match(modeText({ on: true, next, result: "KEYS_SENT" }), /prochain : .* · résultat : touche envoyée/);
+});
