@@ -3,11 +3,11 @@
 // Lance DRCTouch avec le faux jeu, appaire un appareil, puis vérifie la barre
 // des onglets (Deck, Vaisseau, Diagnostic, Son), ces pages, les boutons et deux
 // appareils en parallèle. L'onglet Deck lui-même est vérifié par deck.mjs.
-import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { pairing as askPairing, startServer } from "../aide/serveur.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -37,11 +37,7 @@ if (aurora) writeFileSync(join(data, "vaisseaux", "RSI_Aurora_MR.png"), Buffer.f
 // Sans E2E_RSI=1, DRCTouch ne va pas sur Internet : la page montre l'image du joueur.
 // Avec E2E_RSI=1, le vrai modèle 3D est chargé depuis le site de RSI.
 const live = process.env.E2E_RSI === "1";
-const proc = spawn(exe, ["-fake", "-no-browser", "-no-tray", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
-  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, DRCTOUCH_HORS_LIGNE: live ? "" : "1", DRCTOUCH_FAUX_VAISSEAU: ship } });
-let out = "";
-proc.stdout.on("data", (d) => { out += d; });
-proc.stderr.on("data", (d) => { out += d; });
+const server = startServer(exe, data, { DRCTOUCH_HORS_LIGNE: live ? "" : "1", DRCTOUCH_FAUX_VAISSEAU: ship });
 
 // Mesure de temps : meilleur de n essais, pour ne pas échouer sur un ralentissement
 // passager de la machine de test (les runners GitHub sont partagés).
@@ -124,20 +120,13 @@ async function pageTime(page, id, ready) {
 async function waitFor(f, what, ms = 10000) {
   const end = Date.now() + ms;
   while (Date.now() < end) { const v = await f(); if (v) return v; await new Promise((r) => setTimeout(r, 100)); }
-  fail("délai dépassé : " + what + "\n" + out);
+  fail("délai dépassé : " + what + "\n" + server.output());
 }
 
 let browser;
 try {
-  const admin = await waitFor(() => (out.match(/Administration : (http:\/\/\S+)/) || [])[1], "démarrage");
-  const key = admin.split("#k=")[1];
-  const pairing = async () => {
-    const r = await fetch("http://localhost:18080/admin/api/pairing", {
-      method: "POST", headers: { "X-Admin-Key": key, "Content-Type": "application/json" }, body: "{}",
-    });
-    const j = await r.json();
-    return `https://localhost:18443/#pair=${new URL(j.pair_url).hash.split("=")[1]}`;
-  };
+  const admin = await waitFor(server.admin, "démarrage");
+  const pairing = () => askPairing(admin);
 
   const proxy = live && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: "localhost,127.0.0.1" } : undefined;
   browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, proxy,
@@ -423,6 +412,6 @@ try {
   }
   console.log("OK : pages, boutons, protections et deux appareils vérifiés. Captures dans", shots);
 } finally {
+  server.stop();
   if (browser) await browser.close();
-  proc.kill("SIGINT");
 }

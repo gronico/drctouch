@@ -1,11 +1,11 @@
 // Test de bout en bout de l'onglet Deck (profils de StarDeck) dans un vrai navigateur.
 // Usage : node tests/e2e/deck.mjs <chemin de l'exécutable drctouch> [dossier des captures]
 // Avec DOC_CAPTURES=docs/captures, les captures de la documentation sont mises à jour.
-import { spawn } from "node:child_process";
 import { copyFileSync, mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { pairing as askPairing, startServer } from "../aide/serveur.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -17,11 +17,7 @@ if (!exe) { console.error("usage : node deck.mjs <drctouch>"); process.exit(2); 
 
 const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; throw new Error(msg); };
 const data = mkdtempSync(join(tmpdir(), "drctouch-deck-"));
-const proc = spawn(exe, ["-fake", "-no-browser", "-no-tray", "-data", data, "-https", "127.0.0.1:18443", "-setup", "127.0.0.1:18080"],
-  { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, DRCTOUCH_HORS_LIGNE: "1" } });
-let out = "";
-proc.stdout.on("data", (d) => { out += d; });
-proc.stderr.on("data", (d) => { out += d; });
+const server = startServer(exe, data, { DRCTOUCH_HORS_LIGNE: "1" });
 
 const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mine-tablette.png", "deck-dossier-tablette.png", "deck-telephone.png", "deck-telephone-couche.png"];
 const LIMITE_PAGE = 1000;
@@ -29,7 +25,7 @@ const LIMITE_PAGE = 1000;
 async function waitFor(f, what, ms = 10000) {
   const end = Date.now() + ms;
   while (Date.now() < end) { const v = await f(); if (v) return v; await new Promise((r) => setTimeout(r, 100)); }
-  fail("délai dépassé : " + what + "\n" + out.slice(-2000));
+  fail("délai dépassé : " + what + "\n" + server.output().slice(-2000));
 }
 const keyAt = (p, x, y) => p.locator(`.dk-key[data-x="${x}"][data-y="${y}"]`);
 const keyText = (p, x, y) => keyAt(p, x, y).evaluate((b) => [...b.querySelectorAll("text")].map((t) => t.textContent).join(" | "));
@@ -37,15 +33,8 @@ const deckPageName = (p) => p.evaluate(() => deck.page);
 
 let browser;
 try {
-  const admin = await waitFor(() => (out.match(/Administration : (http:\/\/\S+)/) || [])[1], "démarrage");
-  const key = admin.split("#k=")[1];
-  const pairing = async () => {
-    const r = await fetch("http://localhost:18080/admin/api/pairing", {
-      method: "POST", headers: { "X-Admin-Key": key, "Content-Type": "application/json" }, body: "{}",
-    });
-    const j = await r.json();
-    return `https://localhost:18443/#pair=${new URL(j.pair_url).hash.split("=")[1]}`;
-  };
+  const admin = await waitFor(server.admin, "démarrage");
+  const pairing = () => askPairing(admin);
   browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 
   // ---------- Tablette (iPad paysage) ----------
@@ -305,6 +294,6 @@ try {
   }
   console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone). Captures dans", shots);
 } finally {
+  server.stop();
   if (browser) await browser.close();
-  proc.kill("SIGINT");
 }
