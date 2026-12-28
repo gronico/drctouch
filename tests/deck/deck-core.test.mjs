@@ -208,13 +208,49 @@ test("règles de page (switching.rs) sur chaque modèle", () => {
   assert.equal(page(plus, seat("GUNNER", "TURRET")), null, "modèle sans WEP ni SHIP : on reste");
   assert.equal(page(big, { "actor.state.locomotion": "ON_FOOT" }), "On Foot");
   assert.equal(page(big, { "actor.state.locomotion": "EVA" }), "On Foot");
-  assert.equal(page(big, seat("PILOT", "MINING")), "Mining");
-  assert.equal(page(big, seat("CREW", "SALVAGE")), "Salvage", "sous-mode aussi depuis un siège d'équipage");
-  assert.equal(page(big, seat("PILOT", "SCANNING")), "Scanning");
+  for (const m of deck.decks) {
+    assert.equal(page(m, seat("PILOT", "MINING")), "Flight", "PILOTE, et sa zone Mode OP");
+    assert.equal(page(m, seat("CREW", "SALVAGE")), "Flight", "sous-mode aussi depuis un siège d'équipage");
+    assert.equal(page(m, seat("PILOT", "SCANNING")), "Flight");
+    assert.equal(page(m, { "actor.state.locomotion": "ON_FOOT", "actor.state.operator_mode": "MINING" }), "On Foot", "à pied : le mode ne compte pas");
+  }
+  const before = { ...R, mining: "Mining", salvage: "Salvage", scanning: "Scanning" };
+  for (const [op, name] of [["MINING", "Mining"], ["SALVAGE", "Salvage"], ["SCANNING", "Scanning"]]) {
+    assert.equal(D.pickPage(plus, D.resolve(before, D.place(seat("PILOT", op)))), name, "deck.json personnalisé avec ses propres pages");
+  }
   assert.equal(page(big, {}), null, "place inconnue : on ne change pas");
   assert.equal(D.pickPage(big, D.resolve({ ...R, submodes_from_crew: false }, D.place(seat("CREW", "SALVAGE")))), "Ship");
   assert.equal(D.pickPage(big, D.resolve({ ...R, gunner: "none" }, D.place(seat("GUNNER", null)))), null);
   for (const m of deck.decks) assert.ok(page(m, seat("PILOT", "FLIGHT")), `${m.id} : page pilote`);
+});
+
+test("zone Mode OP : les touches du mode, sinon celles de PILOTE", () => {
+  const id = (k) => k.game_action || k.field || k.kind, at = (keys, x, y) => id(keys.find((k) => k.x === x && k.y === y));
+  for (const m of [...deck.decks, D.fold(deck.decks[1], true)]) {
+    const p = m.pages.find((x) => x.name === "Flight"), zone = D.zonePlaces(p), where = `${m.id} ${m.columns}×${m.rows}`;
+    assert.equal(zone.size, m.id === "tablette" ? 7 : 9, where);
+    for (const op of [null, undefined, "", "FLIGHT", "COMBAT", "TURRET", "MISSILE", "QUANTUM_NAVIGATION", "REFUEL", "INACTIVE", "INCONNU", "constructor"]) {
+      assert.equal(D.zoneMode(p, op), "", `${where}, ${op}`);
+      assert.equal(D.modeKeys(p, op), p.keys, `${where}, ${op} : touches de PILOTE`);
+    }
+    for (const op of ["MINING", "SALVAGE", "SCANNING"]) {
+      const keys = D.modeKeys(p, op), pos = (k) => k.x + "," + k.y;
+      assert.equal(D.zoneMode(p, op), op);
+      assert.equal(new Set(keys.map(pos)).size, keys.length, `${where}, ${op} : deux touches à la même place`);
+      assert.equal(keys.length, p.keys.length, `${where}, ${op} : aucune place vide`);
+      for (const k of p.keys) if (!zone.has(pos(k))) assert.ok(keys.includes(k), `${where}, ${op} : ${id(k)} ne bouge pas`);
+      for (const k of keys) assert.ok(k.x < m.columns && k.y < m.rows, `${where}, ${op}`);
+      assert.ok(keys.some((k) => k.game_action === "v_atc_request"), `${where}, ${op} : ATC`);
+    }
+  }
+  const flight = deck.decks[0].pages.find((x) => x.name === "Flight");
+  assert.equal(at(D.modeKeys(flight, "SALVAGE"), 6, 3), "v_atc_request", "RÉCUP : ATC à la place vide");
+  assert.equal(at(D.modeKeys(flight, "MINING"), 7, 3), "status", "JEU reste");
+  // Page sans zone, et mode qui ne remplit pas toutes les places : la touche de la page reste.
+  const keys = [{ x: 0, y: 0, n: 1 }, { x: 1, y: 0, n: 2 }];
+  assert.equal(D.modeKeys({ keys }, "MINING"), keys);
+  assert.equal(D.zonePlaces({ keys }).size, 0);
+  assert.deepEqual(D.modeKeys({ keys, modes: { MINING: [{ x: 1, y: 0, n: 3 }] } }, "MINING").map((k) => k.n), [1, 3]);
 });
 
 test("délais de changement : 1 s, 3 s pour atmosphère ↔ espace", () => {
@@ -345,7 +381,11 @@ test("page gardée d'un modèle à l'autre : la même, sinon celle d'où vient l
   assert.equal(page("mobile", "Settings"), "Settings");
   assert.equal(page("tablette", "Settings"), "Ship", "RÉGLAGES n'est que sur Mobile : BORD");
   assert.equal(page("tablette", "Emotes"), "On Foot");
-  for (const id of ["tablette", "mobile"]) assert.equal(page(id, "Social"), "On Foot", "SOCIAL, retirée mais gardée par l'appareil");
+  for (const id of ["tablette", "mobile"]) {
+    assert.equal(page(id, "Social"), "On Foot", "SOCIAL, retirée mais gardée par l'appareil");
+    for (const gone of ["Mining", "Salvage", "Scanning"]) assert.equal(page(id, gone), "Flight", gone + ", réunie avec PILOTE");
+  }
+  assert.equal(D.pageOf([plus], plus, "Mining").name, "Mining", "deck.json personnalisé qui l'a encore");
   assert.equal(page("tablette", "Inconnue"), "Flight");
   assert.equal(page("mobile", ""), "Flight", "aucune page gardée");
 });
@@ -356,7 +396,7 @@ test("onglet allumé : la page, ou celle d'où vient le dossier, même imbriqué
   assert.equal(tab("mobile", "VR"), "On Foot");
   assert.equal(tab("tablette", "Signal"), "On Foot");
   assert.equal(tab("mobile", "Settings"), "Ship");
-  assert.equal(tab("mobile", "Mining"), "Mining");
+  assert.equal(tab("mobile", "Flight"), "Flight");
   const loop = { pages: [{ name: "A", folder: true, parent: "B" }, { name: "B", folder: true, parent: "A" }] };
   assert.ok(D.tabOf(loop, loop.pages[0]), "deck.json personnalisé en boucle : pas de blocage");
 });
@@ -365,7 +405,7 @@ test("performance : une page entière lue et mise en forme en moins de 2 ms", ()
   const values = {};
   for (const f of Object.values(F)) if (f.path) values[f.path] = f.kind === "Bool" ? true : f.kind === "Enum" ? "ON" : 12.5;
   const big = deck.decks.find((d) => d.id === "tablette");
-  const keys = big.pages.flatMap((p) => p.keys).filter((k) => k.field);
+  const keys = big.pages.flatMap((p) => [...p.keys, ...Object.values(p.modes || {}).flat()]).filter((k) => k.field);
   let best = Infinity;
   for (let r = 0; r < 20; r++) {
     const t0 = performance.now();

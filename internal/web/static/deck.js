@@ -2,7 +2,8 @@
 // de StarDeck (plugin Stream Deck officiel de CIG) importés par
 // scripts/import-stardeck.py : touches vivantes (jauges, voyants,
 // interrupteurs, instruments, mode maître, quantique…), molettes et bande
-// tactile de la Tablette, pages PILOT, SHIP, SELF, SOCIAL, MINE, SALV, SCAN choisies toutes seules selon la place du joueur,
+// tactile de la Tablette, pages PILOTE, BORD et À PIED choisies toutes seules selon la place du joueur,
+// zone Mode OP de PILOTE dont les touches suivent le mode opérateur,
 // états OFFLINE et STALE, teinte rouge à la mort du personnage.
 // Ce fichier tient l'état du Deck, ses pages et sa façade ; le dessin est dans deck-svg.js, les touches
 // dans deck-keys.js, les molettes dans deck-dials.js, les calculs dans deck-core.js.
@@ -203,7 +204,7 @@ function makeDeckPage() {
   const size = DeckCore.pageGrid(m, page);
   face.style.setProperty("--cols", size.columns);
   face.style.setProperty("--rows", size.rows);
-  const { grid, keys } = deckKeys(m, page), { row, dials } = deckDials(m, page);
+  const { grid, keys, setMode } = deckKeys(m, page), { row, dials } = deckDials(m, page);
   face.append(grid);
   if (row) face.append(row);
   const choice = DeckCore.ownModels(deck.data.decks);
@@ -221,6 +222,9 @@ function makeDeckPage() {
       if (deckFollowScreen()) return; // page remplacée
       deckAutoSwitch(now);
       if (app.page !== "deck" || deck.page !== page.name) return; // page remplacée
+      // Zone Mode OP : elle suit le jeu même quand le changement de page automatique est coupé. Un doigt
+      // tient une touche : la place du joueur n'est pas relue (deckAutoSwitch), la zone attend donc aussi.
+      if (setMode(deckOperator())) changes = null; // touches neuves : tout redessiner
       const rc = readCtx();
       history(now, rc);
       const due = (x) => !changes || x.clock || ValuesCore.touches(changes, x.needs);
@@ -233,7 +237,9 @@ function makeDeckPage() {
     },
   });
   const needs = new Set(["actor.state", "actor.vitals.health", "vehicle.type", "vehicle.flight.instruments.altitude", "game"]);
-  for (const x of [...keys, ...dials]) for (const p of x.needs || []) needs.add(p);
+  for (const d of dials) for (const p of d.needs || []) needs.add(p);
+  // Toutes les touches de la zone Mode OP, affichées ou non : changer de mode ne change pas l'abonnement.
+  for (const k of [...page.keys, ...Object.values(page.modes || {}).flat()]) for (const p of keyNeeds(k)) needs.add(p);
   return { widgets, paths: [...needs] };
 }
 
@@ -262,29 +268,50 @@ function deckModelSelect() {
   return sel;
 }
 
-// Grille des touches. keys : celles qui se redessinent, { r, k, needs, clock }.
+// Mode opérateur retenu pour la place du joueur, avec les délais du changement de page (DeckCore.Tracker).
+const deckOperator = () => (deck.tracker ? deck.tracker.published.operator : null);
+
+// Une touche de la grille ; live : ce qui se redessine, { r, k, needs, clock }, null pour une place vide.
+function deckKey(k, x, y, ctx) {
+  const b = el("button", "dk-key");
+  b.dataset.x = x; b.dataset.y = y;
+  const make = k && KEY_KINDS[k.kind];
+  if (!make) { b.classList.add("empty"); b.disabled = true; b.setAttribute("aria-label", "Touche vide"); return { b, k, live: null }; }
+  const r = make(k, ctx);
+  b.dataset.kind = k.kind;
+  if (r.danger) b.classList.add("danger");
+  b.append(r.svg);
+  b.title = r.title || "";
+  b.setAttribute("aria-label", r.title || k.kind);
+  if (r.press) bindPress(b, r.press, k.long); else b.classList.add("passive");
+  return { b, k, live: { r, k, needs: keyNeeds(k), clock: keyRunsOnClock(k) } };
+}
+
+// Grille des touches. keys : celles qui se redessinent. setMode met dans la zone Mode OP les touches
+// d'un mode opérateur, sans toucher aux autres ; il renvoie true si la zone a changé.
 function deckKeys(m, page) {
-  const grid = el("div", "dk-grid"), keys = [], ctx = { model: m, page };
-  const byPos = new Map(page.keys.map((k) => [k.x + "," + k.y, k]));
-  if (page.folder && !byPos.has("0,0")) byPos.set("0,0", { x: 0, y: 0, kind: "back" });
-  const { columns, rows } = DeckCore.pageGrid(m, page);
-  for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) {
-    const k = byPos.get(x + "," + y);
-    const b = el("button", "dk-key");
-    b.dataset.x = x; b.dataset.y = y;
-    grid.append(b);
-    const make = k && KEY_KINDS[k.kind];
-    if (!make) { b.classList.add("empty"); b.disabled = true; b.setAttribute("aria-label", "Touche vide"); continue; }
-    const r = make(k, ctx);
-    b.dataset.kind = k.kind;
-    if (r.danger) b.classList.add("danger");
-    b.append(r.svg);
-    b.title = r.title || "";
-    b.setAttribute("aria-label", r.title || k.kind);
-    if (r.press) bindPress(b, r.press, k.long); else b.classList.add("passive");
-    keys.push({ r, k, needs: keyNeeds(k), clock: keyRunsOnClock(k) });
-  }
-  return { grid, keys };
+  const grid = el("div", "dk-grid"), keys = [], cells = new Map(), ctx = { model: m, page };
+  const { columns, rows } = DeckCore.pageGrid(m, page), zone = DeckCore.zonePlaces(page);
+  let mode = null;
+  const setMode = (operator) => {
+    const next = DeckCore.zoneMode(page, operator);
+    if (next === mode) return false;
+    mode = next;
+    const byPos = new Map(DeckCore.modeKeys(page, mode).map((k) => [k.x + "," + k.y, k]));
+    if (page.folder && !byPos.has("0,0")) byPos.set("0,0", { x: 0, y: 0, kind: "back" });
+    for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) {
+      const at = x + "," + y, old = cells.get(at);
+      if (old && (!zone.has(at) || old.k === byPos.get(at))) continue;
+      const cell = deckKey(byPos.get(at), x, y, ctx);
+      if (zone.has(at)) cell.b.dataset.zone = mode || "defaut";
+      if (old) old.b.replaceWith(cell.b); else grid.append(cell.b);
+      cells.set(at, cell);
+    }
+    keys.splice(0, keys.length, ...[...cells.values()].map((c) => c.live).filter(Boolean));
+    return true;
+  };
+  setMode(deckOperator());
+  return { grid, keys, setMode };
 }
 
 // Molettes et bande tactile ; row est null sur un modèle ou une page sans molettes.
@@ -310,12 +337,12 @@ function deckDials(m, page) {
 
 // Historique des jauges « graph » : un point toutes les 500 ms.
 function deckHistory(keys) {
-  const graphs = keys.map((x) => x.k).filter((k) => k.kind === "gauge" && k.settings && k.settings.visual === "graph");
   let last = 0;
   return (now, rc) => {
     if (now - last <= 500) return;
     last = now;
-    for (const k of graphs) {
+    for (const { k } of keys) {
+      if (k.kind !== "gauge" || !k.settings || k.settings.visual !== "graph") continue;
       const f = fieldOf(k.field), h = deck.history.get(k.field) || [];
       h.push(DeckCore.ratio(f, DeckCore.read(f, rc), k.settings) ?? 0);
       if (h.length > Number(k.settings.graph_points || 30)) h.shift();
@@ -345,7 +372,7 @@ function fitDeck(face, m, page, head) {
 }
 
 // Icônes des onglets des pages du Deck, dans le style des autres onglets
-// (24×24, formes pleines). MINAGE et RÉCUP reprennent celles des anciennes pages.
+// (24×24, formes pleines). Les pages retirées gardent la leur pour un deck.json personnalisé.
 const DECK_TAB_ICONS = {
   "Flight": "deck-pilote", "Ship": "deck-bord", "Ship Weapons": "deck-armes", "Ship IFCS": "deck-ifcs",
   "On Foot": "deck-a-pied", "Social": "deck-social", "Mining": "minage", "Salvage": "salvage", "Scanning": "deck-scan",

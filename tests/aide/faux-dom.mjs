@@ -74,6 +74,7 @@ export class Node {
   prepend(...nodes) { this.insert(nodes, 0); }
   appendChild(n) { this.append(n); return n; }
   replaceChildren(...nodes) { for (const n of this.childNodes) n.parentNode = null; this.childNodes = []; this.insert(nodes, 0); }
+  replaceWith(n) { const p = this.parentNode, at = p.childNodes.indexOf(this); this.remove(); p.insert([n], at); }
   remove() { if (!this.parentNode) return; writes.n++; this.parentNode.childNodes = this.parentNode.childNodes.filter((x) => x !== this); this.parentNode = null; }
 
   addEventListener(type, f) { (this.listeners[type] ||= []).push(f); }

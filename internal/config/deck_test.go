@@ -35,24 +35,40 @@ type deckFile struct {
 		TwinOf                  string `json:"twin_of"`
 		Columns, Rows, Encoders int
 		Fold                    int // colonnes d'un bloc, page debout ; 0 : la grille ne se replie pas
-		Pages                   []struct {
-			Name, Label, Parent string
-			Folder              bool
-			Columns, Rows       int // grille propre à la page ; 0 : celle du modèle
-			Keys                []struct {
-				X, Y                int
-				Kind, Field, Target string
-				Long                string
-				GameAction          string `json:"game_action"`
-				Also                []string
-				Settings            map[string]any
-			}
-			Dials []struct {
-				At   int
-				Dial string
-			}
-		}
+		Pages                   []deckPage
 	}
+}
+
+type deckPage struct {
+	Name, Label, Parent string
+	Folder              bool
+	Columns, Rows       int // grille propre à la page ; 0 : celle du modèle
+	Keys                []deckKey
+	Modes               map[string][]deckKey // zone Mode OP : ses touches, par mode opérateur
+	Dials               []struct {
+		At   int
+		Dial string
+	}
+}
+
+type deckKey struct {
+	X, Y                int
+	Kind, Field, Target string
+	Long                string
+	GameAction          string `json:"game_action"`
+	Also                []string
+	Settings            map[string]any
+}
+
+func (k deckKey) id() string { return cmp.Or(k.Field, k.GameAction, k.Target, k.Kind) }
+
+// all : les touches d'une page, avec celles de tous les modes de sa zone Mode OP.
+func (p deckPage) all() []deckKey {
+	out := slices.Clone(p.Keys)
+	for _, mode := range slices.Sorted(maps.Keys(p.Modes)) {
+		out = append(out, p.Modes[mode]...)
+	}
+	return out
 }
 
 func loadDeck(t testing.TB) deckFile {
@@ -132,13 +148,16 @@ func TestDeckProfiles(t *testing.T) {
 			columns, rows := cmp.Or(p.Columns, m.Columns), cmp.Or(p.Rows, m.Rows)
 			for _, k := range p.Keys {
 				at := fmt.Sprintf("%d,%d", k.X, k.Y)
-				if k.X < 0 || k.Y < 0 || k.X >= columns || k.Y >= rows {
-					t.Errorf("%s : touche %s hors de la grille", where, at)
-				}
 				if seen[at] {
 					t.Errorf("%s : deux touches en %s", where, at)
 				}
 				seen[at] = true
+			}
+			for _, k := range p.all() {
+				at := fmt.Sprintf("%d,%d", k.X, k.Y)
+				if k.X < 0 || k.Y < 0 || k.X >= columns || k.Y >= rows {
+					t.Errorf("%s : touche %s hors de la grille", where, at)
+				}
 				if !deckKinds[k.Kind] {
 					t.Errorf("%s %s : type de touche %q inconnu de deck.js", where, at, k.Kind)
 				}
@@ -177,11 +196,11 @@ func TestDeckProfiles(t *testing.T) {
 				}
 			}
 		}
-		if len(labels) < 5 {
+		if len(labels) < 3 {
 			t.Errorf("%s : pages %v", m.ID, labels)
 		}
 	}
-	// Toutes les pages de l'article de CIG, sauf ARMES et IFCS, réunies avec BORD.
+	// Pages de l'article de CIG : ARMES et IFCS réunies avec BORD, SOCIAL avec À PIED, MINAGE, RÉCUP et SCAN avec PILOTE.
 	for _, id := range []string{"tablette", "mobile"} {
 		for _, m := range d.Decks {
 			if m.ID != id {
@@ -193,7 +212,7 @@ func TestDeckProfiles(t *testing.T) {
 					got = append(got, p.Label)
 				}
 			}
-			if strings.Join(got, " ") != "PILOTE BORD À PIED MINAGE RÉCUP SCAN" {
+			if strings.Join(got, " ") != "PILOTE BORD À PIED" {
 				t.Errorf("%s : pages %v", id, got)
 			}
 		}
@@ -233,15 +252,12 @@ func TestDeckNoTabKeys(t *testing.T) {
 // ni NAVIGATION (le bandeau et la touche QUANTIQUE) ; celles qui restent se suivent sans trou.
 func TestDeckDialsNotRepeated(t *testing.T) {
 	want := map[string]string{
-		"Flight":   "instruments",
-		"On Foot":  "",
-		"Signal":   "",
-		"Happy":    "",
-		"Hostile":  "",
-		"Mood":     "",
-		"Mining":   "",
-		"Salvage":  "",
-		"Scanning": "instruments",
+		"Flight":  "instruments",
+		"On Foot": "",
+		"Signal":  "",
+		"Happy":   "",
+		"Hostile": "",
+		"Mood":    "",
 	}
 	for _, m := range loadDeck(t).Decks {
 		for _, p := range m.Pages {
@@ -280,8 +296,8 @@ func TestDeckMobile(t *testing.T) {
 			if m.ID == "mobile" && p.Name == "Settings" {
 				parent = p.Parent
 			}
-			for _, k := range p.Keys {
-				id := cmp.Or(k.Field, k.GameAction, k.Target, k.Kind)
+			for _, k := range p.all() {
+				id := k.id()
 				keys[m.ID][id] = true
 				if m.ID == "mobile" && p.Name == "Settings" {
 					settings[id] = true
@@ -297,7 +313,7 @@ func TestDeckMobile(t *testing.T) {
 	}
 	for _, id := range []string{"wpn_prec_lines", "wpn_lag_pip", "wpn_pip_fade", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability",
 		"ifcs_wind_comp", "v_flight_advanced_hud_toggle", "ifcs_prox_assist_landing", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost",
-		"flight-instrument", "v_set_refuel_mode", "status"} {
+		"flight-instrument", "v_set_refuel_mode", "v_target_hail", "v_toggle_docking_request", "v_atc_request", "v_atc_loading_area_request", "status"} {
 		if !settings[id] {
 			t.Errorf("RÉGLAGES : %s absent", id)
 		}
@@ -314,7 +330,7 @@ func TestDeckPingLong(t *testing.T) {
 	for _, m := range loadDeck(t).Decks {
 		pings := 0
 		for _, p := range m.Pages {
-			for _, k := range p.Keys {
+			for _, k := range p.all() {
 				want := ""
 				if k.GameAction == "v_invoke_ping" {
 					want = "autoping"
@@ -327,6 +343,71 @@ func TestDeckPingLong(t *testing.T) {
 		}
 		if pings == 0 {
 			t.Errorf("%s : aucune touche PING", m.ID)
+		}
+	}
+}
+
+// Zone Mode OP de PILOTE : à chaque mode ses touches, toujours aux mêmes places, avec ATC partout ; les
+// pages MINAGE, RÉCUP et SCAN ont disparu. Le reste de la page (JEU, MODE OP) n'en fait pas partie.
+func TestDeckModeZone(t *testing.T) {
+	want := map[string]map[string]string{
+		"tablette": {
+			"":         "v_flightready v_invoke_ping v_atc_request v_atc_loading_area_request v_target_hail v_toggle_docking_request v_emergency_exit",
+			"MINING":   "v_toggle_mining_laser_type v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_jettison_volatile_cargo v_atc_request",
+			"SALVAGE":  "v_salvage_toggle_gimbal_mode v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right v_salvage_cycle_modifiers_structural v_salvage_focus_fracture v_salvage_focus_disintegrate v_atc_request",
+			"SCANNING": "v_invoke_ping v_scanning_trigger_scan v_inc_scan_focus_level v_dec_scan_focus_level v_atc_request v_target_hail v_toggle_docking_request",
+		},
+		"mobile": {
+			"":         "quantum-drive v_flightready vtol ann_wpn v_invoke_ping ifcs_cruise v_emergency_exit ifcs_speed_limiter v_atc_request",
+			"MINING":   "v_toggle_mining_laser_type v_scanning_trigger_scan v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_atc_request",
+			"SALVAGE":  "v_salvage_toggle_gimbal_mode v_salvage_focus_fracture v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_atc_request",
+			"SCANNING": "v_scanning_trigger_scan v_toggle_docking_request v_inc_scan_focus_level v_target_hail v_invoke_ping v_dec_scan_focus_level v_emergency_exit v_atc_loading_area_request v_atc_request",
+		},
+	}
+	line := func(keys []deckKey, places map[[2]int]bool) string {
+		kept := []deckKey{}
+		for _, k := range keys {
+			if places[[2]int{k.X, k.Y}] {
+				kept = append(kept, k)
+			}
+		}
+		slices.SortFunc(kept, func(a, b deckKey) int { return cmp.Or(cmp.Compare(a.Y, b.Y), cmp.Compare(a.X, b.X)) })
+		ids := []string{}
+		for _, k := range kept {
+			ids = append(ids, k.id())
+		}
+		return strings.Join(ids, " ")
+	}
+	for _, m := range loadDeck(t).Decks {
+		for _, p := range m.Pages {
+			if slices.Contains([]string{"Mining", "Salvage", "Scanning"}, p.Name) {
+				t.Errorf("%s : la page %s doit avoir disparu", m.ID, p.Name)
+			}
+			if p.Name != "Flight" {
+				if len(p.Modes) != 0 {
+					t.Errorf("%s/%s : zone Mode OP inattendue", m.ID, p.Name)
+				}
+				continue
+			}
+			places := map[[2]int]bool{}
+			for _, k := range p.Modes["MINING"] {
+				places[[2]int{k.X, k.Y}] = true
+			}
+			if len(p.Modes) != 3 {
+				t.Errorf("%s : %d modes, 3 attendus", m.ID, len(p.Modes))
+			}
+			for mode, w := range want[m.ID] {
+				keys := p.Keys
+				if mode != "" {
+					keys = p.Modes[mode]
+					if len(keys) != len(places) {
+						t.Errorf("%s, mode %s : %d touches pour %d places", m.ID, mode, len(keys), len(places))
+					}
+				}
+				if got := line(keys, places); got != w {
+					t.Errorf("%s, zone Mode OP, mode %q : %s\nattendu : %s", m.ID, mode, got, w)
+				}
+			}
 		}
 	}
 }
@@ -351,9 +432,10 @@ func TestDeckOnFootWithSocial(t *testing.T) {
 		for _, p := range m.Pages {
 			parent[p.Name] = p.Parent
 			for _, k := range p.Keys {
-				id := cmp.Or(k.Field, k.GameAction, k.Target, k.Kind)
-				has[p.Name] = append(has[p.Name], id)
-				others[id] = true
+				has[p.Name] = append(has[p.Name], k.id())
+			}
+			for _, k := range p.all() {
+				others[k.id()] = true
 			}
 			if p.Name == "On Foot" && m.ID == "tablette" && (p.Columns != 8 || p.Rows != 5) {
 				t.Errorf("tablette : grille %d×%d, 8×5 attendue", p.Columns, p.Rows)
@@ -470,7 +552,7 @@ func TestDeckIFCSInShip(t *testing.T) {
 func TestDeckSwitchRules(t *testing.T) {
 	d := loadDeck(t)
 	want := map[string]any{"pilot": "Flight", "crew": "Ship", "gunner": "Ship", "on_foot": "On Foot",
-		"mining": "Mining", "salvage": "Salvage", "scanning": "Scanning", "space": "same", "eva": "same",
+		"mining": "Flight", "salvage": "Flight", "scanning": "Flight", "space": "same", "eva": "same",
 		"switch_ms": 1000.0, "altitude_ms": 3000.0, "stale_s": 5.0, "dead_timeout_s": 30.0, "manual": "stay"}
 	for k, v := range want {
 		if d.Switch[k] != v {

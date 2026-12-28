@@ -439,6 +439,19 @@
     return id;
   }
 
+  // Zone Mode OP : les places d'une page dont les touches changent avec le mode opérateur du jeu.
+  // « modes » donne les touches de ces places pour chaque mode (MINING, SALVAGE, SCANNING). Une place
+  // que le mode ne cite pas, un mode absent de « modes » ou inconnu : la touche de la page (« keys »).
+  const placeOf = (k) => k.x + "," + k.y;
+  const zoneMode = (page, operator) => (operator && Object.prototype.hasOwnProperty.call(page.modes || {}, operator) ? operator : "");
+  function modeKeys(page, operator) {
+    const mode = zoneMode(page, operator);
+    if (!mode) return page.keys;
+    const at = new Set(page.modes[mode].map(placeOf));
+    return [...page.keys.filter((k) => !at.has(placeOf(k))), ...page.modes[mode]];
+  }
+  const zonePlaces = (page) => new Set(Object.values(page.modes || {}).flat().map(placeOf));
+
   // Molettes d'un modèle : null sans molettes ; knobs = boutons de molette (◀ ● ▶)
   // dessinés sous les bandes tactiles ; strip = hauteur des bandes, en touches.
   // La Tablette n'a que ses bandes tactiles : elles prennent la place des boutons.
@@ -498,8 +511,9 @@
     return {
       ...m, ...turned(m),
       pages: m.pages.map((p) => {
-        const g = pageGrid(m, p);
-        return { ...p, ...turned(g), keys: p.keys.map((k) => ({ ...k, x: k.x % n, y: Math.floor(k.x / n) * g.rows + k.y })) };
+        const g = pageGrid(m, p), move = (keys) => keys.map((k) => ({ ...k, x: k.x % n, y: Math.floor(k.x / n) * g.rows + k.y }));
+        const modes = p.modes && { modes: Object.fromEntries(Object.entries(p.modes).map(([mode, keys]) => [mode, move(keys)])) };
+        return { ...p, ...turned(g), keys: move(p.keys), ...modes };
       }),
     };
   }
@@ -507,7 +521,7 @@
   // Page à montrer sur un modèle : celle qui porte ce nom, sinon la page d'où s'ouvre ce dossier
   // sur un autre modèle (RÉGLAGES n'existe que sur Mobile : BORD sur Tablette), sinon la page qui a repris une page
   // retirée (gardée par l'appareil), sinon la première.
-  const MERGED = { Social: "On Foot" };
+  const MERGED = { Social: "On Foot", Mining: "Flight", Salvage: "Flight", Scanning: "Flight" };
   function pageOf(decks, m, name) {
     const has = (n) => m.pages.find((p) => p.name === n);
     const parents = decks.flatMap((d) => d.pages).filter((p) => p.name === name && p.parent).map((p) => p.parent);
@@ -579,7 +593,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, fitText, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

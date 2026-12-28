@@ -28,7 +28,9 @@ convertis pour DRCTouch :
   - la page ARMES est réunie avec BORD (merge_weapons), puis la page IFCS
     (merge_ifcs), sans bandes tactiles sur BORD ;
   - le modèle Mobile est celui de DRCTouch, pas celui de StarDeck : 9×3 touches,
-    prises sur la Tablette (build_mobile, MOBILE_PAGES).
+    prises sur la Tablette (build_mobile, MOBILE_PAGES) ;
+  - les pages MINAGE, RÉCUP et SCAN sont réunies avec PILOTE : sa zone Mode OP change de
+    touches avec le mode opérateur (merge_modes, « modes » d'une page).
 
 Aucune dépendance : Python 3.11+ (tomllib).
 """
@@ -46,14 +48,14 @@ OUT = ROOT / "internal" / "config" / "defaults" / "deck.json"
 FR = ROOT / "scripts" / "stardeck-fr.json"
 ICONS = ROOT / "internal" / "web" / "static" / "sc-icons"
 
-# Règles de changement de page de StarDeck, sauf l'artilleur (« Ship Weapons » dans
+# Règles de changement de page de StarDeck, sauf minage, salvage et scan (PILOTE, merge_modes) et l'artilleur (« Ship Weapons » dans
 # StarDeck, page réunie avec BORD : merge_weapons) (crates/sc-streamdeck/src/switching.rs,
 # SwitchRules::default, context.rs Delays::default, life.rs DEFAULT_TIMEOUT,
 # switching.rs DEFAULT_MANUAL_RETURN). « same » = même page que la règle de repli.
 SWITCH = {
     "pilot": "Flight", "space": "same", "crew": "Ship", "gunner": "Ship",
-    "on_foot": "On Foot", "eva": "same", "mining": "Mining", "salvage": "Salvage",
-    "scanning": "Scanning", "submodes_from_crew": True,
+    "on_foot": "On Foot", "eva": "same", "mining": "Flight", "salvage": "Flight",
+    "scanning": "Flight", "submodes_from_crew": True,
     "switch_ms": 1000, "altitude_ms": 3000, "manual": "stay", "return_s": 30,
     "dead_timeout_s": 30, "stale_s": 5,
 }
@@ -85,7 +87,7 @@ IFCS_ORDER = [
 MOBILE_PAGES = {
     "Flight": [
         "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode v_flightready",
-        "gear vtol ann_hit ann_prox ann_shld ann_wpn ann_misl lights v_invoke_ping",
+        "gear vtol ann_hit ann_prox ann_shld lights ann_misl ann_wpn v_invoke_ping",
         "ifcs_coupled ifcs_cruise boost ann_thr status ann_radr v_emergency_exit ifcs_speed_limiter v_atc_request",
     ],
     "Ship": [
@@ -108,26 +110,25 @@ MOBILE_PAGES = {
         ". . . . . . . . .",
         ". . . . status . . . .",
     ],
-    "Mining": [
-        "master-mode v_toggle_mining_laser_type speed shields hull h2_fuel qt_fuel operator-mode v_scanning_trigger_scan",
-        "v_mining_use_consumable1 v_mining_use_consumable2 ann_hit ann_prox ann_shld ann_misl ann_radr gear lights",
-        "v_mining_use_consumable3 v_mining_use_permanent_modifier boost quantum-drive status ifcs_coupled v_jettison_volatile_cargo v_invoke_ping v_atc_request",
-    ],
-    "Salvage": [
-        "master-mode v_salvage_toggle_gimbal_mode speed shields hull h2_fuel qt_fuel operator-mode v_salvage_focus_fracture",
-        "v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right ann_hit ann_prox ann_shld ann_misl ann_radr v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate",
-        "v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing boost quantum-drive status gear lights ifcs_coupled v_invoke_ping",
-    ],
-    "Scanning": [
-        "master-mode v_scanning_trigger_scan speed shields hull h2_fuel qt_fuel operator-mode v_invoke_ping",
-        "v_dec_scan_focus_level v_inc_scan_focus_level ann_hit ann_prox ann_shld ann_misl ann_radr v_target_hail v_toggle_docking_request",
-        "gear lights boost quantum-drive status ifcs_cruise ifcs_coupled v_atc_request v_atc_loading_area_request",
-    ],
     "Settings": [
         ". wpn_prec_lines wpn_lag_pip wpn_pip_fade ifcs_core ifcs_command_behaviour ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle",
-        "ifcs_prox_assist_landing ifcs_g_safe_boost_off ifcs_spacebrake_boost flight-instrument v_set_refuel_mode . . . .",
+        "ifcs_prox_assist_landing ifcs_g_safe_boost_off ifcs_spacebrake_boost flight-instrument v_set_refuel_mode v_target_hail v_toggle_docking_request v_atc_request v_atc_loading_area_request",
         ". . . . status . . . .",
     ],
+}
+
+# Pages de StarDeck réunies avec PILOTE (merge_modes), par mode opérateur du jeu.
+MODE_PAGES = {"MINING": "Mining", "SALVAGE": "Salvage", "SCANNING": "Scanning"}
+
+# Zone Mode OP de PILOTE sur Mobile : ses places (colonne, rangée), puis leurs touches pour chaque mode.
+MOBILE_ZONE = [(1, 0), (8, 0), (1, 1), (7, 1), (8, 1), (1, 2), (6, 2), (7, 2), (8, 2)]
+MOBILE_MODES = {
+    "MINING": "v_toggle_mining_laser_type v_scanning_trigger_scan v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping "
+              "v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_atc_request",
+    "SALVAGE": "v_salvage_toggle_gimbal_mode v_salvage_focus_fracture v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate "
+               "v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_atc_request",
+    "SCANNING": "v_scanning_trigger_scan v_toggle_docking_request v_inc_scan_focus_level v_target_hail v_invoke_ping "
+                "v_dec_scan_focus_level v_emergency_exit v_atc_loading_area_request v_atc_request",
 }
 
 # Dossiers de Mobile que la Tablette n'a pas : page d'où ils s'ouvrent et icône.
@@ -413,6 +414,33 @@ def merge_social(decks: list) -> None:
                 p["parent"] = "On Foot"
 
 
+def merge_modes(decks: list) -> None:
+    """Réunit MINAGE, RÉCUP et SCAN avec PILOTE, puis les supprime.
+
+    Leurs trois premières rangées et JEU sont celles de PILOTE : seules les autres touches de la 4e rangée
+    changent, dans « modes ». RÉCUP y laisse une place vide, remplie par ATC.
+    """
+    for d in decks:
+        pages = {p["name"]: p for p in d["pages"]}
+        flight = pages["Flight"]
+        common = [(k["x"], k["y"], content(k)) for k in flight["keys"] if k["y"] < 3 or k["x"] == 7]
+        atc = next(k for k in flight["keys"] if k.get("game_action") == "v_atc_request")
+        flight["modes"] = {}
+        for mode, name in MODE_PAGES.items():
+            page = pages[name]
+            if any((k["x"], k["y"], content(k)) not in common for k in page["keys"] if k["y"] < 3 or k["x"] == 7):
+                raise SystemExit(f"{d['id']}/{name} : les trois premières rangées diffèrent de PILOTE")
+            keys = [k for k in page["keys"] if k["y"] == 3 and k["x"] < 7]
+            keys += [{**atc, "x": x, "y": 3} for x in range(7) if x not in {k["x"] for k in keys}]
+            flight["modes"][mode] = keys
+            d["pages"].remove(page)
+
+
+def all_keys(p: dict) -> list:
+    """Touches d'une page, avec celles de tous les modes de sa zone Mode OP."""
+    return p["keys"] + [k for keys in p.get("modes", {}).values() for k in keys]
+
+
 def build_mobile(decks: list) -> None:
     """Ajoute le modèle Mobile de DRCTouch : 9×3, avec les touches de la Tablette.
 
@@ -426,7 +454,7 @@ def build_mobile(decks: list) -> None:
 
     tablette = next(d for d in decks if d["id"] == "tablette")
     pool: dict[str, dict] = {}
-    for k in [k for p in tablette["pages"] for k in p["keys"]] + MOBILE_EXTRA:
+    for k in [k for p in tablette["pages"] for k in all_keys(p)] + MOBILE_EXTRA:
         pool.setdefault(name(k), k)
     labels = json.loads(FR.read_text(encoding="utf-8"))["pages"]
     folders = [{"name": n, "label": labels[n], "folder": True, "parent": parent, **({"icon": icon} if icon else {}), "keys": []}
@@ -444,10 +472,13 @@ def build_mobile(decks: list) -> None:
         lost = [n for n in real if n not in pool]
         if len(names) != 27 or len(set(real)) != len(real) or lost:
             raise SystemExit(f"mobile/{p['name']} : 27 places, sans double, attendues ; touches inconnues : {lost}")
-        page = {n: v for n, v in p.items() if n not in ("columns", "rows", "dials")}
+        page = {n: v for n, v in p.items() if n not in ("columns", "rows", "dials", "modes")}
         if p.get("folder") and p.get("parent") == "On Foot" and p["name"] not in MOBILE_FOLDERS:
             page["parent"] = "Emotes"
         page["keys"] = [{**pool[n], "x": i % 9, "y": i // 9} for i, n in enumerate(names) if n != "."]
+        if p["name"] == "Flight":
+            page["modes"] = {mode: [{**pool[n], "x": x, "y": y} for n, (x, y) in zip(row.split(), MOBILE_ZONE, strict=True)]
+                             for mode, row in MOBILE_MODES.items()}
         pages.append(page)
     decks.append({"id": "mobile", "label": "Mobile", "columns": 9, "rows": 3, "fold": 3, "pages": pages})
 
@@ -519,8 +550,9 @@ def main() -> int:
     merge_ifcs(decks)
     drop_dials(decks)
     merge_social(decks)
+    merge_modes(decks)
     build_mobile(decks)
-    for k in [k for d in decks for p in d["pages"] for k in p["keys"]]:
+    for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
         if k.get("game_action") in LONG_PRESS:
             k["long"] = LONG_PRESS[k["game_action"]]
     n_icons = copy_icons(src)
@@ -534,7 +566,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION retirées, les deux bandes INSTRUMENTS réunies en une zone d'affichage, touches CRIMESTAT, MISSION, DÉPLAC, RÔLE et UEC retirées d'À PIED, SOCIAL réunie avec À PIED",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION retirées, les deux bandes INSTRUMENTS réunies en une zone d'affichage, touches CRIMESTAT, MISSION, DÉPLAC, RÔLE et UEC retirées d'À PIED, SOCIAL réunie avec À PIED, MINAGE, RÉCUP et SCAN réunies avec PILOTE (zone Mode OP)",
         },
         "switch": SWITCH,
         "fields": fields,
@@ -543,7 +575,7 @@ def main() -> int:
     }
     OUT.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{OUT.relative_to(ROOT)} : {len(fields)} valeurs, {len(acts)} actions, {len(decks)} modèles, "
-          f"{sum(len(d['pages']) for d in decks)} pages, {sum(len(p['keys']) for d in decks for p in d['pages'])} touches, "
+          f"{sum(len(d['pages']) for d in decks)} pages, {sum(len(all_keys(p)) for d in decks for p in d['pages'])} touches, "
           f"{OUT.stat().st_size // 1024} Ko")
     print(f"{ICONS.relative_to(ROOT)} : {n_icons} fichiers")
     for line in lost:

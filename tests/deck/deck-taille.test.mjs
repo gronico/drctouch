@@ -135,7 +135,7 @@ const window = { matchMedia: () => ({ matches: true }), screen: phone ? { width:
 ${read("deck.js").match(/^const deckPhone = [\s\S]*?^};/m)[0]}
 ${read("deck.js").match(/^const deckPortrait = .*$/m)[0]}
 ${read("deck.js").match(/^const deckPage = .*$/m)[0]}
-const deckKeys = () => ({ grid: el("div", "dk-grid"), keys: [] }), deckDials = () => ({ row: null, dials: [] }), deckHistory = () => () => {};
+const deckKeys = () => ({ grid: el("div", "dk-grid"), keys: [], setMode: () => false }), deckDials = () => ({ row: null, dials: [] }), deckHistory = () => () => {};
 const buildTabs = () => calls.push("onglets"), showPage = (id) => calls.push(id), fitDeck = (face, m, page, head) => heads.push(m.id + " " + head);
 ${["deckShape", "makeDeckPage", "deckModelSelect"].map((n) => fn(read("deck.js"), n)).join("")}
 ({ node: makeDeckPage().widgets[0].node, heads, calls, kept, deck });`);

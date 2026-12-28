@@ -22,7 +22,7 @@ const settle = (read, ok, what) => attend(read, ok, what, fail);
 const data = mkdtempSync(join(tmpdir(), "drctouch-deck-"));
 const server = startServer(exe, data, { DRCTOUCH_HORS_LIGNE: "1" });
 
-const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mine-tablette.png", "deck-dossier-tablette.png", "deck-telephone.png", "deck-telephone-couche.png"];
+const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-minage.png", "deck-mode-recup.png", "deck-mode-scan.png", "deck-dossier-tablette.png", "deck-telephone.png", "deck-telephone-couche.png"];
 const LIMITE_PAGE = 1000;
 
 async function waitFor(f, what, ms = 10000) {
@@ -95,7 +95,7 @@ try {
   if ((await page.locator(".dk-key").count()) !== 32) fail("Tablette : 32 touches attendues");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page PILOTE : aucune touche ne doit doubler un onglet");
   const deckTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
-  if (deckTabs !== "PILOTE BORD À PIED MINAGE RÉCUP SCAN") fail("onglets des pages de la Tablette : " + deckTabs);
+  if (deckTabs !== "PILOTE BORD À PIED") fail("onglets des pages de la Tablette : " + deckTabs);
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
   // Bandeau du haut : lieu et mission.
   await waitFor(async () => /Crusader.*Zone libre.*UEE.*Stanton.*Livraison vers Area18.*\d\/5/.test(await page.textContent("#band")), "bandeau : lieu, zone, juridiction et mission", 25000);
@@ -170,29 +170,48 @@ try {
   if (!/CARDAN/.test(await keyText(page, 0, 0))) fail("Tablette, page BORD : commandes d'armes en haut, " + (await keyText(page, 0, 0)));
   if ((await page.locator(".dk-key").count()) !== 48 || !/G-SAFE/.test(await keyText(page, 2, 4))) fail("Tablette, page BORD : grille 8×6, IFCS en bas, " + (await keyText(page, 2, 4)));
   if (await page.locator(".dk-info").count()) fail("la ligne d'état du Deck doit avoir disparu");
-  // Mode minage dans le jeu : le Deck passe sur MINE (après le délai de 1 s).
+  // Mode minage dans le jeu : le Deck passe sur PILOTE (après le délai de 1 s), sa zone Mode OP sur le minage.
+  const setMode = (p, name) => p.evaluate((n) => send({ t: "press", button: "sdk:v_set_" + n + "_mode", id: ++app.reqId }), name);
+  const zoneText = (p) => p.$$eval(".dk-key[data-zone]", (bs) => bs.map((b) => [...b.querySelectorAll("text")].map((t) => t.textContent).join(" ")).join(" | "));
+  const zoneMode = (p) => p.$eval(".dk-key[data-zone]", (b) => b.dataset.zone);
   const t0 = Date.now();
-  await page.evaluate(() => send({ t: "press", button: "sdk:v_set_mining_mode", id: ++app.reqId }));
-  await waitFor(async () => (await deckPageName(page)) === "Mining", "page MINE automatique", 5000);
+  await setMode(page, "mining");
+  await waitFor(async () => (await deckPageName(page)) === "Flight" && (await zoneMode(page)) === "MINING", "page PILOTE automatique, zone Mode OP sur le minage", 5000);
   const delay = Date.now() - t0;
-  console.log("passage automatique sur MINE :", delay, "ms");
-  await settle(() => page.locator(".dk-dials").count(), (n) => n === 0, "MINAGE : plus de bande tactile");
+  console.log("passage automatique sur PILOTE en mode minage :", delay, "ms");
+  if ((await page.locator(".dk-key").count()) !== 32 || (await page.locator(".dk-key[data-zone]").count()) !== 7) fail("zone Mode OP : 7 touches sur 32");
+  await instruments("mode minage");
   if (delay < 900) fail("le changement de page doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(shots, "deck-mine-tablette.png") });
+  await page.screenshot({ path: join(shots, "deck-mode-minage.png") });
+  // Récupération et scan : seule la zone change ; ATC à la dernière place de RÉCUP.
+  await page.evaluate(() => { window.__kept = [...document.querySelectorAll(".dk-key:not([data-zone])")]; });
+  for (const [name, op, shot] of [["salvage", "SALVAGE", "recup"], ["scan", "SCANNING", "scan"]]) {
+    await setMode(page, name);
+    await waitFor(async () => (await zoneMode(page)) === op, "zone Mode OP : " + op, 5000);
+    if (op === "SALVAGE" && !/ATC/.test(await keyText(page, 6, 3))) fail("RÉCUP : ATC attendu, " + (await zoneText(page)));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: join(shots, `deck-mode-${shot}.png`) });
+  }
+  if (!(await page.evaluate(() => window.__kept.length === 25 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
   // Plus de bouton Auto : la pastille « Jeu connecté » coupe le changement automatique.
   if (await page.locator(".dk-auto").count()) fail("le bouton Auto du Deck doit avoir disparu");
   await page.click("#link");
   const off = await page.evaluate(() => ({ chip: document.querySelector("#link").dataset.auto,
     shown: getComputedStyle(document.querySelector("#link-auto")).display !== "none", saved: localStorage.getItem("drctouch.deck.auto") }));
   if (off.chip !== "off" || !off.shown || off.saved !== "0") fail("pastille d'état : auto coupé attendu, " + JSON.stringify(off));
-  // Auto coupé : retour au mode vol, la page reste.
-  await page.evaluate(() => send({ t: "press", button: "sdk:v_set_flight_mode", id: ++app.reqId }));
+  // Auto coupé : la zone Mode OP suit toujours le jeu, mais la page ne change plus.
+  await setMode(page, "flight");
+  await waitFor(async () => (await zoneMode(page)) === "defaut" && /DÉCOLL|PRÊT/.test(await keyText(page, 0, 3)), "auto coupé : zone Mode OP de retour sur PILOTE", 5000);
+  await page.click('#tabs button[data-deck="Ship"]');
+  await setMode(page, "mining");
   await page.waitForTimeout(1800);
-  if ((await deckPageName(page)) !== "Mining") fail("auto coupé : la page ne doit plus changer");
+  if ((await deckPageName(page)) !== "Ship") fail("auto coupé : la page ne doit plus changer");
+  await setMode(page, "flight");
+  await page.waitForTimeout(1500);
   await page.click("#link");
   if ((await page.getAttribute("#link", "data-auto")) !== "on") fail("pastille d'état : auto rallumé attendu");
-  await waitFor(async () => (await deckPageName(page)) === "Flight", "auto rallumé : retour sur PILOT");
+  await waitFor(async () => (await deckPageName(page)) === "Flight", "auto rallumé : retour sur PILOTE");
 
   // Dossier (À PIED → SIGNAL) et touche retour.
   // Depuis Vaisseau, un onglet du Deck ramène sur le Deck.
@@ -243,7 +262,7 @@ try {
   op.on("pageerror", (e) => errors.push("deck.json personnalisé : " + e.message));
   await op.route("**/api/deck", async (r) => {
     const res = await r.fetch(), d = await res.json(), flight = d.decks.find((m) => m.id === "tablette").pages.find((p) => p.name === "Flight");
-    d.decks[0].pages.find((p) => p.name === "Mining").dials = [{ at: 0, dial: "encoder-pilot" }];
+    d.decks[0].pages.find((p) => p.name === "On Foot").dials = [{ at: 0, dial: "encoder-pilot" }];
     d.decks.push({ id: "perso", label: "Perso", columns: 4, rows: 2, encoders: 4, pages: [{ name: "Flight", label: "PILOTE",
       keys: flight.keys.slice(0, 8).map((k, i) => ({ ...k, x: i % 4, y: Math.floor(i / 4) })),
       dials: ["encoder-pilot", "encoder-navigation", "encoder-mission", "encoder-instruments"].map((dial, at) => ({ at, dial })) }] });
@@ -275,7 +294,7 @@ try {
     return { n: document.querySelectorAll(".dk-dial").length, h: s.height, touch: Math.min(...tabs.map((t) => Math.min(t.width, t.height))), lines: lines.length,
       row: new Set([...tabs, ...lines].map((t) => Math.round((t.top + t.bottom) / 2 / 6))).size <= 2, cut: [...document.querySelectorAll(".dk-line-v")].some((v) => v.scrollWidth > v.clientWidth + 1), end: Math.max(...lines.map((l) => l.right)) <= s.right }; }),
   (d) => d.n === 1 && d.h <= 80 && d.touch >= 44 && d.lines === 3 && d.row && !d.cut && d.end, where + " : bande basse d'une ligne");
-  await op.click('#tabs button[data-deck="Mining"]');
+  await op.click('#tabs button[data-deck="On Foot"]');
   await lowStrip("page personnalisée");
   await own.close();
 
@@ -318,6 +337,18 @@ try {
   await footFree("téléphone couché");
   await pp.waitForTimeout(500);
   await pp.screenshot({ path: join(shots, "deck-telephone-couche.png") });
+  // Zone Mode OP sur Mobile : neuf places, couché puis debout.
+  await setMode(pp, "mining");
+  await waitFor(async () => (await zoneMode(pp)) === "MINING" && (await pp.locator(".dk-key[data-zone]").count()) === 9, "téléphone : zone Mode OP sur le minage", 5000);
+  await checkGrid("9×3", "Flight", "téléphone couché, minage");
+  await pp.screenshot({ path: join(shots, "deck-mode-minage-telephone.png") });
+  await pp.setViewportSize({ width: 390, height: 844 });
+  await checkGrid("3×9", "Flight", "téléphone debout, minage");
+  if ((await zoneMode(pp)) !== "MINING") fail("téléphone tourné : la zone Mode OP doit rester sur le minage");
+  await setMode(pp, "flight");
+  await waitFor(async () => (await zoneMode(pp)) === "defaut", "téléphone : zone Mode OP de retour sur PILOTE", 5000);
+  await pp.setViewportSize({ width: 844, height: 390 });
+  await checkGrid("9×3", "Flight", "téléphone recouché");
   // Dossiers imbriqués : À PIED → ÉMOTES → SIGNES, onglet toujours allumé, RETOUR un dossier à la fois.
   await pp.click('#tabs button[data-deck="On Foot"]');
   for (const [target, name] of [["ÉMOTES", "Emotes"], ["SIGNES", "Signal"]]) {

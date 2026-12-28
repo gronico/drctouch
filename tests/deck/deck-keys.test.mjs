@@ -23,6 +23,47 @@ const modeOn = (name) => !!(app.modes[name] && app.modes[name].on);
 const fieldOf = (id) => deckData.fields[id], actionLabel = (n) => n, sdkButton = (n) => (n ? "sdk:" + n : ""), deckStale = () => false;
 ({ KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs });`);
 
+// Zone Mode OP : le vrai deckKeys (deck.js), et une page dont on suit les mises à jour.
+const deckSource = readFileSync(new URL("../../internal/web/static/deck.js", import.meta.url), "utf8");
+const jsFn = (name) => deckSource.match(new RegExp(`^function ${name}\\([\\s\\S]*?^\\}`, "m"))[0] + "\n";
+test("zone Mode OP : seules ses touches changent, et pas sous un doigt", () => {
+  for (const model of data.decks) {
+    const flight = model.pages.find((p) => p.name === "Flight"), touch = { down: false }, bound = [];
+    const seat = (operator_mode) => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": "PILOT", "actor.state.operator_mode": operator_mode, "vehicle.type": "SPACESHIP" });
+    const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, flight, touch, bound, rules: data.switch, app: { values: {}, state: { hasUnder: (n) => n === "actor" } } }, `
+const held = { any: () => touch.down }, bindPress = (b, press, long) => bound.push(long), deck = { auto: false, manual: null, page: "Flight", data: { switch: rules }, tracker: new DeckCore.Tracker(rules) };
+const deckModel = () => model, deckOpenPage = () => { throw new Error("auto coupé : la page ne doit pas changer"); };
+${deckSource.match(/^const deckOperator = .*$/m)[0]}
+${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
+const made = deckKeys(model, flight);
+({ ...made, step(values, now) { app.values = values; deckAutoSwitch(now); return made.setMode(deckOperator()); } });`);
+    const cells = () => g.grid.childNodes.slice(), before = cells(), zone = page.DeckCore.zonePlaces(flight);
+    const place = (b) => b.dataset.x + "," + b.dataset.y, size = g.keys.length;
+    assert.equal(g.step(seat("FLIGHT"), 0), false, "mode vol : rien à refaire");
+    assert.equal(g.step(seat("MINING"), 100), false, "délai d'une seconde");
+    touch.down = true;
+    assert.equal(g.step(seat("MINING"), 5000), false, "une touche est tenue : elle reste sous le doigt, son relâchement part au jeu");
+    assert.deepEqual(cells(), before);
+    touch.down = false;
+    assert.equal(g.step(seat("MINING"), 5100), true, "doigt levé, changement automatique coupé : la zone suit quand même");
+    const mining = cells();
+    assert.equal(mining.length, before.length);
+    for (const [i, b] of mining.entries()) {
+      assert.equal(place(b), place(before[i]), "chaque touche à sa place");
+      assert.equal(b === before[i], !zone.has(place(b)), `${model.id} ${place(b)}`);
+      assert.equal(b.dataset.zone, zone.has(place(b)) ? "MINING" : undefined);
+    }
+    assert.equal(g.keys.length, size, "les anciennes touches ne sont plus redessinées");
+    assert.ok(g.keys.some((x) => x.k.game_action === "v_mining_use_consumable1") && !g.keys.some((x) => x.k.game_action === "v_flightready"));
+    assert.equal(g.step(seat("MINING"), 6000), false, "même mode : rien");
+    // Sorti du siège : plus de mode, la ligne de PILOTE revient.
+    g.step({ "actor.state.locomotion": "ON_FOOT" }, 7000);
+    assert.equal(g.step({ "actor.state.locomotion": "ON_FOOT" }, 8100), true);
+    assert.ok(g.keys.some((x) => x.k.game_action === "v_flightready"));
+    assert.ok(bound.includes("autoping"), "PING garde son appui long");
+  }
+});
+
 // Valeurs du jeu qui notent chaque chemin lu.
 const VALUES = {
   "game.state": "IN_GAME", "game.debug.fps": 60, "vehicle.name": "Aurora", "vehicle.manufacturer": "RSI", "vehicle.flight.instruments.speed": 120,
@@ -38,7 +79,7 @@ function reader(values = VALUES) {
   const rc = { values: new Proxy(state.values, { get: note, has: (o, k) => { read.add(k); return k in o; } }), present: state, optional: new Set() };
   return { rc, read };
 }
-const allKeys = data.decks.flatMap((model) => model.pages.flatMap((page) => page.keys.map((k) => ({ k, ctx: { model, page } }))));
+const allKeys = data.decks.flatMap((model) => model.pages.flatMap((page) => [...page.keys, ...Object.values(page.modes || {}).flat()].map((k) => ({ k, ctx: { model, page } }))));
 // Touche de page : plus aucune dans le deck.json livré (les onglets suffisent), mais permise dans un deck.json personnalisé.
 allKeys.push({ k: { x: 0, y: 0, kind: "page", target: "Ship", also: ["Ship IFCS"], settings: { nav_arrow: true } }, ctx: { model: data.decks[0], page: data.decks[0].pages[0] } });
 

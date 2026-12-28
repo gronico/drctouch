@@ -233,6 +233,7 @@ var previousDefaults = map[string][]string{
 		"1784dd997a2fd25c1ee408eebc7f00d217a8306b8848e7907af0692d55249ee7", // feature/mfd-quantique 320ecc8 (page SOCIAL à part)
 		"53d15c0c9409b2e1f558a4da85f8db44f029b381bc65e6fdfcc717206151f3ee", // feature/mfd-quantique 0f23104 (PING sans appui long)
 		"8d7afb0313451595f3d4f9ac1f8abe075552f920741d960ac56f607d82189c4b", // feature/mfd-quantique a9a0fff (deux bandes INSTRUMENTS)
+		"ba1702f5f353408013e90c9dc7d26dfd885a6adec19d67a012eaebe4674fef14", // develop 7bd7190 (pages MINAGE, RÉCUP et SCAN à part)
 	},
 }
 

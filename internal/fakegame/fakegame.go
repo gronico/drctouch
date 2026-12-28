@@ -331,7 +331,7 @@ func (s *Server) apply(name string, hold uint32) (string, string) {
 		// Saut quantique : alignement, voyage, puis on recommence jusqu'au prochain appui.
 		s.state["quantum"] = !s.state["quantum"]
 	case "v_set_mining_mode", "v_set_salvage_mode", "v_set_scan_mode", "v_set_flight_mode":
-		// Mode opérateur (le Deck change de page selon lui : MINE, SALV, SCAN).
+		// Mode opérateur (la zone Mode OP de PILOTE change selon lui).
 		s.state["mining"], s.state["salvage"], s.state["scan"] = name == "v_set_mining_mode", name == "v_set_salvage_mode", name == "v_set_scan_mode"
 	}
 	return "OK", ""
