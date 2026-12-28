@@ -22,6 +22,7 @@ const deck = {
   page: localStorage.getItem(DECK_PAGE_KEY) || "",
   manual: null, // page ouverte à la main : { name, since, resolved }
   tracker: null, ctx: null, history: new Map(), dialTabs: {}, dialStyles: {},
+  shape: "", // modèle et sens de la grille affichés (deckShape)
   deadSince: 0, healthWasZero: false, lastEventSeen: null,
 };
 
@@ -34,6 +35,7 @@ function loadDeckData() {
     .then((d) => {
       for (const m of d.decks || []) m.id = DeckCore.modelId(m.id);
       deck.data = d; deck.tracker = new DeckCore.Tracker(d.switch);
+      deck.shape = deckShape();
       if (app.hello && typeof buildTabs === "function") buildTabs(); // onglets des pages du Deck
       return d;
     })
@@ -43,16 +45,36 @@ function loadDeckData() {
 
 // Hauteur prise sur la page du Deck par le choix du modèle et l'espace dessous.
 const DECK_HEAD_H = 56;
-// Marges de la page du Deck, en haut et en bas (style.css) : pour l'estimation, avant tout dessin.
-const DECK_PAD = 8;
+const deckPhone = () => LayoutCore.isPhone(!!window.matchMedia && window.matchMedia("(pointer: coarse)").matches, window.screen, viewSize());
 const deckModel = () => {
   const ds = (deck.data && deck.data.decks) || [];
-  const chosen = ds.find((d) => d.id === deck.model);
-  if (chosen) return chosen;
-  const v = viewSize(), room = LayoutCore.room(v.w, v.h);
-  return ds.find((d) => d.id === DeckCore.defaultDeck(ds, room.w, room.h - DECK_HEAD_H - DECK_PAD)) || ds[0];
+  return ds.find((d) => d.id === deck.model) || DeckCore.modelFor(ds, deckPhone());
 };
-const deckPage = (m) => m.pages.find((p) => p.name === deck.page) || m.pages[0];
+// Page debout : la grille de Mobile se replie en hauteur (DeckCore.fold).
+const deckPortrait = () => { const v = viewSize(); return LayoutCore.describe(v.w, v.h).orient === "portrait"; };
+const deckPage = (m) => DeckCore.pageOf(deck.data.decks, m, deck.page);
+function deckShape() {
+  const m = deckModel();
+  return m ? m.id + (m.fold > 0 && deckPortrait() ? ":debout" : "") : "";
+}
+// Écran tourné ou redimensionné : le Deck est refait si son modèle ou le sens de sa grille change, la
+// page ouverte restant ouverte. Un doigt tient une touche : elle reste sous lui, le Deck est refait au
+// relâchement (update de makeDeckPage). Renvoie true si le Deck vient d'être refait.
+function deckFollowScreen() {
+  if (!deck.data || held.any()) return false;
+  const shape = deckShape();
+  if (shape === deck.shape) return false;
+  deck.shape = shape;
+  if (app.hello) buildTabs(); // les pages changent avec le modèle
+  if (app.page === "deck") showPage("deck");
+  return app.page === "deck";
+}
+function deckScreenChanged() {
+  if (!deckFollowScreen() && app.page === "deck" && fitDeck.apply) fitDeck.apply();
+}
+// Après screen.js, chargé avant : la page a déjà sa nouvelle disposition.
+window.addEventListener("resize", deckScreenChanged);
+window.addEventListener("drctouch-rotation", deckScreenChanged);
 const fieldOf = (id) => (deck.data.fields || {})[id];
 const actionLabel = (name) => ((deck.data.actions || {})[name] || {}).label || String(name || "").toUpperCase();
 const sdkButton = (name) => (name ? "sdk:" + name : "");
@@ -172,21 +194,23 @@ function makeDeckPage() {
     loadDeckData().then(again, () => { setText(note, failed()); setTimeout(() => { if (node.isConnected) again(); }, DECK_RETRY_MS); });
     return { widgets: [{ node, update() {} }], paths: ["actor.state", "game"] };
   }
-  const m = deckModel();
+  const m = DeckCore.fold(deckModel(), deckPortrait());
   const page = deckPage(m);
   deck.page = page.name;
 
   // Les pages du Deck sont dans la barre principale (buildTabs dans nav.js). Le changement
   // de page automatique se coupe et se rallume par la pastille d'état du jeu (toggleAuto).
-  const info = el("span", "dk-info"), bar = el("div", "dk-bar");
-  bar.append(deckModelSelect(m), info);
+  const bar = el("div", "dk-bar");
+  bar.append(deckModelSelect(m));
 
   const face = el("div", "dk-face");
   const size = DeckCore.pageGrid(m, page);
   face.style.setProperty("--cols", size.columns);
   face.style.setProperty("--rows", size.rows);
   const { grid, keys } = deckKeys(m, page), { row, dials } = deckDials(m, page);
-  face.append(grid);
+  // Ligne d'état dans la marge du haut de la façade : elle ne prend rien aux touches.
+  const info = el("span", "dk-info");
+  face.append(info, grid);
   if (row) face.append(row);
   node.append(bar, face);
   fitDeck(face, m, page);
@@ -198,6 +222,7 @@ function makeDeckPage() {
     // changes, toutes.
     update(changes) {
       const now = Date.now();
+      if (deckFollowScreen()) return; // page remplacée
       deckAutoSwitch(now);
       if (app.page !== "deck" || deck.page !== page.name) return; // page remplacée
       const rc = readCtx();
@@ -209,7 +234,7 @@ function makeDeckPage() {
       face.classList.toggle("offline", state === "offline");
       face.classList.toggle("stale", state === "stale");
       face.classList.toggle("dead", deckLife(now));
-      setText(info, (DECK_STATE_FR[state] || "") + deckPlace() + (deck.manual ? " · page choisie à la main" : ""));
+      setText(info, deckPlace() + (deck.manual ? " · page choisie à la main" : ""));
     },
   });
   const needs = new Set(["actor.state", "actor.vitals.health", "vehicle.type", "vehicle.flight.instruments.altitude", "game"]);
@@ -221,7 +246,8 @@ function makeDeckPage() {
 function deckModelSelect(m) {
   const sel = el("select", "dk-model");
   sel.setAttribute("aria-label", "Modèle de Stream Deck");
-  for (const d of deck.data.decks) {
+  for (const model of deck.data.decks) {
+    const d = DeckCore.fold(model, deckPortrait()); // la grille telle qu'elle est affichée
     const o = el("option", "", d.label + (d.encoders ? ` (${d.columns}×${d.rows} + ${d.encoders} molettes)` : ` (${d.columns}×${d.rows})`));
     o.value = d.id;
     if (d.id === m.id) o.selected = true;
@@ -230,6 +256,7 @@ function deckModelSelect(m) {
   sel.addEventListener("change", () => {
     deck.model = sel.value;
     localStorage.setItem(DECK_MODEL_KEY, sel.value);
+    deck.shape = deckShape();
     buildTabs(); // les pages changent avec le modèle
     showPage("deck");
   });
@@ -295,8 +322,7 @@ function deckHistory(keys) {
   };
 }
 
-// Ligne d'état : la liaison, puis la place du joueur en clair.
-const DECK_STATE_FR = { offline: "HORS LIGNE · ", stale: "FIGÉ · " };
+// Ligne d'état : la place du joueur en clair. HORS LIGNE et FIGÉ s'écrivent à sa place (style.css).
 const REGIME_FR = { on_foot: "à pied", eva: "en EVA", vehicle_atmo: "en vaisseau (atmosphère)", vehicle_space: "en vaisseau (espace)" };
 const SEAT_FR = { pilot: "pilote", gunner: "artilleur", crew: "équipage" };
 function deckPlace() {
@@ -316,18 +342,13 @@ function fitDeck(face, m, page) {
     const { across, down } = DeckCore.faceUnits(m, page);
     const k = Math.max(40, Math.min(150, Math.floor(Math.min(w / across, h / down))));
     face.style.setProperty("--k", k + "px");
+    face.style.setProperty("--avail", w + "px"); // largeur permise à la ligne d'état
     // Page étroite : les flèches des molettes se recouvriraient. On tourne alors en glissant sur la bande.
     face.classList.toggle("tight", !DeckCore.knobsFit(m, w, k));
   };
   // Calculé tout de suite, avant l'insertion dans la page.
   apply();
-  fitDeck.apply = apply;
-  if (!fitDeck.bound) {
-    fitDeck.bound = true;
-    const again = () => { if (app.page === "deck") fitDeck.apply(); };
-    window.addEventListener("resize", again);
-    window.addEventListener("drctouch-rotation", again);
-  }
+  fitDeck.apply = apply; // refait par deckScreenChanged
 }
 
 // Icônes des onglets des pages du Deck, dans le style des autres onglets

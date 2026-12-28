@@ -9,12 +9,17 @@ import { createRequire } from "node:module";
 import { run } from "../aide/faux-dom.mjs";
 
 const DeckCore = createRequire(import.meta.url)("../../internal/web/static/deck-core.js");
+const LayoutCore = createRequire(import.meta.url)("../../internal/web/static/layout-core.js");
 const { decks } = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
 const read = (f) => readFileSync(new URL("../../internal/web/static/" + f, import.meta.url), "utf8");
 const fn = (src, name) => { const m = src.match(new RegExp(`^function ${name}\\([\\s\\S]*?^\\}`, "m")); assert.ok(m, name); return m[0] + "\n"; };
 const HEAD = Number(read("deck.js").match(/^const DECK_HEAD_H = (\d+);/m)[1]);
 
+// Écouteurs de deck.js, tels quels.
+const listen = read("deck.js").match(/^window\.addEventListener\(.*deckScreenChanged\);$/gm).join("\n");
+
 // Page de w × h (marges comprises, comme clientWidth) ; pad : marges [haut, droite, bas, gauche].
+// L'écran prévient par deckScreenChanged, comme dans la page ; ici, le modèle et le sens ne changent pas.
 function open(m, w, h, pad = [4, 4, 4, 4], shown = undefined) {
   const listeners = {}, view = { w, h, pad }, props = {}, classes = new Set();
   const side = (k) => { const i = ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"].indexOf(k); return i < 0 ? "" : view.pad[i] + "px"; };
@@ -24,7 +29,9 @@ function open(m, w, h, pad = [4, 4, 4, 4], shown = undefined) {
     face: { style: { setProperty: (k, v) => { props[k] = v; } }, classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } }, model: m, shown,
   }, `const DECK_HEAD_H = ${HEAD};
 Object.defineProperties($("#page"), { clientWidth: { get: () => view.w }, clientHeight: { get: () => view.h } });
-${fn(read("deck.js"), "fitDeck")}
+const deckFollowScreen = () => false;
+${fn(read("deck.js"), "fitDeck")}${fn(read("deck.js"), "deckScreenChanged")}
+${listen}
 fitDeck(face, model, shown);
 ({ fitDeck });`);
   return { ...page, app, view, tight: () => classes.has("tight"), k: () => parseFloat(props["--k"]), fire: (type) => listeners[type]() };
@@ -44,6 +51,18 @@ test("chaque page de chaque modèle tient dans l'écran, avec ou sans la croix d
         assert.ok(u.w <= w - pad[1] - pad[3], `${where} : ${u.w} de large`);
         assert.ok(u.h <= h - pad[0] - pad[2], `${where} : ${u.h} de haut`);
       }
+    }
+  }
+});
+
+test("Mobile : tout tient sur un téléphone, couché en 9×3 et debout en 3×9", () => {
+  const mobile = decks.find((d) => d.id === "mobile");
+  for (const [w, h, min] of [[390, 844, 55], [360, 740, 44], [844, 390, 55], [740, 360, 55]]) {
+    const m = DeckCore.fold(mobile, h > w), room = LayoutCore.room(w, h);
+    for (const page of m.pages) {
+      const k = open(m, room.w, room.h, [4, 4, 4, 4], page).k(), u = used(m, k, page), where = `${w} × ${h}, ${page.name}`;
+      assert.ok(k >= min, `${where} : touches de ${k} px`);
+      assert.ok(u.w <= room.w - 8 && u.h <= room.h - 8, `${where} : ${u.w} × ${u.h} dans ${room.w} × ${room.h}`);
     }
   }
 });
@@ -78,16 +97,58 @@ test("molettes : ◀ ● ▶ tant qu'ils tiennent sous la bande, sinon l'appui s
 });
 
 test("choix gardé par l'appareil : modèle retiré remplacé d'après l'écran, modèle personnalisé gardé", () => {
-  const code = read("deck.js").match(/^const deckModel = [\s\S]*?^};/m)[0];
+  const code = read("deck.js").match(/^const deckPhone = [\s\S]*?^};/m)[0];
   const pick = (model, w, h, list = decks) => run([], {
-    DeckCore, deck: { model, data: { decks: list } }, viewSize: () => ({ w, h }), LayoutCore: { room: (a, b) => ({ w: a, h: b }) }, DECK_HEAD_H: HEAD, DECK_PAD: 8,
+    DeckCore, LayoutCore, deck: { model, data: { decks: list } }, viewSize: () => ({ w, h }), window: { matchMedia: () => ({ matches: true }), screen: { width: w, height: h } },
   }, code + "\ndeckModel().id;");
   for (const gone of ["xl", "mk2", "galleon", ""]) {
     assert.equal(pick(gone, 1080, 820), "tablette", `« ${gone} » sur une tablette`);
-    assert.equal(pick(gone, 390, 760), "mobile", `« ${gone} » sur un téléphone`);
+    assert.equal(pick(gone, 390, 760), "mobile", `« ${gone} » sur un téléphone debout`);
+    assert.equal(pick(gone, 760, 390), "mobile", `« ${gone} » sur un téléphone couché`);
   }
   assert.equal(pick("mini", 1080, 820), "mini", "modèle encore là : gardé");
   assert.equal(pick("xl", 1080, 820, [...decks, { id: "xl", columns: 7, rows: 4, pages: [] }]), "xl", "deck.json personnalisé");
+});
+
+// Écran tourné : deckFollowScreen, avec une page et un écran de décor.
+test("téléphone tourné : la grille se replie, la page ouverte reste, un doigt posé fait attendre", () => {
+  const p = run([], { DeckCore, LayoutCore, decks }, `
+const calls = [], view = { w: 844, h: 390 }, touch = { down: false }, window = { matchMedia: () => ({ matches: true }), screen: { width: 390, height: 844 } };
+const app = { page: "deck", hello: {} }, held = { any: () => touch.down }, viewSize = () => view;
+const deck = { model: "", data: { decks }, page: "Settings", shape: "" };
+const buildTabs = () => calls.push("onglets"), showPage = (id) => calls.push(id);
+function fitDeck() {} fitDeck.apply = () => calls.push("taille");
+${read("deck.js").match(/^const deckPhone = [\s\S]*?^};/m)[0]}
+${read("deck.js").match(/^const deckPortrait = .*$/m)[0]}
+${read("deck.js").match(/^const deckPage = .*$/m)[0]}
+${["deckShape", "deckFollowScreen", "deckScreenChanged"].map((n) => fn(read("deck.js"), n)).join("")}
+deck.shape = deckShape();
+({ app, calls, view, touch, deck, window, deckScreenChanged, deckFollowScreen, page: () => deckPage(deckModel()).name });`);
+  const did = () => p.calls.splice(0).join();
+  assert.equal(p.deck.shape, "mobile");
+  p.deckScreenChanged();
+  assert.equal(did(), "taille", "même sens : seulement la taille des touches");
+  Object.assign(p.view, { w: 390, h: 844 });
+  p.touch.down = true;
+  p.deckScreenChanged();
+  assert.equal(did(), "taille", "un doigt tient une touche");
+  p.touch.down = false;
+  assert.equal(p.deckFollowScreen(), true, "relâché : la page suit à la mise à jour suivante");
+  assert.equal(did(), "onglets,deck");
+  assert.equal(p.deck.shape, "mobile:debout");
+  assert.equal(p.page(), "Settings", "RÉGLAGES reste ouvert");
+  assert.equal(p.deckFollowScreen(), false);
+  // Autre modèle (écran externe) : le dossier n'y est pas, on ouvre BORD.
+  Object.assign(p.window.screen, { width: 1180, height: 820 });
+  Object.assign(p.view, { w: 1180, h: 820 });
+  p.deckScreenChanged();
+  assert.equal(did(), "onglets,deck");
+  assert.equal(p.page(), "Ship");
+  // Hors du Deck : les onglets seulement.
+  p.app.page = "diag";
+  Object.assign(p.window.screen, { width: 390, height: 844 });
+  p.deckScreenChanged();
+  assert.equal(did(), "onglets");
 });
 
 // screen.js : la place de la croix est prise au passage en plein écran, parfois après « resize ».

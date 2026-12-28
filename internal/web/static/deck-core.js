@@ -466,18 +466,41 @@
     return (width - k * (0.44 + (m.encoders - 1) * 0.12)) / m.encoders >= KNOBS_MIN_W;
   }
 
-  // Modèle par défaut selon l'écran : le plus grand qui garde des touches d'au moins 64 px.
-  function defaultDeck(decks, width, height) {
-    // Même calcul que la façade (deck.js fitDeck).
-    const fit = (d) => { const u = faceUnits(d); return Math.min(width / u.across, height / u.down); };
-    const order = ["tablette", "mobile", "plus", "neo", "mini"];
-    for (const id of order) {
-      const d = decks.find((x) => x.id === id);
-      if (d && fit(d) >= 64) return d.id;
-    }
-    return (decks.find((x) => x.id === "mini") || decks[0] || {}).id;
+  // Modèle d'un appareil : Mobile sur un téléphone, Tablette sinon. S'il manque (deck.json
+  // personnalisé) : le plus grand des modèles qui n'ont pas plus de touches que lui, sans molettes
+  // de préférence ; à défaut, le plus petit.
+  const MODEL_KEYS = { mobile: 27, tablette: 32 };
+  function modelFor(decks, phone) {
+    const id = phone ? "mobile" : "tablette", exact = decks.find((d) => d.id === id);
+    if (exact) return exact;
+    const size = (d) => d.columns * d.rows, dials = (d) => (d.encoders ? 1 : 0);
+    const sorted = [...decks].sort((x, y) => size(y) - size(x) || dials(x) - dials(y));
+    return sorted.find((d) => size(d) <= MODEL_KEYS[id]) || sorted[sorted.length - 1];
   }
 
+  // Page debout : un modèle qui a « fold » (nombre de colonnes) replie sa grille par blocs de cette
+  // largeur, posés l'un sous l'autre dans l'ordre (gauche, centre, droite). Sans fold, ou page
+  // couchée : le modèle tel quel.
+  function fold(m, portrait) {
+    const n = m && m.fold;
+    if (!portrait || !(n > 0)) return m;
+    const turned = (g) => ({ columns: Math.min(n, g.columns), rows: Math.ceil(g.columns / n) * g.rows });
+    return {
+      ...m, ...turned(m),
+      pages: m.pages.map((p) => {
+        const g = pageGrid(m, p);
+        return { ...p, ...turned(g), keys: p.keys.map((k) => ({ ...k, x: k.x % n, y: Math.floor(k.x / n) * g.rows + k.y })) };
+      }),
+    };
+  }
+
+  // Page à montrer sur un modèle : celle qui porte ce nom, sinon la page d'où s'ouvre ce dossier
+  // sur un autre modèle (RÉGLAGES n'existe que sur Mobile : BORD sur Tablette), sinon la première.
+  function pageOf(decks, m, name) {
+    const has = (n) => m.pages.find((p) => p.name === n);
+    const parents = decks.flatMap((d) => d.pages).filter((p) => p.name === name && p.parent).map((p) => p.parent);
+    return has(name) || parents.map(has).find(Boolean) || m.pages[0];
+  }
 
   // ---------- Icônes de CIG (tools/sc-icons de StarDeck, copiées dans sc-icons/) ----------
 
@@ -537,7 +560,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, modelId, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, defaultDeck,
+    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, modelId, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

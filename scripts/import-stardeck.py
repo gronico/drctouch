@@ -25,7 +25,9 @@ de page automatique et les profils de chaque modèle de Stream Deck
   - les touches de page (PILOTE, BORD, ARMES…) sont retirées : les onglets de
     DRCTouch font la même chose (drop_tab_keys) ;
   - la page ARMES est réunie avec BORD (merge_weapons), puis la page IFCS
-    (merge_ifcs), sans bandes tactiles sur BORD.
+    (merge_ifcs), sans bandes tactiles sur BORD ;
+  - le modèle Mobile est celui de DRCTouch, pas celui de StarDeck : 9×3 touches,
+    prises sur la Tablette (build_mobile, MOBILE_PAGES).
 
 Aucune dépendance : Python 3.11+ (tomllib).
 """
@@ -77,6 +79,59 @@ REMOVED_MODELS = {"xl", "mk2", "galleon"}
 IFCS_ORDER = [
     "v_ifcs_speed_limiter_down", "ifcs_speed_limiter", "v_ifcs_speed_limiter_up", "ifcs_g_safe", "ifcs_esp",
     "ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp",
+]
+
+# Pages du modèle Mobile (build_mobile) : trois rangées de neuf touches, nommées par leur
+# valeur, leur action, leur cible ou leur type ; « . » : place vide. Pouces à gauche et à
+# droite, jauges, voyants et statut au centre. Dans RÉGLAGES, 0,0 reste à RETOUR (deck.js).
+MOBILE_PAGES = {
+    "Flight": [
+        "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode v_flightready",
+        "gear vtol ann_hit ann_prox ann_shld ann_wpn ann_misl lights v_invoke_ping",
+        "ifcs_coupled ifcs_cruise boost ann_thr status ann_radr v_emergency_exit ifcs_speed_limiter v_atc_request",
+    ],
+    "Ship": [
+        "pwr_shields pwr_engines pwr_weapons Settings g_current wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
+        "pwr_all doors_open doors_lock v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
+        "v_toggle_all_portlocks light_amp transformation v_eject status v_self_destruct ifcs_gravity_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up",
+    ],
+    "On Foot": [
+        "mobiglas v_starmap health heart_rate oxygen body_temp hunger toggleEquipHelmet visor_wipe",
+        "toggle_flashlight pc_pit_inventory thirst intoxication breathable pressure ext_temp operator-mode .",
+        "pilot mission ambient_radiation gravity status locomotion crew_role uec v_emergency_exit",
+    ],
+    "Social": [
+        "Signal Happy . headtrack_enabled headtrack_recenter_device . . foip_pushtotalk foip_pushtotalk_proximity",
+        "Hostile Mood . hmd_toggle hmd_theater_mode_toggle hmd_recenter . foip_cyclechannel foip_viewownplayer",
+        "v_invoke_ping v_atc_request v_atc_loading_area_request . status . v_emergency_exit v_target_hail v_toggle_docking_request",
+    ],
+    "Mining": [
+        "master-mode v_toggle_mining_laser_type speed shields hull h2_fuel qt_fuel operator-mode v_scanning_trigger_scan",
+        "v_mining_use_consumable1 v_mining_use_consumable2 ann_hit ann_prox ann_shld ann_misl ann_radr gear lights",
+        "v_mining_use_consumable3 v_mining_use_permanent_modifier boost quantum-drive status ifcs_coupled v_jettison_volatile_cargo v_invoke_ping v_atc_request",
+    ],
+    "Salvage": [
+        "master-mode v_salvage_toggle_gimbal_mode speed shields hull h2_fuel qt_fuel operator-mode v_salvage_focus_fracture",
+        "v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right ann_hit ann_prox ann_shld ann_misl ann_radr v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate",
+        "v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing boost quantum-drive status gear lights ifcs_coupled v_invoke_ping",
+    ],
+    "Scanning": [
+        "master-mode v_scanning_trigger_scan speed shields hull h2_fuel qt_fuel operator-mode v_invoke_ping",
+        "v_dec_scan_focus_level v_inc_scan_focus_level ann_hit ann_prox ann_shld ann_misl ann_radr v_target_hail v_toggle_docking_request",
+        "gear lights boost quantum-drive status ifcs_cruise ifcs_coupled v_atc_request v_atc_loading_area_request",
+    ],
+    "Settings": [
+        ". wpn_prec_lines wpn_lag_pip wpn_pip_fade ifcs_core ifcs_command_behaviour ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle",
+        "ifcs_prox_assist_landing ifcs_g_safe_boost_off ifcs_spacebrake_boost flight-instrument v_set_refuel_mode . . . .",
+        ". . . . status . . . .",
+    ],
+}
+
+# Touches de Mobile que la Tablette n'a pas.
+MOBILE_EXTRA = [
+    {"kind": "folder", "label": "RÉGLAGES", "target": "Settings"},
+    {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_decrease_beam_spacing"},
+    {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_increase_beam_spacing"},
 ]
 
 # Réglages de touche qui feraient taper une touche libre au PC : refusés.
@@ -293,6 +348,42 @@ def merge_ifcs(decks: list) -> None:
         d["pages"] = [page if p is ship else p for p in d["pages"] if p is not ifcs]
 
 
+def build_mobile(decks: list) -> None:
+    """Remplace le modèle Mobile par celui de DRCTouch : 9×3, avec les touches de la Tablette.
+
+    Page debout, deck.js replie la grille par blocs de « fold » colonnes (DeckCore.fold) : 3×9.
+    Mêmes pages que la Tablette, sans bandes tactiles, plus RÉGLAGES, ouvert depuis BORD. Un
+    dossier d'émotes garde ses touches dans l'ordre, après RETOUR, avec le statut en bas au centre.
+    """
+    def name(k: dict) -> str:
+        return k.get("field") or k.get("game_action") or k.get("target") or k["kind"]
+
+    tablette = next(d for d in decks if d["id"] == "tablette")
+    pool: dict[str, dict] = {}
+    for k in [k for p in tablette["pages"] for k in p["keys"]] + MOBILE_EXTRA:
+        pool.setdefault(name(k), k)
+    settings = {"name": "Settings", "label": json.loads(FR.read_text(encoding="utf-8"))["pages"]["Settings"],
+                "folder": True, "parent": "Ship", "keys": []}
+    pages = []
+    for p in [*tablette["pages"], settings]:
+        if p["name"] in MOBILE_PAGES:
+            names = [n for row in MOBILE_PAGES[p["name"]] for n in row.split()]
+        else:
+            keys = sorted((k for k in p["keys"] if k["kind"] != "status"), key=lambda k: (k["y"], k["x"]))
+            names = [".", *map(name, keys)]
+            names += ["."] * (27 - len(names))
+            names[22] = "status"
+        real = [n for n in names if n != "."]
+        lost = [n for n in real if n not in pool]
+        if len(names) != 27 or len(set(real)) != len(real) or lost:
+            raise SystemExit(f"mobile/{p['name']} : 27 places, sans double, attendues ; touches inconnues : {lost}")
+        page = {n: v for n, v in p.items() if n not in ("columns", "rows", "dials")}
+        page["keys"] = [{**pool[n], "x": i % 9, "y": i // 9} for i, n in enumerate(names) if n != "."]
+        pages.append(page)
+    mobile = {"id": "mobile", "label": "Mobile", "columns": 9, "rows": 3, "fold": 3, "pages": pages}
+    decks[:] = [mobile if d["id"] == "mobile" else d for d in decks]
+
+
 def copy_icons(src: pathlib.Path) -> int:
     """Copie tools/sc-icons et l'emblème de StarDeck dans sc-icons/ ; renvoie le nombre de fichiers.
 
@@ -371,6 +462,7 @@ def main() -> int:
     drop_tab_keys(decks)
     merge_weapons(decks)
     merge_ifcs(decks)
+    build_mobile(decks)
     n_icons = copy_icons(src)
     lost = missing_icons(acts, decks)
     apply_overrides(fields)

@@ -3,9 +3,9 @@
  "pages": {
   "Flight": "PILOTE", "Ship": "BORD", "On Foot": "À PIED", "Social": "SOCIAL", "Mining": "MINAGE",
   "Salvage": "RÉCUP", "Scanning": "SCAN", "Ship Weapons": "ARMES", "Ship IFCS": "IFCS",
-  "Signal": "SIGNES", "Happy": "JOIE", "Hostile": "HOSTILE", "Mood": "HUMEUR"
+  "Signal": "SIGNES", "Happy": "JOIE", "Hostile": "HOSTILE", "Mood": "HUMEUR", "Settings": "RÉGLAGES"
  },
- "models": {"tablette": "Tablette"},
+ "models": {"tablette": "Tablette", "mobile": "Mobile"},
  "key_labels": {
   "PILOT": "PILOTE", "COMMS": "RADIO", "HEART RATE": "POULS", "G METER": "G-MÈTRE", "PWR": "ÉNERGIE"
  },

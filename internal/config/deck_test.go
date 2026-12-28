@@ -32,6 +32,7 @@ type deckFile struct {
 		ID, Label               string
 		TwinOf                  string `json:"twin_of"`
 		Columns, Rows, Encoders int
+		Fold                    int // colonnes d'un bloc, page debout ; 0 : la grille ne se replie pas
 		Pages                   []struct {
 			Name, Label, Parent string
 			Folder              bool
@@ -89,7 +90,7 @@ func TestDeckProfiles(t *testing.T) {
 	}
 	want := map[string][3]int{ // colonnes, rangées, molettes
 		"plus": {4, 2, 4}, "tablette": {8, 4, 6},
-		"virtual": {3, 4, 0}, "mini": {3, 2, 0}, "neo": {4, 2, 0}, "mobile": {5, 3, 0},
+		"virtual": {3, 4, 0}, "mini": {3, 2, 0}, "neo": {4, 2, 0}, "mobile": {9, 3, 0},
 	}
 	if len(d.Decks) != len(want) {
 		t.Fatalf("%d modèles, %d attendus", len(d.Decks), len(want))
@@ -106,8 +107,8 @@ func TestDeckProfiles(t *testing.T) {
 		if m.TwinOf != "" {
 			t.Errorf("%s : lié au modèle %q, chaque modèle doit se suffire", m.ID, m.TwinOf)
 		}
-		if m.ID == "tablette" && m.Label != "Tablette" {
-			t.Errorf("tablette : nom affiché %q, « Tablette » attendu", m.Label)
+		if name := map[string]string{"tablette": "Tablette", "mobile": "Mobile"}[m.ID]; name != "" && m.Label != name {
+			t.Errorf("%s : nom affiché %q, %q attendu", m.ID, m.Label, name)
 		}
 		names := map[string]bool{}
 		for _, p := range m.Pages {
@@ -220,8 +221,55 @@ func TestDeckNoTabKeys(t *testing.T) {
 			t.Errorf("%s : première colonne vide", m.ID)
 		}
 	}
-	if folders != 4 {
-		t.Errorf("%d dossiers d'émotes, 4 attendus (Tablette)", folders)
+	if folders != 9 {
+		t.Errorf("%d dossiers, 9 attendus (4 d'émotes sur Tablette et sur Mobile, RÉGLAGES sur Mobile)", folders)
+	}
+}
+
+// Mobile : 9×3, replié en 3×9 page debout, avec toutes les commandes de la Tablette.
+// Les réglages qui ne tiennent pas sur BORD sont dans son dossier RÉGLAGES.
+func TestDeckMobile(t *testing.T) {
+	keys := map[string]map[string]bool{} // touches de chaque modèle, toutes pages réunies
+	settings := map[string]bool{}
+	opened, parent := false, ""
+	for _, m := range loadDeck(t).Decks {
+		keys[m.ID] = map[string]bool{}
+		if (m.ID == "mobile") != (m.Fold == 3) {
+			t.Errorf("%s : repli par blocs de %d colonnes", m.ID, m.Fold)
+		}
+		for _, p := range m.Pages {
+			if m.ID == "mobile" && (p.Columns != 0 || p.Rows != 0 || len(p.Dials) != 0) {
+				t.Errorf("mobile/%s : ni grille propre ni bandes tactiles attendues", p.Name)
+			}
+			if m.ID == "mobile" && p.Name == "Settings" {
+				parent = p.Parent
+			}
+			for _, k := range p.Keys {
+				id := cmp.Or(k.Field, k.GameAction, k.Target, k.Kind)
+				keys[m.ID][id] = true
+				if m.ID == "mobile" && p.Name == "Settings" {
+					settings[id] = true
+				}
+				if m.ID == "mobile" && p.Name == "Ship" && k.Kind == "folder" && k.Target == "Settings" {
+					opened = true
+				}
+			}
+		}
+	}
+	if !opened || parent != "Ship" {
+		t.Errorf("RÉGLAGES : ouvert depuis BORD %v, page parente %q", opened, parent)
+	}
+	for _, id := range []string{"wpn_prec_lines", "wpn_lag_pip", "wpn_pip_fade", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability",
+		"ifcs_wind_comp", "v_flight_advanced_hud_toggle", "ifcs_prox_assist_landing", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost",
+		"flight-instrument", "v_set_refuel_mode", "status"} {
+		if !settings[id] {
+			t.Errorf("RÉGLAGES : %s absent", id)
+		}
+	}
+	for id := range keys["tablette"] {
+		if !keys["mobile"][id] {
+			t.Errorf("%s : sur la Tablette, absent de Mobile", id)
+		}
 	}
 }
 

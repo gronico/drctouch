@@ -34,9 +34,16 @@
     };
   }
 
-  // Place laissée au contenu, estimée avant tout dessin : sert à choisir le
-  // modèle de Stream Deck par défaut sans dépendre du nombre d'onglets, qui
-  // dépend lui-même du modèle.
+  // Téléphone ou non, pour choisir le modèle du Deck. Appareil tactile : d'après l'écran et non la
+  // fenêtre, que le clavier, le zoom, les barres du navigateur ou la sortie du plein écran changent.
+  // Sinon (PC) : d'après la page, view = { w, h }. Le petit côté est le même couché et debout.
+  function isPhone(touch, screen, view) {
+    const real = touch && screen ? Math.min(screen.width, screen.height) : 0;
+    return (real > 0 ? real : Math.min(view.w, view.h)) < TABLET_MIN;
+  }
+
+  // Place laissée au contenu par le rail ou la barre : les tests la comparent à style.css et
+  // y font tenir le Deck.
   function room(w, h) {
     const d = describe(w, h);
     if (d.nav === "rail") return { w: w - RAIL_W, h };
@@ -69,7 +76,7 @@
     return out;
   }
 
-  const api = { TABLET_MIN, RAIL_W, BRAND_MIN_H, CMDS_MIN, describe, room, cross, zones };
+  const api = { TABLET_MIN, RAIL_W, BRAND_MIN_H, CMDS_MIN, describe, isPhone, room, cross, zones };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.LayoutCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

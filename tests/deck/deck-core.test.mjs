@@ -277,12 +277,50 @@ test("grille et molettes propres à une page", () => {
   assert.ok(Math.abs(u.across - (9 + 8 * 0.12 + 0.44)) < 1e-9 && Math.abs(u.down - (6 + 5 * 0.12 + 0.44)) < 1e-9, "place des bandes rendue aux touches");
 });
 
-test("modèle par défaut selon l'écran", () => {
-  assert.equal(D.defaultDeck(deck.decks, 1180, 700), "tablette", "tablette paysage");
-  assert.equal(D.defaultDeck(deck.decks, 1000, 380), "mobile", "écran large mais bas : pas de place pour les molettes");
-  assert.equal(D.defaultDeck(deck.decks, 844, 270), "mobile", "téléphone paysage");
-  assert.equal(D.defaultDeck(deck.decks, 390, 700), "mobile", "téléphone portrait");
-  assert.equal(D.defaultDeck(deck.decks, 250, 600), "mini");
+test("modèle d'après l'appareil : Mobile sur un téléphone, Tablette sinon", () => {
+  assert.equal(D.modelFor(deck.decks, true).id, "mobile");
+  assert.equal(D.modelFor(deck.decks, false).id, "tablette");
+  const own = (id, columns, rows, encoders) => ({ id, columns, rows, encoders, pages: [] });
+  const small = own("neo", 4, 2), dials = own("plus", 4, 2, 4), xl = own("xl", 8, 4), tab = own("tablette", 8, 4, 6), mob = own("mobile", 5, 3);
+  assert.equal(D.modelFor([dials, small, tab], true).id, "neo", "sans Mobile : le plus grand qui tient, sans molettes de préférence");
+  assert.equal(D.modelFor([small, mob, xl], false).id, "xl", "sans Tablette : le plus proche");
+  assert.equal(D.modelFor([small, mob], false).id, "mobile");
+  assert.equal(D.modelFor([tab], true).id, "tablette", "un seul modèle");
+  assert.equal(D.modelFor([], true), undefined, "aucun modèle : pas d'erreur");
+});
+
+test("repli de Mobile page debout : 3×9, chaque bloc de trois colonnes sous le précédent", () => {
+  const mobile = deck.decks.find((d) => d.id === "mobile"), tall = D.fold(mobile, true);
+  assert.equal(D.fold(mobile, false), mobile, "page couchée : rien ne change");
+  assert.deepEqual([tall.columns, tall.rows, tall.id, tall.label], [3, 9, "mobile", "Mobile"]);
+  assert.deepEqual([mobile.columns, mobile.rows], [9, 3], "le modèle d'origine n'est pas modifié");
+  // Grille pleine : 27 places distinctes, dans l'ordre gauche, centre, droite.
+  const full = { id: "m", columns: 9, rows: 3, fold: 3, pages: [{ name: "P", keys: Array.from({ length: 27 }, (_, i) => ({ x: i % 9, y: Math.floor(i / 9), n: i })) }] };
+  const keys = D.fold(full, true).pages[0].keys, order = [];
+  for (const k of keys) { assert.ok(k.x < 3 && k.y < 9, `${k.x},${k.y}`); order[k.y * 3 + k.x] = k.n; }
+  assert.deepEqual(order, [0, 1, 2, 9, 10, 11, 18, 19, 20, 3, 4, 5, 12, 13, 14, 21, 22, 23, 6, 7, 8, 15, 16, 17, 24, 25, 26]);
+  // Pages livrées : mêmes touches, aucune sur une autre, RETOUR toujours libre en haut à gauche.
+  for (const [i, p] of tall.pages.entries()) {
+    const at = new Set(p.keys.map((k) => k.x + "," + k.y));
+    assert.equal(at.size, mobile.pages[i].keys.length, p.name);
+    assert.deepEqual(D.pageGrid(tall, p), { columns: 3, rows: 9 });
+    if (p.folder) assert.ok(!at.has("0,0"), `${p.name} : RETOUR`);
+  }
+  // Sans le champ fold (deck.json d'avant) : comme avant ; page à grille propre : repliée aussi.
+  const tablette = deck.decks.find((d) => d.id === "tablette");
+  assert.equal(D.fold(tablette, true), tablette);
+  assert.equal(D.fold(undefined, true), undefined);
+  const odd = D.fold({ columns: 4, rows: 2, fold: 3, pages: [{ name: "P", columns: 7, rows: 2, keys: [{ x: 6, y: 1 }] }] }, true);
+  assert.deepEqual(odd.pages[0], { name: "P", columns: 3, rows: 6, keys: [{ x: 0, y: 5 }] });
+});
+
+test("page gardée d'un modèle à l'autre : la même, sinon celle d'où vient le dossier, sinon la première", () => {
+  const model = (id) => deck.decks.find((d) => d.id === id), page = (id, name) => D.pageOf(deck.decks, model(id), name).name;
+  for (const p of model("tablette").pages) assert.equal(page("mobile", p.name), p.name);
+  assert.equal(page("mobile", "Settings"), "Settings");
+  assert.equal(page("tablette", "Settings"), "Ship", "RÉGLAGES n'est que sur Mobile : BORD");
+  assert.equal(page("tablette", "Inconnue"), "Flight");
+  assert.equal(page("mobile", ""), "Flight", "aucune page gardée");
 });
 
 test("performance : une page entière lue et mise en forme en moins de 2 ms", () => {
@@ -363,6 +401,7 @@ test("icônes : chaque action, interrupteur et dossier de deck.json a son fichie
   for (const d of deck.decks) for (const p of d.pages) {
     if (!p.folder) { assert.equal(p.icon, undefined, `${d.id}/${p.name}`); continue; }
     folders++;
+    if (p.name === "Settings") { assert.equal(p.icon, undefined, "RÉGLAGES : dossier de DRCTouch, dessin de dossier sans icône"); continue; }
     assert.ok(p.icon && existsSync(iconFile(D.iconHref(p.icon))), `${d.id}/${p.name} : ${p.icon}`);
   }
   assert.ok(folders >= 4, `${folders} dossiers`);

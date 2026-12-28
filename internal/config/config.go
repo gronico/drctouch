@@ -221,6 +221,7 @@ var previousDefaults = map[string][]string{
 		"4f16ebe6caa16558866fb4334b2b3a3f99ea6301b4973a37e36e419f839c19ea", // feature/mfd-quantique 469e34a (modèle « Tablette » encore nommé Stream Deck + XL)
 		"fed797d9711e38eca1fb15efe824baeb9dc211a2d0b488d90b0d61ccb811fbd4", // feature/mfd-quantique cfc382f (modèle « Tablette » sous l'identifiant plus-xl)
 		"9aa56211a96d8926345e3d8ae75f87cc9adb7b6ae4fe32c2cb4a9a5c0bbfb69c", // feature/mfd-quantique c659d68 (modèles XL, MK.2 et Galleon encore là)
+		"733d69d174dda3ac7b02d4618faef899fa39854d00ff7a0d1f63883e7eed78f9", // feature/mfd-quantique d39f158 (Mobile encore en 5×3)
 	},
 }
 

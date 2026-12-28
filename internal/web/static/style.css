@@ -299,9 +299,11 @@ html.short .pp .btn.pp-bolt { min-height: 90px; } html.short .pp .btn.pp-bolt .p
 body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 0; }
 .dk-wrap { display: flex; flex-direction: column; align-items: center; padding: 0; }
 .dk-loading { color: var(--muted); }
-.dk-bar { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; justify-content: center; width: 100%; }
+.dk-bar { display: flex; justify-content: center; width: 100%; }
 .dk-model { min-height: var(--touch); max-width: 100%; padding: 6px 10px; border: 0; border-radius: 8px; background: var(--surface); color: var(--soft); font-size: 14px; }
-.dk-info { color: var(--muted); font-size: 14px; }
+/* Ligne d'état, dans la marge du haut de la façade (.22 touche) : elle ne prend pas de place aux touches. */
+.dk-info { position: absolute; top: 0; left: 50%; width: max-content; max-width: var(--avail, 100%); height: calc(var(--k) * .22); transform: translateX(-50%); overflow: hidden; color: var(--muted); font-size: clamp(9px, calc(var(--k) * .17), 14px); line-height: calc(var(--k) * .22); text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.dk-face.offline .dk-info, .dk-face.stale .dk-info { visibility: hidden; }
 .dk-face { --k: 96px; position: relative; display: flex; flex-direction: column; gap: calc(var(--k) * .18); max-width: 100%; margin: auto; padding: calc(var(--k) * .22); }
 .dk-grid { display: grid; grid-template-columns: repeat(var(--cols), var(--k)); grid-auto-rows: var(--k); gap: calc(var(--k) * .12); justify-content: space-around; }
 .dk-key { position: relative; width: var(--k); height: var(--k); padding: 0; border: 0; border-radius: calc(var(--k) * .11); overflow: hidden; cursor: pointer;

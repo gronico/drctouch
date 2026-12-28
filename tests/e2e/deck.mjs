@@ -23,7 +23,7 @@ let out = "";
 proc.stdout.on("data", (d) => { out += d; });
 proc.stderr.on("data", (d) => { out += d; });
 
-const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-plus-tablette.png", "deck-mine-tablette.png", "deck-dossier-tablette.png", "deck-telephone.png"];
+const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-plus-tablette.png", "deck-mine-tablette.png", "deck-dossier-tablette.png", "deck-telephone.png", "deck-telephone-couche.png"];
 const LIMITE_PAGE = 1000;
 
 async function waitFor(f, what, ms = 10000) {
@@ -230,9 +230,37 @@ try {
   await pp.waitForSelector("#tabs button.tab-deck");
   await pp.waitForSelector(".dk-key[data-kind]"); // le Deck s'ouvre par défaut
   const model = await pp.inputValue(".dk-model");
-  if (!["mobile", "mini", "neo"].includes(model)) fail("téléphone : modèle " + model);
+  if (model !== "mobile") fail("téléphone : modèle " + model);
+  // Debout, la grille 9×3 est repliée en 3×9 ; couchée, elle s'étale. Rien ne déborde, l'onglet reste.
+  const grid = () => pp.evaluate(() => {
+    const f = document.querySelector(".dk-face").getBoundingClientRect(), g = document.querySelector("#page").getBoundingClientRect(), xy = [...document.querySelectorAll(".dk-key")].map((b) => [+b.dataset.x, +b.dataset.y]);
+    return { size: Math.max(...xy.map((p) => p[0])) + 1 + "×" + (Math.max(...xy.map((p) => p[1])) + 1), page: deck.page, spill: f.left < g.left - 1 || f.right > g.right + 1 || f.top < g.top - 1 || f.bottom > g.bottom + 1 };
+  });
+  const checkGrid = async (size, name, where) => {
+    await waitFor(async () => (await grid()).size === size, `${where} : grille ${size}`);
+    const g = await grid();
+    if (g.spill || g.page !== name) fail(`${where} : ${JSON.stringify(g)}`);
+  };
+  await waitFor(async () => (await deckPageName(pp)) === "Flight", "téléphone : page PILOTE");
+  await checkGrid("3×9", "Flight", "téléphone debout");
   await pp.waitForTimeout(500);
   await pp.screenshot({ path: join(shots, "deck-telephone.png") });
+  await pp.setViewportSize({ width: 360, height: 740 });
+  await checkGrid("3×9", "Flight", "petit téléphone debout");
+  await pp.setViewportSize({ width: 844, height: 390 });
+  await checkGrid("9×3", "Flight", "téléphone couché");
+  await pp.waitForTimeout(500);
+  await pp.screenshot({ path: join(shots, "deck-telephone-couche.png") });
+  // Dossier RÉGLAGES de BORD : gardé à la rotation, onglet BORD allumé, RETOUR en haut à gauche.
+  await pp.click('#tabs button[data-deck="Ship"]');
+  await pp.locator('.dk-key[data-kind="folder"]').click();
+  await waitFor(async () => (await deckPageName(pp)) === "Settings", "téléphone : dossier RÉGLAGES");
+  await pp.setViewportSize({ width: 390, height: 844 });
+  await checkGrid("3×9", "Settings", "téléphone tourné, dossier ouvert");
+  if ((await pp.getAttribute('#tabs button[data-deck="Ship"]', "aria-current")) !== "page") fail("RÉGLAGES ouvert : l'onglet BORD doit rester allumé");
+  if (!/RETOUR/.test(await keyText(pp, 0, 0))) fail("RÉGLAGES : touche retour absente");
+  await keyAt(pp, 0, 0).click();
+  if ((await deckPageName(pp)) !== "Ship") fail("retour de RÉGLAGES vers BORD");
   // Changer de page (par l'onglet : aucune touche ne le double) n'agit pas dans le jeu ; une touche d'action, si.
   await pp.evaluate(() => { window.__sent = []; const s = app.ws.send.bind(app.ws); app.ws.send = (m) => { window.__sent.push(JSON.parse(m).t); s(m); }; });
   if (await pp.locator('.dk-key[data-kind="page"]').count()) fail("téléphone : aucune touche ne doit doubler un onglet");
