@@ -256,6 +256,16 @@ test("molettes : boutons dessinés sauf sur le + XL, dont les bandes prennent la
   assert.ok(Math.abs(units("plus-xl").across - (8 + 7 * 0.12 + 0.44)) < 1e-9);
 });
 
+test("grille et molettes propres à une page", () => {
+  const m = { id: "plus-xl", columns: 8, rows: 4, encoders: 6 }, plain = { dials: [{ at: 0 }] }, own = { columns: 9, rows: 6 };
+  assert.deepEqual(D.pageGrid(m, plain), { columns: 8, rows: 4 }, "sans grille propre : celle du modèle");
+  assert.deepEqual(D.pageGrid(m, own), { columns: 9, rows: 6 });
+  assert.deepEqual(D.faceUnits(m, plain), D.faceUnits(m), "page avec molettes : taille du modèle");
+  assert.equal(D.dialLayout(m, own), null, "page sans molettes : pas de bandes");
+  const u = D.faceUnits(m, own);
+  assert.ok(Math.abs(u.across - (9 + 8 * 0.12 + 0.44)) < 1e-9 && Math.abs(u.down - (6 + 5 * 0.12 + 0.44)) < 1e-9, "place des bandes rendue aux touches");
+});
+
 test("modèle par défaut selon l'écran", () => {
   assert.equal(D.defaultDeck(deck.decks, 1180, 700), "plus-xl", "tablette paysage");
   assert.equal(D.defaultDeck(deck.decks, 1000, 380), "xl", "écran large mais bas : pas de place pour les molettes");

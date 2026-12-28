@@ -2,7 +2,7 @@
 // de StarDeck (plugin Stream Deck officiel de CIG) importés par
 // scripts/import-stardeck.py : touches vivantes (jauges, voyants,
 // interrupteurs, instruments, mode maître, quantique…), molettes et bande
-// tactile des Stream Deck + et + XL, pages PILOT, SHIP, WEP, IFCS, SELF,
+// tactile des Stream Deck + et + XL, pages PILOT, SHIP, SELF,
 // SOCIAL, MINE, SALV, SCAN choisies toutes seules selon la place du joueur,
 // états OFFLINE et STALE, teinte rouge à la mort du personnage.
 // Ce fichier tient l'état du Deck, ses pages et sa façade ; le dessin est dans deck-svg.js, les touches
@@ -181,13 +181,14 @@ function makeDeckPage() {
   bar.append(deckModelSelect(m), info);
 
   const face = el("div", "dk-face");
-  face.style.setProperty("--cols", m.columns);
-  face.style.setProperty("--rows", m.rows);
+  const size = DeckCore.pageGrid(m, page);
+  face.style.setProperty("--cols", size.columns);
+  face.style.setProperty("--rows", size.rows);
   const { grid, keys } = deckKeys(m, page), { row, dials } = deckDials(m, page);
   face.append(grid);
   if (row) face.append(row);
   node.append(bar, face);
-  fitDeck(face, m);
+  fitDeck(face, m, page);
 
   const history = deckHistory(keys);
   widgets.push({
@@ -239,7 +240,8 @@ function deckKeys(m, page) {
   const grid = el("div", "dk-grid"), keys = [], ctx = { model: m, page };
   const byPos = new Map(page.keys.map((k) => [k.x + "," + k.y, k]));
   if (page.folder && !byPos.has("0,0")) byPos.set("0,0", { x: 0, y: 0, kind: "back" });
-  for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.columns; x++) {
+  const { columns, rows } = DeckCore.pageGrid(m, page);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) {
     const k = byPos.get(x + "," + y);
     const b = el("button", "dk-key");
     b.dataset.x = x; b.dataset.y = y;
@@ -258,9 +260,9 @@ function deckKeys(m, page) {
   return { grid, keys };
 }
 
-// Molettes et bande tactile ; row est null sur un modèle sans molettes.
+// Molettes et bande tactile ; row est null sur un modèle ou une page sans molettes.
 function deckDials(m, page) {
-  const dl = DeckCore.dialLayout(m), dials = [];
+  const dl = DeckCore.dialLayout(m, page), dials = [];
   if (!dl) return { row: null, dials };
   const row = el("div", "dk-dials");
   row.classList.toggle("no-knobs", !dl.knobs);
@@ -303,14 +305,14 @@ function deckPlace() {
 }
 
 // Taille des touches : la façade tient dans la largeur et la hauteur disponibles.
-function fitDeck(face, m) {
+function fitDeck(face, m, page) {
   const apply = () => {
     // #page a déjà sa taille : tout l'écran moins le rail ou la barre des onglets. Ses marges ne sont pas
     // à prendre : en plein écran sur iPad, l'une d'elles laisse la place de la croix de Safari.
-    const page = $("#page"), s = getComputedStyle(page), px = (side) => parseFloat(s["padding" + side]) || 0;
-    const w = page.clientWidth - px("Left") - px("Right"), h = page.clientHeight - px("Top") - px("Bottom") - DECK_HEAD_H;
+    const box = $("#page"), s = getComputedStyle(box), px = (side) => parseFloat(s["padding" + side]) || 0;
+    const w = box.clientWidth - px("Left") - px("Right"), h = box.clientHeight - px("Top") - px("Bottom") - DECK_HEAD_H;
     // En unités de touche (DeckCore.faceUnits) : touches, espaces, bord, molettes.
-    const { across, down } = DeckCore.faceUnits(m);
+    const { across, down } = DeckCore.faceUnits(m, page);
     const k = Math.max(40, Math.min(150, Math.floor(Math.min(w / across, h / down))));
     face.style.setProperty("--k", k + "px");
     // Page étroite : les flèches des molettes se recouvriraient. On tourne alors en glissant sur la bande.

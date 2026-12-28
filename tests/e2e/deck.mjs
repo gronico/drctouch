@@ -23,7 +23,7 @@ let out = "";
 proc.stdout.on("data", (d) => { out += d; });
 proc.stderr.on("data", (d) => { out += d; });
 
-const DOC_SHOTS = ["deck-xl-tablette.png", "deck-plus-tablette.png", "deck-mine-tablette.png", "deck-dossier-tablette.png", "deck-telephone.png"];
+const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-plus-tablette.png", "deck-mine-tablette.png", "deck-dossier-tablette.png", "deck-telephone.png"];
 const LIMITE_PAGE = 1000;
 
 async function waitFor(f, what, ms = 10000) {
@@ -98,7 +98,7 @@ try {
   if ((await page.locator(".dk-key").count()) !== 28) fail("XL : 28 touches attendues");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("XL, page PILOTE : aucune touche ne doit doubler un onglet");
   const xlTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
-  if (xlTabs !== "PILOTE BORD IFCS À PIED SOCIAL MINAGE RÉCUP SCAN") fail("onglets des pages du XL : " + xlTabs);
+  if (xlTabs !== "PILOTE BORD À PIED SOCIAL MINAGE RÉCUP SCAN") fail("onglets des pages du XL : " + xlTabs);
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
   const info = await page.textContent(".dk-info");
   if (!/pilote/.test(info)) fail("place du joueur non affichée : " + info);
@@ -136,6 +136,7 @@ try {
   if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("XL, page BORD : aucune touche ne doit doubler un onglet");
   if (!/CARDAN/.test(await keyText(page, 0, 0))) fail("XL, page BORD : commandes d'armes en haut, " + (await keyText(page, 0, 0)));
+  if ((await page.locator(".dk-key").count()) !== 48 || !/G-SAFE/.test(await keyText(page, 3, 4))) fail("XL, page BORD : grille 8×6, IFCS en bas, " + (await keyText(page, 3, 4)));
   if (!/à la main/.test(await page.textContent(".dk-info"))) fail("page manuelle non signalée");
   // Mode minage dans le jeu : le Deck passe sur MINE (après le délai de 1 s).
   const t0 = Date.now();
@@ -191,6 +192,17 @@ try {
   await waitFor(() => page.evaluate(() => document.querySelector(".dk-face").classList.contains("dead") && !document.querySelector(".dk-face").classList.contains("offline")), "teinte rouge à la mort");
   await page.evaluate(() => { app.events.unshift({ type: "ACTOR_RESPAWN", time_ms: Date.now() }); render(); });
   await waitFor(() => page.evaluate(() => !document.querySelector(".dk-face").classList.contains("dead")), "teinte retirée à la réapparition");
+
+  // + XL : six bandes tactiles sur PILOTE, aucune sur BORD, dont les touches tiennent dans l'écran.
+  await page.selectOption(".dk-model", "plus-xl");
+  await page.click('#tabs button[data-deck="Flight"]');
+  await page.waitForSelector(".dk-dial[data-dial]");
+  await page.click('#tabs button[data-deck="Ship"]');
+  await waitFor(async () => (await page.locator(".dk-key").count()) === 48, "+ XL, page BORD : grille 8×6");
+  if (await page.locator(".dk-dials").count()) fail("+ XL, page BORD : les bandes tactiles doivent avoir disparu");
+  const spill = await page.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.bottom > window.innerHeight + 1; });
+  if (spill) fail("+ XL, page BORD : la façade déborde de l'écran");
+  await page.screenshot({ path: join(shots, "deck-bord-tablette.png") });
 
   // Stream Deck + : 4×2 touches, 4 molettes avec onglets et bande tactile.
   await page.selectOption(".dk-model", "plus");

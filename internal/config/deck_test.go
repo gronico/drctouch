@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -34,6 +35,7 @@ type deckFile struct {
 		Pages                   []struct {
 			Name, Label, Parent string
 			Folder              bool
+			Columns, Rows       int // grille propre à la page ; 0 : celle du modèle
 			Keys                []struct {
 				X, Y                int
 				Kind, Field, Target string
@@ -118,9 +120,10 @@ func TestDeckProfiles(t *testing.T) {
 			}
 			where := fmt.Sprintf("%s/%s", m.ID, p.Name)
 			seen := map[string]bool{}
+			columns, rows := cmp.Or(p.Columns, m.Columns), cmp.Or(p.Rows, m.Rows)
 			for _, k := range p.Keys {
 				at := fmt.Sprintf("%d,%d", k.X, k.Y)
-				if k.X < 0 || k.Y < 0 || k.X >= m.Columns || k.Y >= m.Rows {
+				if k.X < 0 || k.Y < 0 || k.X >= columns || k.Y >= rows {
 					t.Errorf("%s : touche %s hors de la grille", where, at)
 				}
 				if seen[at] {
@@ -169,7 +172,7 @@ func TestDeckProfiles(t *testing.T) {
 			t.Errorf("%s : pages %v", m.ID, labels)
 		}
 	}
-	// Le XL et le + XL ont toutes les pages de l'article de CIG, sauf ARMES, réunie avec BORD.
+	// Le XL et le + XL ont toutes les pages de l'article de CIG, sauf ARMES et IFCS, réunies avec BORD.
 	for _, id := range []string{"xl", "plus-xl"} {
 		for _, m := range d.Decks {
 			if m.ID != id {
@@ -181,7 +184,7 @@ func TestDeckProfiles(t *testing.T) {
 					got = append(got, p.Label)
 				}
 			}
-			if strings.Join(got, " ") != "PILOTE BORD IFCS À PIED SOCIAL MINAGE RÉCUP SCAN" {
+			if strings.Join(got, " ") != "PILOTE BORD À PIED SOCIAL MINAGE RÉCUP SCAN" {
 				t.Errorf("%s : pages %v", id, got)
 			}
 		}
@@ -245,6 +248,56 @@ func TestDeckWeaponsInShip(t *testing.T) {
 		}
 		if !shown["ann_thr"] {
 			t.Errorf("%s : voyant ann_thr ni sur PILOTE ni sur BORD", m.ID)
+		}
+	}
+}
+
+// Page IFCS réunie avec BORD (XL et + XL) : grille de 8×6 propre à la page, sans bandes
+// tactiles ; chaque bande du + XL reste sur une autre page.
+func TestDeckIFCSInShip(t *testing.T) {
+	want := []string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down", "g_current", "flight-instrument",
+		"ifcs_prox_assist_landing", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe", "ifcs_esp",
+		"ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp"}
+	for _, m := range loadDeck(t).Decks {
+		has := map[string]map[string]bool{"Flight": {}, "Ship": {}}
+		strips := map[string]bool{}
+		for _, p := range m.Pages {
+			if p.Name == "Ship IFCS" {
+				t.Errorf("%s : la page IFCS doit avoir disparu", m.ID)
+			}
+			if at := has[p.Name]; at != nil {
+				for _, k := range p.Keys {
+					at[cmp.Or(k.Field, k.GameAction, k.Kind)] = true
+				}
+			}
+			if m.ID != "xl" && m.ID != "plus-xl" {
+				if p.Columns != 0 || p.Rows != 0 {
+					t.Errorf("%s/%s : grille de page %d×%d inattendue", m.ID, p.Name, p.Columns, p.Rows)
+				}
+				continue
+			}
+			if p.Name == "Ship" && (p.Columns != 8 || p.Rows != 6 || len(p.Dials) != 0) {
+				t.Errorf("%s/BORD : %d×%d, %d bandes ; 8×6 sans bande attendu", m.ID, p.Columns, p.Rows, len(p.Dials))
+			}
+			for _, dl := range p.Dials {
+				strips[dl.Dial] = true
+			}
+		}
+		if m.ID != "xl" && m.ID != "plus-xl" {
+			continue
+		}
+		if m.ID == "plus-xl" && len(strips) != len(deckDials) {
+			t.Errorf("+ XL : bandes %v, toutes attendues sur une page au moins", strips)
+		}
+		for _, k := range want {
+			if !has["Ship"][k] {
+				t.Errorf("%s : %s absent de BORD", m.ID, k)
+			}
+		}
+		for _, k := range []string{"ifcs_coupled", "ifcs_cruise", "ifcs_speed_limiter"} {
+			if has["Flight"][k] == has["Ship"][k] {
+				t.Errorf("%s : %s doit être sur PILOTE ou sur BORD, pas les deux", m.ID, k)
+			}
 		}
 	}
 }

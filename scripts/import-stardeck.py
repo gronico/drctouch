@@ -24,7 +24,8 @@ de page automatique et les profils de chaque modèle de Stream Deck
   - la vitesse reste en m/s, comme le HUD du jeu (FIELD_OVERRIDES) ;
   - les touches de page (PILOTE, BORD, ARMES…) sont retirées : les onglets de
     DRCTouch font la même chose (drop_tab_keys) ;
-  - la page ARMES est réunie avec BORD (merge_weapons).
+  - la page ARMES est réunie avec BORD (merge_weapons), puis la page IFCS
+    (merge_ifcs), sans bandes tactiles sur BORD.
 
 Aucune dépendance : Python 3.11+ (tomllib).
 """
@@ -65,6 +66,12 @@ FIELD_OVERRIDES = {
         "compact": {"precision": 0, "summarize_precision": 0},
     },
 }
+
+# Ordre des commandes d'IFCS sur BORD (merge_ifcs) ; les autres touches suivent.
+IFCS_ORDER = [
+    "v_ifcs_speed_limiter_down", "ifcs_speed_limiter", "v_ifcs_speed_limiter_up", "ifcs_g_safe", "ifcs_esp",
+    "ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp",
+]
 
 # Réglages de touche qui feraient taper une touche libre au PC : refusés.
 DROPPED_SETTINGS = {"press_keys"}
@@ -223,15 +230,17 @@ def drop_tab_keys(decks: list) -> None:
                     k["y"], k["x"] = divmod(i, d["columns"])
 
 
+def content(k: dict) -> dict:
+    """Une touche sans sa place."""
+    return {n: v for n, v in k.items() if n not in ("x", "y")}
+
+
 def merge_weapons(decks: list) -> None:
     """Réunit la page ARMES (Ship Weapons) avec BORD (Ship), puis la supprime.
 
     Passent sur BORD, dans ses places vides, les touches qui ne sont ni sur PILOTE ni
     sur BORD : les commandes d'abord, puis les voyants. Les autres touches ne bougent pas.
     """
-    def content(k: dict) -> dict:
-        return {n: v for n, v in k.items() if n not in ("x", "y")}
-
     for d in decks:
         pages = {p["name"]: p for p in d["pages"]}
         weapons = pages.get("Ship Weapons")
@@ -249,6 +258,38 @@ def merge_weapons(decks: list) -> None:
             k["x"], k["y"] = x, y
             ship.append(k)
         d["pages"].remove(weapons)
+
+
+def merge_ifcs(decks: list) -> None:
+    """Réunit la page IFCS (Ship IFCS) avec BORD (Ship), puis la supprime.
+
+    BORD a alors sa propre grille, large de 8 touches : celles d'IFCS qui ne sont ni sur
+    PILOTE ni sur BORD vont dans de nouvelles rangées, sous les autres. Les bandes
+    tactiles du + XL quittent BORD pour leur laisser la hauteur : les autres pages les ont.
+    """
+    def rank(k: dict) -> int:
+        name = k.get("field") or k.get("game_action")
+        return IFCS_ORDER.index(name) if name in IFCS_ORDER else len(IFCS_ORDER)
+
+    for d in decks:
+        pages = {p["name"]: p for p in d["pages"]}
+        ifcs = pages.get("Ship IFCS")
+        if ifcs is None:
+            continue
+        ship = pages["Ship"]
+        known = [content(k) for k in pages["Flight"]["keys"] + ship["keys"]]
+        moved = sorted((k for k in ifcs["keys"] if content(k) not in known), key=lambda k: (rank(k), k["y"], k["x"]))
+        if d["columns"] < 8:  # XL : LOUPE rejoint les armes, MODE OP va au bout de la rangée
+            for k in ship["keys"]:
+                if k["kind"] == "operator-mode":
+                    k["x"], k["y"] = 7, 0
+                elif k.get("field") == "wpn_magnified":
+                    k["x"], k["y"] = 6, 0
+        for i, k in enumerate(moved):
+            k["x"], k["y"] = i % 8, d["rows"] + i // 8
+        page = {"name": ship["name"], "label": ship["label"], "columns": 8,
+                "rows": d["rows"] + (len(moved) + 7) // 8, "keys": ship["keys"] + moved}
+        d["pages"] = [page if p is ship else p for p in d["pages"] if p is not ifcs]
 
 
 def copy_icons(src: pathlib.Path) -> int:
@@ -330,6 +371,7 @@ def main() -> int:
     untranslated = apply_fr(fields, acts, decks)
     drop_tab_keys(decks)
     merge_weapons(decks)
+    merge_ifcs(decks)
     n_icons = copy_icons(src)
     lost = missing_icons(acts, decks)
     apply_overrides(fields)

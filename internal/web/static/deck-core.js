@@ -428,19 +428,24 @@
   // Molettes d'un modèle : null sans molettes ; knobs = boutons de molette (◀ ● ▶)
   // dessinés sous les bandes tactiles ; strip = hauteur des bandes, en touches.
   // Le + XL n'a que ses bandes tactiles : elles prennent la place des boutons.
-  function dialLayout(m) {
-    if (!m || !m.encoders) return null;
+  // Une page sans molette (dials) laisse toute la place aux touches.
+  function dialLayout(m, page) {
+    if (!m || !m.encoders || (page && !(page.dials || []).length)) return null;
     const knobs = m.id !== "plus-xl";
     return { knobs, strip: knobs ? 1.35 : 1.92 };
   }
 
+  // Grille d'une page : celle du modèle, sauf si la page a la sienne (columns, rows).
+  const pageGrid = (m, page) => ({ columns: (page && page.columns) || m.columns, rows: (page && page.rows) || m.rows });
+
   // Taille de la façade en unités de touche : touches, espaces de 0,12, bord de
   // 0,22 de chaque côté ; molettes : espace, bande, puis boutons (0,12 + 0,75).
-  function faceUnits(m) {
-    const dl = dialLayout(m);
+  // Sans page : celle du modèle.
+  function faceUnits(m, page) {
+    const dl = dialLayout(m, page), { columns, rows } = pageGrid(m, page);
     return {
-      across: m.columns + (m.columns - 1) * 0.12 + 0.44,
-      down: m.rows + (m.rows - 1) * 0.12 + 0.44 + (dl ? 0.18 + dl.strip + (dl.knobs ? 0.12 + 0.75 : 0) : 0),
+      across: columns + (columns - 1) * 0.12 + 0.44,
+      down: rows + (rows - 1) * 0.12 + 0.44 + (dl ? 0.18 + dl.strip + (dl.knobs ? 0.12 + 0.75 : 0) : 0),
     };
   }
 
@@ -523,7 +528,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, dialLayout, faceUnits, knobsFit, defaultDeck,
+    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, dialLayout, pageGrid, faceUnits, knobsFit, defaultDeck,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

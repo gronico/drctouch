@@ -15,30 +15,30 @@ const fn = (src, name) => { const m = src.match(new RegExp(`^function ${name}\\(
 const HEAD = Number(read("deck.js").match(/^const DECK_HEAD_H = (\d+);/m)[1]);
 
 // Page de w × h (marges comprises, comme clientWidth) ; pad : marges [haut, droite, bas, gauche].
-function open(m, w, h, pad = [4, 4, 4, 4]) {
+function open(m, w, h, pad = [4, 4, 4, 4], shown = undefined) {
   const listeners = {}, view = { w, h, pad }, props = {}, classes = new Set();
   const side = (k) => { const i = ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"].indexOf(k); return i < 0 ? "" : view.pad[i] + "px"; };
   const app = { page: "deck" };
   const page = run(["dom.js"], {
     DeckCore, app, window: { addEventListener: (type, f) => { listeners[type] = f; } }, getComputedStyle: () => new Proxy({}, { get: (_, k) => side(k) }), view,
-    face: { style: { setProperty: (k, v) => { props[k] = v; } }, classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } }, model: m,
+    face: { style: { setProperty: (k, v) => { props[k] = v; } }, classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } }, model: m, shown,
   }, `const DECK_HEAD_H = ${HEAD};
 Object.defineProperties($("#page"), { clientWidth: { get: () => view.w }, clientHeight: { get: () => view.h } });
 ${fn(read("deck.js"), "fitDeck")}
-fitDeck(face, model);
+fitDeck(face, model, shown);
 ({ fitDeck });`);
   return { ...page, app, view, tight: () => classes.has("tight"), k: () => parseFloat(props["--k"]), fire: (type) => listeners[type]() };
 }
 // Place prise par la façade et le choix du modèle.
-const used = (m, k) => { const u = DeckCore.faceUnits(m); return { w: u.across * k, h: u.down * k + HEAD }; };
+const used = (m, k, page) => { const u = DeckCore.faceUnits(m, page); return { w: u.across * k, h: u.down * k + HEAD }; };
 const CROSS = { haut: [64, 4, 4, 4], bas: [4, 4, 64, 4] };
 
-test("chaque modèle tient dans la page, avec ou sans la croix de Safari", () => {
+test("chaque page de chaque modèle tient dans l'écran, avec ou sans la croix de Safari", () => {
   // iPad couché avec le rail, iPad debout avec la barre, grand écran.
   for (const [w, h] of [[924, 768], [1080, 820], [820, 1064], [1820, 1080]]) {
     for (const [name, pad] of Object.entries({ normale: [4, 4, 4, 4], ...CROSS })) {
-      for (const m of decks) {
-        const k = open(m, w, h, pad).k(), u = used(m, k), where = `${m.id}, ${w} × ${h}, ${name}`;
+      for (const m of decks) for (const page of m.pages) {
+        const k = open(m, w, h, pad, page).k(), u = used(m, k, page), where = `${m.id}/${page.name}, ${w} × ${h}, ${name}`;
         assert.ok(k >= 40 && k <= 150, `${where} : ${k}`);
         if (k === 40) continue; // plus petite taille permise : la page défile
         assert.ok(u.w <= w - pad[1] - pad[3], `${where} : ${u.w} de large`);

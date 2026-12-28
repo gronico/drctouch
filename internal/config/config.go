@@ -217,6 +217,7 @@ var previousDefaults = map[string][]string{
 		"cd1108875bf135bf31d52e5964f2a754294a4be6000a668c9cbc784746ce9089", // develop c50dd37 à feature/mfd-quantique 71645d6 (touches de page en double avec les onglets)
 		"f3b09acc45aaee01cbf2d3a13577e4c570f8e887191cab2e6b541fca0deee5ff", // feature/mfd-quantique b35997a (touches ARMES et IFCS encore là)
 		"a4e4af8e38e93775d3c55eae79dce2f0479ef7add763870747c9f7ad41166e2d", // feature/mfd-quantique 2c2e790 (page ARMES à part)
+		"09a99f323b407bb2a46228be769691af85bc00224f41b71a4e4498c6b700df6b", // feature/mfd-quantique 48bc61f (page IFCS à part, bandes tactiles sur BORD)
 	},
 }
 
