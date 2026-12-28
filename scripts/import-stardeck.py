@@ -23,7 +23,8 @@ de page automatique et les profils de chaque modèle de Stream Deck
     français d'après scripts/stardeck-fr.json ; les identifiants restent ceux de CIG ;
   - la vitesse reste en m/s, comme le HUD du jeu (FIELD_OVERRIDES) ;
   - les touches de page (PILOTE, BORD, ARMES…) sont retirées : les onglets de
-    DRCTouch font la même chose (drop_tab_keys).
+    DRCTouch font la même chose (drop_tab_keys) ;
+  - la page ARMES est réunie avec BORD (merge_weapons).
 
 Aucune dépendance : Python 3.11+ (tomllib).
 """
@@ -41,11 +42,12 @@ OUT = ROOT / "internal" / "config" / "defaults" / "deck.json"
 FR = ROOT / "scripts" / "stardeck-fr.json"
 ICONS = ROOT / "internal" / "web" / "static" / "sc-icons"
 
-# Règles de changement de page de StarDeck (crates/sc-streamdeck/src/switching.rs,
+# Règles de changement de page de StarDeck, sauf l'artilleur (« Ship Weapons » dans
+# StarDeck, page réunie avec BORD : merge_weapons) (crates/sc-streamdeck/src/switching.rs,
 # SwitchRules::default, context.rs Delays::default, life.rs DEFAULT_TIMEOUT,
 # switching.rs DEFAULT_MANUAL_RETURN). « same » = même page que la règle de repli.
 SWITCH = {
-    "pilot": "Flight", "space": "same", "crew": "Ship", "gunner": "Ship Weapons",
+    "pilot": "Flight", "space": "same", "crew": "Ship", "gunner": "Ship",
     "on_foot": "On Foot", "eva": "same", "mining": "Mining", "salvage": "Salvage",
     "scanning": "Scanning", "submodes_from_crew": True,
     "switch_ms": 1000, "altitude_ms": 3000, "manual": "stay", "return_s": 30,
@@ -221,6 +223,34 @@ def drop_tab_keys(decks: list) -> None:
                     k["y"], k["x"] = divmod(i, d["columns"])
 
 
+def merge_weapons(decks: list) -> None:
+    """Réunit la page ARMES (Ship Weapons) avec BORD (Ship), puis la supprime.
+
+    Passent sur BORD, dans ses places vides, les touches qui ne sont ni sur PILOTE ni
+    sur BORD : les commandes d'abord, puis les voyants. Les autres touches ne bougent pas.
+    """
+    def content(k: dict) -> dict:
+        return {n: v for n, v in k.items() if n not in ("x", "y")}
+
+    for d in decks:
+        pages = {p["name"]: p for p in d["pages"]}
+        weapons = pages.get("Ship Weapons")
+        if weapons is None:
+            continue
+        ship = pages["Ship"]["keys"]
+        known = [content(k) for k in pages["Flight"]["keys"] + ship]
+        used = {(k["x"], k["y"]) for k in ship}
+        free = [(x, y) for y in range(d["rows"]) for x in range(d["columns"]) if (x, y) not in used]
+        moved = sorted((k for k in weapons["keys"] if content(k) not in known),
+                       key=lambda k: (k["kind"] == "annunciator", k["y"], k["x"]))
+        if len(moved) > len(free):
+            raise SystemExit(f"{d['id']} : pas assez de place sur BORD pour les touches d'ARMES")
+        for k, (x, y) in zip(moved, free):
+            k["x"], k["y"] = x, y
+            ship.append(k)
+        d["pages"].remove(weapons)
+
+
 def copy_icons(src: pathlib.Path) -> int:
     """Copie tools/sc-icons et l'emblème de StarDeck dans sc-icons/ ; renvoie le nombre de fichiers.
 
@@ -299,6 +329,7 @@ def main() -> int:
         pass
     untranslated = apply_fr(fields, acts, decks)
     drop_tab_keys(decks)
+    merge_weapons(decks)
     n_icons = copy_icons(src)
     lost = missing_icons(acts, decks)
     apply_overrides(fields)

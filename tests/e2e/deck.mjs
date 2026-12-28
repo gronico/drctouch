@@ -98,7 +98,7 @@ try {
   if ((await page.locator(".dk-key").count()) !== 28) fail("XL : 28 touches attendues");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("XL, page PILOTE : aucune touche ne doit doubler un onglet");
   const xlTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
-  if (xlTabs !== "PILOTE BORD ARMES IFCS À PIED SOCIAL MINAGE RÉCUP SCAN") fail("onglets des pages du XL : " + xlTabs);
+  if (xlTabs !== "PILOTE BORD IFCS À PIED SOCIAL MINAGE RÉCUP SCAN") fail("onglets des pages du XL : " + xlTabs);
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
   const info = await page.textContent(".dk-info");
   if (!/pilote/.test(info)) fail("place du joueur non affichée : " + info);
@@ -134,7 +134,8 @@ try {
   if ((await page.getAttribute('#tabs button[data-deck="Ship"]', "aria-current")) !== "page") fail("onglet SHIP non allumé");
   await page.waitForTimeout(1500);
   if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
-  if (await page.locator('.dk-key[data-kind="page"]').count()) fail("XL, page BORD : ARMES et IFCS ne s'ouvrent plus que par leurs onglets");
+  if (await page.locator('.dk-key[data-kind="page"]').count()) fail("XL, page BORD : aucune touche ne doit doubler un onglet");
+  if (!/CARDAN/.test(await keyText(page, 0, 0))) fail("XL, page BORD : commandes d'armes en haut, " + (await keyText(page, 0, 0)));
   if (!/à la main/.test(await page.textContent(".dk-info"))) fail("page manuelle non signalée");
   // Mode minage dans le jeu : le Deck passe sur MINE (après le délai de 1 s).
   const t0 = Date.now();

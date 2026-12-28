@@ -216,6 +216,7 @@ var previousDefaults = map[string][]string{
 		"4eeaee519d6e5852a9388b31352b296a29060b2c6f1f93a5ae87e7c7b9a09e7b", // develop e031b00 (DRCTouch, avant les icônes de CIG)
 		"cd1108875bf135bf31d52e5964f2a754294a4be6000a668c9cbc784746ce9089", // develop c50dd37 à feature/mfd-quantique 71645d6 (touches de page en double avec les onglets)
 		"f3b09acc45aaee01cbf2d3a13577e4c570f8e887191cab2e6b541fca0deee5ff", // feature/mfd-quantique b35997a (touches ARMES et IFCS encore là)
+		"a4e4af8e38e93775d3c55eae79dce2f0479ef7add763870747c9f7ad41166e2d", // feature/mfd-quantique 2c2e790 (page ARMES à part)
 	},
 }
 

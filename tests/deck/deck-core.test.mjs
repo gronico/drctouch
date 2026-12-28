@@ -191,7 +191,9 @@ test("règles de page (switching.rs) sur chaque modèle", () => {
   assert.equal(page(xl, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.altitude": 1 })), "Flight");
   assert.equal(page(xl, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.speed": 1 })), "Flight", "espace : même page que pilote");
   assert.equal(page(xl, seat("CREW", null)), "Ship");
-  assert.equal(page(xl, seat("GUNNER", "TURRET")), "Ship Weapons");
+  assert.equal(page(xl, seat("GUNNER", "TURRET")), "Ship", "artilleur : BORD, qui a les commandes d'armes");
+  const own = { pages: [...xl.pages, { name: "Ship Weapons", keys: [] }] };
+  assert.equal(D.pickPage(own, D.resolve({ ...R, gunner: "Ship Weapons" }, D.place(seat("GUNNER", "TURRET")))), "Ship Weapons", "deck.json personnalisé avec une page ARMES");
   const mk2 = deck.decks.find((d) => d.id === "mk2");
   assert.equal(page(mk2, seat("GUNNER", "TURRET")), "Ship", "sans WEP : SHIP");
   assert.equal(page(plus, seat("GUNNER", "TURRET")), null, "Stream Deck + sans WEP ni SHIP : on reste");

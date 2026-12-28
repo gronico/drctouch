@@ -66,7 +66,7 @@ Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de 
 
 ```json
 {
-  "switch": {"pilot": "Flight", "crew": "Ship", "gunner": "Ship Weapons", "on_foot": "On Foot",
+  "switch": {"pilot": "Flight", "crew": "Ship", "gunner": "Ship", "on_foot": "On Foot",
              "mining": "Mining", "salvage": "Salvage", "scanning": "Scanning", "switch_ms": 1000, "altitude_ms": 3000},
   "fields": {"gear": {"path": "vehicle.flight.state.gear", "label": "TRAIN", "kind": "Enum", "toggle": "v_toggle_landing_system"}},
   "actions": {"v_lights": {"label": "FEUX", "category": "Vaisseau", "glyph": "3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg"}},

@@ -169,7 +169,7 @@ func TestDeckProfiles(t *testing.T) {
 			t.Errorf("%s : pages %v", m.ID, labels)
 		}
 	}
-	// Le XL et le + XL ont toutes les pages de l'article de CIG.
+	// Le XL et le + XL ont toutes les pages de l'article de CIG, sauf ARMES, réunie avec BORD.
 	for _, id := range []string{"xl", "plus-xl"} {
 		for _, m := range d.Decks {
 			if m.ID != id {
@@ -181,7 +181,7 @@ func TestDeckProfiles(t *testing.T) {
 					got = append(got, p.Label)
 				}
 			}
-			if strings.Join(got, " ") != "PILOTE BORD ARMES IFCS À PIED SOCIAL MINAGE RÉCUP SCAN" {
+			if strings.Join(got, " ") != "PILOTE BORD IFCS À PIED SOCIAL MINAGE RÉCUP SCAN" {
 				t.Errorf("%s : pages %v", id, got)
 			}
 		}
@@ -216,10 +216,43 @@ func TestDeckNoTabKeys(t *testing.T) {
 	}
 }
 
-// Règles de changement de page : celles de StarDeck, vers des pages qui existent.
+// Page ARMES réunie avec BORD (XL et + XL) : plus de page à part, et BORD a ses commandes.
+func TestDeckWeaponsInShip(t *testing.T) {
+	want := []string{"wpn_gimbal", "wpn_stagger", "wpn_prec_lines", "wpn_single_pip", "wpn_lag_pip", "wpn_pip_fade", "wpn_magnified"}
+	for _, m := range loadDeck(t).Decks {
+		shown := map[string]bool{} // valeurs de PILOTE et BORD
+		ship := map[string]bool{}
+		for _, p := range m.Pages {
+			if p.Name == "Ship Weapons" {
+				t.Errorf("%s : la page ARMES doit avoir disparu", m.ID)
+			}
+			for _, k := range p.Keys {
+				if p.Name == "Ship" {
+					ship[k.Field] = true
+				}
+				if p.Name == "Ship" || p.Name == "Flight" {
+					shown[k.Field] = true
+				}
+			}
+		}
+		if m.ID != "xl" && m.ID != "plus-xl" {
+			continue
+		}
+		for _, f := range want {
+			if !ship[f] {
+				t.Errorf("%s : %s absent de BORD", m.ID, f)
+			}
+		}
+		if !shown["ann_thr"] {
+			t.Errorf("%s : voyant ann_thr ni sur PILOTE ni sur BORD", m.ID)
+		}
+	}
+}
+
+// Règles de changement de page : celles de StarDeck (artilleur : BORD), vers des pages qui existent.
 func TestDeckSwitchRules(t *testing.T) {
 	d := loadDeck(t)
-	want := map[string]any{"pilot": "Flight", "crew": "Ship", "gunner": "Ship Weapons", "on_foot": "On Foot",
+	want := map[string]any{"pilot": "Flight", "crew": "Ship", "gunner": "Ship", "on_foot": "On Foot",
 		"mining": "Mining", "salvage": "Salvage", "scanning": "Scanning", "space": "same", "eva": "same",
 		"switch_ms": 1000.0, "altitude_ms": 3000.0, "stale_s": 5.0, "dead_timeout_s": 30.0, "manual": "stay"}
 	for k, v := range want {
