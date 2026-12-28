@@ -13,7 +13,7 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac", "crusader", "misc", "esperia", "greycat"], SKINS = { "": "" };
+const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac", "crusader", "misc", "esperia", "greycat", "aopoa"], SKINS = { "": "" };
 for (const n of NAMES) SKINS[n] = block(`html[data-skin="${n}"] {`);
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
@@ -145,6 +145,12 @@ test("Greycat : kaki allumé et jaune-orangé à surveiller ne se confondent pas
   assert.ok(far("lit", "minor-bg") > 110 && far("ok", "warn") > 110, "aplats bien distincts");
   assert.ok(contrast(c("on-lit"), c("lit")) >= 7 && contrast(c("on-minor"), c("minor-bg")) >= 7);
   assert.match(css, /data-skin="greycat"\] \.dk-lampbox\[data-lamp="minor"\]::before \{ box-shadow: inset 0 0 0 2px #ffffff/, "à surveiller : cadre blanc en plus");
+});
+
+test("Aopoa : le turquoise va à l'actif et aux jauges, les valeurs restent blanches", () => {
+  const c = colorOf("aopoa");
+  assert.equal(c("ok"), c("gauge")); assert.equal(c("value"), "#ffffff");
+  assert.ok(contrast(c("on-lit"), c("lit")) >= 7 && contrast(c("on-minor"), c("minor-bg")) >= 7);
 });
 
 test("Consolidated : une valeur vert-jaune n'est pas l'alerte jaune, et le cadre de métal le distingue", () => {

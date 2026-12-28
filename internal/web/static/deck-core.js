@@ -584,7 +584,7 @@
     AEGIS: "AEGS", ANVIL: "ANVL", AOPOA: "XNAA", ARGO: "ARGO", BANU: "BANU", CONSOLIDATED: "CNOU",
     CRUSADER: "CRUS", DRAKE: "DRAK", ESPERIA: "ESPR", GATAC: "GAMA", GREYCAT: "GRIN", KRUGER: "KRIG",
     MIRAI: "MRAI", MISC: "MISC", MUSASHI: "MISC", ORIGIN: "ORIG", ROBERTS: "RSI", RSI: "RSI",
-    TUMBRIL: "TMBL", VANDUUL: "VNCL",
+    TUMBRIL: "TMBL", VANDUUL: "VNCL", XIAN: "XNAA",
   };
   const MAKER_LOGOS = {
     AEGS: "aegs__icon_brand_aegis.svg", ANVL: "anvl__icon_brand_anvil.svg", XNAA: "xnaa__icon_brand_aopoa.svg",

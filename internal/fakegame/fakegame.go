@@ -406,6 +406,8 @@ func maker(class string) string {
 		return "Esperia"
 	case "GRIN":
 		return "Greycat Industrial"
+	case "XNAA":
+		return "Aopoa"
 	case "ARGO":
 		return "Argo Astronautics"
 	case "CNOU":

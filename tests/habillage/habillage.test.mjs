@@ -72,19 +72,23 @@ test("Greycat reconnu, au volant d'un véhicule au sol", () => {
   for (const get of [ship("Greycat ROC", "Greycat Industrial", "GRIN_ROC"), ship("Greycat PTV"), ship("", "", "GRIN_STV")]) assert.equal(shown(get), "greycat");
 });
 
+test("Aopoa reconnu, classes XNAA et XIAN", () => {
+  for (const get of [ship("Aopoa San'tok.yāi", "Aopoa", "XNAA_SanTokYai"), ship("Aopoa Khartu-al"), ship("", "", "XNAA_SanTokYai"), ship("", "", "XIAN_Nox")]) assert.equal(shown(get), "aopoa");
+});
+
 test("Drake reconnu", () => {
   for (const get of [ship("Drake Cutlass Black", "Drake Interplanetary", "DRAK_Cutlass_Black"), ship("Cutlass Black", "Drake Interplanetary"), ship("Drake Clipper"), ship("", "", "DRAK_Clipper")]) assert.equal(shown(get), "drake");
 });
 
 test("autre constructeur, à pied, jeu pas connecté : couleurs de DRCTouch", () => {
-  for (const get of [ship("Aopoa Nox", "Aopoa"), ship("", "", "Anvilla_X"), NONE]) assert.equal(shown(get), "");
+  for (const get of [ship("Tumbril Nova", "Tumbril"), ship("", "", "Anvilla_X"), NONE]) assert.equal(shown(get), "");
   assert.equal(shown(HORNET, false), "");
 });
 
 test("changer de vaisseau : tout de suite dans les deux sens", () => {
   const s = new Skin();
   assert.equal(s.next(HORNET, true, 0), "anvil");
-  assert.equal(s.next(ship("Aopoa Nox"), true, 1), "");
+  assert.equal(s.next(ship("Tumbril Nova"), true, 1), "");
   assert.equal(s.next(HORNET, true, 2), "anvil");
 });
 
@@ -157,7 +161,7 @@ test("sélecteur : bouton entre CrimeStat et solde, choix qui ferme, étoile qui
   board("DRAK_Clipper"); assert.equal(label(), "Anvil", "reste, quel que soit le vaisseau");
   assert.deepEqual(saved, { "drctouch.theme.defaut": "argo", "drctouch.theme": "anvil" });
   row("DRCTouch").one("theme-pick").fire("click"); assert.ok(!("skin" in html.dataset));
-  board("XNAA_Nox"); row("Auto").one("theme-pick").fire("click"); board("XNAA_Nox");
+  board("TMBL_Nova"); row("Auto").one("theme-pick").fire("click"); board("TMBL_Nova");
   assert.equal(label(), "Auto Argo", "marque sans thème : le défaut");
   button.fire("click"); panel.fire("click", { target: panel }); assert.equal(panel.hidden, true, "toucher à côté ferme");
 });

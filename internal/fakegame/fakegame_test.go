@@ -19,6 +19,7 @@ func TestMaker(t *testing.T) {
 		"MISC_Starlancer_MAX": "Musashi Industrial & Starflight Concern",
 		"ESPR_Glaive":         "Esperia",
 		"GRIN_ROC":            "Greycat Industrial",
+		"XNAA_SanTokYai":      "Aopoa",
 		"RSI_Aurora_MR":       "Roberts Space Industries",
 		"inconnu":             "Roberts Space Industries",
 	} {

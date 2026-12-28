@@ -977,6 +977,21 @@ html[data-skin="greycat"] {
   --frame: inset 0 0 0 1px var(--rust);
   --relief: inset 0 0 0 1px #6f6d50, inset 0 1px 0 rgba(255, 255, 255, .07), 0 2px 0 #000;
 }
+/* Aopoa : hologramme xi'an sobre, noir bleuté, traits blancs fins et marques d'angle, facettes turquoise dans un coin, titres
+   au-dessus d'une lueur turquoise, valeurs blanches, jauges et actif turquoise. */
+html[data-skin="aopoa"] {
+  --bg: #04070c; --well: #020408; --surface: #0b1119; --raised: #18212c; --raised-hi: #212c39; --raised-lo: #131b25; --hollow: #1a2430; --line: #324252; --edge: #8ea1b1;
+  --text: #ffffff; --soft: #e3ebf1; --muted: #a7b7c3; --gauge: #35d6dc; --value: #ffffff;
+  --brand: #1d6673; --brand-hi: #206c79; --brand-dark: #0e2a32; --brand-text: #7be9ed; --on-brand: #ffffff; --title: #101c26; --on-title: #ffffff;
+  --ok: #35d6dc; --ok-rgb: 53, 214, 220;
+  --lit: #0d2a32; --lit-line: #35d6dc; --on-lit: #ffffff; --minor: #ffd21f; --minor-bg: #ffd21f; --on-minor: #0a0c10; --trace: #dfe8ee;
+  --radius: 3px;
+  --mark: linear-gradient(var(--trace), var(--trace)) no-repeat;
+  --marks: var(--mark) 0 0 / 12px 2px, var(--mark) 0 0 / 2px 12px, var(--mark) 100% 0 / 12px 2px, var(--mark) 100% 0 / 2px 12px;
+  --facets: linear-gradient(315deg, rgba(53, 214, 220, 0.95) 50%, transparent calc(50% + 1px)) right 3px bottom 3px / 9px 9px no-repeat, linear-gradient(315deg, rgba(53, 214, 220, 0.7) 50%, transparent calc(50% + 1px)) right 14px bottom 3px / 9px 9px no-repeat, linear-gradient(315deg, rgba(53, 214, 220, 0.45) 50%, transparent calc(50% + 1px)) right 25px bottom 3px / 9px 9px no-repeat, linear-gradient(315deg, rgba(53, 214, 220, 0.25) 50%, transparent calc(50% + 1px)) right 36px bottom 3px / 9px 9px no-repeat;
+  --frame: inset 0 0 0 1px #52687a;
+  --relief: inset 0 0 0 1px #6d8294, inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -1223,3 +1238,17 @@ html[data-skin="greycat"] .dk-lampbox::before { border-radius: 2px; } html[data-
 html[data-skin="greycat"] .dk-lampbox[data-lamp="minor"]::before { box-shadow: inset 0 0 0 2px #ffffff; }
 html[data-skin="greycat"] .dk-key.passive:not(.dk-instruments):not([data-kind="annunciators"]) { border-radius: 2px; }
 html[data-skin="greycat"][data-size="phone"] .dk-key[data-kind="annunciators"] { background: var(--well); clip-path: none; }
+
+/* Aopoa : marques d'angle blanches en haut, facettes turquoise en bas à droite. */
+html[data-skin="aopoa"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="aopoa"] #page > .stack > .w, html[data-skin="aopoa"] #page > .dbg,
+html[data-skin="aopoa"] .mfd, html[data-skin="aopoa"] .son-row, html[data-skin="aopoa"] .dk-instruments { border-radius: 0; background: var(--marks), var(--facets), var(--surface); box-shadow: var(--frame); }
+html[data-skin="aopoa"] .dk-instruments { background: var(--marks), var(--facets), var(--well); }
+html[data-skin="aopoa"] .dk-key[data-kind="annunciators"] { border-radius: 0; background: var(--marks), var(--well); box-shadow: var(--frame); }
+html[data-skin="aopoa"] .son-row.pinned { box-shadow: inset 4px 0 0 var(--ok), var(--frame); }
+html[data-skin="aopoa"] .mfd { border-color: transparent; }
+html[data-skin="aopoa"] .heading, html[data-skin="aopoa"] .mfd-name, html[data-skin="aopoa"] .dbg-group, html[data-skin="aopoa"] .grp-title, html[data-skin="aopoa"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; box-shadow: 0 0 0 3px var(--title), 0 1px 0 3px var(--ok), 0 4px 9px 2px rgba(var(--ok-rgb), .32); }
+html[data-skin="aopoa"][data-nav="rail"] #bar { border-right-color: var(--ok); } html[data-skin="aopoa"][data-nav="bar"] #bar { border-top-color: var(--ok); }
+html[data-skin="aopoa"] #band { border-bottom-color: var(--trace); } html[data-skin="aopoa"] #foot { border-top-color: var(--line); }
+html[data-skin="aopoa"] #bar #tabs button[aria-current="page"]:not(.tab-test), html[data-skin="aopoa"] .chip.son-out.on { box-shadow: inset 0 0 0 1.5px #ffffff, inset 0 0 14px rgba(var(--ok-rgb), .55); }
+html[data-skin="aopoa"] .dk-key:not([data-kind="annunciators"]) { border-radius: calc(var(--k) * .05); }
+html[data-skin="aopoa"] .dk-lampbox::before { border-radius: 2px; }

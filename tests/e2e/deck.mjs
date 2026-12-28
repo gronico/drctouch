@@ -38,6 +38,7 @@ const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-
   "misc-pilote-tablette.png", "misc-cockpit-tablette.png", "misc-pilote-telephone.png",
   "esperia-pilote-tablette.png", "esperia-cockpit-tablette.png", "esperia-pilote-telephone.png",
   "greycat-pilote-tablette.png", "greycat-cockpit-tablette.png", "greycat-pilote-telephone.png",
+  "aopoa-pilote-tablette.png", "aopoa-cockpit-tablette.png", "aopoa-pilote-telephone.png",
   "theme-panneau-tablette.png", "theme-panneau-telephone.png"];
 const LIMITE_PAGE = 1000;
 let other; // deuxième faux jeu, à bord d'un vaisseau qui a son habillage
@@ -409,7 +410,7 @@ try {
 
   await settle(() => pp.evaluate(() => document.querySelector(".dk-face").getBoundingClientRect().right > window.innerWidth + 1), (spill) => !spill, "téléphone : la façade déborde");
 
-  // ---------- Habillages : un autre faux jeu, à bord d'un Hornet, d'un Gladius, d'une MOLE, d'une Mustang, d'un Cutlass, d'un Wolf, d'une Fury, d'un 300i, d'une Aurora, d'un Defender, d'un Syulen, d'un Spirit, d'un Starlancer, d'un Glaive puis d'un ROC ----------
+  // ---------- Habillages : un autre faux jeu, à bord d'un Hornet, d'un Gladius, d'une MOLE, d'une Mustang, d'un Cutlass, d'un Wolf, d'une Fury, d'un 300i, d'une Aurora, d'un Defender, d'un Syulen, d'un Spirit, d'un Starlancer, d'un Glaive, d'un ROC puis d'un San'tok.yāi ----------
   const skinOf = (p) => p.evaluate(() => document.documentElement.dataset.skin || "");
   if ((await skinOf(page)) || (await skinOf(pp))) fail("thème DRCTouch choisi : attendu même à bord d'un RSI");
   // Sélecteur de thème : choix à la main gardé au rechargement, étoile du défaut, Auto qui suit la marque (sans marque : tests/habillage).
@@ -438,7 +439,7 @@ try {
   await page.keyboard.press("Escape");
   await pick("DRCTouch");
   if (await skinOf(page)) fail("retour au thème DRCTouch");
-  for (const [skin, ship] of [["anvil", "ANVL_Hornet_F7C"], ["aegis", "AEGS_Gladius"], ["argo", "ARGO_MOLE"], ["consolidated", "CNOU_Mustang_Alpha"], ["drake", "DRAK_Cutlass_Black"], ["kruger", "KRIG_L21_Wolf"], ["mirai", "MRAI_Fury"], ["origin", "ORIG_300i"], ["rsi", "RSI_Aurora_MR"], ["banu", "BANU_Defender"], ["gatac", "GAMA_Syulen"], ["crusader", "CRUS_Spirit_C1"], ["misc", "MISC_Starlancer_MAX"], ["esperia", "ESPR_Glaive"], ["greycat", "GRIN_ROC"]]) {
+  for (const [skin, ship] of [["anvil", "ANVL_Hornet_F7C"], ["aegis", "AEGS_Gladius"], ["argo", "ARGO_MOLE"], ["consolidated", "CNOU_Mustang_Alpha"], ["drake", "DRAK_Cutlass_Black"], ["kruger", "KRIG_L21_Wolf"], ["mirai", "MRAI_Fury"], ["origin", "ORIG_300i"], ["rsi", "RSI_Aurora_MR"], ["banu", "BANU_Defender"], ["gatac", "GAMA_Syulen"], ["crusader", "CRUS_Spirit_C1"], ["misc", "MISC_Starlancer_MAX"], ["esperia", "ESPR_Glaive"], ["greycat", "GRIN_ROC"], ["aopoa", "XNAA_SanTokYai"]]) {
     other = startServer(exe, mkdtempSync(join(tmpdir(), `drctouch-${skin}-`)), { DRCTOUCH_HORS_LIGNE: "1", DRCTOUCH_FAUX_VAISSEAU: ship });
     const otherAdmin = await waitFor(other.admin, "démarrage du faux jeu " + skin);
     for (const [name, size] of [["tablette", { viewport: { width: 1180, height: 820 } }], ["telephone", { viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2 }]]) {
@@ -467,7 +468,7 @@ try {
     for (const f of DOC_SHOTS) copyFileSync(join(shots, f), join(process.env.DOC_CAPTURES, f));
     console.log("captures de la documentation mises à jour dans", process.env.DOC_CAPTURES);
   }
-  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone, habillages Anvil, Aegis, Argo, Consolidated, Drake, Kruger, Mirai, Origin, RSI, Banu, Gatac, Crusader, MISC, Esperia et Greycat, sélecteur de thème). Captures dans", shots);
+  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone, habillages Anvil, Aegis, Argo, Consolidated, Drake, Kruger, Mirai, Origin, RSI, Banu, Gatac, Crusader, MISC, Esperia, Greycat et Aopoa, sélecteur de thème). Captures dans", shots);
 } finally {
   server.stop();
   if (other) other.stop();
