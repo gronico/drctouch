@@ -94,7 +94,7 @@ func TestCrestHasNoBackground(t *testing.T) {
 		}
 	}
 	css, _ := staticFS.ReadFile("static/style.css")
-	if n := strings.Count(string(css), `url("/blason.png") center / contain no-repeat`); n != 3 || strings.Contains(string(css), "/icon-") {
-		t.Errorf("style.css : blason sans fond attendu dans le rail, l'appairage et les pages d'aide (%d trouvés), sans autre icône", n)
+	if n := strings.Count(string(css), `url("/blason.png") center / contain no-repeat`); n != 4 || strings.Contains(string(css), "/icon-") {
+		t.Errorf("style.css : blason sans fond attendu dans le rail, l'appairage, les pages d'aide et le sélecteur de thème (%d trouvés), sans autre icône", n)
 	}
 }
