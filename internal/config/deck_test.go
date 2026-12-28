@@ -103,6 +103,9 @@ func TestDeckProfiles(t *testing.T) {
 		if !ok || m.Columns != w[0] || m.Rows != w[1] || m.Encoders != w[2] {
 			t.Errorf("%s : %d×%d, %d molettes, attendu %v", m.ID, m.Columns, m.Rows, m.Encoders, w)
 		}
+		if m.ID == "plus-xl" && m.Label != "Tablette" {
+			t.Errorf("plus-xl : nom affiché %q, « Tablette » attendu", m.Label)
+		}
 		names := map[string]bool{}
 		for _, p := range m.Pages {
 			if names[p.Name] {

@@ -19,7 +19,7 @@ de page automatique et les profils de chaque modèle de Stream Deck
     icône (« glyph » d'assets.toml, « danger » pour la dessiner en rouge) et
     chaque dossier la sienne (« icon ») ;
     la police de CIG n'est pas reprise ;
-  - les libellés affichés (pages, touches, actions, valeurs) sont traduits en
+  - les libellés affichés (modèles, pages, touches, actions, valeurs) sont traduits en
     français d'après scripts/stardeck-fr.json ; les identifiants restent ceux de CIG ;
   - la vitesse reste en m/s, comme le HUD du jeu (FIELD_OVERRIDES) ;
   - les touches de page (PILOTE, BORD, ARMES…) sont retirées : les onglets de
@@ -180,6 +180,7 @@ def apply_fr(fields: dict, acts: dict, decks: list) -> list[str]:
         else:
             missing.append(f"catégorie {a['category']}")
     for d in decks:
+        d["label"] = fr["models"].get(d["id"], d["label"])
         for p in d["pages"]:
             if p["name"] in fr["pages"]:
                 p["label"] = fr["pages"][p["name"]]

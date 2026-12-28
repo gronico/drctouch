@@ -1,10 +1,11 @@
 {
- "_doc": "Libellés français des profils de StarDeck, appliqués par scripts/import-stardeck.py. Seul ce qui s'affiche est traduit : noms de pages, identifiants d'actions et de valeurs restent ceux de CIG.",
+ "_doc": "Libellés français des profils de StarDeck, appliqués par scripts/import-stardeck.py. Seul ce qui s'affiche est traduit : noms de modèles et de pages, identifiants d'actions et de valeurs restent ceux de CIG.",
  "pages": {
   "Flight": "PILOTE", "Ship": "BORD", "On Foot": "À PIED", "Social": "SOCIAL", "Mining": "MINAGE",
   "Salvage": "RÉCUP", "Scanning": "SCAN", "Ship Weapons": "ARMES", "Ship IFCS": "IFCS",
   "Signal": "SIGNES", "Happy": "JOIE", "Hostile": "HOSTILE", "Mood": "HUMEUR"
  },
+ "models": {"plus-xl": "Tablette"},
  "key_labels": {
   "PILOT": "PILOTE", "COMMS": "RADIO", "HEART RATE": "POULS", "G METER": "G-MÈTRE", "PWR": "ÉNERGIE"
  },

@@ -218,6 +218,7 @@ var previousDefaults = map[string][]string{
 		"f3b09acc45aaee01cbf2d3a13577e4c570f8e887191cab2e6b541fca0deee5ff", // feature/mfd-quantique b35997a (touches ARMES et IFCS encore là)
 		"a4e4af8e38e93775d3c55eae79dce2f0479ef7add763870747c9f7ad41166e2d", // feature/mfd-quantique 2c2e790 (page ARMES à part)
 		"09a99f323b407bb2a46228be769691af85bc00224f41b71a4e4498c6b700df6b", // feature/mfd-quantique 48bc61f (page IFCS à part, bandes tactiles sur BORD)
+		"4f16ebe6caa16558866fb4334b2b3a3f99ea6301b4973a37e36e419f839c19ea", // feature/mfd-quantique 469e34a (modèle « Tablette » encore nommé Stream Deck + XL)
 	},
 }
 
