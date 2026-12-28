@@ -118,9 +118,11 @@ Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent t
 
 À bord d'un **Consolidated Outland** : gris bleuté, épais cadres de métal clair aux coins coupés, titres gris entre deux filets blancs, touches à cadre turquoise, jauges cyan et valeurs vert-jaune. Un voyant allumé est un carré sombre à cadre blanc ; à surveiller, il devient **clair à cadre jaune épais**.
 
+À bord d'un **Drake** : vieil écran ambré, brun chaud à fines lignes de balayage, titres ambre entre deux filets, onglet ouvert crème, jauges crème et touches actives pêche. Un voyant allumé est un rectangle brun à cadre clair ; à surveiller, il devient un **carré orange plein**.
+
 Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuses et les rayures des onglets de test restent les mêmes.
 
-C'est automatique : la page change dès que tu prends place, et reprend ses couleurs habituelles environ deux secondes après que tu as quitté le vaisseau, ou tout de suite si tu passes dans le vaisseau d'un autre constructeur. Anvil, Aegis, Argo et Consolidated Outland ont leur habillage pour l'instant.
+C'est automatique : la page change dès que tu prends place, et reprend ses couleurs habituelles environ deux secondes après que tu as quitté le vaisseau, ou tout de suite si tu passes dans le vaisseau d'un autre constructeur. Anvil, Aegis, Argo, Consolidated Outland et Drake ont leur habillage pour l'instant.
 
 ![Page PILOTE à bord d'un Anvil](captures/anvil-pilote-tablette.png)
 
@@ -145,6 +147,12 @@ C'est automatique : la page change dès que tu prends place, et reprend ses coul
 ![Page Cockpit à bord d'un Consolidated Outland](captures/consolidated-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Consolidated Outland, sur un téléphone](captures/consolidated-pilote-telephone.png)
+
+![Page PILOTE à bord d'un Drake](captures/drake-pilote-tablette.png)
+
+![Page Cockpit à bord d'un Drake](captures/drake-cockpit-tablette.png)
+
+![Page PILOTE à bord d'un Drake, sur un téléphone](captures/drake-pilote-telephone.png)
 
 ### Bandeaux du haut et du bas
 
@@ -224,8 +232,8 @@ Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces :
 | Voyant | Sens |
 | --- | --- |
 | Le nom seul, gris | Éteint |
-| Carré vert plein (sombre à cadre clair à bord d'un Aegis, à cadre jaune à bord d'un Argo, à cadre blanc à bord d'un Consolidated Outland) | Tout va bien |
-| Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis, carré orange plein à bord d'un Argo, carré clair à cadre jaune à bord d'un Consolidated Outland) | À surveiller |
+| Carré vert plein (sombre à cadre clair à bord d'un Aegis, à cadre jaune à bord d'un Argo, à cadre blanc à bord d'un Consolidated Outland, brun à cadre clair à bord d'un Drake) | Tout va bien |
+| Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis, carré orange plein à bord d'un Argo ou d'un Drake, carré clair à cadre jaune à bord d'un Consolidated Outland) | À surveiller |
 | Carré rouge plein | Grave |
 
 Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi de G-SAFE, ESP et CARDANS, qui sont aussi sur BORD ; sur Mobile, le milieu de la page.

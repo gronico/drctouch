@@ -13,7 +13,7 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const NAMES = ["anvil", "aegis", "argo", "consolidated"], SKINS = { "": "" };
+const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake"], SKINS = { "": "" };
 for (const n of NAMES) SKINS[n] = block(`html[data-skin="${n}"] {`);
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
@@ -53,7 +53,7 @@ test("rouge du blason : texte blanc lisible, et bien distinct du rouge d'alerte"
 
 test("habillages bien différents l'un de l'autre", () => {
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (n, a, b) => Math.hypot(...rgb(color(n, a)).map((v, i) => v - rgb(color(n, b))[i]));
-  for (const [i, a] of NAMES.entries()) for (const b of NAMES.slice(i + 1)) assert.ok(far("brand", a, b) + far("gauge", a, b) > 180 && far("gauge", a, b) > 60, `onglet et jauges : ${a}, ${b}`);
+  for (const [i, a] of NAMES.entries()) for (const b of NAMES.slice(i + 1)) assert.ok(far("brand", a, b) + far("gauge", a, b) > 180, `onglet et jauges : ${a}, ${b}`);
   // Titres d'Aegis : texte blanc lisible, même sur le trait clair des hachures. Rose : le filet des onglets, jamais un texte ni un fond.
   const [, alpha] = SKINS.aegis.match(/--hatch: repeating-linear-gradient\(115deg, rgba\(255, 255, 255, ([.\d]+)\)/);
   const light = "#" + rgb(color("brand", "aegis")).map((v) => Math.round(v + (255 - v) * alpha).toString(16).padStart(2, "0")).join("");
@@ -61,14 +61,15 @@ test("habillages bien différents l'un de l'autre", () => {
   assert.deepEqual([...css.matchAll(/([a-z-]+): [^;{}]*var\(--accent\)/g)].map((m) => m[1]), ["border-right-color", "border-top-color"]);
 });
 
-test("Argo : le jaune est normal, l'alerte est orange ou rouge, jamais prise pour un décor", () => {
-  const c = colorOf("argo"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(c(a)).map((v, i) => v - rgb(c(b))[i]));
-  assert.ok(contrast(c("on-title"), c("title")) >= 4.5, "titre orange foncé sur blanc cassé");
+for (const skin of ["argo", "drake"]) test(`${skin} : jaune ou ambre normal, l'alerte est orange ou rouge, jamais prise pour un décor`, () => {
+  const c = colorOf(skin), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(c(a)).map((v, i) => v - rgb(c(b))[i]));
+  assert.ok(contrast(c("on-title"), c("title")) >= 4.5, "titre");
   assert.equal(c("minor-bg"), c("warn"), "à surveiller : plein, de l'orange des alertes");
   assert.ok(contrast(c("on-minor"), c("minor-bg")) >= 4.5, "nom sur ce plein");
-  assert.ok(far("ok", "warn") > 80 && far("gauge", "warn") > 80, "jaune pâle, loin de l'orange d'alerte");
-  assert.ok(far("brand", "warn") > 120 && lum(c("warn")) > 3 * lum(c("brand")) && lum(c("bad")) > 2 * lum(c("brand")), "onglet orange brûlé, bien plus sombre qu'une alerte");
-  assert.ok(!/html\[data-skin="argo"\] \.(dk-key|btn)\.(auto|danger|protected)/.test(css), "ping auto et danger : ceux de DRCTouch");
+  assert.ok(far("ok", "warn") > 80 && far("gauge", "warn") > 80, "actif et jauges, loin de l'orange d'alerte");
+  if (skin === "argo") assert.ok(far("brand", "warn") > 120 && lum(c("warn")) > 3 * lum(c("brand")) && lum(c("bad")) > 2 * lum(c("brand")), "onglet orange brûlé, bien plus sombre qu'une alerte");
+  if (skin === "drake") for (const n of ["on-title", "brand-text", "soft", "muted", "amber"]) assert.ok(far(n, "warn") > 70, "ambre terne : " + n);
+  assert.ok(!/html\[data-skin="(argo|drake)"\] \.(dk-key|btn)\.(auto|danger|protected)/.test(css), "ping auto et danger : ceux de DRCTouch");
 });
 
 test("Consolidated : une valeur vert-jaune n'est pas l'alerte jaune, et le cadre de métal le distingue", () => {

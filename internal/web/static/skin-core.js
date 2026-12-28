@@ -8,7 +8,7 @@
   // Ajoutés à l'abonnement de chaque page : l'habillage vaut partout.
   const PATHS = [NAME, MAKER, CLASS];
   // Code du constructeur → data-skin. Un constructeur absent garde les couleurs de DRCTouch.
-  const SKINS = { ANVL: "anvil", AEGS: "aegis", ARGO: "argo", CNOU: "consolidated" };
+  const SKINS = { ANVL: "anvil", AEGS: "aegis", ARGO: "argo", CNOU: "consolidated", DRAK: "drake" };
   // Constructeur inconnu un instant (changement de page, coupure brève) : l'habillage reste, sans clignoter.
   const HOLD_MS = 2000;
 

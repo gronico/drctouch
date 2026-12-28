@@ -30,15 +30,19 @@ test("Consolidated Outland, en deux mots, reconnu à son nom, son constructeur o
   for (const get of [ship("Consolidated Outland Mustang Alpha", "Consolidated Outland", "CNOU_Mustang_Alpha"), ship("Mustang Alpha", "Consolidated Outland"), ship("C.O. Nomad", "Consolidated Outland"), ship("CO Nomad", "Consolidated Outland"), ship("Consolidated Outland Nomad"), ship("", "", "CNOU_Nomad")]) assert.equal(shown(get), "consolidated");
 });
 
+test("Drake reconnu", () => {
+  for (const get of [ship("Drake Cutlass Black", "Drake Interplanetary", "DRAK_Cutlass_Black"), ship("Cutlass Black", "Drake Interplanetary"), ship("Drake Clipper"), ship("", "", "DRAK_Clipper")]) assert.equal(shown(get), "drake");
+});
+
 test("autre constructeur, à pied, jeu pas connecté : couleurs de DRCTouch", () => {
-  for (const get of [ship("RSI_Aurora_MR_1001", "Roberts Space Industries", "RSI_Aurora_MR"), ship("Drake Clipper", "Drake Interplanetary"), ship("", "", "Anvilla_X"), NONE]) assert.equal(shown(get), "");
+  for (const get of [ship("RSI_Aurora_MR_1001", "Roberts Space Industries", "RSI_Aurora_MR"), ship("Greycat PTV", "Greycat Industrial"), ship("", "", "Anvilla_X"), NONE]) assert.equal(shown(get), "");
   assert.equal(shown(HORNET, false), "");
 });
 
 test("changer de vaisseau : tout de suite dans les deux sens", () => {
   const s = new Skin();
   assert.equal(s.next(HORNET, true, 0), "anvil");
-  assert.equal(s.next(ship("Drake Clipper"), true, 1), "");
+  assert.equal(s.next(ship("Greycat PTV"), true, 1), "");
   assert.equal(s.next(HORNET, true, 2), "anvil");
 });
 

@@ -814,6 +814,19 @@ html[data-skin="consolidated"] {
   --weave: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 3px);
   --relief: inset 0 0 0 1px #2ba3ab, inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 0 #000;
 }
+/* Drake : vieil écran ambré, brun chaud à lignes de balayage, titres ambre entre deux filets, onglet ouvert crème, actif pêche.
+   L'ambre du décor reste terne : l'orange vif est celui des alertes, d'où un voyant à surveiller en plein orange. */
+html[data-skin="drake"] {
+  --bg: #100b05; --well: #0a0703; --surface: #251a0c; --raised: #32251a; --raised-hi: #40301f; --raised-lo: #291e14; --hollow: #2a1f12; --line: #57421f; --edge: #a58a5c;
+  --text: #fff6e2; --soft: #e6cfa2; --muted: #c4a672; --gauge: #fff0cc;
+  --brand: #f0dfb6; --brand-hi: #fbeecb; --brand-dark: #3d2a10; --brand-text: #e8bd78; --on-brand: #2a1a05; --title: #3d2a10; --on-title: #f0c682;
+  --ok: #ffdba8; --ok-rgb: 255, 219, 168;
+  --lit: #33230f; --lit-line: #ffdba8; --minor: #ffb02e; --minor-bg: #ffb02e; --on-minor: #101113; --amber: #a87a3a;
+  --radius: 4px;
+  --scan: repeating-linear-gradient(0deg, rgba(255, 190, 90, .045) 0 1px, transparent 1px 3px);
+  --frame: inset 0 0 0 1px var(--amber), inset 0 0 26px rgba(255, 170, 60, .13);
+  --relief: inset 0 0 0 1px #79603a, inset 0 1px 0 rgba(255, 240, 210, .10), 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -875,3 +888,11 @@ html[data-skin="consolidated"] #band { border-bottom-color: var(--metal); } html
 html[data-skin="consolidated"] .heading, html[data-skin="consolidated"] .mfd-name, html[data-skin="consolidated"] .dbg-group, html[data-skin="consolidated"] .grp-title, html[data-skin="consolidated"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; background: var(--weave), var(--brand); box-shadow: 0 0 0 3px var(--brand), 0 -1px 0 3px var(--text), 0 1px 0 3px var(--text); }
 html[data-skin="consolidated"] #bar #tabs button[aria-current="page"]:not(.tab-test), html[data-skin="consolidated"] .chip.son-out.on { box-shadow: inset 0 0 0 2px var(--ok); }
 html[data-skin="consolidated"] .dk-lampbox::before { border-radius: 6px; } html[data-skin="consolidated"] .dk-lampbox[data-lamp="minor"]::before { box-shadow: inset 0 0 0 3px var(--minor); }
+
+/* Drake : lignes de balayage sur les écrans, titres entre deux filets crème. */
+html[data-skin="drake"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="drake"] #page > .stack > .w, html[data-skin="drake"] #page > .dbg,
+html[data-skin="drake"] .mfd, html[data-skin="drake"] .son-row, html[data-skin="drake"] .dk-instruments, html[data-skin="drake"] .dk-key[data-kind="annunciators"] { background: var(--scan), var(--surface); box-shadow: var(--frame); }
+html[data-skin="drake"] .dk-instruments, html[data-skin="drake"] .dk-key[data-kind="annunciators"] { background-color: var(--well); border-radius: 4px; }
+html[data-skin="drake"] .mfd { border-color: transparent; }
+html[data-skin="drake"] .dk-key, html[data-skin="drake"] .chip, html[data-skin="drake"] #bar #tabs button { border-radius: 4px; }
+html[data-skin="drake"] .heading, html[data-skin="drake"] .mfd-name, html[data-skin="drake"] .dbg-group, html[data-skin="drake"] .grp-title, html[data-skin="drake"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; background: var(--scan), var(--title); box-shadow: 0 0 0 3px var(--title), 0 -1px 0 3px var(--soft), 0 1px 0 3px var(--soft); }
