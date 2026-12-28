@@ -427,9 +427,14 @@
 
   // Ancien identifiant d'un modèle : encore dans un deck.json personnalisé ou le choix gardé par un appareil.
   const modelId = (id) => (id === "plus-xl" ? "tablette" : id);
-  // Modèle choisi sur cet appareil, réenregistré sous son nouvel identifiant.
-  function savedModel(storage, key) {
+  // DRCTouch livre deux modèles et choisit d'après l'appareil (modelFor). Seul un deck.json
+  // personnalisé en a d'autres : le choix du modèle s'affiche alors.
+  const ownModels = (decks) => decks.some((d) => d.id !== "tablette" && d.id !== "mobile");
+  // Modèle choisi sur cet appareil, réenregistré sous son nouvel identifiant ; "" : automatique.
+  // Sans modèle personnalisé, un ancien choix ne compte plus : il est effacé.
+  function savedModel(decks, storage, key) {
     const old = storage.getItem(key) || "", id = modelId(old);
+    if (!ownModels(decks)) { if (old) storage.removeItem(key); return ""; }
     if (id !== old) storage.setItem(key, id);
     return id;
   }
@@ -560,7 +565,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, modelId, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf,
+    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

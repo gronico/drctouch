@@ -7,8 +7,9 @@ Usage :
 
 Écrit internal/config/defaults/deck.json : le catalogue des valeurs (fields.toml),
 les libellés des actions (actions.toml + assets.toml), les règles de changement
-de page automatique et les profils de chaque modèle de Stream Deck
-(profiles.toml + profiles/*.toml), convertis pour DRCTouch :
+de page automatique et les profils des deux modèles de DRCTouch, Tablette (le
+Stream Deck + XL de StarDeck : profiles.toml et profiles/plus-xl.toml) et Mobile,
+convertis pour DRCTouch :
 
   - chemins de télémétrie renommés comme dans DRCTouch (vehicle.state → vehicle) ;
   - une touche qui tape une touche libre du clavier (press_kind = "keys") perd
@@ -69,11 +70,8 @@ FIELD_OVERRIDES = {
     },
 }
 
-# Identifiants de modèle propres à DRCTouch ; les fichiers de StarDeck gardent les leurs.
-MODEL_IDS = {"plus-xl": "tablette"}
-
-# Modèles de StarDeck que DRCTouch ne propose pas.
-REMOVED_MODELS = {"xl", "mk2", "galleon"}
+# Seul modèle repris de StarDeck, le Stream Deck + XL : c'est la Tablette de DRCTouch.
+SOURCE_MODEL = "plus-xl"
 
 # Ordre des commandes d'IFCS sur BORD (merge_ifcs) ; les autres touches suivent.
 IFCS_ORDER = [
@@ -349,7 +347,7 @@ def merge_ifcs(decks: list) -> None:
 
 
 def build_mobile(decks: list) -> None:
-    """Remplace le modèle Mobile par celui de DRCTouch : 9×3, avec les touches de la Tablette.
+    """Ajoute le modèle Mobile de DRCTouch : 9×3, avec les touches de la Tablette.
 
     Page debout, deck.js replie la grille par blocs de « fold » colonnes (DeckCore.fold) : 3×9.
     Mêmes pages que la Tablette, sans bandes tactiles, plus RÉGLAGES, ouvert depuis BORD. Un
@@ -380,8 +378,7 @@ def build_mobile(decks: list) -> None:
         page = {n: v for n, v in p.items() if n not in ("columns", "rows", "dials")}
         page["keys"] = [{**pool[n], "x": i % 9, "y": i // 9} for i, n in enumerate(names) if n != "."]
         pages.append(page)
-    mobile = {"id": "mobile", "label": "Mobile", "columns": 9, "rows": 3, "fold": 3, "pages": pages}
-    decks[:] = [mobile if d["id"] == "mobile" else d for d in decks]
+    decks.append({"id": "mobile", "label": "Mobile", "columns": 9, "rows": 3, "fold": 3, "pages": pages})
 
 
 def copy_icons(src: pathlib.Path) -> int:
@@ -428,30 +425,17 @@ def main() -> int:
         acts[a["name"]] = x
 
     dropped: list[str] = []
-    files = {}
-    decks = []
-    for dev in load("profiles.toml")["device"]:
-        if dev["id"] in REMOVED_MODELS:
-            continue
-        base = dev.get("twin_of", dev["id"])  # un jumeau lit les pages d'un autre modèle, même retiré
-        if base not in files:
-            files[base] = load(f"profiles/{base}.toml")
-        prof = files[base]
-        d = {"id": MODEL_IDS.get(dev["id"], dev["id"]), "label": dev["label"], "columns": dev["columns"], "rows": dev["rows"]}
-        if dev.get("encoders") and "twin_of" not in dev:
-            d["encoders"] = dev["encoders"]
-        pages = [convert_page(p, dropped, dev["id"]) for p in prof.get("page", [])]
-        # Dossiers (sous-pages, ex. émotes) : comme une page, avec « parent ».
-        # Sur Stream Deck, la touche 0,0 d'un dossier ramène au parent.
-        for f in prof.get("folder", []):
-            page = convert_page(f, dropped, dev["id"])
-            page["folder"] = True
-            pages.append(page)
-        if "twin_of" in dev:
-            for p in pages:
-                p.pop("dials", None)
-        d["pages"] = pages
-        decks.append(d)
+    dev = next(d for d in load("profiles.toml")["device"] if d["id"] == SOURCE_MODEL)
+    prof = load(f"profiles/{SOURCE_MODEL}.toml")
+    pages = [convert_page(p, dropped, SOURCE_MODEL) for p in prof.get("page", [])]
+    # Dossiers (sous-pages, ex. émotes) : comme une page, avec « parent ».
+    # Sur Stream Deck, la touche 0,0 d'un dossier ramène au parent.
+    for f in prof.get("folder", []):
+        page = convert_page(f, dropped, SOURCE_MODEL)
+        page["folder"] = True
+        pages.append(page)
+    decks = [{"id": "tablette", "label": dev["label"], "columns": dev["columns"], "rows": dev["rows"],
+              "encoders": dev["encoders"], "pages": pages}]
 
     commit = ""
     try:

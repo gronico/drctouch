@@ -89,8 +89,7 @@ func TestDeckProfiles(t *testing.T) {
 		t.Errorf("provenance incomplète : %v", d.Source)
 	}
 	want := map[string][3]int{ // colonnes, rangées, molettes
-		"plus": {4, 2, 4}, "tablette": {8, 4, 6},
-		"virtual": {3, 4, 0}, "mini": {3, 2, 0}, "neo": {4, 2, 0}, "mobile": {9, 3, 0},
+		"tablette": {8, 4, 6}, "mobile": {9, 3, 0},
 	}
 	if len(d.Decks) != len(want) {
 		t.Fatalf("%d modèles, %d attendus", len(d.Decks), len(want))
@@ -144,7 +143,7 @@ func TestDeckProfiles(t *testing.T) {
 					t.Errorf("%s %s : page %q absente", where, at, k.Target)
 				}
 				for _, a := range k.Also {
-					if !names[a] && m.ID != "plus" {
+					if !names[a] {
 						t.Errorf("%s %s : page associée %q absente", where, at, a)
 					}
 				}
@@ -179,8 +178,8 @@ func TestDeckProfiles(t *testing.T) {
 			t.Errorf("%s : pages %v", m.ID, labels)
 		}
 	}
-	// La Tablette a toutes les pages de l'article de CIG, sauf ARMES et IFCS, réunies avec BORD.
-	for _, id := range []string{"tablette"} {
+	// Toutes les pages de l'article de CIG, sauf ARMES et IFCS, réunies avec BORD.
+	for _, id := range []string{"tablette", "mobile"} {
 		for _, m := range d.Decks {
 			if m.ID != id {
 				continue
@@ -368,16 +367,13 @@ func TestDeckSwitchRules(t *testing.T) {
 		}
 	}
 	for _, m := range d.Decks {
-		if m.ID != "tablette" {
-			continue
-		}
 		names := map[string]bool{}
 		for _, p := range m.Pages {
 			names[p.Name] = true
 		}
 		for _, k := range []string{"pilot", "crew", "gunner", "on_foot", "mining", "salvage", "scanning"} {
 			if !names[d.Switch[k].(string)] {
-				t.Errorf("règle %s : page %v absente de la Tablette", k, d.Switch[k])
+				t.Errorf("règle %s : page %v absente de %s", k, d.Switch[k], m.ID)
 			}
 		}
 	}
@@ -456,7 +452,7 @@ func TestDeckDangerousActionsProtected(t *testing.T) {
 	}
 }
 
-// Lecture de deck.json à chaque démarrage : rapide malgré ses 120 Ko.
+// Lecture de deck.json à chaque démarrage : rapide malgré ses 85 Ko.
 func BenchmarkDeckLoad(b *testing.B) {
 	s, err := Open(b.TempDir(), secret.Plain{})
 	if err != nil {

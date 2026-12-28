@@ -1,4 +1,4 @@
-// DRCTouch : molettes du Deck et leur bande tactile (Stream Deck + et Tablette).
+// DRCTouch : molettes du Deck et leur bande tactile (Tablette, et modèles à molettes d'un deck.json personnalisé).
 "use strict";
 
 // Sur la Tablette, seules les bandes tactiles sont dessinées (pas de ◀ ● ▶) et elles

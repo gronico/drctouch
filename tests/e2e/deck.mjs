@@ -23,7 +23,7 @@ let out = "";
 proc.stdout.on("data", (d) => { out += d; });
 proc.stderr.on("data", (d) => { out += d; });
 
-const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-plus-tablette.png", "deck-mine-tablette.png", "deck-dossier-tablette.png", "deck-telephone.png", "deck-telephone-couche.png"];
+const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mine-tablette.png", "deck-dossier-tablette.png", "deck-telephone.png", "deck-telephone-couche.png"];
 const LIMITE_PAGE = 1000;
 
 async function waitFor(f, what, ms = 10000) {
@@ -62,6 +62,8 @@ try {
     if (r.status() === 404 && new URL(r.url()).pathname.startsWith("/api/vaisseau/")) return;
     errors.push(`${r.status()} ${r.url()}`);
   });
+  // Modèle choisi du temps des six modèles, encore gardé par l'appareil.
+  await page.addInitScript(() => { localStorage.setItem("drctouch.deck.modele", "mini"); localStorage.setItem("drctouch.deck.auto", "1"); });
   await page.goto(await pairing());
   // Le Deck est l'affichage principal : ses pages en premier dans la barre des
   // onglets, puis seulement Personnage, Vaisseau, MFD, Diagnostic et Son.
@@ -92,8 +94,11 @@ try {
   console.log(`onglet Deck : ${first} ms au premier affichage (profils téléchargés), ${best} ms ensuite`);
   if (best > LIMITE_PAGE) fail("onglet Deck trop lent : " + best + " ms");
 
-  // Modèle Tablette : 8×4 touches, page PILOT choisie toute seule (siège pilote, mode vol).
-  await page.selectOption(".dk-model", "tablette");
+  // Modèle d'après l'appareil : Tablette, sans choix à l'écran ; un ancien choix gardé est effacé.
+  if (await page.locator(".dk-model").count()) fail("deck.json livré : aucun choix du modèle attendu");
+  const kept = await page.evaluate(() => [localStorage.getItem("drctouch.deck.modele"), localStorage.getItem("drctouch.deck.auto")]);
+  if (kept[0] !== null || kept[1] !== "1") fail("ancien choix du modèle : " + JSON.stringify(kept));
+  // 8×4 touches, page PILOT choisie toute seule (siège pilote, mode vol).
   await page.waitForSelector(".dk-key[data-kind]");
   if ((await page.locator(".dk-key").count()) !== 32) fail("Tablette : 32 touches attendues");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page PILOTE : aucune touche ne doit doubler un onglet");
@@ -203,11 +208,25 @@ try {
   if (spill) fail("Tablette, page BORD : la façade déborde de l'écran");
   await page.screenshot({ path: join(shots, "deck-bord-tablette.png") });
 
-  // Stream Deck + : 4×2 touches, 4 molettes avec onglets et bande tactile.
-  await page.selectOption(".dk-model", "plus");
-  await page.waitForSelector(".dk-dial[data-dial]");
-  if ((await page.locator(".dk-key").count()) !== 8 || (await page.locator(".dk-dial[data-dial]").count()) !== 4) fail("Stream Deck + : 8 touches et 4 molettes");
-  const nav = page.locator('.dk-dial[data-dial="encoder-navigation"]');
+  // deck.json personnalisé : un modèle de plus (4×2 touches, 4 molettes) fait apparaître le choix du modèle.
+  const own = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1180, height: 820 }, hasTouch: true });
+  const op = await own.newPage();
+  op.on("pageerror", (e) => errors.push("deck.json personnalisé : " + e.message));
+  await op.route("**/api/deck", async (r) => {
+    const res = await r.fetch(), d = await res.json(), flight = d.decks.find((m) => m.id === "tablette").pages.find((p) => p.name === "Flight");
+    d.decks.push({ id: "perso", label: "Perso", columns: 4, rows: 2, encoders: 4, pages: [{ name: "Flight", label: "PILOTE",
+      keys: flight.keys.slice(0, 8).map((k, i) => ({ ...k, x: i % 4, y: Math.floor(i / 4) })),
+      dials: ["encoder-pilot", "encoder-navigation", "encoder-mission", "encoder-instruments"].map((dial, at) => ({ at, dial })) }] });
+    await r.fulfill({ contentType: "application/json", body: JSON.stringify(d) });
+  });
+  await op.goto(await pairing());
+  await op.waitForSelector(".dk-model");
+  const choices = await op.$$eval(".dk-model option", (os) => os.map((o) => o.textContent));
+  if (choices[0] !== "Automatique (Tablette)" || choices.length !== 4 || (await op.inputValue(".dk-model")) !== "") fail("choix du modèle : " + choices.join(", "));
+  await op.selectOption(".dk-model", "perso");
+  await op.waitForSelector(".dk-dial[data-dial]");
+  if ((await op.locator(".dk-key").count()) !== 8 || (await op.locator(".dk-dial[data-dial]").count()) !== 4) fail("modèle personnalisé : 8 touches et 4 molettes");
+  const nav = op.locator('.dk-dial[data-dial="encoder-navigation"]');
   const navTab = () => nav.locator('.dk-tab[aria-current="true"]').textContent();
   if ((await navTab()) !== "LIEU") fail("molette navigation : onglet LIEU d'abord");
   if (!/Crusader/.test(await nav.locator(".dk-strip-body").textContent())) fail("bande tactile : lieu attendu");
@@ -216,11 +235,13 @@ try {
   if (!/Quantique/.test(await nav.locator(".dk-strip-body").textContent())) fail("onglet QT : état quantique attendu");
   await nav.locator(".dk-tab", { hasText: "LIEU" }).click();
   await waitFor(async () => (await navTab()) === "LIEU", "toucher un onglet le choisit", 2000);
-  const pilot = await page.locator('.dk-dial[data-dial="encoder-pilot"] .dk-strip-body').textContent();
+  const pilot = await op.locator('.dk-dial[data-dial="encoder-pilot"] .dk-strip-body').textContent();
   if (!/Testeur/.test(pilot) || !/1,284,355 aUEC/.test(pilot)) fail("molette pilote : " + pilot);
-  const overflow = await page.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.left < -1; });
+  const overflow = await op.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.left < -1; });
   if (overflow) fail("la façade déborde de l'écran");
-  await page.screenshot({ path: join(shots, "deck-plus-tablette.png") });
+  await op.selectOption(".dk-model", "");
+  await waitFor(async () => (await op.locator(".dk-key").count()) === 32, "Automatique : retour sur la Tablette");
+  await own.close();
 
   // ---------- Téléphone : modèle adapté à l'écran ----------
   const phone = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
@@ -229,8 +250,8 @@ try {
   await pp.goto(await pairing());
   await pp.waitForSelector("#tabs button.tab-deck");
   await pp.waitForSelector(".dk-key[data-kind]"); // le Deck s'ouvre par défaut
-  const model = await pp.inputValue(".dk-model");
-  if (model !== "mobile") fail("téléphone : modèle " + model);
+  const model = await pp.evaluate(() => deckModel().id);
+  if (model !== "mobile" || (await pp.locator(".dk-model").count())) fail("téléphone : modèle " + model + ", sans choix à l'écran attendu");
   // Debout, la grille 9×3 est repliée en 3×9 ; couchée, elle s'étale. Rien ne déborde, l'onglet reste.
   const grid = () => pp.evaluate(() => {
     const f = document.querySelector(".dk-face").getBoundingClientRect(), g = document.querySelector("#page").getBoundingClientRect(), xy = [...document.querySelectorAll(".dk-key")].map((b) => [+b.dataset.x, +b.dataset.y]);

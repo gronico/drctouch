@@ -10,6 +10,8 @@ const require = createRequire(import.meta.url);
 const D = require("../../internal/web/static/deck-core.js");
 const deck = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
 const F = deck.fields;
+// Modèle à molettes d'un deck.json personnalisé (celui du Stream Deck + de StarDeck).
+const plus = { id: "plus", label: "Perso", columns: 4, rows: 2, encoders: 4, pages: ["Flight", "On Foot", "Mining", "Salvage", "Scanning"].map((name) => ({ name, keys: [] })) };
 const ctxOf = (values, optional = []) => ({ values, present: D.presence(values), optional: new Set(optional) });
 const fmt = (id, values, surface = "key") => D.format(F[id], D.read(F[id], ctxOf(values)), surface);
 
@@ -185,8 +187,15 @@ test("place du joueur : même résultat avec les groupes déjà comptés par la 
   }
 });
 
+test("deck.json livré : Tablette et Mobile, rien d'autre", () => {
+  assert.deepEqual(deck.decks.map((d) => d.id), ["tablette", "mobile"]);
+  assert.equal(D.ownModels(deck.decks), false, "pas de choix du modèle à l'écran");
+  assert.equal(D.ownModels([...deck.decks, plus]), true);
+  assert.equal(D.ownModels([]), false);
+});
+
 test("règles de page (switching.rs) sur chaque modèle", () => {
-  const R = deck.switch, big = deck.decks.find((d) => d.id === "tablette"), plus = deck.decks.find((d) => d.id === "plus");
+  const R = deck.switch, big = deck.decks.find((d) => d.id === "tablette");
   const page = (m, values) => D.pickPage(m, D.resolve(R, D.place(values)));
   assert.equal(page(big, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.altitude": 1 })), "Flight");
   assert.equal(page(big, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.speed": 1 })), "Flight", "espace : même page que pilote");
@@ -196,7 +205,7 @@ test("règles de page (switching.rs) sur chaque modèle", () => {
   assert.equal(D.pickPage(own, D.resolve({ ...R, gunner: "Ship Weapons" }, D.place(seat("GUNNER", "TURRET")))), "Ship Weapons", "deck.json personnalisé avec une page ARMES");
   const mobile = deck.decks.find((d) => d.id === "mobile");
   assert.equal(page(mobile, seat("GUNNER", "TURRET")), "Ship", "sans WEP : SHIP");
-  assert.equal(page(plus, seat("GUNNER", "TURRET")), null, "Stream Deck + sans WEP ni SHIP : on reste");
+  assert.equal(page(plus, seat("GUNNER", "TURRET")), null, "modèle sans WEP ni SHIP : on reste");
   assert.equal(page(big, { "actor.state.locomotion": "ON_FOOT" }), "On Foot");
   assert.equal(page(big, { "actor.state.locomotion": "EVA" }), "On Foot");
   assert.equal(page(big, seat("PILOT", "MINING")), "Mining");
@@ -243,26 +252,32 @@ test("texte d'une touche : police réduite, puis coupé avec …", () => {
 test("molettes : boutons dessinés sauf sur la Tablette, dont les bandes prennent la place", () => {
   const model = (id) => deck.decks.find((d) => d.id === id);
   assert.equal(D.dialLayout(model("mobile")), null, "Mobile : pas de molettes");
-  assert.equal(D.dialLayout(model("virtual")), null, "Virtual : pas de molettes");
   assert.equal(D.dialLayout(null), null);
-  assert.deepEqual(D.dialLayout(model("plus")), { knobs: true, strip: 1.35 }, "Deck + : quatre lignes tiennent dans une bande");
+  assert.deepEqual(D.dialLayout(plus), { knobs: true, strip: 1.35 }, "modèle personnalisé : quatre lignes tiennent dans une bande");
   const tablette = D.dialLayout(model("tablette"));
   assert.equal(tablette.knobs, false, "Tablette : ni flèches ni bouton de molette");
   assert.ok(tablette.strip > 1.35, "Tablette : bandes tactiles plus hautes");
   const units = (id) => D.faceUnits(model(id));
   assert.ok(Math.abs(units("tablette").down - (4 + 3 * 0.12 + 0.44 + 2.1)) < 1e-9);
-  assert.ok(Math.abs(units("plus").down - (2 + 0.12 + 0.44 + 2.4)) < 1e-9);
+  assert.ok(Math.abs(D.faceUnits(plus).down - (2 + 0.12 + 0.44 + 2.4)) < 1e-9);
   assert.ok(Math.abs(units("mobile").down - (3 + 2 * 0.12 + 0.44)) < 1e-9);
   assert.ok(Math.abs(units("tablette").across - (8 + 7 * 0.12 + 0.44)) < 1e-9);
 });
 
-test("ancien identifiant plus-xl : le choix gardé par l'appareil passe à tablette", () => {
-  const kept = {}, storage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
-  assert.equal(D.savedModel(storage, "m"), "", "rien de choisi");
+test("choix gardé par l'appareil : effacé avec le deck.json livré, repris avec un deck.json personnalisé", () => {
+  const kept = {}, storage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } };
+  for (const old of ["tablette", "plus-xl", "mobile", "plus", "xl", "galleon"]) {
+    Object.assign(kept, { m: old, autre: "x" });
+    assert.equal(D.savedModel(deck.decks, storage, "m"), "", `« ${old} » : l'appareil décide`);
+    assert.deepEqual(kept, { autre: "x" }, "les autres réglages restent");
+    delete kept.autre;
+  }
+  const own = [...deck.decks, plus];
+  assert.equal(D.savedModel(own, storage, "m"), "", "rien de choisi");
   assert.deepEqual(kept, {});
   for (const [old, id] of [["plus-xl", "tablette"], ["tablette", "tablette"], ["xl", "xl"], ["plus", "plus"]]) {
     kept.m = old;
-    assert.equal(D.savedModel(storage, "m"), id);
+    assert.equal(D.savedModel(own, storage, "m"), id);
     assert.equal(kept.m, id, "réenregistré");
   }
 });

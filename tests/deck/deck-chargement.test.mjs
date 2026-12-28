@@ -23,7 +23,7 @@ function open(replies) {
     fetch: async () => { const r = replies[Math.min(asked++, replies.length - 1)]; if (r instanceof Error) throw r; return r; },
     setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, shown, modelId,
   }, `const app = { page: "deck", hello: null }, deck = { data: null, loading: null, error: "" };
-const DeckCore = { Tracker: class {}, modelId }, deckShape = () => "";
+const DeckCore = { Tracker: class {}, modelId, savedModel: () => "" }, deckShape = () => "", DECK_MODEL_KEY = "m", localStorage = {};
 ${retry[0]}
 // Page affichée : celle d'avant est retirée. Avec les profils, le vrai dessin commence : pas ici.
 function showPage() {

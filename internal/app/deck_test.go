@@ -43,7 +43,7 @@ func TestDeckTab(t *testing.T) {
 			}
 		}
 	}
-	if err := json.Unmarshal(raw, &deck); err != nil || len(deck.Decks) != 6 {
+	if err := json.Unmarshal(raw, &deck); err != nil || len(deck.Decks) != 2 {
 		t.Fatalf("deck.json : %v, %d modèles", err, len(deck.Decks))
 	}
 
