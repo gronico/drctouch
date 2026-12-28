@@ -394,6 +394,8 @@ func maker(class string) string {
 		return "Aegis Dynamics"
 	case "ANVL":
 		return "Anvil Aerospace"
+	case "ARGO":
+		return "Argo Astronautics"
 	case "DRAK":
 		return "Drake Interplanetary"
 	}

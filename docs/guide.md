@@ -114,9 +114,11 @@ Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent t
 
 À bord d'un **Aegis** : bleu nuit, cadres bleu acier aux coins coupés, titres et onglet ouvert bleu canard finement hachurés, jauges blanc glacé, et un filet rose au bord des onglets. Un voyant allumé est un rectangle sombre à cadre clair.
 
+À bord d'un **Argo** : gris anthracite, crochets clairs aux angles, titres blanc cassé à texte orange foncé, onglet ouvert orange brûlé, jauges et touches actives jaune pâle. Un voyant allumé est un rectangle sombre à cadre jaune ; comme le jaune y est normal, un voyant à surveiller devient un **carré orange plein**.
+
 Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuses et les rayures des onglets de test restent les mêmes.
 
-C'est automatique : la page change dès que tu prends place, et reprend ses couleurs habituelles environ deux secondes après que tu as quitté le vaisseau, ou tout de suite si tu passes dans le vaisseau d'un autre constructeur. Anvil et Aegis ont leur habillage pour l'instant.
+C'est automatique : la page change dès que tu prends place, et reprend ses couleurs habituelles environ deux secondes après que tu as quitté le vaisseau, ou tout de suite si tu passes dans le vaisseau d'un autre constructeur. Anvil, Aegis et Argo ont leur habillage pour l'instant.
 
 ![Page PILOTE à bord d'un Anvil](captures/anvil-pilote-tablette.png)
 
@@ -129,6 +131,12 @@ C'est automatique : la page change dès que tu prends place, et reprend ses coul
 ![Page Cockpit à bord d'un Aegis](captures/aegis-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Aegis, sur un téléphone](captures/aegis-pilote-telephone.png)
+
+![Page PILOTE à bord d'un Argo](captures/argo-pilote-tablette.png)
+
+![Page Cockpit à bord d'un Argo](captures/argo-cockpit-tablette.png)
+
+![Page PILOTE à bord d'un Argo, sur un téléphone](captures/argo-pilote-telephone.png)
 
 ### Bandeaux du haut et du bas
 
@@ -208,8 +216,8 @@ Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces :
 | Voyant | Sens |
 | --- | --- |
 | Le nom seul, gris | Éteint |
-| Carré vert plein (sombre à cadre clair à bord d'un Aegis) | Tout va bien |
-| Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis) | À surveiller |
+| Carré vert plein (sombre à cadre clair à bord d'un Aegis, à cadre jaune à bord d'un Argo) | Tout va bien |
+| Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis, carré orange plein à bord d'un Argo) | À surveiller |
 | Carré rouge plein | Grave |
 
 Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi de G-SAFE, ESP et CARDANS, qui sont aussi sur BORD ; sur Mobile, le milieu de la page.

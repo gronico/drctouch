@@ -7,6 +7,7 @@ func TestMaker(t *testing.T) {
 	for class, want := range map[string]string{
 		"AEGS_Gladius":    "Aegis Dynamics",
 		"ANVL_Hornet_F7C": "Anvil Aerospace",
+		"ARGO_MOLE":       "Argo Astronautics",
 		"DRAK_Clipper":    "Drake Interplanetary",
 		"RSI_Aurora_MR":   "Roberts Space Industries",
 		"inconnu":         "Roberts Space Industries",

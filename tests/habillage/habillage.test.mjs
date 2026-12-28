@@ -20,6 +20,12 @@ test("Aegis reconnu, et passage d'un habillage à l'autre sans repasser par les 
   assert.deepEqual([s.next(HORNET, true, 0), s.next(NONE, true, 500), s.next(gladius, true, 1000), s.next(HORNET, true, 1001)], ["anvil", "anvil", "aegis", "anvil"]);
 });
 
+test("Argo reconnu, et chaque habillage de la table a son bloc de couleurs", () => {
+  for (const get of [ship("Argo MOLE", "Argo Astronautics", "ARGO_MOLE"), ship("MOLE", "Argo Astronautics"), ship("", "", "ARGO_RAFT")]) assert.equal(shown(get), "argo");
+  const css = readFileSync(new URL("../../internal/web/static/style.css", import.meta.url), "utf8");
+  for (const skin of Object.values(SKINS)) assert.ok(css.includes(`html[data-skin="${skin}"] {`), skin);
+});
+
 test("autre constructeur, à pied, jeu pas connecté : couleurs de DRCTouch", () => {
   for (const get of [ship("RSI_Aurora_MR_1001", "Roberts Space Industries", "RSI_Aurora_MR"), ship("Drake Clipper", "Drake Interplanetary"), ship("", "", "Anvilla_X"), NONE]) assert.equal(shown(get), "");
   assert.equal(shown(HORNET, false), "");

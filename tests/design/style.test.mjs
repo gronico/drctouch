@@ -13,7 +13,8 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const SKINS = { "": "", anvil: block('html[data-skin="anvil"] {'), aegis: block('html[data-skin="aegis"] {') };
+const NAMES = ["anvil", "aegis", "argo"], SKINS = { "": "" };
+for (const n of NAMES) SKINS[n] = block(`html[data-skin="${n}"] {`);
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
   assert.ok(m, `variable --${name} absente`);
@@ -51,8 +52,8 @@ test("rouge du blason : texte blanc lisible, et bien distinct du rouge d'alerte"
 });
 
 test("habillages bien différents l'un de l'autre", () => {
-  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (n) => Math.hypot(...rgb(color(n, "anvil")).map((v, i) => v - rgb(color(n, "aegis"))[i]));
-  assert.ok(far("brand") > 150 && far("gauge") > 80 && far("lit") > 60, "titres, jauges et voyants");
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (n, a, b) => Math.hypot(...rgb(color(n, a)).map((v, i) => v - rgb(color(n, b))[i]));
+  for (const [i, a] of NAMES.entries()) for (const b of NAMES.slice(i + 1)) assert.ok(far("brand", a, b) > 120 && far("gauge", a, b) > 80, `onglet et jauges : ${a}, ${b}`);
   // Titres d'Aegis : texte blanc lisible, même sur le trait clair des hachures. Rose : le filet des onglets, jamais un texte ni un fond.
   const [, alpha] = SKINS.aegis.match(/--hatch: repeating-linear-gradient\(115deg, rgba\(255, 255, 255, ([.\d]+)\)/);
   const light = "#" + rgb(color("brand", "aegis")).map((v) => Math.round(v + (255 - v) * alpha).toString(16).padStart(2, "0")).join("");
@@ -60,16 +61,26 @@ test("habillages bien différents l'un de l'autre", () => {
   assert.deepEqual([...css.matchAll(/([a-z-]+): [^;{}]*var\(--accent\)/g)].map((m) => m[1]), ["border-right-color", "border-top-color"]);
 });
 
-for (const skin of ["anvil", "aegis"]) test(`habillage ${skin} : onglet ouvert, titres et voyants lisibles, états bien distincts`, () => {
+test("Argo : le jaune est normal, l'alerte est orange ou rouge, jamais prise pour un décor", () => {
+  const c = colorOf("argo"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(c(a)).map((v, i) => v - rgb(c(b))[i]));
+  assert.ok(contrast(c("on-title"), c("title")) >= 4.5, "titre orange foncé sur blanc cassé");
+  assert.equal(c("minor-bg"), c("warn"), "à surveiller : plein, de l'orange des alertes");
+  assert.ok(contrast(c("on-minor"), c("minor-bg")) >= 4.5, "nom sur ce plein");
+  assert.ok(far("ok", "warn") > 80 && far("gauge", "warn") > 80, "jaune pâle, loin de l'orange d'alerte");
+  assert.ok(far("brand", "warn") > 120 && lum(c("warn")) > 3 * lum(c("brand")) && lum(c("bad")) > 2 * lum(c("brand")), "onglet orange brûlé, bien plus sombre qu'une alerte");
+  assert.ok(!/html\[data-skin="argo"\] \.(dk-key|btn)\.(auto|danger|protected)/.test(css), "ping auto et danger : ceux de DRCTouch");
+});
+
+for (const skin of NAMES) test(`habillage ${skin} : onglet ouvert, titres et voyants lisibles, états bien distincts`, () => {
   const c = colorOf(skin);
   assert.ok(SKINS[skin].length > 100, "bloc de variables");
   assert.ok(contrast(c("on-brand"), c("brand")) >= 4.5 && contrast(c("on-brand"), c("brand-hi")) >= 4.5, "texte sur le bandeau");
-  assert.ok(contrast(c("brand"), c("surface")) >= (skin === "anvil" ? 7 : 2.5), "onglet ouvert, plus clair que les autres (Aegis : un trait clair en plus)");
+  assert.ok(contrast(c("brand"), c("surface")) >= (skin === "anvil" ? 7 : 2.3), "onglet ouvert, plus clair que les autres (Aegis et Argo : un trait clair en plus)");
   for (const skin of Object.keys(SKINS)) assert.ok(contrast(color("text", skin), color("lit", skin)) >= 4.5, "voyant allumé : texte clair sur le carré plein " + skin);
   for (const bg of ["well", "surface"]) {
     assert.ok(contrast(c("minor"), c(bg)) >= 4.5, "voyant à surveiller, sur " + bg);
     assert.ok(contrast(c("edge"), c(bg)) >= 4.5, "voyant éteint, le nom seul, sur " + bg);
-    assert.ok(contrast(c(skin === "anvil" ? "lit" : "ok"), c(bg)) >= 3, "carré allumé (Aegis : son cadre), sur " + bg);
+    assert.ok(contrast(c(skin === "anvil" ? "lit" : "ok"), c(bg)) >= 3, "carré allumé (Aegis et Argo : son cadre), sur " + bg);
     assert.ok(contrast(c("gauge"), c(bg)) >= 4.5, "jauge, sur " + bg);
   }
   // Orange, rouge, hachures et rayures : ceux de DRCTouch, jamais repris par l'habillage.

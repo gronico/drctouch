@@ -24,7 +24,8 @@ const server = startServer(exe, data, { DRCTOUCH_HORS_LIGNE: "1" });
 
 const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-minage.png", "deck-mode-recup.png", "deck-mode-scan.png", "deck-dossier-tablette.png", "deck-telephone.png", "deck-telephone-couche.png",
   "anvil-pilote-tablette.png", "anvil-cockpit-tablette.png", "anvil-pilote-telephone.png",
-  "aegis-pilote-tablette.png", "aegis-cockpit-tablette.png", "aegis-pilote-telephone.png"];
+  "aegis-pilote-tablette.png", "aegis-cockpit-tablette.png", "aegis-pilote-telephone.png",
+  "argo-pilote-tablette.png", "argo-cockpit-tablette.png", "argo-pilote-telephone.png"];
 const LIMITE_PAGE = 1000;
 let other; // deuxième faux jeu, à bord d'un vaisseau qui a son habillage
 
@@ -392,10 +393,10 @@ try {
 
   await settle(() => pp.evaluate(() => document.querySelector(".dk-face").getBoundingClientRect().right > window.innerWidth + 1), (spill) => !spill, "téléphone : la façade déborde");
 
-  // ---------- Habillages : un autre faux jeu, à bord d'un Hornet puis d'un Gladius ----------
+  // ---------- Habillages : un autre faux jeu, à bord d'un Hornet, d'un Gladius puis d'une MOLE ----------
   const skinOf = (p) => p.evaluate(() => document.documentElement.dataset.skin || "");
   if ((await skinOf(page)) || (await skinOf(pp))) fail("à bord d'un RSI : couleurs de DRCTouch attendues");
-  for (const [skin, ship] of [["anvil", "ANVL_Hornet_F7C"], ["aegis", "AEGS_Gladius"]]) {
+  for (const [skin, ship] of [["anvil", "ANVL_Hornet_F7C"], ["aegis", "AEGS_Gladius"], ["argo", "ARGO_MOLE"]]) {
     other = startServer(exe, mkdtempSync(join(tmpdir(), `drctouch-${skin}-`)), { DRCTOUCH_HORS_LIGNE: "1", DRCTOUCH_FAUX_VAISSEAU: ship });
     const otherAdmin = await waitFor(other.admin, "démarrage du faux jeu " + skin);
     for (const [name, size] of [["tablette", { viewport: { width: 1180, height: 820 } }], ["telephone", { viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2 }]]) {
@@ -424,7 +425,7 @@ try {
     for (const f of DOC_SHOTS) copyFileSync(join(shots, f), join(process.env.DOC_CAPTURES, f));
     console.log("captures de la documentation mises à jour dans", process.env.DOC_CAPTURES);
   }
-  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone, habillages Anvil et Aegis). Captures dans", shots);
+  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone, habillages Anvil, Aegis et Argo). Captures dans", shots);
 } finally {
   server.stop();
   if (other) other.stop();
