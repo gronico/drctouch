@@ -39,6 +39,10 @@ test("Mirai reconnu", () => {
   for (const get of [ship("Mirai Fury", "Mirai", "MRAI_Fury"), ship("Fury MX", "Mirai"), ship("Mirai Guardian"), ship("", "", "MRAI_Pulse")]) assert.equal(shown(get), "mirai");
 });
 
+test("Origin reconnu", () => {
+  for (const get of [ship("Origin 300i", "Origin Jumpworks", "ORIG_300i"), ship("300i", "Origin Jumpworks"), ship("Origin 600i Explorer"), ship("", "", "ORIG_890Jump")]) assert.equal(shown(get), "origin");
+});
+
 test("Drake reconnu", () => {
   for (const get of [ship("Drake Cutlass Black", "Drake Interplanetary", "DRAK_Cutlass_Black"), ship("Cutlass Black", "Drake Interplanetary"), ship("Drake Clipper"), ship("", "", "DRAK_Clipper")]) assert.equal(shown(get), "drake");
 });

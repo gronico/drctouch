@@ -875,6 +875,19 @@ html[data-skin="mirai"] {
   --radius: 3px; --cut-x: 10px; --cut-y: 20px; --rim: 3px;
   --relief: inset 0 0 0 1px #4a49b8, inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 0 #000;
 }
+/* Origin : verre teinté bordeaux très sombre, textes blanc pur, titres et onglet ouvert bleu ardoise, fins cadres bleu glacé,
+   jauges blanc bleuté. Le bordeaux reste foncé et peu saturé, le filet corail sombre : le rouge vif n'est qu'une alerte. */
+html[data-skin="origin"] {
+  --bg: #12070b; --well: #0b0406; --surface: #1f0d13; --raised: #2c1a21; --raised-hi: #38242d; --raised-lo: #23131a; --hollow: #26161c; --line: #4f3640; --edge: #a898a3;
+  --text: #ffffff; --soft: #e0d9e0; --muted: #b9adb5; --gauge: #e6f0ff;
+  --brand: #46587a; --brand-hi: #506389; --brand-dark: #222c40; --brand-text: #b4cff2; --on-brand: #ffffff;
+  --ok: #9dbdf0; --ok-rgb: 157, 189, 240;
+  --lit: #171622; --lit-line: #a9c8ee; --minor: #ffc92e; --minor-bg: #fff0c2; --on-minor: #3d2c00; --coral: #a63a35; --silver: #c3ccd9;
+  --radius: 10px;
+  --glass: linear-gradient(165deg, rgba(255, 255, 255, .07), transparent 38%);
+  --frame: inset 0 -2px 0 var(--coral), inset 0 0 0 1px rgba(169, 200, 238, .34);
+  --relief: inset 0 0 0 1px #7388ac, inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -978,3 +991,15 @@ html[data-skin="mirai"] #band { border-bottom-color: var(--blue); } html[data-sk
 html[data-skin="mirai"] .dk-lampbox::before { --lean: calc(var(--k) * .07); border-radius: 0; clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
 html[data-skin="mirai"][data-size="phone"] .dk-lampbox::before { --lean: calc(var(--k) * .035); }
 html[data-skin="mirai"] .dk-lampbox:nth-child(n + 6)::before { clip-path: polygon(0 0, calc(100% - var(--lean)) 0, 100% 100%, var(--lean) 100%); }
+
+/* Origin : reflet de verre et filet corail en bas des cadres, fond en dégradé, cadre argent de l'onglet ouvert. */
+html[data-skin="origin"] #page { background: linear-gradient(rgba(120, 30, 50, .16), transparent 70%), var(--bg); }
+html[data-skin="origin"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="origin"] #page > .stack > .w, html[data-skin="origin"] #page > .dbg,
+html[data-skin="origin"] .mfd, html[data-skin="origin"] .son-row, html[data-skin="origin"] .dk-instruments, html[data-skin="origin"] .dk-key[data-kind="annunciators"] { border-radius: 12px; background: var(--glass), var(--surface); box-shadow: var(--frame); }
+html[data-skin="origin"] .dk-instruments, html[data-skin="origin"] .dk-key[data-kind="annunciators"] { background-color: var(--well); border-radius: calc(var(--k) * .12); }
+html[data-skin="origin"] .mfd { border-color: transparent; }
+html[data-skin="origin"] .dk-key:not([data-kind="annunciators"]), html[data-skin="origin"] .chip, html[data-skin="origin"] #bar #tabs button { border-radius: 8px; }
+html[data-skin="origin"] .heading, html[data-skin="origin"] .mfd-name, html[data-skin="origin"] .dbg-group, html[data-skin="origin"] .grp-title, html[data-skin="origin"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 3px; }
+html[data-skin="origin"] #bar #tabs button[aria-current="page"]:not(.tab-test) { box-shadow: inset 0 0 0 2px var(--silver); }
+html[data-skin="origin"][data-nav="rail"] #bar { border-right-color: var(--silver); } html[data-skin="origin"][data-nav="bar"] #bar { border-top-color: var(--silver); }
+html[data-skin="origin"] .dk-lampbox::before { border-radius: 6px; } html[data-skin="origin"] .dk-lampbox[data-lamp="minor"]::before { box-shadow: inset 0 0 0 3px var(--minor); }

@@ -13,7 +13,7 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai"], SKINS = { "": "" };
+const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin"], SKINS = { "": "" };
 for (const n of NAMES) SKINS[n] = block(`html[data-skin="${n}"] {`);
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
@@ -54,7 +54,8 @@ test("rouge du blason : texte blanc lisible, et bien distinct du rouge d'alerte"
 test("habillages bien différents l'un de l'autre", () => {
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), value = (s) => (/--value: /.test(SKINS[s]) ? color("value", s) : color("text", s));
   const gap = (x, y) => Math.hypot(...rgb(x).map((v, i) => v - rgb(y)[i])), far = (n, a, b) => Math.hypot(...rgb(color(n, a)).map((v, i) => v - rgb(color(n, b))[i]));
-  for (const [i, a] of NAMES.entries()) for (const b of NAMES.slice(i + 1)) assert.ok(far("brand", a, b) + far("gauge", a, b) + gap(value(a), value(b)) > 180, `onglet, jauges et valeurs : ${a}, ${b}`);
+  const warm = (s) => { const [r, , b] = rgb(color("surface", s)); return r > b; }; // fond chaud (Origin, Drake) ou froid : la différence se voit d'abord là
+  for (const [i, a] of NAMES.entries()) for (const b of NAMES.slice(i + 1)) assert.ok(warm(a) !== warm(b) || far("brand", a, b) + far("gauge", a, b) + gap(value(a), value(b)) > 180, `onglet, jauges et valeurs : ${a}, ${b}`);
   // Titres d'Aegis : texte blanc lisible, même sur le trait clair des hachures. Rose : le filet des onglets, jamais un texte ni un fond.
   const [, alpha] = SKINS.aegis.match(/--hatch: repeating-linear-gradient\(115deg, rgba\(255, 255, 255, ([.\d]+)\)/);
   const light = "#" + rgb(color("brand", "aegis")).map((v) => Math.round(v + (255 - v) * alpha).toString(16).padStart(2, "0")).join("");
@@ -78,6 +79,18 @@ test("Mirai : le magenta n'est qu'un trait, loin du rouge des alertes", () => {
   assert.ok(Math.hypot(...rgb(c("magenta")).map((v, i) => v - rgb(c("bad"))[i])) > 100);
   for (const [, prop] of css.matchAll(/([a-z-]+): [^;{}]*var\(--magenta\)/g)) assert.match(prop, /^(--side|--frame|border-right-color|border-top-color)$/);
   assert.ok(contrast(c("on-title"), c("title")) >= 4.5 && contrast(c("on-minor"), c("minor-bg")) >= 4.5, "titres et voyant à surveiller");
+});
+
+test("Origin : le bordeaux du décor laisse ressortir l'alerte, le danger et les rayures", () => {
+  const c = colorOf("origin"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  for (const bg of ["bg", "well", "surface", "raised", "raised-hi"]) {
+    const [r, g] = rgb(c(bg));
+    assert.ok(r < 64 && r - g < 24, "fond foncé et peu saturé : " + bg);
+    assert.ok(contrast(c("bad"), c(bg)) >= 4.5, "rouge vif sur " + bg);
+  }
+  assert.ok(lum(c("bad")) > 2.5 * lum(c("coral")), "filet corail bien plus sombre qu'une alerte");
+  for (const [, prop] of css.matchAll(/([a-z-]+): [^;{}]*var\(--coral\)/g)) assert.equal(prop, "--frame", "un filet, jamais un texte ni un voyant");
+  assert.ok(contrast(c("on-minor"), c("minor-bg")) >= 7);
 });
 
 test("Consolidated : une valeur vert-jaune n'est pas l'alerte jaune, et le cadre de métal le distingue", () => {
