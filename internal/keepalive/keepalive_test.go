@@ -122,7 +122,6 @@ func TestRetriesThenNormalPace(t *testing.T) {
 	rec := &recorder{res: "FILTERED"}
 	r := fast(rec, time.Hour)
 	r.Gestures = []Gesture{{"flashlight"}}
-	r.Rand = func() float64 { return 0 }
 	r.Retries = []time.Duration{time.Millisecond, time.Millisecond, time.Millisecond}
 	r.Set(true)
 	defer r.Stop()
@@ -187,7 +186,6 @@ func TestStopPlaysOwedPress(t *testing.T) {
 	rec := &recorder{}
 	r := fast(rec, time.Hour)
 	r.Gestures = []Gesture{{"crouch"}}
-	r.Rand = func() float64 { return 0 }
 	r.Press = script(rec, "KEYS_SENT", "NOT_FOREGROUND")
 	r.Set(true)
 	wait(t, func() bool { return r.Status().Retry }, "second appui refusé")
@@ -233,33 +231,47 @@ func TestPeriodIsRandomBetween2And3Minutes(t *testing.T) {
 	}
 }
 
-// Gestes tirés au hasard : lampe seule, accroupi seul, ou les deux dans un
-// ordre au hasard ; chacun de ces cas sort régulièrement.
-func TestPlanIsRandom(t *testing.T) {
-	r := &Runner{}
-	seen := map[string]int{}
-	for i := 0; i < 3000; i++ {
-		p := r.Plan()
-		seen[strings.Join(p, ",")]++
-	}
-	want := []string{
-		"flashlight,flashlight", "crouch,crouch",
-		"flashlight,flashlight,crouch,crouch", "crouch,crouch,flashlight,flashlight",
-	}
-	if len(seen) != len(want) {
-		t.Fatalf("combinaisons = %v", seen)
-	}
-	for _, w := range want {
-		if seen[w] < 300 {
-			t.Errorf("%s : %d fois sur 3000", w, seen[w])
+// La lampe, puis l'accroupi, puis la lampe… un seul geste à la fois ; rallumé, il reprend par la lampe.
+func TestGesturesAlternate(t *testing.T) {
+	rec := &recorder{}
+	r := fast(rec, 10*time.Millisecond)
+	for range 2 {
+		r.Set(true)
+		n := len(rec.got())
+		wait(t, func() bool { return len(rec.got()) >= n+8 }, "quatre gestes")
+		r.Set(false)
+		if g := strings.Join(rec.got()[n:n+8], ","); g != "flashlight,flashlight,crouch,crouch,flashlight,flashlight,crouch,crouch" {
+			t.Fatalf("appuis = %s", g)
 		}
 	}
-	// Tirages fixés : 0 → premier geste seul, 0,99 → tous.
-	if p := (&Runner{Rand: func() float64 { return 0 }}).Plan(); !reflect.DeepEqual(p, []string{"flashlight", "flashlight"}) {
-		t.Errorf("tirage 0 : %v", p)
+}
+
+// Accroupi refusé (jeu à l'arrière-plan) : la lampe prend la suite sans attendre 2 à 3 minutes.
+func TestRefusedTurnGoesToNext(t *testing.T) {
+	rec := &recorder{}
+	r := fast(rec, time.Hour)
+	r.Gestures = []Gesture{{"crouch"}, {"flashlight"}}
+	r.Retries = []time.Duration{time.Millisecond}
+	r.Press = script(rec, "NOT_FOREGROUND")
+	r.Set(true)
+	defer r.Stop()
+	wait(t, func() bool { return len(rec.got()) == 3 }, "lampe après l'accroupi refusé")
+	if g := strings.Join(rec.got(), ","); g != "crouch,flashlight,flashlight" {
+		t.Fatalf("appuis = %s", g)
 	}
-	if p := (&Runner{Rand: func() float64 { return 0.99 }}).Plan(); len(p) != 4 {
-		t.Errorf("tirage 0,99 : %v", p)
+}
+
+// Second appui refusé : le geste est terminé seul, puis c'est le tour du suivant.
+func TestOwedPressKeepsTurn(t *testing.T) {
+	rec := &recorder{}
+	r := fast(rec, 10*time.Millisecond)
+	r.Retries = []time.Duration{time.Millisecond}
+	r.Press = script(rec, "OK", "FILTERED")
+	r.Set(true)
+	defer r.Stop()
+	wait(t, func() bool { return len(rec.got()) >= 7 }, "geste terminé, puis deux autres")
+	if g := strings.Join(rec.got()[:7], ","); g != "flashlight,flashlight,flashlight,crouch,crouch,flashlight,flashlight" {
+		t.Fatalf("appuis = %s", g)
 	}
 }
 

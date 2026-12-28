@@ -258,10 +258,10 @@ function groupRows(items, node) {
 
 // ---------- Keep Alive ----------
 
-// Toutes les 2 à 3 minutes (au hasard), lampe ou accroupi ou les deux, joué
+// Toutes les 2 à 3 minutes (au hasard), lampe ou accroupi, chacun son tour, joué
 // par le PC même si la tablette se met en veille : le jeu ne passe ni en
 // pause ni en veille.
-const KA_TEXT = "Arrêté. Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes.";
+const KA_TEXT = "Arrêté. Toutes les 2 à 3 minutes, allume puis éteint la lampe ou, la fois suivante, accroupit puis relève le personnage.";
 function makeKeepAlive(w) {
   const node = card(w, "keepalive");
   const btn = el("button", "btn ka-btn", "KEEP ALIVE");

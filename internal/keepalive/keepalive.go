@@ -1,10 +1,10 @@
 // Package keepalive empêche le personnage de rester inactif pendant une
 // longue attente, pour que le jeu ne se mette ni en pause ni en veille.
 //
-// Toutes les deux à trois minutes (délai tiré au hasard), il joue un geste
-// tiré au hasard : allumer puis éteindre la lampe, s'accroupir puis se
-// relever, ou les deux dans un ordre au hasard, avec des pauses variables.
-// Un geste refusé ou qui n'est pas parti est retenté au bout de 10, 20 puis 40 s.
+// Toutes les deux à trois minutes (délai tiré au hasard), il joue un geste,
+// chacun son tour : allumer puis éteindre la lampe, la fois suivante
+// s'accroupir puis se relever, avec des pauses variables. Après un geste refusé
+// ou qui n'est pas parti, le suivant est essayé au bout de 10, 20 puis 40 s.
 package keepalive
 
 import (
@@ -40,7 +40,7 @@ type Runner struct {
 	Retries []time.Duration
 	// Pause entre deux appuis, tirée entre PauseMin et PauseMax (0,8 et 2 s).
 	PauseMin, PauseMax time.Duration
-	Gestures           []Gesture // DefaultGestures par défaut
+	Gestures           []Gesture // chacun son tour ; DefaultGestures par défaut
 	// Fixed, s'il est donné, remplace les gestes : ces boutons, dans cet
 	// ordre, à chaque cycle (ping radar automatique).
 	Fixed []string
@@ -95,9 +95,9 @@ func (r *Runner) pause() time.Duration {
 	return between(r.rnd(), lo, hi)
 }
 
-// Plan tire les appuis d'un cycle : un geste seul, ou tous dans un ordre au
-// hasard. Chaque geste est fait de deux appuis du même bouton.
-func (r *Runner) Plan() []string {
+// Plan donne les appuis du tour n (0, 1, 2…) : un seul geste, chacun son tour,
+// fait de deux appuis du même bouton.
+func (r *Runner) Plan(turn int) []string {
 	if r.Fixed != nil {
 		return r.Fixed
 	}
@@ -108,23 +108,8 @@ func (r *Runner) Plan() []string {
 	if len(g) == 0 {
 		return nil
 	}
-	var chosen []Gesture
-	n := len(g) + 1 // un geste précis, ou tous
-	k := int(r.rnd() * float64(n))
-	if k < len(g) {
-		chosen = []Gesture{g[k]}
-	} else {
-		chosen = append(chosen, g...)
-		for i := len(chosen) - 1; i > 0; i-- { // ordre au hasard
-			j := int(r.rnd() * float64(i+1))
-			chosen[i], chosen[j] = chosen[j], chosen[i]
-		}
-	}
-	var out []string
-	for _, c := range chosen {
-		out = append(out, c.Button, c.Button)
-	}
-	return out
+	b := g[turn%len(g)].Button
+	return []string{b, b}
 }
 
 // Status renvoie l'état actuel.
@@ -172,7 +157,7 @@ func (r *Runner) loop(ctx context.Context, ended chan struct{}) {
 	if r.Fixed != nil {
 		retries = nil // le ping revient déjà toutes les 3 secondes
 	}
-	tries, owed := 0, ""
+	tries, turn, owed := 0, 0, ""
 	defer func() {
 		if owed != "" {
 			time.Sleep(gap)
@@ -185,8 +170,14 @@ func (r *Runner) loop(ctx context.Context, ended chan struct{}) {
 			return
 		case <-t.C:
 		}
+		// Geste resté à moitié fait : on le termine, sans prendre le tour du suivant.
+		var plan []string
+		if owed == "" {
+			plan = r.Plan(turn)
+			turn++
+		}
 		var res string
-		res, owed = r.cycle(ctx, owed, r.Plan())
+		res, owed = r.cycle(ctx, owed, plan)
 		wait, retry := r.period(), false
 		if done(res) || tries >= len(retries) {
 			tries = 0
