@@ -63,6 +63,11 @@ test("MISC reconnu", () => {
   for (const get of [ship("MISC Starlancer MAX", "Musashi Industrial & Starflight Concern", "MISC_Starlancer_MAX"), ship("MISC Freelancer"), ship("", "", "MISC_Prospector")]) assert.equal(shown(get), "misc");
 });
 
+test("Esperia reconnu, pas les vaisseaux vanduul d'origine", () => {
+  for (const get of [ship("Esperia Glaive", "Esperia", "ESPR_Glaive"), ship("Esperia Prowler"), ship("", "", "ESPR_Talon")]) assert.equal(shown(get), "esperia");
+  assert.equal(shown(ship("Scythe", "Vanduul", "VNCL_Scythe")), "");
+});
+
 test("Drake reconnu", () => {
   for (const get of [ship("Drake Cutlass Black", "Drake Interplanetary", "DRAK_Cutlass_Black"), ship("Cutlass Black", "Drake Interplanetary"), ship("Drake Clipper"), ship("", "", "DRAK_Clipper")]) assert.equal(shown(get), "drake");
 });

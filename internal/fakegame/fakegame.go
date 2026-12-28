@@ -402,6 +402,8 @@ func maker(class string) string {
 		return "Crusader Industries"
 	case "MISC":
 		return "Musashi Industrial & Starflight Concern"
+	case "ESPR":
+		return "Esperia"
 	case "ARGO":
 		return "Argo Astronautics"
 	case "CNOU":

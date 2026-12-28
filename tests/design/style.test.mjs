@@ -13,7 +13,7 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac", "crusader", "misc"], SKINS = { "": "" };
+const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac", "crusader", "misc", "esperia"], SKINS = { "": "" };
 for (const n of NAMES) SKINS[n] = block(`html[data-skin="${n}"] {`);
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
@@ -131,6 +131,13 @@ test("MISC : l'or du décor ne passe pas pour un voyant à surveiller", () => {
   assert.ok(contrast(c("on-lit"), c("lit")) >= 7 && contrast(c("on-minor"), c("minor-bg")) >= 7);
   assert.ok(contrast(c("minor-bg"), c("lit")) >= 7, "allumé : fond brun sombre ; à surveiller : fond jaune plein");
   assert.ok(contrast(c("on-title"), c("title")) >= 7, "titre blanc sur brun-rouge");
+});
+
+test("Esperia : décor rouge, mais un aplat rouge vif veut toujours dire danger", () => {
+  const c = colorOf("esperia"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(c(a)).map((v, i) => v - rgb(c(b))[i]));
+  for (const n of ["ok", "gauge", "value", "brand", "title", "lit", "surface"]) assert.ok(far(n, "bad") > 110, `${n} trop proche du rouge d'alerte`);
+  assert.ok(contrast(c("on-lit"), c("lit")) >= 7 && contrast(c("on-minor"), c("minor-bg")) >= 7);
+  assert.match(css, /data-skin="esperia"\] \.dk-lampbox\[data-lamp="major"\]::before \{ box-shadow: inset 0 0 0 calc\(var\(--k\) \* \.028\) #ffffff/, "voyant grave cerné de blanc");
 });
 
 test("Consolidated : une valeur vert-jaune n'est pas l'alerte jaune, et le cadre de métal le distingue", () => {
