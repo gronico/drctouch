@@ -34,7 +34,7 @@ function svIcon(parent, href, x, y, size, cls, height = size, align = "xMidYMid"
   return g;
 }
 // Couleur d'un niveau : blanc cassé, sauf quand un seuil est franchi.
-const LEVEL_COLOR = { "": "var(--text)", warning: "var(--warn)", danger: "var(--bad)", critical: "var(--bad)" };
+const LEVEL_COLOR = { "": "var(--gauge)", warning: "var(--warn)", danger: "var(--bad)", critical: "var(--bad)" };
 
 // Panneau ⚠ d'une action dangereuse, dessiné : le caractère deviendrait un émoji sur iPad.
 function svSign(parent, x, y, size) {

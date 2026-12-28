@@ -385,6 +385,19 @@ func shipClassFromEnv() string {
 	return "RSI_Aurora_MR"
 }
 
+// maker est le constructeur annoncé, d'après le début de la classe : ANVL_Hornet_F7C
+// est un Anvil. Roberts Space Industries pour les autres.
+func maker(class string) string {
+	code, _, _ := strings.Cut(class, "_")
+	switch code {
+	case "ANVL":
+		return "Anvil Aerospace"
+	case "DRAK":
+		return "Drake Interplanetary"
+	}
+	return "Roberts Space Industries"
+}
+
 // Scenario produit la trame i d'un vol simulé : un Aurora en vol stationnaire
 // au-dessus d'une station, vitesse et cap qui varient, boucliers pleins.
 func Scenario(i int, gear, lights, power bool) string {
@@ -430,7 +443,7 @@ func ScenarioState(i int, st map[string]bool) string {
 	return fmt.Sprintf(`{
   "header": {"sequence": "%d", "gameTimeUnixMs": "%d"},
   "vehicle": {"state": {
-    "name": "%s_1001", "className": "%s", "manufacturer": "Roberts Space Industries",
+    "name": "%s_1001", "className": "%s", "manufacturer": %q,
     "type": "VEHICLE_TYPE_SPACESHIP", "lightsEnabled": %v,
     "doors": {"openState": "DOOR_OPEN_STATE_CLOSED", "lockState": "DOOR_LOCK_STATE_LOCKED"},
     "annunciators": {"pwr": %q, "wpn": %q, "thr": %q, "shld": %q, "cool": %q, "qdrv": %q, "radr": %q, "prox": "ANNUNCIATOR_STATE_NOMINAL", "hit": "ANNUNCIATOR_STATE_NOMINAL", "misl": "ANNUNCIATOR_STATE_NOMINAL"},
@@ -461,7 +474,7 @@ func ScenarioState(i int, st map[string]bool) string {
   },
   "game": {"state": "GAME_STATE_IN_GAME", "gameMode": "PU"}
 }`,
-		i, time.Now().UnixMilli(), ShipClass, ShipClass, lights,
+		i, time.Now().UnixMilli(), ShipClass, ShipClass, maker(ShipClass), lights,
 		annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann),
 		gearState, avail(st["coupled"]), avail(st["esp"]), avail(st["gsafe"]), avail(st["gravity"]), avail(st["limiter"]), speed, alt, alt-4, 3*math.Cos(t/5), heading,
 		power, power, power, power, power, power, power,

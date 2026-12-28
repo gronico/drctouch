@@ -9,12 +9,12 @@ import (
 	"drctouch/internal/state"
 )
 
-// Alertes, carte de saut quantique et bandeau : visibles sur toutes les pages, donc
+// Alertes, carte de saut quantique, bandeaux et habillage : visibles sur toutes les pages, donc
 // abonnées partout, à des chemins que le jeu envoie vraiment.
 func TestOverlayPathsInSchema(t *testing.T) {
 	known := state.SchemaPaths(schema.MustEmbedded().StreamResponse, state.DefaultMapping)
 	quoted := regexp.MustCompile(`"((?:vehicle|actor)\.[a-z_.]+)"`)
-	for _, name := range []string{"alerts-core.js", "jump-core.js", "band-core.js"} {
+	for _, name := range []string{"alerts-core.js", "jump-core.js", "band-core.js", "skin-core.js"} {
 		found := quoted.FindAllStringSubmatch(pageFile(t, name), -1)
 		if len(found) < 2 {
 			t.Errorf("%s : chemins introuvables", name)

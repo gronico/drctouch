@@ -108,6 +108,18 @@ Quelle que soit la page ouverte, l'écran passe au rouge avec le nom du danger, 
 
 Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent toujours. Les réglages sont en bas de l'onglet **Son**, pour chaque appareil : **Écran rouge**, **Voix** et **Essayer**. Avec plusieurs appareils allumés, coupe la voix sur tous sauf un. La voix est celle de l'appareil ; sur iPad et iPhone, elle marche après un premier toucher de la page.
 
+### Couleurs de ton vaisseau
+
+À bord d'un **Anvil**, toute la page prend les couleurs de son cockpit : vert d'eau lumineux sur fond presque noir, cadres clairs, titres et onglet ouvert en bandeau clair. Les voyants d'alerte s'allument comme dans le jeu : le nom seul quand le voyant est éteint, un carré plein quand tout va bien, un **cadre jaune** à surveiller, tout en **rouge** quand c'est grave. Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuses et les rayures des onglets de test restent les mêmes.
+
+C'est automatique : la page change dès que tu prends place, et reprend ses couleurs habituelles environ deux secondes après que tu as quitté le vaisseau, ou tout de suite si tu passes dans le vaisseau d'un autre constructeur. Seul Anvil a son habillage pour l'instant.
+
+![Page PILOTE à bord d'un Anvil](captures/anvil-pilote-tablette.png)
+
+![Page Cockpit à bord d'un Anvil](captures/anvil-cockpit-tablette.png)
+
+![Page PILOTE à bord d'un Anvil, sur un téléphone](captures/anvil-pilote-telephone.png)
+
 ### Bandeaux du haut et du bas
 
 En haut de chaque page : à gauche le lieu où tu es et, dessous, la zone (**Armistice** en vert, ou « Zone libre »), la juridiction et le chemin (« Crusader », « Zone libre · UEE · Stanton ») ; ce que le jeu ne dit pas n'est pas affiché ; à droite la mission suivie dans le jeu, avec l'objectif en cours (à défaut, le nom du donneur), les objectifs faits et le temps restant s'il y en a un. Sur un téléphone debout, le temps restant n'est pas affiché, faute de place. Pendant un saut quantique, la carte de saut prend sa place.

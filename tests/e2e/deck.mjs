@@ -22,8 +22,10 @@ const settle = (read, ok, what) => attend(read, ok, what, fail);
 const data = mkdtempSync(join(tmpdir(), "drctouch-deck-"));
 const server = startServer(exe, data, { DRCTOUCH_HORS_LIGNE: "1" });
 
-const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-minage.png", "deck-mode-recup.png", "deck-mode-scan.png", "deck-dossier-tablette.png", "deck-telephone.png", "deck-telephone-couche.png"];
+const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-minage.png", "deck-mode-recup.png", "deck-mode-scan.png", "deck-dossier-tablette.png", "deck-telephone.png", "deck-telephone-couche.png",
+  "anvil-pilote-tablette.png", "anvil-cockpit-tablette.png", "anvil-pilote-telephone.png"];
 const LIMITE_PAGE = 1000;
+let anvil; // deuxième faux jeu, à bord d'un Anvil
 
 async function waitFor(f, what, ms = 10000) {
   const end = Date.now() + ms;
@@ -381,14 +383,38 @@ try {
 
   await settle(() => pp.evaluate(() => document.querySelector(".dk-face").getBoundingClientRect().right > window.innerWidth + 1), (spill) => !spill, "téléphone : la façade déborde");
 
+  // ---------- Habillage Anvil : un autre faux jeu, à bord d'un Hornet ----------
+  const skinOf = (p) => p.evaluate(() => document.documentElement.dataset.skin || "");
+  if ((await skinOf(page)) || (await skinOf(pp))) fail("à bord d'un RSI : couleurs de DRCTouch attendues");
+  anvil = startServer(exe, mkdtempSync(join(tmpdir(), "drctouch-anvil-")), { DRCTOUCH_HORS_LIGNE: "1", DRCTOUCH_FAUX_VAISSEAU: "ANVL_Hornet_F7C" });
+  const anvilAdmin = await waitFor(anvil.admin, "démarrage du faux jeu Anvil");
+  for (const [name, size] of [["tablette", { viewport: { width: 1180, height: 820 } }], ["telephone", { viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 2 }]]) {
+    const ctx = await browser.newContext({ ignoreHTTPSErrors: true, hasTouch: true, ...size }), ap = await ctx.newPage();
+    ap.on("pageerror", (e) => errors.push("Anvil : " + e.message));
+    await ap.goto(await askPairing(anvilAdmin));
+    await waitFor(async () => (await skinOf(ap)) === "anvil", name + " : habillage Anvil");
+    await waitFor(async () => (await ap.locator('.dk-ann[data-lamp="nominal"]').count()) > 0, name + " : voyants allumés");
+    await ap.waitForTimeout(500);
+    await ap.screenshot({ path: join(shots, `anvil-pilote-${name}.png`) });
+    if (name === "tablette") {
+      await ap.click('#tabs button[data-page="cockpit"]');
+      await settle(() => ap.locator(".ck-map").count(), (n) => n > 0, "Anvil : page Cockpit");
+      if ((await skinOf(ap)) !== "anvil") fail("l'habillage doit rester en changeant de page");
+      await ap.waitForTimeout(500);
+      await ap.screenshot({ path: join(shots, "anvil-cockpit-tablette.png") });
+    }
+    await ctx.close();
+  }
+
   if (errors.length) fail("erreurs JavaScript : " + errors.join(" | "));
   if (process.env.DOC_CAPTURES) {
     mkdirSync(process.env.DOC_CAPTURES, { recursive: true });
     for (const f of DOC_SHOTS) copyFileSync(join(shots, f), join(process.env.DOC_CAPTURES, f));
     console.log("captures de la documentation mises à jour dans", process.env.DOC_CAPTURES);
   }
-  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone). Captures dans", shots);
+  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone, habillage Anvil). Captures dans", shots);
 } finally {
   server.stop();
+  if (anvil) anvil.stop();
   if (browser) await browser.close();
 }

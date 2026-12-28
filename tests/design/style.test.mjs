@@ -11,18 +11,23 @@ const file = (n) => readFileSync(new URL(n, DIR), "utf8");
 const { room } = createRequire(import.meta.url)("../../internal/web/static/layout-core.js");
 const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
-const color = (name) => {
-  const m = root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
+const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
+// Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
+const SKINS = { "": "", anvil: block('html[data-skin="anvil"] {') };
+const color = (name, skin = "") => {
+  const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
   assert.ok(m, `variable --${name} absente`);
   return m[1];
 };
+const colorOf = (skin) => (name) => color(name, skin);
 const lum = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-test("textes et valeurs lisibles sur chaque surface", () => {
+for (const skin of Object.keys(SKINS)) test(`textes et valeurs lisibles sur chaque surface ${skin}`, () => {
+  const color = colorOf(skin);
   for (const bg of ["bg", "well", "surface", "raised", "raised-hi"]) {
     assert.ok(contrast(color("text"), color(bg)) >= 7, `valeur sur ${bg}`);
     assert.ok(contrast(color("soft"), color(bg)) >= 4.5, `nom sur ${bg}`);
@@ -32,7 +37,8 @@ test("textes et valeurs lisibles sur chaque surface", () => {
   for (const bg of ["bg", "surface"]) assert.ok(contrast(color("brand-text"), color(bg)) >= 4.5, `lien sur ${bg}`);
 });
 
-test("états lisibles : en texte sur le noir, et en fond sous un texte sombre", () => {
+for (const skin of Object.keys(SKINS)) test(`états lisibles : en texte sur le noir, et en fond sous un texte sombre ${skin}`, () => {
+  const color = colorOf(skin);
   for (const s of ["ok", "warn", "bad"]) {
     for (const bg of ["bg", "well", "surface"]) assert.ok(contrast(color(s), color(bg)) >= 4.5, `${s} sur ${bg}`);
     assert.ok(contrast(color("on-state"), color(s)) >= 4.5, `texte sombre sur ${s}`);
@@ -44,9 +50,31 @@ test("rouge du blason : texte blanc lisible, et bien distinct du rouge d'alerte"
   assert.ok(lum(color("bad")) > 3 * lum(color("brand")), "l'alerte est nettement plus vive que le blason");
 });
 
-test("plus de cyan ni de bleu : aucune couleur froide dans la page", () => {
+test("habillage Anvil : onglet ouvert, titres et voyants lisibles, états bien distincts", () => {
+  const c = colorOf("anvil");
+  assert.ok(SKINS.anvil.length > 100, "bloc de variables");
+  assert.ok(contrast(c("on-brand"), c("brand")) >= 4.5 && contrast(c("on-brand"), c("brand-hi")) >= 4.5, "texte sombre sur le bandeau clair");
+  assert.ok(contrast(c("brand"), c("surface")) >= 7, "onglet ouvert, bien plus clair que les autres");
+  assert.ok(contrast(c("text"), c("lit")) >= 4.5, "voyant allumé : texte clair sur le carré plein");
+  for (const bg of ["well", "surface"]) {
+    assert.ok(contrast(c("minor"), c(bg)) >= 4.5, "voyant à surveiller, sur " + bg);
+    assert.ok(contrast(c("edge"), c(bg)) >= 4.5, "voyant éteint, le nom seul, sur " + bg);
+    assert.ok(contrast(c("lit"), c(bg)) >= 3, "carré allumé, sur " + bg);
+    assert.ok(contrast(c("gauge"), c(bg)) >= 4.5, "jauge, sur " + bg);
+  }
+  // Orange, rouge, hachures et rayures : ceux de DRCTouch, jamais repris par l'habillage.
+  assert.ok(!/--(warn|bad|warn-dim|bad-dim|hazard|hazard-dim|test-stripes|sign|on-state): /.test(SKINS.anvil));
+  // Ni place ni taille : les couleurs et les traits seulement.
+  for (const [, props] of css.slice(css.indexOf('html[data-skin="anvil"] {')).matchAll(/\{([^}]*)\}/g)) {
+    for (const [, prop] of props.matchAll(/(?:^|[;\n])\s*([a-z-]+):/g)) {
+      if (!prop.startsWith("--")) assert.match(prop, /^(background|color|fill|stroke|stroke-width|box-shadow|border-radius|border-(top|bottom)-color)$/);
+    }
+  }
+});
+
+test("couleurs de DRCTouch : ni cyan ni bleu, une couleur froide n'existe que dans un habillage", () => {
   for (const f of ["style.css", ...readdirSync(DIR).filter((n) => n.endsWith(".js"))]) {
-    for (const [hex] of file(f).matchAll(/#[0-9a-f]{6}\b/gi)) {
+    for (const [hex] of file(f).replace(/html\[data-skin="[a-z]+"\] \{[^}]*\}/g, "").matchAll(/#[0-9a-f]{6}\b/gi)) {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
       assert.ok(b - r < 40 || g - b > 60, `${f} : ${hex}`);
     }
@@ -57,8 +85,10 @@ test("onglets de test : rayures sous le nom, qui reste lisible, onglet ouvert co
   const [, alpha] = css.match(/--test-stripes: repeating-linear-gradient\(135deg, rgba\(255, 88, 71, ([.\d]+)\)/);
   const over = (bg) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(color("bad").slice(i, i + 2), 16) * alpha + parseInt(bg.slice(i, i + 2), 16) * (1 - alpha)).toString(16).padStart(2, "0")).join("");
   assert.equal(color("bad").toLowerCase(), "#ff5847", "même rouge que --bad");
-  assert.ok(contrast(color("soft"), over(color("surface"))) >= 4.5, "onglet fermé");
-  assert.ok(contrast("#ffffff", over(color("brand"))) >= 4.5, "onglet ouvert");
+  for (const c of Object.keys(SKINS).map(colorOf)) {
+    assert.ok(contrast(c("soft"), over(c("surface"))) >= 4.5, "onglet fermé");
+    assert.ok(contrast(c("on-brand"), over(c("brand"))) >= 4.5, "onglet ouvert");
+  }
   const at = (rule) => { const i = css.indexOf(rule); assert.ok(i >= 0, rule); return i; };
   assert.ok(at("#bar #tabs button.tab-test {") > at('#bar #tabs button[aria-current="page"] {'), "après la règle de l'onglet ouvert, qui effacerait les rayures");
 });
