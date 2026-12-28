@@ -1,7 +1,7 @@
 ﻿# Vérifie puis lance DRCTouch sur le PC Windows, en une commande :
 #   1. construit dist\DRCTouch.exe (scripts\build.ps1) ;
 #   2. lance tous les tests : gofmt, go vet, go test (capture de la fenêtre Logs
-#      dans docs\captures), tests Node (Deck, écran allumé, ancien nom, Son, rotation, onglets),
+#      dans docs\captures), tests Node (Deck, écran allumé, ancien nom, Son, onglets),
 #      tests navigateur (run.mjs et deck.mjs, captures de la documentation
 #      régénérées dans docs\captures) ;
 #   3. contrôle %APPDATA%\DRCTouch\deck.json (DRCTouch.exe -check-deck) : avertit

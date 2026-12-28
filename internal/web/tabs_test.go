@@ -7,9 +7,8 @@ import (
 
 // Onglets du rail ou de la barre à la taille de l'écran, comme les touches du Deck :
 // layout-core.js et tabs-core.js chargés avant app.js et sans DOM, fitTabs recalculé à la
-// construction des onglets, au redimensionnement, au changement d’orientation
-// et à la rotation (après la mesure de la page tournée), tailles reprises par
-// la CSS, noms cachés en mode compact.
+// construction des onglets, au redimensionnement et au changement d’orientation,
+// tailles reprises par la CSS, noms cachés en mode compact.
 func TestTabsFitBar(t *testing.T) {
 	s, _ := newServer(t)
 	h := s.HTTPSHandler()
@@ -31,10 +30,9 @@ func TestTabsFitBar(t *testing.T) {
 			t.Errorf("nav.js : %q absent", want)
 		}
 	}
-	for _, want := range []string{`window.addEventListener("resize", screenChanged)`, `function screenChanged() { measureScreen(); orientationChanged(); }`,
+	for _, want := range []string{`window.addEventListener("resize", screenChanged)`,
 		`portrait.addEventListener("change", screenChanged)`, "  fitTabs();\n  revealTab();",
-		// D'après la page tournée, et non l'écran réel.
-		`const v = viewSize(), d = LayoutCore.describe(v.w, v.h)`, `html.dataset.cross = LayoutCore.cross(d.nav, app.rotation)`} {
+		`const v = viewSize(), d = LayoutCore.describe(v.w, v.h)`} {
 		if !strings.Contains(screen, want) {
 			t.Errorf("screen.js : %q absent", want)
 		}

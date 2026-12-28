@@ -52,7 +52,7 @@ function growPanels() {
   const spans = PanelsCore.grow(panels.shown.map((p) => (p.span >= 4 ? cols : p.span)), cols);
   panels.shown.forEach((p, i) => { p.node.style.gridColumn = "span " + spans[i]; });
 }
-for (const type of ["resize", "drctouch-rotation"]) window.addEventListener(type, growPanels);
+for (const type of ["resize", "drctouch-layout"]) window.addEventListener(type, growPanels);
 
 // Pendant le choix, un toucher masque le panneau au lieu d'actionner ce qu'il contient.
 const panelUnder = (ev) => (panels.editing && ev.target.closest ? ev.target.closest("[data-panel]") : null);

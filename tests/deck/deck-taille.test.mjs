@@ -1,7 +1,7 @@
 // Taille des touches du Deck (fitDeck, deck.js), sous Node avec une page de taille choisie :
 //   node --test tests/deck/
 // La façade doit tenir dans la page sans la faire défiler, marges comprises : en plein écran sur iPad,
-// l'une d'elles laisse la place de la croix de Safari, sur un bord qui dépend de ⟲.
+// celle du haut laisse la place de la croix de Safari.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -41,7 +41,7 @@ fitDeck(face, model, shown, head);
 }
 // Place prise par la façade et le choix du modèle.
 const used = (m, k, page, head = 0) => { const u = DeckCore.faceUnits(m, page); return { w: u.across * k, h: u.down * k + head }; };
-const CROSS = { haut: [64, 4, 4, 4], bas: [4, 4, 64, 4] };
+const CROSS = { haut: [64, 4, 4, 4] };
 
 test("chaque page de chaque modèle tient dans l'écran, avec ou sans la croix de Safari", () => {
   // iPad couché avec le rail, iPad debout avec la barre, grand écran.
@@ -73,7 +73,7 @@ test("Mobile : tout tient sur un téléphone, couché en 9×3 et debout en 3×9"
 test("la croix arrive ou s'en va : les touches changent de taille", () => {
   const p = open(mini, 924, 400), before = p.k();
   p.view.pad = CROSS.haut;
-  p.fire("drctouch-rotation");
+  p.fire("drctouch-layout");
   const during = p.k();
   assert.ok(during < before, `${before} puis ${during}`);
   p.view.pad = [4, 4, 4, 4];
@@ -213,7 +213,7 @@ ${fn(read("screen.js"), "updateFullscreenButton")}
   state.full = true;
   update(); update();
   assert.equal(html.classList.contains("fs-ios"), true);
-  assert.deepEqual(events, ["drctouch-rotation"]);
+  assert.deepEqual(events, ["drctouch-layout"]);
   state.full = false;
   update();
   assert.equal(html.classList.contains("fs-ios"), false);

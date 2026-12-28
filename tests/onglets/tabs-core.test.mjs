@@ -6,7 +6,6 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { MIN_W, MAX_W, COMPACT_W, TOUCH, MAX_H, fit, column } = require("../../internal/web/static/tabs-core.js");
-const { ANGLES, size } = require("../../internal/web/static/rotation-core.js");
 const { RAIL_W, describe } = require("../../internal/web/static/layout-core.js");
 
 test("les onglets se partagent la largeur de la barre", () => {
@@ -105,7 +104,7 @@ test("rail vraiment trop court : cibles de 44 px, et la liste défile", () => {
 });
 
 // Place réelle des onglets (style.css). Rail : hauteur moins les marges, la pastille « Jeu connecté »
-// (72 px avec « auto coupé »), les boutons du bas (44 px) et le blason (122 px). Barre : largeur moins
+// (72 px avec « auto coupé »), le plein écran (44 px) et le blason (122 px). Barre : largeur moins
 // les marges, et moins l'état du jeu (260 px au plus) quand il est sur la même ligne.
 function tabsRoom(v) {
   const d = describe(v.w, v.h);
@@ -118,10 +117,8 @@ const SCREENS = [
 ];
 
 for (const [name, W, H, n] of SCREENS) {
-  for (const a of ANGLES) {
-    test(`${name} ${W}×${H} tourné à ${a}° : ${n} onglets tiennent sans défiler`, () => {
-      const v = size(a, W, H); // page tournée : largeur et hauteur échangées à 90° et 270°
-      if (a % 180) assert.deepEqual(v, { w: H, h: W });
+  for (const v of [{ w: W, h: H }, { w: H, h: W }]) {
+    test(`${name} ${v.w}×${v.h} : ${n} onglets tiennent sans défiler`, () => {
       const { d, avail } = tabsRoom(v);
       if (d.nav === "rail") {
         const f = column(avail, n, 4, 6), rows = f.paired ? n - 3 : n; // 6 onglets après ceux du Deck

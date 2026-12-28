@@ -84,9 +84,8 @@ Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur
 - **État du jeu**, en haut du rail ou dans la barre : « Jeu connecté » avec un voyant vert quand tout va bien (le voyant change de forme et de couleur sinon : carré orange, losange rouge). Voir plus bas pour les autres messages. **Touche-le pour couper le changement automatique d'interface** (les pages du Deck ne changent plus toutes seules ; c'est le seul réglage de ce changement automatique) ; il affiche alors « auto coupé » en dessous, avec un bord en pointillé. Touche-le à nouveau pour le rallumer. Le réglage est gardé par l'appareil.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
 - **⛶ Plein écran** : cache les barres du navigateur ; touche-le à nouveau pour en sortir. Il marche sur Android, sur PC et sur iPad **dans Safari**. Sur iPad et iPhone, ouvre DRCTouch dans **Safari** : Chrome, Firefox et Edge pour iOS ne permettent pas le plein écran. Sur iPhone, même Safari ne le permet pas pour une page : DRCTouch te propose alors d'installer son icône (**Partager › Sur l'écran d'accueil** dans Safari), qui l'ouvre sans barre. Ouvert ainsi, le bouton disparaît, puisqu'il ne sert plus.
-- **⟲ Rotation**, en bas du rail ou tout à droite de la barre : fait tourner toute l'application de -90° à chaque appui, dans le sens inverse des aiguilles d'une montre (0°, 270°, 180°, 90°, puis retour à 0°), par exemple pour une tablette posée sur un support qui ne suit pas la rotation de l'écran. À 90° et 270°, la page prend la largeur et la hauteur de l'écran échangées. L'angle est gardé par l'appareil, même après un rechargement. Le numéro de version est affiché dans la page **Diagnostic**, sous le journal ; cette aide s'ouvre aussi par `https://<adresse du PC>:8443/docs/`.
 
-![Application tournée de -90° avec le bouton ⟲](captures/rotation-tablette.png)
+Le numéro de version est dans la page **Diagnostic**, sous le journal. Cette aide s'ouvre aussi par `https://<adresse du PC>:8443/docs/`.
 
 Sur la page Vaisseau, le modèle du vaisseau est à gauche et les commandes à droite, sous le doigt ; l'alimentation et la fiche, qui se lisent seulement, sont en dessous. Les boutons qui ont un état (Portes, Verrous, Feux, Vision nocturne...) sont des **check boutons**, comme sur l'écran Configuration du cockpit : leur nom à gauche, un **interrupteur** à droite. Interrupteur allumé, curseur à droite : le système est actif dans le jeu (portes ouvertes, feux allumés...) ; éteint, curseur à gauche. Touche le bouton pour basculer, l'interrupteur suit ce que dit le jeu. Les autres boutons (ATC zone de chargement, Mode suivant...) font une action à chaque appui. Un bouton **grisé** correspond à un système absent de ton vaisseau. Un ⌨ sur un bouton indique que l'action est passée par le clavier du PC plutôt que directement par le jeu.
 
@@ -272,7 +271,7 @@ Quand un patch ajoute des actions, elles apparaissent dans la page Diagnostic au
 
 ## Afficher les appuis
 
-Pour filmer DRCTouch (carte d'acquisition, enregistrement de l'écran), allume **Afficher les appuis**, dans la zone **Cet appareil** de la page Diagnostic. Un rond clair apparaît sous chaque doigt posé sur l'écran, le suit quand il glisse, puis s'efface quand il se lève. Il se voit partout dans l'application, y compris en plein écran et tournée avec ⟲, et ne gêne pas les boutons.
+Pour filmer DRCTouch (carte d'acquisition, enregistrement de l'écran), allume **Afficher les appuis**, dans la zone **Cet appareil** de la page Diagnostic. Un rond clair apparaît sous chaque doigt posé sur l'écran, le suit quand il glisse, puis s'efface quand il se lève. Il se voit partout dans l'application, y compris en plein écran, et ne gêne pas les boutons.
 
 Le mode est éteint par défaut et ne concerne que l'appareil où tu l'allumes. Le réglage est gardé après un rechargement : pense à l'éteindre après le tournage. Il montre les doigts sur un écran tactile, pas les clics de la souris.
 
@@ -326,21 +325,19 @@ Quand un bouton bascule existe (portes, verrous des portes, feux, vision nocturn
 
 ## Portrait ou paysage
 
-La mise en page suit toute seule la rotation du téléphone ou de la tablette, sans réglage :
+Tourne le téléphone ou la tablette : l'appareil détecte le sens, tourne la page, et la mise en page suit toute seule, sans bouton ni réglage :
 
 - **Tablette couchée, PC** : le rail à gauche, sur toute la hauteur ; la page prend le reste. Avec assez de hauteur, le blason, sans fond, est en tête du rail.
 - **Tablette debout** : la barre en bas, l'état du jeu au-dessus des onglets.
 - **Téléphone debout** : la même barre, les onglets sur deux lignes pour rester faciles à toucher. Le Deck prend le modèle Mobile, sa grille repliée en 3×9.
 - **Téléphone couché** : la barre en bas tient sur une ligne et les cartes sont plus compactes, pour laisser la place au contenu ; le Deck Mobile s'étale en 9×3.
-- **Onglets à la taille de l'écran** : comme les touches du Deck, les onglets (icône et nom) se partagent la place, à chaque angle du bouton ⟲. S'ils sont trop étroits pour leur nom, ils ne gardent que leur icône (le nom s'affiche au survol) ; dans un rail trop court, les pages après le Deck se rangent deux par deux. S'il y en a vraiment trop, ils défilent du doigt et l'onglet ouvert reste toujours visible.
+- **Onglets à la taille de l'écran** : comme les touches du Deck, les onglets (icône et nom) se partagent la place, dans les deux sens. S'ils sont trop étroits pour leur nom, ils ne gardent que leur icône (le nom s'affiche au survol) ; dans un rail trop court, les pages après le Deck se rangent deux par deux. S'il y en a vraiment trop, ils défilent du doigt et l'onglet ouvert reste toujours visible.
 
-La disposition suit la page telle que tu la vois, même tournée par ⟲ : une tablette couchée tournée de 90° prend celle d'une tablette debout.
+![Tablette en paysage : tous les onglets dans le rail de gauche](captures/onglets-tablette-couchee.png)
 
-![Tablette en paysage : tous les onglets dans le rail de gauche](captures/onglets-paysage-0.png)
+![La même tablette debout : la barre passe en bas de la page](captures/onglets-tablette-debout.png)
 
-![La même tablette tournée par ⟲ : la barre passe en bas de la page](captures/onglets-paysage-90.png)
-
-Si la page ne tourne pas, vérifie que le verrouillage de rotation de l'appareil est coupé.
+Si la page ne tourne pas, coupe le verrouillage de rotation de l'appareil (centre de contrôle sur iPad et iPhone, réglages rapides sur Android). Posé à plat, l'appareil garde le dernier sens : redresse-le un instant.
 
 ## Boutons protégés
 

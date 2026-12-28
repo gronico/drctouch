@@ -4,7 +4,7 @@
 
    Sommaire : 1 variables · 2 base · 3 ossature, rail et barre · 4 cartes · 5 boutons · 6 page Vaisseau
    et énergie · 7 Deck · 8 Son · 9 suite de Diagnostic · 10 appairage, confirmation, message, 10 bis alertes, bandeau, saut, panneaux · 11 pages d'aide ·
-   12 rotation, plein écran, mouvement réduit */
+   12 plein écran, mouvement réduit */
 
 /* ---------- 1. Variables ---------- */
 :root {
@@ -27,7 +27,7 @@
   --font-num: "Bahnschrift", "DIN Alternate", "Roboto Condensed", system-ui, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
   --touch: 44px; --band: 57px; --rail: 100px; --gap: 10px; --radius: 10px;
-  /* Bords de l'écran à éviter (encoche, barre d'accueil), dans le sens de la page tournée (12). */
+  /* Bords de l'écran à éviter (encoche, barre d'accueil). */
   --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px);
 }
@@ -41,8 +41,8 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 @keyframes blink { 50% { opacity: .35; } }
 
 /* ---------- 3. Ossature : la page et ses onglets ----------
-   La page défile seule ; les onglets, l'état du jeu, le plein écran et la rotation restent en place.
-   screen.js pose sur <html> la disposition calculée par layout-core.js d'après la page tournée :
+   La page défile seule ; les onglets, l'état du jeu et le plein écran restent en place.
+   screen.js pose sur <html> la disposition calculée par layout-core.js d'après la taille de la page :
    data-nav (rail à gauche, bar en bas), data-size (phone, tablet), data-orient (portrait, paysage),
    et les classes stacked (état du jeu au-dessus des onglets), narrow, short, brand. */
 body:not(.doc) { display: grid; overflow: hidden; padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
@@ -74,12 +74,12 @@ html[data-nav="bar"] #bar { border-top: 2px solid var(--brand); }
 #tabs.tabs-lines { flex-wrap: wrap; }
 #tabs.tabs-lines button.tab-son { margin-left: 0; }
 
-/* État du jeu, plein écran, rotation. */
+/* État du jeu, plein écran. */
 #status { display: flex; flex: none; gap: 6px; align-items: center; }
 .chip { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch); padding: 4px 10px; border: 0; border-radius: 8px;
   background: var(--raised); color: var(--soft); font-size: 12px; text-align: center; cursor: pointer; }
 .chip:active { background: var(--raised-hi); }
-#fullscreen, #rotate { width: var(--touch); padding: 0; font-size: 20px; line-height: 1; }
+#fullscreen { width: var(--touch); padding: 0; font-size: 20px; line-height: 1; }
 #follow[aria-pressed="true"], #fullscreen[aria-pressed="true"] { background: var(--brand); color: #fff; }
 /* « Jeu connecté » : voyant de couleur, texte, latence. Un appui coupe ou rallume le changement
    automatique d'interface ; coupé, le bord passe en pointillé avec « auto coupé ». */
@@ -95,7 +95,7 @@ html[data-nav="bar"] #bar { border-top: 2px solid var(--brand); }
 #bar #link[data-auto="off"] { border-style: dashed; border-color: var(--warn); }
 #bar #link[data-auto="off"] #link-auto { display: block; }
 
-/* Rail à gauche (tablette ou PC en paysage) : état du jeu, onglets, plein écran et rotation. */
+/* Rail à gauche (tablette ou PC en paysage) : état du jeu, onglets et plein écran. */
 html[data-nav="rail"] #bar { display: grid; align-items: stretch; grid-template: auto minmax(0, 1fr) auto / 1fr 1fr; gap: 6px 2px; padding: 6px 4px; border-right: 2px solid var(--brand); }
 html[data-nav="rail"] #status { display: contents; }
 html[data-nav="rail"] #bar #link { grid-area: 1 / 1 / 2 / 3; min-width: 0; min-height: 56px; padding: 18px 4px 4px; }
@@ -107,22 +107,19 @@ html[data-nav="rail"] #tabs button.tab-son { margin-left: 0; }
 html[data-nav="rail"] #bar #tabs.tabs-paired button:not(.tab-deck) { grid-column: auto; font-size: 0; gap: 0; }
 /* En nombre impair, Son, le dernier, garde sa ligne et son nom. */
 html[data-nav="rail"] #bar #tabs.tabs-paired .tab-deck + button:nth-last-child(odd) ~ .tab-son { grid-column: 1 / -1; font-size: var(--tab-font, 9.5px); gap: 3px; }
-html[data-nav="rail"] #fullscreen, html[data-nav="rail"] #rotate { width: auto; }
-html[data-nav="rail"] #fullscreen { grid-area: 3 / 1; } html[data-nav="rail"] #rotate { grid-area: 3 / 2; }
-html[data-nav="rail"] #fullscreen[hidden] + #rotate { grid-area: 3 / 1 / 4 / 3; }
+html[data-nav="rail"] #fullscreen { grid-area: 3 / 1 / 4 / 3; width: auto; }
 /* Assez de hauteur : le blason en tête du rail. */
 html.brand[data-nav="rail"] #bar { grid-template-rows: 116px auto minmax(0, 1fr) auto; }
 html.brand[data-nav="rail"] #bar::before { content: ""; grid-area: 1 / 1 / 2 / 3; background: url("/blason.png") center / contain no-repeat; }
 html.brand[data-nav="rail"] #bar #link { grid-area: 2 / 1 / 3 / 3; } html.brand[data-nav="rail"] #tabs { grid-area: 3 / 1 / 4 / 3; }
-html.brand[data-nav="rail"] #fullscreen { grid-area: 4 / 1; } html.brand[data-nav="rail"] #rotate { grid-area: 4 / 2; }
-html.brand[data-nav="rail"] #fullscreen[hidden] + #rotate { grid-area: 4 / 1 / 5 / 3; }
+html.brand[data-nav="rail"] #fullscreen { grid-area: 4 / 1 / 5 / 3; }
 
 /* Page debout : l'état du jeu sur sa ligne, les onglets dessous, sur toute la largeur. */
 html.stacked #bar { flex-direction: column; align-items: stretch; gap: 4px; }
 html.stacked #status { order: -1; }
 html.stacked #bar #link { flex: 1 1 auto; max-width: none; flex-direction: row; gap: 10px; }
 html.stacked #bar #link small { font-size: 12px; }
-html.stacked #fullscreen, html.stacked #rotate { width: 52px; }
+html.stacked #fullscreen { width: 52px; }
 /* Téléphone couché : peu de place, l'état du jeu se resserre. */
 html.short #bar #link { min-width: 0; max-width: 104px; font-size: 11px; }
 
@@ -564,7 +561,7 @@ html.narrow .band-tag { padding: 3px 5px; font-size: 11px; } html.narrow .band-t
 html.tiny .band-text strong { font-size: 13px; line-height: 14px; } html.tiny .band-sub { font-size: 10px; line-height: 12px; }
 html.short .band-part { gap: 8px; padding: 0 12px; } html.short .band-text { display: flex; align-items: baseline; gap: 8px; }
 html.short .band-text strong { flex: 0 1 auto; font-size: 15px; } html.short .band-sub { flex: 1 1 0; min-width: 0; font-size: 12px; } html.short .band-tag { padding: 3px 6px; font-size: 12px; }
-html.fs-ios[data-cross="page-top"] #band { padding-left: 72px; }
+html.fs-ios[data-nav="bar"] #band { padding-left: 72px; }
 /* Saut quantique (jump.js) : une bande au-dessus de la page, qui prend sa place sans rien couvrir. */
 #jump { grid-area: jump; position: relative; display: flex; align-items: center; gap: 28px; min-width: 0; padding: 10px 18px 18px; background: var(--surface); border-bottom: 1px solid var(--line); cursor: pointer; }
 .jump-dest { flex: 1 1 auto; min-width: 0; }
@@ -577,7 +574,7 @@ html.fs-ios[data-cross="page-top"] #band { padding-left: 72px; }
 html.narrow #jump { flex-wrap: wrap; gap: 4px 20px; padding: 6px 12px 14px; } html.narrow .jump-dest { flex-basis: 100%; }
 html.narrow .jump-dest strong, html.narrow .jump-cell strong { font-size: 24px; }
 html.short #jump { gap: 20px; padding: 3px 12px 9px; } html.short .jump-dest strong, html.short .jump-cell strong { font-size: 20px; } html.short .jump-bar { height: 5px; }
-html.fs-ios[data-cross="page-top"] #jump { padding-left: 72px; }
+html.fs-ios[data-nav="bar"] #jump { padding-left: 72px; }
 
 /* Page MFD (mfd.js) : quatre écrans, chacun change de contenu avec ‹ et ›. */
 #page[data-page="mfd"] { grid-template-rows: minmax(min-content, 1fr); align-content: stretch; }
@@ -693,23 +690,10 @@ body.doc { height: auto; min-height: 100%; padding: var(--safe-t) var(--safe-r) 
 .md img { display: block; max-width: 100%; height: auto; margin: 8px 0; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); } .md p:has(> img) { margin: 0; }
 @media (max-width: 760px) { .docs { grid-template-columns: minmax(0, 1fr); } .docs-nav { position: static; max-height: none; padding-bottom: 0; } }
 
-/* ---------- 12. Rotation par ⟲, plein écran, mouvement réduit ----------
-   ⟲ (rotation-core.js) : <body> devient une zone fixe à la taille de l'écran (--rot-w × --rot-h, mesurés
-   par screen.js), échangée à 90° et 270° ; #confirm et #toast tournent avec elle. */
-html.rot-90, html.rot-180, html.rot-270 { overflow: hidden; }
-html.rot-90 body, html.rot-180 body, html.rot-270 body { position: fixed; top: 0; left: 0; transform-origin: 0 0; }
-html.rot-180 body { width: var(--rot-w, 100vw); height: var(--rot-h, 100vh); transform: rotate(180deg) translate(-100%, -100%); }
-html.rot-90 body, html.rot-270 body { width: var(--rot-h, 100vh); height: var(--rot-w, 100vw); }
-html.rot-90 body { transform: rotate(90deg) translateY(-100%); }
-html.rot-270 body { transform: rotate(-90deg) translateX(-100%); }
-/* Les bords réels de l'écran, vus de la page tournée. */
-html.rot-90 { --safe-t: env(safe-area-inset-right, 0px); --safe-r: env(safe-area-inset-bottom, 0px); --safe-b: env(safe-area-inset-left, 0px); --safe-l: env(safe-area-inset-top, 0px); }
-html.rot-180 { --safe-t: env(safe-area-inset-bottom, 0px); --safe-r: env(safe-area-inset-left, 0px); --safe-b: env(safe-area-inset-top, 0px); --safe-l: env(safe-area-inset-right, 0px); }
-html.rot-270 { --safe-t: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-right, 0px); --safe-l: env(safe-area-inset-bottom, 0px); }
-/* Plein écran de Safari (iPad) : place pour sa croix, dans le coin haut gauche de l'écran réel. */
-html.fs-ios[data-cross="bar-top"] #bar { padding-top: 64px; } html.fs-ios[data-cross="bar-bottom"] #bar { padding-bottom: 64px; }
-html.fs-ios[data-cross="bar-left"] #bar { padding-left: 64px; } html.fs-ios[data-cross="bar-right"] #bar { padding-right: 64px; }
-html.fs-ios[data-cross="page-top"] #page { padding-top: max(4px, calc(64px - var(--band))); } html.fs-ios[data-cross="page-bottom"] #page { padding-bottom: 64px; }
+/* ---------- 12. Plein écran, mouvement réduit ---------- */
+/* Plein écran de Safari (iPad) : place pour sa croix, dans le coin haut gauche de l'écran. */
+html.fs-ios[data-nav="rail"] #bar { padding-top: 64px; }
+html.fs-ios[data-nav="bar"] #page { padding-top: max(4px, calc(64px - var(--band))); }
 /* La barre d'un appui long reste : elle dit combien de temps tenir. */
 @media (prefers-reduced-motion: reduce) {
   *:not(.holding), *:not(.holding)::before { animation: none !important; }

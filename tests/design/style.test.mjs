@@ -68,11 +68,11 @@ test("danger reconnaissable sans la couleur : hachures et panneau ⚠", () => {
   assert.match(file("deck-keys.js"), /if \(danger\) svSign\(/, "panneau sur les touches qui basculent");
 });
 
-test("la mise en page suit la page tournée : attributs et classes posés par screen.js", () => {
+test("la mise en page suit la taille de la page : attributs et classes posés par screen.js", () => {
   const screen = file("screen.js");
   assert.match(screen, /\["nav", "size", "orient"\]/);
   for (const [, c] of css.matchAll(/html\.([a-z-]+)/g)) {
-    const set = /^rot-/.test(c) || screen.includes(`"${c}"`);
+    const set = screen.includes(`"${c}"`);
     assert.ok(set, `html.${c} : classe que screen.js ne pose pas`);
   }
   // @media ne voit que l'écran réel : permis seulement pour les pages d'aide et le mouvement réduit.

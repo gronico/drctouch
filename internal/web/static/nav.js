@@ -66,7 +66,7 @@ function buildTabs() {
 
 // Onglets à la taille de l'écran, comme les touches du Deck : ils se partagent la hauteur du rail
 // (TabsCore.column) ou la largeur de la barre (TabsCore.fit), avec leur icône et leur nom ; recalculé
-// à chaque changement de taille, d'orientation ou de rotation.
+// à chaque changement de taille ou d'orientation.
 function fitTabs() {
   const nav = $("#tabs"), html = document.documentElement;
   const n = nav.querySelectorAll("button").length;

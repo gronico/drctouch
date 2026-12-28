@@ -6,8 +6,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
-const { TABLET_MIN, RAIL_W, BRAND_MIN_H, CMDS_MIN, describe, isPhone, room, cross, zones } = require("../../internal/web/static/layout-core.js");
-const { ANGLES, size } = require("../../internal/web/static/rotation-core.js");
+const { TABLET_MIN, RAIL_W, BRAND_MIN_H, CMDS_MIN, describe, isPhone, room, zones } = require("../../internal/web/static/layout-core.js");
 
 test("tablette ou PC en paysage : rail à gauche", () => {
   for (const [w, h] of [[1180, 820], [1024, 768], [1133, 744], [1366, 1024], [1920, 1080]]) {
@@ -73,23 +72,6 @@ test("téléphone ou tablette : l'écran d'un appareil tactile, la page d'un PC"
   // Écran inconnu : d'après la page.
   assert.equal(isPhone(true, undefined, view(390, 700)), true);
   assert.equal(isPhone(true, screen(0, 0), view(1180, 820)), false);
-});
-
-test("quatre angles : la disposition suit la page tournée, pas l'écran", () => {
-  for (const [W, H] of [[1180, 820], [820, 1180], [390, 844], [844, 390]]) {
-    for (const a of ANGLES) {
-      const v = size(a, W, H);
-      assert.deepEqual(describe(v.w, v.h), a % 180 ? describe(H, W) : describe(W, H), `${W}×${H} à ${a}°`);
-    }
-  }
-});
-
-test("croix de Safari en plein écran : le bord dégagé suit l'angle", () => {
-  // Coin haut gauche de l'écran réel, vu de la page : haut gauche, bas gauche, bas droite, haut droite.
-  assert.deepEqual([0, 90, 180, 270].map((a) => cross("rail", a)), ["bar-top", "bar-bottom", "page-bottom", "page-top"]);
-  assert.deepEqual([0, 90, 180, 270].map((a) => cross("bar", a)), ["page-top", "bar-left", "bar-right", "page-top"]);
-  assert.equal(cross("rail", undefined), "bar-top", "angle inconnu : comme à 0°");
-  assert.equal(cross("bar", 45), "page-top");
 });
 
 test("boutons à la suite : une zone de commandes, avec son titre", () => {

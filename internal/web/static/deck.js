@@ -74,7 +74,7 @@ function deckScreenChanged() {
 }
 // Après screen.js, chargé avant : la page a déjà sa nouvelle disposition.
 window.addEventListener("resize", deckScreenChanged);
-window.addEventListener("drctouch-rotation", deckScreenChanged);
+window.addEventListener("drctouch-layout", deckScreenChanged);
 const fieldOf = (id) => (deck.data.fields || {})[id];
 const actionLabel = (name) => ((deck.data.actions || {})[name] || {}).label || String(name || "").toUpperCase();
 const sdkButton = (name) => (name ? "sdk:" + name : "");

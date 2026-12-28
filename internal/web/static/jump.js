@@ -37,5 +37,5 @@ app.always.push({ update() {
   jump.shown = !!j;
   $("#jump").hidden = !j;
   $("#band").hidden = !!j;
-  window.dispatchEvent(new Event("drctouch-rotation")); // le Deck refait ses touches
+  window.dispatchEvent(new Event("drctouch-layout")); // le Deck refait ses touches
 } });

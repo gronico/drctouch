@@ -15,7 +15,7 @@ function newFinger(x, y) {
   const dot = el("div", "finger");
   dot.setAttribute("aria-hidden", "true");
   moveFinger(dot, x, y);
-  // Hors de <body>, que ⟲ fait tourner : les touchers sont donnés dans le sens de l'écran.
+  // Hors de <body> : la page peut se refaire sous le doigt.
   document.documentElement.append(dot);
   return dot;
 }

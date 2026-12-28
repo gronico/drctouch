@@ -6,7 +6,6 @@
 const TOKEN_KEY = "drctouch.token";
 const PAGE_KEY = "drctouch.page";
 const FOLLOW_KEY = "drctouch.follow";
-const ROTATION_KEY = "drctouch.rotation";
 const STALE_MS = 1000;
 
 const app = {

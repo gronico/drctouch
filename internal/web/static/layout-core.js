@@ -1,8 +1,7 @@
 // DRCTouch : disposition de la page, sans DOM (testé sous Node :
-// tests/disposition). Tout part de la taille de la page une fois tournée par
-// le bouton ⟲ (RotationCore.size) : les règles CSS @media, elles, ne voient que
-// l'écran réel. screen.js pose le résultat sur <html> (data-nav, data-size,
-// data-orient…) et la CSS s'y réfère, ce qui reste juste aux quatre angles.
+// tests/disposition). Tout part de la taille de la page, que l'appareil tourne
+// lui-même. screen.js pose le résultat sur <html> (data-nav, data-size,
+// data-orient…) et la CSS s'y réfère.
 "use strict";
 
 (function (root) {
@@ -55,15 +54,6 @@
     return { w, h: h - band(d) - (d.stacked ? (d.size === "phone" ? 156 : 116) : 56) };
   }
 
-  // En plein écran, Safari sur iPad pose sa croix dans le coin haut gauche de
-  // l'écran réel. Renvoie le bord de la page à dégager, selon la navigation et
-  // l'angle ⟲ (le coin réel tombe sur un autre coin de la page tournée).
-  function cross(nav, angle) {
-    const corner = { 0: "haut-gauche", 90: "bas-gauche", 180: "bas-droite", 270: "haut-droite" }[angle] || "haut-gauche";
-    if (nav === "rail") return { "haut-gauche": "bar-top", "bas-gauche": "bar-bottom" }[corner] || (corner === "haut-droite" ? "page-top" : "page-bottom");
-    return { "bas-gauche": "bar-left", "bas-droite": "bar-right" }[corner] || "page-top";
-  }
-
   // Cartes d'une page, dans l'ordre de layout.json (types) : au moins CMDS_MIN boutons à la suite, avec
   // le titre qui les annonce, forment une zone de commandes (cmds) ; le reste est posé carte par carte.
   // Rend [{ from, to, cmds }], to exclu : toutes les cartes y sont, une fois chacune.
@@ -81,7 +71,7 @@
     return out;
   }
 
-  const api = { TABLET_MIN, RAIL_W, BRAND_MIN_H, CMDS_MIN, describe, isPhone, room, cross, zones };
+  const api = { TABLET_MIN, RAIL_W, BRAND_MIN_H, CMDS_MIN, describe, isPhone, room, zones };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.LayoutCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

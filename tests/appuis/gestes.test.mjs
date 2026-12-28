@@ -308,7 +308,7 @@ test("page masquée pendant l'appui : annulé, et la touche répond dès le reto
 });
 
 test("rotation et redimensionnement : la page n'est pas refaite, l'appui continue", () => {
-  const code = ["applyRotation", "measureScreen", "orientationChanged"].map((n) => fn("screen.js", n)).join("") + fn("nav.js", "fitTabs") + fn("nav.js", "revealTab") + fn("deck.js", "fitDeck");
+  const code = fn("screen.js", "screenChanged") + fn("nav.js", "fitTabs") + fn("nav.js", "revealTab") + fn("deck.js", "fitDeck");
   for (const bad of ["showPage(", "deckOpenPage(", "replaceChildren(", "held."]) assert.equal(code.includes(bad), false, bad);
 });
 
