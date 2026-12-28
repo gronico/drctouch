@@ -964,6 +964,19 @@ html[data-skin="esperia"] {
   --frame: inset 0 0 0 1px #a8352a;
   --relief: inset 0 0 0 1px #8c2d25, 0 2px 0 #000;
 }
+/* Greycat : engin de chantier, noir et kaki, liseré orange brûlé du châssis, un seul angle coupé, valeurs blanches, jauges et actif
+   kaki clair, voyants en carrés kaki pleins. Le jaune-orangé ne sert qu'en trait : en aplat, c'est un voyant à surveiller. */
+html[data-skin="greycat"] {
+  --bg: #0c0b08; --well: #050504; --surface: #171610; --raised: #25241b; --raised-hi: #302e23; --raised-lo: #1f1e16; --hollow: #26251c; --line: #4a4836; --edge: #96947a;
+  --text: #ffffff; --soft: #e9e7d4; --muted: #b3b197; --gauge: #b9b78f; --value: #ffffff;
+  --brand: #5d5b42; --brand-hi: #66644a; --brand-dark: #2a281c; --brand-text: #ffcb63; --on-brand: #ffffff; --title: #38372a; --on-title: #ffffff;
+  --ok: #dddbae; --ok-rgb: 221, 219, 174;
+  --lit: #b9b78f; --lit-line: #d6d4ae; --on-lit: #0c0b08; --minor: #ffb01f; --minor-bg: #ffb01f; --on-minor: #0c0b08; --amber: #ffc04a; --rust: #a8541c;
+  --radius: 3px; --cut: 14px;
+  --notch: linear-gradient(315deg, var(--bg) calc(var(--cut) * .7071), var(--rust) calc(var(--cut) * .7071) calc(var(--cut) * .7071 + 2px), transparent calc(var(--cut) * .7071 + 2px));
+  --frame: inset 0 0 0 1px var(--rust);
+  --relief: inset 0 0 0 1px #6f6d50, inset 0 1px 0 rgba(255, 255, 255, .07), 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -1181,8 +1194,8 @@ html[data-skin="esperia"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.
 html[data-skin="esperia"] .mfd, html[data-skin="esperia"] .son-row, html[data-skin="esperia"] .dk-instruments, html[data-skin="esperia"] .dk-key[data-kind="annunciators"] { border-radius: 0; background: var(--claws), var(--grid), var(--surface); box-shadow: var(--frame); }
 html[data-skin="esperia"] .dk-instruments, html[data-skin="esperia"] .dk-key[data-kind="annunciators"] { --cut: calc(var(--k) * .1); background: var(--claws), var(--grid), var(--well); }
 html[data-skin="esperia"] .son-row.pinned { box-shadow: inset 5px 0 0 var(--claw), var(--frame); }
-html[data-skin="esperia"] .mfd { border-color: transparent; }
-html[data-skin="esperia"] .heading, html[data-skin="esperia"] .mfd-name, html[data-skin="esperia"] .dbg-group, html[data-skin="esperia"] .grp-title, html[data-skin="esperia"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; box-shadow: inset 0 -1px 0 var(--claw); }
+html[data-skin="esperia"] .mfd { border-color: transparent; background: var(--claws) border-box, var(--grid), var(--surface); }
+html[data-skin="esperia"] .heading, html[data-skin="esperia"] .mfd-name, html[data-skin="esperia"] .dbg-group, html[data-skin="esperia"] .grp-title, html[data-skin="esperia"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; box-shadow: 0 0 0 3px var(--title), 0 1px 0 3px var(--claw); }
 html[data-skin="esperia"][data-nav="rail"] #bar { border-right-color: var(--claw); } html[data-skin="esperia"][data-nav="bar"] #bar { border-top-color: var(--claw); }
 html[data-skin="esperia"] #band { border-bottom-color: var(--claw); } html[data-skin="esperia"] #foot { border-top-color: var(--line); }
 html[data-skin="esperia"] #bar #tabs button[aria-current="page"]:not(.tab-test), html[data-skin="esperia"] .chip.son-out.on { box-shadow: inset 0 0 0 2px var(--pale); }
@@ -1191,3 +1204,22 @@ html[data-skin="esperia"] .dk-lampbox[data-lamp="major"]::before { box-shadow: i
 html[data-skin="esperia"] .ann .MAJOR_ON, html[data-skin="esperia"] .ann .MAJOR_FLASHING, html[data-skin="esperia"] .pp-pill.MAJOR_ON, html[data-skin="esperia"] .pp-pill.MAJOR_FLASHING { box-shadow: inset 0 0 0 2px #ffffff; }
 html[data-skin="esperia"] .dk-key:not([data-kind="annunciators"]) { border-radius: calc(var(--k) * .04); }
 html[data-skin="esperia"] .dk-key.danger, html[data-skin="esperia"] .btn.protected { box-shadow: inset 0 0 0 1.5px var(--pale), 0 2px 0 #000; }
+
+/* Greycat : liseré orange brûlé et un seul angle coupé, en bas à droite. */
+html[data-skin="greycat"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="greycat"] #page > .stack > .w, html[data-skin="greycat"] #page > .dbg,
+html[data-skin="greycat"] .mfd, html[data-skin="greycat"] .son-row, html[data-skin="greycat"] .dk-instruments, html[data-skin="greycat"] .dk-key[data-kind="annunciators"] {
+  border-radius: 2px; background: var(--notch), var(--surface); box-shadow: var(--frame); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+html[data-skin="greycat"] .dk-instruments, html[data-skin="greycat"] .dk-key[data-kind="annunciators"] { --cut: calc(var(--k) * .07); background: var(--notch), var(--well); }
+html[data-skin="greycat"] .dk-key:not([data-kind="annunciators"]):not(.passive) { --cut: calc(var(--k) * .1); border-radius: 2px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
+html[data-skin="greycat"] .son-row.pinned { box-shadow: inset 5px 0 0 var(--amber), var(--frame); }
+html[data-skin="greycat"] .mfd { border-color: transparent; background: var(--notch) border-box, var(--surface); }
+html[data-skin="greycat"] .mfd-foot .btn { box-shadow: inset 0 0 0 1.5px var(--amber); }
+html[data-skin="greycat"] .heading, html[data-skin="greycat"] .mfd-name, html[data-skin="greycat"] .dbg-group, html[data-skin="greycat"] .grp-title, html[data-skin="greycat"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; box-shadow: 0 0 0 3px var(--title), 0 1px 0 3px var(--amber); }
+html[data-skin="greycat"][data-nav="rail"] #bar { border-right-color: var(--rust); } html[data-skin="greycat"][data-nav="bar"] #bar { border-top-color: var(--rust); }
+html[data-skin="greycat"] #band { border-bottom-color: var(--rust); } html[data-skin="greycat"] #foot { border-top-color: var(--rust); }
+html[data-skin="greycat"] #bar #tabs button[aria-current="page"]:not(.tab-test), html[data-skin="greycat"] .chip.son-out.on { box-shadow: inset 0 0 0 2px var(--amber); }
+html[data-skin="greycat"] .dk-lampbox::before { border-radius: 2px; } html[data-skin="greycat"] .dk-lampbox[data-lamp="off"]::before { background: #2b2a22; }
+html[data-skin="greycat"] .dk-lampbox[data-lamp="minor"]::before { box-shadow: inset 0 0 0 2px #ffffff; }
+html[data-skin="greycat"] .dk-key.passive:not(.dk-instruments):not([data-kind="annunciators"]) { border-radius: 2px; }
+html[data-skin="greycat"][data-size="phone"] .dk-key[data-kind="annunciators"] { background: var(--well); clip-path: none; }
