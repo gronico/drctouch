@@ -13,7 +13,7 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const SKINS = { "": "", anvil: block('html[data-skin="anvil"] {') };
+const SKINS = { "": "", anvil: block('html[data-skin="anvil"] {'), aegis: block('html[data-skin="aegis"] {') };
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
   assert.ok(m, `variable --${name} absente`);
@@ -50,24 +50,34 @@ test("rouge du blason : texte blanc lisible, et bien distinct du rouge d'alerte"
   assert.ok(lum(color("bad")) > 3 * lum(color("brand")), "l'alerte est nettement plus vive que le blason");
 });
 
-test("habillage Anvil : onglet ouvert, titres et voyants lisibles, états bien distincts", () => {
-  const c = colorOf("anvil");
-  assert.ok(SKINS.anvil.length > 100, "bloc de variables");
-  assert.ok(contrast(c("on-brand"), c("brand")) >= 4.5 && contrast(c("on-brand"), c("brand-hi")) >= 4.5, "texte sombre sur le bandeau clair");
-  assert.ok(contrast(c("brand"), c("surface")) >= 7, "onglet ouvert, bien plus clair que les autres");
+test("habillages bien différents l'un de l'autre", () => {
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (n) => Math.hypot(...rgb(color(n, "anvil")).map((v, i) => v - rgb(color(n, "aegis"))[i]));
+  assert.ok(far("brand") > 150 && far("gauge") > 80 && far("lit") > 60, "titres, jauges et voyants");
+  // Titres d'Aegis : texte blanc lisible, même sur le trait clair des hachures. Rose : le filet des onglets, jamais un texte ni un fond.
+  const [, alpha] = SKINS.aegis.match(/--hatch: repeating-linear-gradient\(115deg, rgba\(255, 255, 255, ([.\d]+)\)/);
+  const light = "#" + rgb(color("brand", "aegis")).map((v) => Math.round(v + (255 - v) * alpha).toString(16).padStart(2, "0")).join("");
+  assert.ok(contrast("#ffffff", light) >= 4.5, "titre sur " + light);
+  assert.deepEqual([...css.matchAll(/([a-z-]+): [^;{}]*var\(--accent\)/g)].map((m) => m[1]), ["border-right-color", "border-top-color"]);
+});
+
+for (const skin of ["anvil", "aegis"]) test(`habillage ${skin} : onglet ouvert, titres et voyants lisibles, états bien distincts`, () => {
+  const c = colorOf(skin);
+  assert.ok(SKINS[skin].length > 100, "bloc de variables");
+  assert.ok(contrast(c("on-brand"), c("brand")) >= 4.5 && contrast(c("on-brand"), c("brand-hi")) >= 4.5, "texte sur le bandeau");
+  assert.ok(contrast(c("brand"), c("surface")) >= (skin === "anvil" ? 7 : 2.5), "onglet ouvert, plus clair que les autres (Aegis : un trait clair en plus)");
   for (const skin of Object.keys(SKINS)) assert.ok(contrast(color("text", skin), color("lit", skin)) >= 4.5, "voyant allumé : texte clair sur le carré plein " + skin);
   for (const bg of ["well", "surface"]) {
     assert.ok(contrast(c("minor"), c(bg)) >= 4.5, "voyant à surveiller, sur " + bg);
     assert.ok(contrast(c("edge"), c(bg)) >= 4.5, "voyant éteint, le nom seul, sur " + bg);
-    assert.ok(contrast(c("lit"), c(bg)) >= 3, "carré allumé, sur " + bg);
+    assert.ok(contrast(c(skin === "anvil" ? "lit" : "ok"), c(bg)) >= 3, "carré allumé (Aegis : son cadre), sur " + bg);
     assert.ok(contrast(c("gauge"), c(bg)) >= 4.5, "jauge, sur " + bg);
   }
   // Orange, rouge, hachures et rayures : ceux de DRCTouch, jamais repris par l'habillage.
-  assert.ok(!/--(warn|bad|warn-dim|bad-dim|hazard|hazard-dim|test-stripes|sign|on-state): /.test(SKINS.anvil));
+  assert.ok(!/--(warn|bad|warn-dim|bad-dim|hazard|hazard-dim|test-stripes|sign|on-state): /.test(SKINS[skin]));
   // Ni place ni taille : les couleurs et les traits seulement.
   for (const [, props] of css.slice(css.indexOf('html[data-skin="anvil"] {')).matchAll(/\{([^}]*)\}/g)) {
     for (const [, prop] of props.matchAll(/(?:^|[;\n])\s*([a-z-]+):/g)) {
-      if (!prop.startsWith("--")) assert.match(prop, /^(background|color|fill|stroke|stroke-width|box-shadow|border-radius|border-(top|bottom)-color)$/);
+      if (!prop.startsWith("--")) assert.match(prop, /^(background|color|fill|stroke|stroke-width|box-shadow|border-radius|clip-path|background-color|border-color|border-(top|bottom|right)-color)$/);
     }
   }
 });

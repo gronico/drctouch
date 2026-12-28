@@ -761,7 +761,8 @@ html.fs-ios[data-nav="bar"] #page { padding-top: max(4px, calc(64px - var(--band
 
 /* ---------- 13. Habillages : la page aux couleurs du constructeur du vaisseau ----------
    skin.js pose data-skin sur <html> d'après skin-core.js. Un habillage ne change que des couleurs et des
-   traits : ni place, ni taille, ni texte. L'orange, le rouge, les hachures et les rayures ne changent pas. */
+   traits : ni place, ni taille, ni texte. L'orange, le rouge, les hachures et les rayures ne changent pas.
+   Un bloc de variables par constructeur, les règles communes, puis ce qui est propre à chacun. */
 /* Anvil : vert d'eau lumineux sur vert presque noir, cadres clairs, titres en bandeau clair, texte sombre. */
 html[data-skin="anvil"] {
   --bg: #03100f; --well: #020a09; --surface: #081a18; --raised: #0f2b28; --raised-hi: #173d38; --raised-lo: #0a211e; --hollow: #0d2522; --line: #1d4a44; --edge: #5fa99c;
@@ -772,20 +773,48 @@ html[data-skin="anvil"] {
   --frame: inset 0 0 0 1px #3f8f83, 0 0 8px rgba(125, 245, 220, .14);
   --relief: inset 0 0 0 1px #3f8f83, inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 0 #000, 0 0 6px rgba(125, 245, 220, .14);
 }
+/* Aegis : nuit ardoise, cadres bleu acier aux coins coupés, titres bleu canard finement hachurés, jauges blanc
+   glacé. Le rose de ses interrupteurs : un seul filet, au bord des onglets, pour ne pas passer pour une alerte. */
+html[data-skin="aegis"] {
+  --bg: #0a1017; --well: #05090e; --surface: #121b25; --raised: #1c2936; --raised-hi: #283a4a; --raised-lo: #17222d; --hollow: #172230; --line: #2a3d4e; --edge: #7a98ad;
+  --text: #eef7ff; --soft: #bccddb; --muted: #93a8b9; --gauge: #d6f1ff;
+  --brand: #246a77; --brand-hi: #2b7886; --brand-dark: #12343b; --brand-text: #7fd6e6; --on-brand: #ffffff;
+  --ok: #7fdcf5; --ok-rgb: 127, 220, 245;
+  --lit: #1b3644; --minor: #ffe45c; --steel: #54768d; --ice: #dff4ff; --accent: #ff2f5b;
+  --radius: 3px; --cut: 14px;
+  --hatch: repeating-linear-gradient(115deg, rgba(255, 255, 255, .07) 0 2px, transparent 2px 5px);
+  --corner: linear-gradient(45deg, transparent calc(50% - 1.2px), var(--steel) calc(50% - 1.2px) calc(50% + 1.2px), transparent calc(50% + 1.2px));
+  --frame: inset 0 0 0 1px var(--steel), inset 0 0 14px rgba(120, 200, 235, .10);
+  --relief: inset 0 0 0 1px #3f5a6d, inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 0 #000;
+}
+
 /* Cadres des cartes. */
-html[data-skin="anvil"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="anvil"] #page > .stack > .w, html[data-skin="anvil"] #page > .dbg,
-html[data-skin="anvil"] .mfd, html[data-skin="anvil"] .son-row, html[data-skin="anvil"] .dk-instruments { box-shadow: var(--frame); }
-html[data-skin="anvil"] .son-row.pinned { box-shadow: var(--frame), inset 4px 0 0 var(--edge); }
-html[data-skin="anvil"] .dk-key.passive { box-shadow: inset 0 0 0 1px var(--line); }
-html[data-skin="anvil"] #band { border-bottom-color: var(--brand); } html[data-skin="anvil"] #foot { border-top-color: var(--brand); }
+html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
+html[data-skin] .mfd, html[data-skin] .son-row, html[data-skin] .dk-instruments { box-shadow: var(--frame); }
+html[data-skin] .son-row.pinned { box-shadow: var(--frame), inset 4px 0 0 var(--edge); }
+html[data-skin] .dk-key.passive { box-shadow: inset 0 0 0 1px var(--line); }
+html[data-skin] #band { border-bottom-color: var(--brand); } html[data-skin] #foot { border-top-color: var(--brand); }
 /* Titres en bandeau : le débord vient de l'ombre, la place prise ne change pas. */
-html[data-skin="anvil"] .heading, html[data-skin="anvil"] .mfd-name, html[data-skin="anvil"] .dbg-group, html[data-skin="anvil"] .grp-title,
-html[data-skin="anvil"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 2px; background: var(--brand); color: var(--on-brand); box-shadow: 0 0 0 3px var(--brand); }
+html[data-skin] .heading, html[data-skin] .mfd-name, html[data-skin] .dbg-group, html[data-skin] .grp-title, html[data-skin] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 2px; background: var(--brand); color: var(--on-brand); box-shadow: 0 0 0 3px var(--brand); }
 /* Voyants d'alerte : éteint, le nom seul ; bon, carré plein ; à surveiller, cadre et nom jaunes ; grave, plein rouge comme partout. */
-html[data-skin="anvil"] .dk-ann .dk-lamp-led { stroke: none; }
-html[data-skin="anvil"] .dk-ann[data-lamp="nominal"] .dk-lamp { fill: var(--lit); }
-html[data-skin="anvil"] .dk-ann[data-lamp="nominal"] .dk-lamp-text, html[data-skin="anvil"] .dk-ann[data-lamp="nominal"] .dk-lamp-led { fill: var(--text); }
-html[data-skin="anvil"] .dk-ann[data-lamp="minor"] .dk-lamp { fill: none; stroke: var(--minor); stroke-width: 7; }
-html[data-skin="anvil"] .dk-ann[data-lamp="minor"] .dk-lamp-text, html[data-skin="anvil"] .dk-ann[data-lamp="minor"] .dk-lamp-led { fill: var(--minor); }
-html[data-skin="anvil"] .ann .NOMINAL, html[data-skin="anvil"] .pp-pill.ON, html[data-skin="anvil"] .pp-pill.NOMINAL { background: var(--lit); color: var(--text); }
-html[data-skin="anvil"] .ann .MINOR_ON, html[data-skin="anvil"] .ann .MINOR_FLASHING, html[data-skin="anvil"] .pp-pill.MINOR_ON, html[data-skin="anvil"] .pp-pill.MINOR_FLASHING { background: var(--well); color: var(--minor); box-shadow: inset 0 0 0 2px var(--minor); }
+html[data-skin] .dk-ann .dk-lamp-led { stroke: none; }
+html[data-skin] .dk-ann[data-lamp="nominal"] .dk-lamp { fill: var(--lit); }
+html[data-skin] .dk-ann[data-lamp="nominal"] .dk-lamp-text, html[data-skin] .dk-ann[data-lamp="nominal"] .dk-lamp-led { fill: var(--text); }
+html[data-skin] .dk-ann[data-lamp="minor"] .dk-lamp { fill: none; stroke: var(--minor); stroke-width: 7; }
+html[data-skin] .dk-ann[data-lamp="minor"] .dk-lamp-text, html[data-skin] .dk-ann[data-lamp="minor"] .dk-lamp-led { fill: var(--minor); }
+html[data-skin] .ann .NOMINAL, html[data-skin] .pp-pill.ON, html[data-skin] .pp-pill.NOMINAL { background: var(--lit); color: var(--text); }
+html[data-skin] .ann .MINOR_ON, html[data-skin] .ann .MINOR_FLASHING, html[data-skin] .pp-pill.MINOR_ON, html[data-skin] .pp-pill.MINOR_FLASHING { background: var(--well); color: var(--minor); box-shadow: inset 0 0 0 2px var(--minor); }
+
+/* Aegis : deux coins coupés, leur trait dessiné dans le fond. Les touches gardent quatre coins presque droits. */
+html[data-skin="aegis"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="aegis"] #page > .stack > .w, html[data-skin="aegis"] #page > .dbg,
+html[data-skin="aegis"] .mfd, html[data-skin="aegis"] .son-row, html[data-skin="aegis"] .dk-instruments,
+html[data-skin="aegis"] .dk-key[data-kind="annunciators"] { clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+  background: var(--corner) 100% 0 / var(--cut) var(--cut) no-repeat, var(--corner) 0 100% / var(--cut) var(--cut) no-repeat, var(--surface); }
+html[data-skin="aegis"] .dk-instruments, html[data-skin="aegis"] .dk-key[data-kind="annunciators"] { --cut: calc(var(--k) * .11); background-color: var(--well); box-shadow: var(--frame); }
+html[data-skin="aegis"] .dk-key, html[data-skin="aegis"] .chip, html[data-skin="aegis"] #bar #tabs button { border-radius: 3px; }
+html[data-skin="aegis"] .mfd { border-color: transparent; }
+html[data-skin="aegis"] .heading, html[data-skin="aegis"] .mfd-name, html[data-skin="aegis"] .dbg-group, html[data-skin="aegis"] .grp-title, html[data-skin="aegis"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; background: var(--hatch), var(--brand); box-shadow: 0 0 0 3px var(--brand), -3px 0 0 3px var(--ice); }
+html[data-skin="aegis"] #bar #tabs button[aria-current="page"]:not(.tab-test) { background: var(--hatch), var(--brand); box-shadow: inset 3px 0 0 var(--ice); }
+html[data-skin="aegis"][data-nav="rail"] #bar { border-right-color: var(--accent); } html[data-skin="aegis"][data-nav="bar"] #bar { border-top-color: var(--accent); }
+html[data-skin="aegis"] .ann .NOMINAL, html[data-skin="aegis"] .pp-pill.ON, html[data-skin="aegis"] .pp-pill.NOMINAL { box-shadow: inset 0 0 0 1px var(--ok); }
+html[data-skin="aegis"] .dk-ann[data-lamp="nominal"] .dk-lamp { stroke: var(--ok); stroke-width: 3; }

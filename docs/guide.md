@@ -110,15 +110,25 @@ Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent t
 
 ### Couleurs de ton vaisseau
 
-À bord d'un **Anvil**, toute la page prend les couleurs de son cockpit : vert d'eau lumineux sur fond presque noir, cadres clairs, titres et onglet ouvert en bandeau clair. Les voyants d'alerte s'allument comme dans le jeu, avec un **cadre jaune** à surveiller ([bloc de voyants](#onglet-deck)). Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuses et les rayures des onglets de test restent les mêmes.
+À bord d'un **Anvil**, toute la page prend les couleurs de son cockpit : vert d'eau lumineux sur fond presque noir, cadres clairs, titres et onglet ouvert en bandeau clair. Les voyants d'alerte s'allument comme dans le jeu, avec un **cadre jaune** à surveiller ([bloc de voyants](#onglet-deck)).
 
-C'est automatique : la page change dès que tu prends place, et reprend ses couleurs habituelles environ deux secondes après que tu as quitté le vaisseau, ou tout de suite si tu passes dans le vaisseau d'un autre constructeur. Seul Anvil a son habillage pour l'instant.
+À bord d'un **Aegis** : bleu nuit, cadres bleu acier aux coins coupés, titres et onglet ouvert bleu canard finement hachurés, jauges blanc glacé, et un filet rose au bord des onglets. Un voyant allumé est un rectangle sombre à cadre clair.
+
+Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuses et les rayures des onglets de test restent les mêmes.
+
+C'est automatique : la page change dès que tu prends place, et reprend ses couleurs habituelles environ deux secondes après que tu as quitté le vaisseau, ou tout de suite si tu passes dans le vaisseau d'un autre constructeur. Anvil et Aegis ont leur habillage pour l'instant.
 
 ![Page PILOTE à bord d'un Anvil](captures/anvil-pilote-tablette.png)
 
 ![Page Cockpit à bord d'un Anvil](captures/anvil-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Anvil, sur un téléphone](captures/anvil-pilote-telephone.png)
+
+![Page PILOTE à bord d'un Aegis](captures/aegis-pilote-tablette.png)
+
+![Page Cockpit à bord d'un Aegis](captures/aegis-cockpit-tablette.png)
+
+![Page PILOTE à bord d'un Aegis, sur un téléphone](captures/aegis-pilote-telephone.png)
 
 ### Bandeaux du haut et du bas
 
@@ -198,8 +208,8 @@ Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces :
 | Voyant | Sens |
 | --- | --- |
 | Le nom seul, gris | Éteint |
-| Carré vert plein | Tout va bien |
-| Cadre et nom orange (jaunes à bord d'un Anvil) | À surveiller |
+| Carré vert plein (sombre à cadre clair à bord d'un Aegis) | Tout va bien |
+| Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis) | À surveiller |
 | Carré rouge plein | Grave |
 
 Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi de G-SAFE, ESP et CARDANS, qui sont aussi sur BORD ; sur Mobile, le milieu de la page.

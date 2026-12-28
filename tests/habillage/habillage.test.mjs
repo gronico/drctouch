@@ -14,6 +14,12 @@ test("Anvil reconnu à son nom, à son constructeur ou à sa classe", () => {
   for (const get of [HORNET, ship("Anvil Carrack"), ship("ANVL Arrow"), ship("Hornet", "Anvil Aerospace"), ship(undefined, undefined, "ANVL_Carrack"), ship("", "", "ANVL_Arrow")]) assert.equal(shown(get), "anvil");
 });
 
+test("Aegis reconnu, et passage d'un habillage à l'autre sans repasser par les couleurs de DRCTouch", () => {
+  const gladius = ship("Aegis Gladius", "Aegis Dynamics", "AEGS_Gladius"), s = new Skin();
+  for (const get of [gladius, ship("Gladius", "Aegis Dynamics"), ship("", "", "AEGS_Sabre")]) assert.equal(shown(get), "aegis");
+  assert.deepEqual([s.next(HORNET, true, 0), s.next(NONE, true, 500), s.next(gladius, true, 1000), s.next(HORNET, true, 1001)], ["anvil", "anvil", "aegis", "anvil"]);
+});
+
 test("autre constructeur, à pied, jeu pas connecté : couleurs de DRCTouch", () => {
   for (const get of [ship("RSI_Aurora_MR_1001", "Roberts Space Industries", "RSI_Aurora_MR"), ship("Drake Clipper", "Drake Interplanetary"), ship("", "", "Anvilla_X"), NONE]) assert.equal(shown(get), "");
   assert.equal(shown(HORNET, false), "");

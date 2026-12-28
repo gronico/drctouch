@@ -390,6 +390,8 @@ func shipClassFromEnv() string {
 func maker(class string) string {
 	code, _, _ := strings.Cut(class, "_")
 	switch code {
+	case "AEGS":
+		return "Aegis Dynamics"
 	case "ANVL":
 		return "Anvil Aerospace"
 	case "DRAK":

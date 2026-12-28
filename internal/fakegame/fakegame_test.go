@@ -5,6 +5,7 @@ import "testing"
 // Le constructeur suit la classe du vaisseau : c'est lui qui choisit l'habillage de la page.
 func TestMaker(t *testing.T) {
 	for class, want := range map[string]string{
+		"AEGS_Gladius":    "Aegis Dynamics",
 		"ANVL_Hornet_F7C": "Anvil Aerospace",
 		"DRAK_Clipper":    "Drake Interplanetary",
 		"RSI_Aurora_MR":   "Roberts Space Industries",
