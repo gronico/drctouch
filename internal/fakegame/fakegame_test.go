@@ -5,12 +5,13 @@ import "testing"
 // Le constructeur suit la classe du vaisseau : c'est lui qui choisit l'habillage de la page.
 func TestMaker(t *testing.T) {
 	for class, want := range map[string]string{
-		"AEGS_Gladius":    "Aegis Dynamics",
-		"ANVL_Hornet_F7C": "Anvil Aerospace",
-		"ARGO_MOLE":       "Argo Astronautics",
-		"DRAK_Clipper":    "Drake Interplanetary",
-		"RSI_Aurora_MR":   "Roberts Space Industries",
-		"inconnu":         "Roberts Space Industries",
+		"AEGS_Gladius":       "Aegis Dynamics",
+		"ANVL_Hornet_F7C":    "Anvil Aerospace",
+		"ARGO_MOLE":          "Argo Astronautics",
+		"CNOU_Mustang_Alpha": "Consolidated Outland",
+		"DRAK_Clipper":       "Drake Interplanetary",
+		"RSI_Aurora_MR":      "Roberts Space Industries",
+		"inconnu":            "Roberts Space Industries",
 	} {
 		if got := maker(class); got != want {
 			t.Errorf("maker(%q) = %q, %q attendu", class, got, want)

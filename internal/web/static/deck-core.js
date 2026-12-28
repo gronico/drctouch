@@ -604,8 +604,8 @@
     const initials = mf.map((w) => w[0]).join("");
     const named = first && (first === makerFirst || (initials.length >= 2 && first === initials) || MAKER_CODES[makerFirst] === first);
     const maker = named ? first : makerFirst;
-    // Le mot peut être le code du jeu lui-même (« ANVL Arrow ») : gardé tel quel.
-    return MAKER_CODES[maker] || (MAKER_LOGOS[maker] || maker === "VNCL" ? maker : "");
+    // Des initiales (« CO Nomad ») : le code du constructeur. Le code du jeu lui-même (« ANVL Arrow ») : gardé tel quel.
+    return MAKER_CODES[maker] || (named && MAKER_CODES[makerFirst]) || (MAKER_LOGOS[maker] || maker === "VNCL" ? maker : "");
   }
   // Logo du constructeur (adresse servie), "" sans logo.
   function makerLogo(name, manufacturer) {

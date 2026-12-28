@@ -136,8 +136,8 @@ html.narrow .w.span3 { grid-column: 1 / -1; }
 .stack { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
 .stack > .w { flex: 1 1 0; }
 .w .lbl { color: var(--muted); font: 700 12px/1.2 var(--font-num); text-transform: uppercase; letter-spacing: .07em; }
-.w .val { margin-top: 2px; color: var(--text); font: 700 40px/1.05 var(--font-num); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.w .val.text { font-size: 24px; }
+.w .val { margin-top: 2px; color: var(--value, var(--text)); font: 700 40px/1.05 var(--font-num); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.w .val.text { color: var(--text); font-size: 24px; }
 .w .val small { margin-left: 5px; color: var(--muted); font-size: 17px; font-weight: 400; }
 html.narrow .w .val, html.short .w .val { font-size: 32px; }
 html.narrow .w .val.text, html.short .w .val.text { font-size: 21px; }
@@ -308,7 +308,7 @@ html.short #page[data-page="cockpit"] > .w:nth-child(3), html[data-size="tablet"
 .ck-map path { fill: none; stroke-width: 11; } .ck-map .ck-track { stroke: var(--raised); }
 .ck-map .ck-arc { stroke: var(--gauge); } .ck-map .ck-arc.warn { stroke: var(--warn); } .ck-map .ck-arc.bad { stroke: var(--bad); }
 .ck-map .ck-hull { fill: var(--raised); stroke: var(--edge); stroke-width: 1.5; stroke-linejoin: round; }
-.ck-map text { fill: var(--text); font: 700 15px/1 var(--font-num); text-anchor: middle; }
+.ck-map text { fill: var(--value, var(--text)); font: 700 15px/1 var(--font-num); text-anchor: middle; }
 .ck-map text.warn { fill: var(--warn); } .ck-map text.bad { fill: var(--bad); }
 .w[data-type="shield_map"] .val { font-size: 28px; text-align: center; }
 .ck-step { margin-top: 10px; } .ck-step .bar { margin-top: 4px; }
@@ -358,7 +358,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-svg text { fill: var(--text); font-weight: 700; letter-spacing: .02em; }
 .dk-svg .dk-label { fill: var(--soft); }
 .dk-svg .dk-sub { fill: var(--muted); }
-.dk-svg .dk-value { fill: var(--text); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.dk-svg .dk-value { fill: var(--value, var(--text)); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .dk-svg .dk-name { fill: var(--text); }
 .dk-svg[data-level="warning"] .dk-value, .dk-svg[data-level="warn"] .dk-value { fill: var(--warn); }
 .dk-svg[data-level="danger"] .dk-value, .dk-svg[data-level="critical"] .dk-value, .dk-svg[data-level="bad"] .dk-value { fill: var(--bad); }
@@ -414,7 +414,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-lampbox { position: relative; z-index: 0; display: flex; align-items: center; justify-content: center; min-width: 0; color: var(--muted); font: 700 calc(var(--k) * min(.2, var(--w, 1) * .062))/1 var(--font-num); white-space: nowrap; }
 .dk-lampbox::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 3px; }
 .dk-lampbox[data-lamp="unknown"] { opacity: .55; }
-.dk-lampbox[data-lamp="nominal"] { color: var(--text); } .dk-lampbox[data-lamp="nominal"]::before { background: var(--lit); box-shadow: inset 0 0 0 1px var(--ok); }
+.dk-lampbox[data-lamp="nominal"] { color: var(--text); } .dk-lampbox[data-lamp="nominal"]::before { background: var(--lit); box-shadow: inset 0 0 0 1px var(--lit-line, var(--ok)); }
 .dk-lampbox[data-lamp="minor"] { color: var(--on-minor, var(--minor)); } .dk-lampbox[data-lamp="minor"]::before { background: var(--minor-bg, none); box-shadow: inset 0 0 0 2px var(--minor); }
 .dk-lampbox[data-lamp="major"] { color: var(--on-state); } .dk-lampbox[data-lamp="major"]::before { background: var(--bad); }
 .dk-lampbox.flash::before { animation: dk-pulse .6s steps(2) infinite; }
@@ -423,7 +423,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-key[data-kind="page"] { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .dk-svg .dk-page-label { fill: var(--soft); }
 .dk-pagekey.current { background: var(--brand); } .dk-pagekey.current .dk-page-label { fill: var(--on-brand); } .dk-pagekey.current .dk-arrow { stroke: var(--on-brand); }
-.dk-qd .dk-value { fill: var(--muted); } .dk-qd[data-state="idle"] .dk-value { fill: var(--text); }
+.dk-qd .dk-value { fill: var(--muted); } .dk-qd[data-state="idle"] .dk-value { fill: var(--value, var(--text)); }
 .dk-qd[data-state="aligning"] .dk-value { fill: var(--warn); } .dk-qd[data-state="traveling"] .dk-value { fill: var(--ok); }
 
 /* Molettes et bandes tactiles. Boutons ronds : modèles à molettes d'un deck.json personnalisé. */
@@ -443,7 +443,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-line:first-child { margin-top: auto; } .dk-line:last-child { margin-bottom: auto; }
 .dk-line { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; white-space: nowrap; }
 .dk-line-l { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-.dk-line-v { color: var(--text); font-size: 1.15em; font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+.dk-line-v { color: var(--value, var(--text)); font-size: 1.15em; font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
 .dk-knob-row { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
 .dk-turn, .dk-push { border: 0; border-radius: 50%; background: linear-gradient(180deg, var(--raised-hi), var(--raised)); box-shadow: var(--relief); color: var(--soft); cursor: pointer; }
 /* Ronds, plus petits quand la colonne manque de largeur ; trop étroite pour trois, il reste l'appui (DeckCore.knobsFit). */
@@ -468,7 +468,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
   pointer-events: none; cursor: default; user-select: none; -webkit-user-select: none; }
 .dk-instr { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: calc(var(--k) * .05); white-space: nowrap; }
 .dk-instr-l { color: var(--soft); font-size: calc(var(--k) * .15); font-weight: 700; line-height: 1.1; } .dk-instr-l small { color: var(--muted); font-size: .85em; }
-.dk-instr-v { color: var(--text); font-size: calc(var(--k) * .32); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .dk-instr-v.long { font-size: calc(var(--k) * .22); }
+.dk-instr-v { color: var(--value, var(--text)); font-size: calc(var(--k) * .32); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .dk-instr-v.long { font-size: calc(var(--k) * .22); }
 
 /* Façade hors ligne, figée (gris) ; personnage mort (teinte rouge). */
 .dk-face.offline .dk-key:not(.empty) .dk-svg, .dk-face.stale .dk-key:not(.empty) .dk-svg, .dk-face.offline .dk-lamps, .dk-face.stale .dk-lamps { filter: grayscale(1) brightness(.6); }
@@ -802,6 +802,18 @@ html[data-skin="argo"] {
   --frame: inset 0 0 0 1px var(--line);
   --relief: inset 0 0 0 1px #8d8a62, 0 2px 0 #000;
 }
+/* Consolidated Outland : gris bleuté, épais cadre de métal clair aux coins coupés et lueur turquoise à l'intérieur,
+   titres gris tramés entre deux filets blancs, touches à cadre turquoise, valeurs vert-jaune, jauges cyan. */
+html[data-skin="consolidated"] {
+  --bg: #14191c; --well: #0c1012; --surface: #222a2e; --raised: #2d373c; --raised-hi: #37434a; --raised-lo: #273035; --hollow: #29343a; --line: #42525a; --edge: #93a5ae;
+  --text: #fbfeff; --soft: #d5dfe3; --muted: #aebdc4; --gauge: #3fe8f0; --value: #cdf08c;
+  --brand: #55666f; --brand-hi: #5e7079; --brand-dark: #2a363c; --brand-text: #6ff0f6; --on-brand: #ffffff;
+  --ok: #3fe8f0; --ok-rgb: 63, 232, 240;
+  --lit: #2a353a; --lit-line: #ffffff; --minor: #ffc21a; --minor-bg: #fff3c9; --on-minor: #4a3500; --metal: #aebac1;
+  --radius: 10px; --cut: 14px; --rim: 4px;
+  --weave: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 3px);
+  --relief: inset 0 0 0 1px #2ba3ab, inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -845,3 +857,21 @@ html[data-skin="argo"] #bar #tabs button[aria-current="page"]:not(.tab-test) { b
 html[data-skin="argo"] .dk-key:not([data-kind="annunciators"]):not(.passive), html[data-skin="argo"] .dk-lampbox::before { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
 html[data-skin="argo"] .dk-lampbox::before { --cut: calc(var(--k) * .06); border-radius: 0; }
 html[data-skin="argo"] .dk-lampbox[data-lamp="nominal"]::before { background: linear-gradient(45deg, var(--ok) calc(50% + 1px), transparent calc(50% + 1px)) 0 100% / var(--cut) var(--cut) no-repeat, var(--lit); }
+
+/* Consolidated Outland : le cadre de métal et ses quatre coins, les filets des titres, l'onglet ouvert à cadre turquoise. */
+html[data-skin="consolidated"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="consolidated"] #page > .stack > .w, html[data-skin="consolidated"] #page > .dbg,
+html[data-skin="consolidated"] .mfd, html[data-skin="consolidated"] .son-row, html[data-skin="consolidated"] .dk-instruments, html[data-skin="consolidated"] .dk-key[data-kind="annunciators"] {
+  --edge-cut: var(--metal) calc(50% + var(--rim)), transparent calc(50% + var(--rim) + .5px); --cut-size: var(--cut) var(--cut) no-repeat;
+  --corners: linear-gradient(135deg, var(--edge-cut)) 0 0 / var(--cut-size), linear-gradient(225deg, var(--edge-cut)) 100% 0 / var(--cut-size),
+    linear-gradient(45deg, var(--edge-cut)) 0 100% / var(--cut-size), linear-gradient(315deg, var(--edge-cut)) 100% 100% / var(--cut-size);
+  --frame: inset 0 0 0 var(--rim) var(--metal), inset 0 0 20px 4px rgba(63, 232, 240, .28);
+  border-radius: 0; background: var(--corners), var(--surface); box-shadow: var(--frame);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+html[data-skin="consolidated"] .dk-instruments, html[data-skin="consolidated"] .dk-key[data-kind="annunciators"] { --cut: calc(var(--k) * .1); --rim: calc(var(--k) * .034); background-color: var(--well); }
+html[data-skin="consolidated"] .son-row.pinned { box-shadow: inset 10px 0 0 var(--metal), var(--frame); }
+html[data-skin="consolidated"] .mfd { border-color: transparent; }
+html[data-skin="consolidated"][data-nav="rail"] #bar { border-right-color: var(--metal); } html[data-skin="consolidated"][data-nav="bar"] #bar { border-top-color: var(--metal); }
+html[data-skin="consolidated"] #band { border-bottom-color: var(--metal); } html[data-skin="consolidated"] #foot { border-top-color: var(--metal); }
+html[data-skin="consolidated"] .heading, html[data-skin="consolidated"] .mfd-name, html[data-skin="consolidated"] .dbg-group, html[data-skin="consolidated"] .grp-title, html[data-skin="consolidated"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; background: var(--weave), var(--brand); box-shadow: 0 0 0 3px var(--brand), 0 -1px 0 3px var(--text), 0 1px 0 3px var(--text); }
+html[data-skin="consolidated"] #bar #tabs button[aria-current="page"]:not(.tab-test), html[data-skin="consolidated"] .chip.son-out.on { box-shadow: inset 0 0 0 2px var(--ok); }
+html[data-skin="consolidated"] .dk-lampbox::before { border-radius: 6px; } html[data-skin="consolidated"] .dk-lampbox[data-lamp="minor"]::before { box-shadow: inset 0 0 0 3px var(--minor); }

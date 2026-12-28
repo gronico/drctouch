@@ -26,6 +26,10 @@ test("Argo reconnu, et chaque habillage de la table a son bloc de couleurs", () 
   for (const skin of Object.values(SKINS)) assert.ok(css.includes(`html[data-skin="${skin}"] {`), skin);
 });
 
+test("Consolidated Outland, en deux mots, reconnu à son nom, son constructeur ou sa classe", () => {
+  for (const get of [ship("Consolidated Outland Mustang Alpha", "Consolidated Outland", "CNOU_Mustang_Alpha"), ship("Mustang Alpha", "Consolidated Outland"), ship("C.O. Nomad", "Consolidated Outland"), ship("CO Nomad", "Consolidated Outland"), ship("Consolidated Outland Nomad"), ship("", "", "CNOU_Nomad")]) assert.equal(shown(get), "consolidated");
+});
+
 test("autre constructeur, à pied, jeu pas connecté : couleurs de DRCTouch", () => {
   for (const get of [ship("RSI_Aurora_MR_1001", "Roberts Space Industries", "RSI_Aurora_MR"), ship("Drake Clipper", "Drake Interplanetary"), ship("", "", "Anvilla_X"), NONE]) assert.equal(shown(get), "");
   assert.equal(shown(HORNET, false), "");
