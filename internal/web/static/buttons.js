@@ -32,9 +32,10 @@ function toggleMode(name) {
 
 const LONG_MS = 700; // appui long des boutons à automatisme
 
-// Appui court : short(), au relâchement. Appui long : allume ou éteint un automatisme du PC (ex. ping
-// radar toutes les 3 s), sans appui court. Doigt qui sort du bouton, ou geste interrompu : rien.
-function bindLong(node, mode, short) {
+// Appui court : short(), au relâchement. Appui long, sans appui court : long est un automatisme du PC à allumer
+// ou éteindre (ex. « autoping », ping radar toutes les 3 s), ou une fonction à appeler une fois. Doigt qui sort
+// du bouton, ou geste interrompu : rien.
+function bindLong(node, long, short) {
   let end = null; // appui en cours : la fonction qui le termine
   node.classList.add("has-long");
   node.style.setProperty("--hold", LONG_MS + "ms");
@@ -46,7 +47,7 @@ function bindLong(node, mode, short) {
     const timer = setTimeout(() => {
       end();
       if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
-      toast(toggleMode(mode) ? "Automatique : activé" : "Automatique : arrêté");
+      if (typeof long === "function") long(); else toast(toggleMode(long) ? "Automatique : activé" : "Automatique : arrêté");
     }, LONG_MS);
     end = held.begin(() => { clearTimeout(timer); end = null; node.classList.remove("pressed", "holding"); });
   });

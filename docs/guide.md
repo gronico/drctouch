@@ -354,7 +354,7 @@ Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces :
 | Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis, carré orange plein à bord d'un Argo, d'un Drake, d'un RSI ou d'un Banu, brun à cadre jaune-orange à bord d'un Gatac, carré clair à cadre jaune à bord d'un Consolidated Outland ou d'un Origin, jaune plein à bord d'un Kruger, d'un Mirai, d'un Crusader, d'un MISC, d'un Esperia, d'un Aopoa ou d'un Vanduul) | À surveiller |
 | Carré rouge plein | Grave |
 
-Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi d'ÉJECTION (appui long de 1,5 s ; sur Mobile, elle est sur BORD), d'ESP et de CARDANS, qui sont aussi sur BORD, puis de MODE OP, sous QUANTIQUE ; sur Mobile, le milieu de la page.
+Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi d'ÉJECTION (appui long de 1,5 s), d'ESP et de CARDANS, qui sont aussi sur BORD, puis de MODE OP, sous QUANTIQUE ; sur Mobile, le milieu de la page, avec ÉJECTION à sa droite.
 
 **Les touches.** On les reconnaît sans les lire :
 
@@ -379,6 +379,8 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | CRIMESTAT, MISSION, LIEU (dans un `deck.json` personnalisé ; les pages livrées ont les bandeaux) | Sceau CrimeStat du jeu avec le niveau de recherche (gris à 0, orange à 1 et 2, rouge à partir de 3) et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
 | JEU | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), dans la couleur de l'état, avec les FPS quand le jeu les envoie, sur l'emblème de StarDeck en filigrane | Rien |
 | Dossier, retour | Le nom du dossier, son icône (celle de StarDeck ; un simple dossier pour RÉGLAGES) et l’étiquette DOSSIER | Change de page sur cet appareil |
+
+**Le limiteur de vitesse.** Sur PILOTE, garde le doigt 0,7 s sur **VITESSE**, le temps que le contour se remplisse : le limiteur s'allume ou se coupe. Allumé, la touche porte la pastille **LIM** sous la vitesse. Un appui court ne fait rien ; glisser le doigt hors de la touche annule. Le régler (LIM − et LIM +) se fait sur BORD.
 
 **Le ping automatique.** Un appui court sur **PING** envoie un ping, au relâchement. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC envoie alors un ping toutes les 3 secondes. La touche passe à l'orange avec la pastille **AUTO**, sur toutes les pages et tous les appareils, et son contour se vide jusqu'au ping suivant. Un nouvel appui long l'arrête ; un appui court envoie toujours un ping en plus. Glisser le doigt hors de la touche annule. Si le jeu refuse un ping (à pied, par exemple), l'automatique reste allumé et réessaie 3 secondes plus tard, sans message ; le dernier résultat est dans **Diagnostic**.
 

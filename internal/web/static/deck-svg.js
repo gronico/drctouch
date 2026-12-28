@@ -72,7 +72,8 @@ function arcPath(cx, cy, r, a0, a1) {
 // Relie une touche à un bouton DRCTouch (« sdk:<action> ») : même protocole
 // que les autres boutons (press, release, confirmation, appui long protégé).
 // Les touches de page et de dossier (local) ne font que changer de page sur l'appareil.
-// long : automatisme du PC allumé ou éteint par un appui long (bindLong, buttons.js).
+// long : automatisme du PC allumé ou éteint par un appui long (bindLong, buttons.js), ou, comme which, une
+// fonction qui donne le bouton à presser. which null : l'appui court ne fait rien.
 function bindPress(node, which, long) {
   let end = null; // appui en cours : la fonction qui le termine
   const press = (r) => {
@@ -82,7 +83,11 @@ function bindPress(node, which, long) {
     return startPress(node, r.button, def, () => { end = null; });
   };
   node.addEventListener("contextmenu", (ev) => ev.preventDefault());
-  if (long) { bindLong(node, long, () => { const stop = press(which()); if (stop) stop(); }); return; }
+  if (long) {
+    const tap = (w) => () => { const r = w && w(), stop = r && press(r); if (stop) stop(); };
+    bindLong(node, typeof long === "function" ? tap(long) : long, tap(which));
+    return;
+  }
   node.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
     try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }

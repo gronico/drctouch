@@ -40,6 +40,20 @@ function longState(svg, label, mode) {
     setAttr(svg, "data-beat", beat);
   } };
 }
+// Réglage du vaisseau basculé par un appui long sur une jauge (« hold » dans deck.json : un champ avec « toggle ») :
+// contour qui se remplit pendant l'appui, et pastille en bas quand le réglage est allumé, d'après le jeu.
+function holdState(svg, title, id) {
+  const f = fieldOf(id) || {};
+  sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
+  const pill = sv("g", { class: "dk-hold-pill" }, svg);
+  sv("rect", { x: 22, y: 56.5, width: 28, height: 10, rx: 5 }, pill);
+  setText(svText(pill, 36, 64.3, 8, ""), String(f.label || id).split(" ")[0]);
+  return { long: () => ({ button: sdkButton(f.toggle) }), update(rc) {
+    const s = DeckCore.toggleState(f, DeckCore.read(f, rc)), key = svg.parentNode;
+    svg.dataset.hold = s;
+    if (key) setAttr(key, "title", `${title}. ${f.long || id} : ${{ on: "allumé, appui long pour couper", off: "coupé, appui long pour allumer", na: "non disponible sur ce vaisseau" }[s] || "état inconnu"}`);
+  } };
+}
 // Action dangereuse pour le jeu (deck.json), ou protégée par un appui long ou une confirmation
 // (actions.json) : hachures et panneau ⚠.
 function keyDanger(name) {
@@ -138,8 +152,9 @@ const KEY_KINDS = {
     } else draw = svLevel(svg, 1);
     const size = round ? 19 : side ? 24 : 30, width = round ? 34 : side ? 50 : 66;
     const val = svText(svg, x, round ? 50 : 47, size, "dk-value");
+    const hold = k.hold ? holdState(svg, f.long || f.label, k.hold) : null;
     return {
-      svg, title: f.long || f.label,
+      svg, title: f.long || f.label, long: hold && hold.long,
       press: st.press_kind === "game" && st.press_action ? () => ({ button: sdkButton(st.press_action) }) : null, // sans action, la touche se lit seulement
       update(rc) {
         const raw = DeckCore.read(f, rc);
@@ -147,6 +162,7 @@ const KEY_KINDS = {
         fitText(val, DeckCore.format(f, raw, "key"), size, width);
         svg.dataset.level = lv;
         draw(DeckCore.ratio(f, raw, st), LEVEL_COLOR[lv]);
+        if (hold) hold.update(rc);
       },
     };
   },
@@ -432,7 +448,8 @@ KEY_KINDS.game = KEY_KINDS.status;
 function keyNeeds(k) {
   const f = (id) => DeckCore.needs(fieldOf(id));
   switch (k.kind) {
-    case "gauge": case "state-toggle": case "annunciator": return f(k.field);
+    case "gauge": return k.hold ? [...f(k.field), ...f(k.hold)] : f(k.field);
+    case "state-toggle": case "annunciator": return f(k.field);
     case "annunciators": return (k.fields || []).flatMap(f);
     case "boost": return ["vehicle.flight.instruments.boost"];
     case "flight-instrument": return ["vehicle.flight.instruments"];

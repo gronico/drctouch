@@ -346,6 +346,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-key.auto .dk-icon-ink, .dk-key.auto .dk-name { fill: var(--warn); }
 .dk-key.auto .dk-long-body { transform: translate(5px, 0) scale(.86); }
 .dk-key.auto .dk-long-pill { display: inline; } .dk-long-pill rect { fill: var(--warn); } .dk-svg .dk-long-pill text { fill: var(--on-state); font-weight: 800; }
+.dk-hold-pill { display: none; } [data-hold="on"] .dk-hold-pill { display: inline; } .dk-hold-pill rect { fill: var(--ok); } .dk-svg .dk-hold-pill text { fill: var(--on-state); font-weight: 800; }
 .dk-key.auto .dk-long-ring { stroke: var(--warn); }
 .dk-key.auto [data-beat="1"].dk-svg .dk-long-ring { animation: dk-empty-1 var(--auto) linear var(--auto-late, 0s) forwards; }
 .dk-key.auto [data-beat="2"].dk-svg .dk-long-ring { animation: dk-empty-2 var(--auto) linear var(--auto-late, 0s) forwards; }

@@ -55,6 +55,7 @@ type deckKey struct {
 	X, Y                int
 	Kind, Field, Target string
 	Long                string
+	Hold                string // réglage basculé par un appui long
 	GameAction          string `json:"game_action"`
 	Also                []string
 	W                   int      // largeur en cases ; 0 : une
@@ -351,6 +352,32 @@ func TestDeckPingLong(t *testing.T) {
 	}
 }
 
+// Limiteur de vitesse : un appui long sur VITESSE de PILOTE, sur les deux modèles ; plus de touche LIM VIT. Le
+// réglage d'un appui long existe et se bascule.
+func TestDeckHold(t *testing.T) {
+	d := loadDeck(t)
+	for _, m := range d.Decks {
+		got := []string{}
+		for _, p := range m.Pages {
+			for _, k := range p.all() {
+				if k.Field == "ifcs_speed_limiter" {
+					t.Errorf("%s/%s : touche LIM VIT encore là", m.ID, p.Name)
+				}
+				if k.Hold == "" {
+					continue
+				}
+				got = append(got, p.Name+" "+k.Field+" "+k.Hold)
+				if k.Kind != "gauge" || k.Long != "" || d.Fields[k.Hold].Toggle == "" {
+					t.Errorf("%s/%s %s : appui long %q impossible", m.ID, p.Name, k.id(), k.Hold)
+				}
+			}
+		}
+		if !slices.Equal(got, []string{"Flight speed ifcs_speed_limiter"}) {
+			t.Errorf("%s : appuis longs %q", m.ID, got)
+		}
+	}
+}
+
 // Zone Mode OP de PILOTE : à chaque mode ses touches, toujours aux mêmes places, avec ATC partout ; les
 // pages MINAGE, RÉCUP et SCAN ont disparu. Le reste de la page (JEU, MODE OP) n'en fait pas partie.
 func TestDeckModeZone(t *testing.T) {
@@ -362,10 +389,10 @@ func TestDeckModeZone(t *testing.T) {
 			"SCANNING": "v_invoke_ping v_scanning_trigger_scan v_inc_scan_focus_level v_dec_scan_focus_level v_atc_request v_target_hail v_toggle_docking_request",
 		},
 		"mobile": {
-			"":         "quantum-drive v_flightready vtol v_target_hail v_invoke_ping ifcs_cruise v_emergency_exit ifcs_speed_limiter v_atc_request",
+			"":         "quantum-drive v_flightready vtol v_target_hail v_invoke_ping ifcs_cruise v_emergency_exit light_amp v_atc_request",
 			"MINING":   "v_toggle_mining_laser_type v_scanning_trigger_scan v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_atc_request",
 			"SALVAGE":  "v_salvage_toggle_gimbal_mode v_salvage_focus_fracture v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_atc_request",
-			"SCANNING": "v_scanning_trigger_scan v_flightready v_inc_scan_focus_level v_target_hail v_invoke_ping v_dec_scan_focus_level v_emergency_exit ifcs_speed_limiter v_atc_request",
+			"SCANNING": "v_scanning_trigger_scan v_flightready v_inc_scan_focus_level v_target_hail v_invoke_ping v_dec_scan_focus_level v_emergency_exit light_amp v_atc_request",
 		},
 	}
 	line := func(keys []deckKey, places map[[2]int]bool) string {
@@ -451,8 +478,12 @@ func TestDeckLampBlock(t *testing.T) {
 					shown[[2]int{k.X, k.Y}] = k.id() // la touche du mode remplace celle de PILOTE
 					cells += max(k.W, 1)
 				}
-				if mode == "" && cells != m.Columns*m.Rows {
-					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows)
+				full := m.Columns * m.Rows
+				if m.ID == "tablette" {
+					full-- // la place de LIM VIT, devenu l'appui long de VITESSE
+				}
+				if mode == "" && cells != full {
+					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, full)
 				}
 				seen := map[string]bool{}
 				for _, id := range shown {
@@ -467,7 +498,7 @@ func TestDeckLampBlock(t *testing.T) {
 }
 
 // PILOTE sur Tablette : QUANTIQUE en haut à droite, MODE OP dessous, et ÉJECTION, protégée, à côté des
-// voyants et seulement là. G-SAFE n'est que sur BORD. Mobile garde ÉJECTION sur BORD, sa seule place.
+// voyants et seulement là. G-SAFE n'est que sur BORD. Sur Mobile, ÉJECTION est hors de la zone Mode OP : elle reste en minage.
 func TestDeckPilotEject(t *testing.T) {
 	for _, m := range loadDeck(t).Decks {
 		at := map[string]map[[2]int]string{}
@@ -479,10 +510,13 @@ func TestDeckPilotEject(t *testing.T) {
 				where[k.id()] = append(where[k.id()], p.Name)
 			}
 		}
-		if slices.Contains(where["ifcs_g_safe"], "Flight") || !slices.Contains(where["ifcs_g_safe"], "Ship") || !slices.Equal(where["v_eject"], []string{map[string]string{"tablette": "Flight", "mobile": "Ship"}[m.ID]}) {
+		if slices.Contains(where["ifcs_g_safe"], "Flight") || !slices.Contains(where["ifcs_g_safe"], "Ship") || !slices.Equal(where["v_eject"], []string{"Flight"}) {
 			t.Errorf("%s : G-SAFE sur %v, ÉJECTION sur %v", m.ID, where["ifcs_g_safe"], where["v_eject"])
 		}
 		if m.ID != "tablette" {
+			if at["Flight"][[2]int{6, 1}] != "v_eject" || at["Ship"][[2]int{3, 2}] != "v_emergency_exit" {
+				t.Errorf("Mobile : PILOTE %v, BORD %v", at["Flight"], at["Ship"])
+			}
 			continue
 		}
 		for place, id := range map[[2]int]string{{7, 0}: "quantum-drive", {7, 1}: "operator-mode", {4, 1}: "v_eject", {5, 1}: "ifcs_esp", {6, 1}: "wpn_gimbal"} {
@@ -620,7 +654,7 @@ func TestDeckIFCSInShip(t *testing.T) {
 				t.Errorf("%s : %s absent de BORD", m.ID, k)
 			}
 		}
-		for _, k := range []string{"ifcs_coupled", "ifcs_cruise", "ifcs_speed_limiter"} {
+		for _, k := range []string{"ifcs_coupled", "ifcs_cruise"} {
 			if has["Flight"][k] == has["Ship"][k] {
 				t.Errorf("%s : %s doit être sur PILOTE ou sur BORD, pas les deux", m.ID, k)
 			}

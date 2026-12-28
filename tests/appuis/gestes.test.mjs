@@ -22,7 +22,7 @@ assert.ok(presses.includes("function startPress("), "startPress introuvable");
 
 const BUTTONS = {
   "sdk:eject": { label: "Éjection", protect: "hold", hold_ms: 1500 }, "sdk:brake": { label: "Freins", mode: "hold" }, "sdk:gear": { label: "Train" },
-  eject: { label: "Éjection", protect: "hold", hold_ms: 1500 }, ping: { label: "Ping" }, "sdk:ping": { label: "Ping" },
+  eject: { label: "Éjection", protect: "hold", hold_ms: 1500 }, ping: { label: "Ping" }, "sdk:ping": { label: "Ping" }, "sdk:limiter": { label: "Limiteur" },
 };
 
 // Faux PC : appuis en cours, et ce qui arrive vraiment dans le jeu (done).
@@ -93,6 +93,7 @@ function makeDeckPage() {
   node.keys = {};
   for (const name of ["eject", "brake", "gear"]) { const k = new Node(); bindPress(k, () => ({ button: "sdk:" + name })); node.keys[name] = k; }
   node.keys.ping = new Node(); bindPress(node.keys.ping, () => ({ button: "sdk:ping" }), "autoping");
+  node.keys.speed = new Node(); bindPress(node.keys.speed, null, () => ({ button: "sdk:limiter" }));
   return { widgets: [{ node, update() {} }], paths: [] };
 }
 ${presses}
@@ -391,6 +392,20 @@ test("bouton à automatisme (ping) : appui court, appui long, et rien si la page
     b.down();
     leave();
     p.wait(2000);
+    assert.equal(result(p), "");
+  }
+});
+
+test("touche VITESSE du Deck : l'appui long bascule le limiteur une fois, le court et l'interrompu ne font rien", () => {
+  const p = open(), { speed } = p.keys();
+  speed.down(); p.wait(300); speed.up();
+  assert.equal(result(p), "", "appui court : la touche se lit seulement");
+  speed.down(); p.wait(700);
+  assert.equal(result(p), "fait sdk:limiter");
+  p.wait(3000); speed.up();
+  assert.equal(result(p), "", "une seule fois, même si le doigt reste");
+  for (const stop of [() => speed.fire("pointermove", { clientX: 101, clientY: 50 }), () => speed.fire("pointercancel"), () => p.hide()]) {
+    speed.down(); p.wait(300); stop(); p.wait(2000); speed.up();
     assert.equal(result(p), "");
   }
 });

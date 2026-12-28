@@ -158,6 +158,17 @@ test("PING automatique : touche orange tant que le PC le dit, contour relancé �
   delete page.app.modes.autoping;
 });
 
+test("VITESSE : appui long pour le limiteur, pastille LIM quand le jeu le dit allumé", () => {
+  const { k, ctx } = allKeys.find((x) => x.k.hold), r = KEY_KINDS[k.kind](k, ctx), key = new Node("button"), path = "vehicle.flight.settings.ifcs_speed_limiter";
+  key.append(r.svg);
+  assert.equal(r.press, null, "appui court : rien"); assert.equal(r.long().button, "sdk:v_ifcs_speed_limiter_toggle");
+  assert.ok(keyNeeds(k).some((n) => under(path, n)), "redessinée quand le limiteur change");
+  const show = (v) => { r.update(reader({ "vehicle.flight.instruments.speed": 120, ...v }).rc); return [r.svg.dataset.hold, r.svg.all("dk-value")[0].textContent]; };
+  assert.deepEqual(show({ [path + ".enabled"]: true, [path + ".active"]: true }), ["on", "120"], "la vitesse reste lisible"); assert.match(key.title, /appui long pour couper/);
+  assert.deepEqual(show({ [path + ".enabled"]: true }), ["off", "120"]);
+  assert.deepEqual(show({ "vehicle.flight.settings.ifcs_core.enabled": true }), ["na", "120"]); assert.match(key.title, /non disponible/);
+});
+
 test("zone INSTRUMENTS : toutes les mesures, un tiret pour celle qui manque, aucun geste", () => {
   const I = "vehicle.flight.instruments.", d = makeDial({ dial: "instruments" }, "x", false), cells = d.node.all("dk-instr");
   const shown = (values) => { const { rc, read } = reader(values); d.update(rc); for (const p of read) assert.ok(d.needs.some((n) => under(p, n)), p + " lu sans être annoncé"); return d.node.all("dk-instr-v").map((v) => v.textContent).join(" | "); };

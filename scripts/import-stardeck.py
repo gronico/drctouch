@@ -87,13 +87,13 @@ IFCS_ORDER = [
 MOBILE_PAGES = {
     "Flight": [
         "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode v_flightready",
-        "gear vtol lights annunciators . . light_amp v_target_hail v_invoke_ping",
-        "ifcs_coupled ifcs_cruise boost v_toggle_docking_request status v_atc_loading_area_request v_emergency_exit ifcs_speed_limiter v_atc_request",
+        "gear vtol lights annunciators . . v_eject v_target_hail v_invoke_ping",
+        "ifcs_coupled ifcs_cruise boost v_toggle_docking_request status v_atc_loading_area_request v_emergency_exit light_amp v_atc_request",
     ],
     "Ship": [
         "pwr_shields pwr_engines pwr_weapons Settings g_current wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
         "pwr_all doors_open doors_lock v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
-        "v_toggle_all_portlocks light_amp transformation v_eject status v_self_destruct ifcs_gravity_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up",
+        "v_toggle_all_portlocks light_amp transformation v_emergency_exit status v_self_destruct ifcs_gravity_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up",
     ],
     "On Foot": [
         "mobiglas v_starmap toggle_flashlight health heart_rate oxygen operator-mode foip_pushtotalk foip_pushtotalk_proximity",
@@ -122,7 +122,7 @@ MODE_PAGES = {"MINING": "Mining", "SALVAGE": "Salvage", "SCANNING": "Scanning"}
 
 # Bloc de voyants de PILOTE (group_lamps) : ses voyants, dans l'ordre du cockpit, sa largeur en cases sur chaque
 # modèle, puis les touches de BORD qui prennent les cases libérées sur la Tablette. Sur celle-ci,
-# QUANTIQUE est au-dessus de MODE OP et ÉJECTION quitte BORD (Mobile l'y garde : c'est sa seule place).
+# QUANTIQUE est au-dessus de MODE OP et ÉJECTION quitte BORD.
 LAMPS = ["ann_pwr", "ann_wpn", "ann_thr", "ann_shld", "ann_cool", "ann_qdrv", "ann_radr", "ann_prox", "ann_hit", "ann_misl"]
 LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
 LAMPS_BESIDE = ["v_eject", "ifcs_esp", "wpn_gimbal"]
@@ -135,7 +135,7 @@ MOBILE_MODES = {
     "SALVAGE": "v_salvage_toggle_gimbal_mode v_salvage_focus_fracture v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate "
                "v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_atc_request",
     "SCANNING": "v_scanning_trigger_scan v_flightready v_inc_scan_focus_level v_target_hail v_invoke_ping "
-                "v_dec_scan_focus_level v_emergency_exit ifcs_speed_limiter v_atc_request",
+                "v_dec_scan_focus_level v_emergency_exit light_amp v_atc_request",
 }
 
 # Dossiers de Mobile que la Tablette n'a pas : page d'où ils s'ouvrent et icône.
@@ -169,6 +169,9 @@ MOBILE_EXTRA = [
 
 # Automatisme du PC allumé ou éteint par un appui long sur une touche (« long », comme dans layout.json).
 LONG_PRESS = {"v_invoke_ping": "autoping"}
+
+# Réglage du vaisseau basculé par un appui long sur une jauge de PILOTE (« hold ») ; sa touche quitte la page.
+HOLD_PRESS = {"speed": "ifcs_speed_limiter"}
 
 # Réglages de touche qui feraient taper une touche libre au PC : refusés.
 DROPPED_SETTINGS = {"press_keys"}
@@ -583,6 +586,11 @@ def main() -> int:
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
         if k.get("game_action") in LONG_PRESS:
             k["long"] = LONG_PRESS[k["game_action"]]
+    for flight in [p for d in decks for p in d["pages"] if p["name"] == "Flight"]:
+        flight["keys"] = [k for k in flight["keys"] if k.get("field") not in HOLD_PRESS.values()]
+        for k in flight["keys"]:
+            if k.get("field") in HOLD_PRESS:
+                k["hold"] = HOLD_PRESS[k["field"]]
     n_icons = copy_icons(src)
     lost = missing_icons(acts, decks)
     apply_overrides(fields)
@@ -594,7 +602,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION retirées, les deux bandes INSTRUMENTS réunies en une zone d'affichage, touches CRIMESTAT, MISSION, DÉPLAC, RÔLE et UEC retirées d'À PIED, SOCIAL réunie avec À PIED, MINAGE, RÉCUP et SCAN réunies avec PILOTE (zone Mode OP), voyants d'alerte de PILOTE réunis en un bloc",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION retirées, les deux bandes INSTRUMENTS réunies en une zone d'affichage, touches CRIMESTAT, MISSION, DÉPLAC, RÔLE et UEC retirées d'À PIED, SOCIAL réunie avec À PIED, MINAGE, RÉCUP et SCAN réunies avec PILOTE (zone Mode OP), voyants d'alerte de PILOTE réunis en un bloc, limiteur de vitesse sur un appui long de VITESSE",
         },
         "switch": SWITCH,
         "fields": fields,

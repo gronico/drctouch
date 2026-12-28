@@ -183,6 +183,15 @@ try {
   const g0 = await settle(gearState, (v) => ["on", "off"].includes(v), "état du train");
   await gear.click();
   await waitFor(async () => (await gearState()) !== g0, "train basculé depuis le Deck");
+  // VITESSE : un appui long bascule le limiteur, un appui court rien.
+  const limiter = () => keyAt(page, 1, 0).evaluate((b) => b.querySelector("svg").dataset.hold), l0 = await limiter(), dial = await keyAt(page, 1, 0).boundingBox();
+  const holdSpeed = async (ms) => { await page.mouse.move(dial.x + dial.width / 2, dial.y + dial.height / 2); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up(); };
+  await holdSpeed(150); await page.waitForTimeout(400);
+  if ((await limiter()) !== l0) fail("VITESSE : un appui court ne doit pas toucher au limiteur");
+  await holdSpeed(900);
+  await waitFor(async () => (await limiter()) !== l0, "VITESSE : limiteur basculé par un appui long");
+  await holdSpeed(900);
+  await waitFor(async () => (await limiter()) === l0, "VITESSE : limiteur remis");
   // Mode maître : SCM → NAV (appui NAV/SCM de StarDeck).
   await keyAt(page, 6, 0).click();
   await waitFor(async () => /MODE \| NAV/.test(await keyText(page, 6, 0)), "mode maître NAV");

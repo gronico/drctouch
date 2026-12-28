@@ -285,7 +285,8 @@ function deckKey(k, x, y, ctx) {
   b.title = r.title || "";
   b.setAttribute("aria-label", r.title || k.kind);
   if (lamps) b.setAttribute("role", "group");
-  if (r.press) bindPress(b, r.press, k.long); else b.classList.add("passive");
+  if (r.press || r.long) bindPress(b, r.press, r.long || k.long);
+  if (!r.press) b.classList.add("passive"); // se lit ; seul un appui long peut agir (« hold »)
   return { b, k, live: { r, k, needs: keyNeeds(k), clock: keyRunsOnClock(k) } };
 }
 
