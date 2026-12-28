@@ -20,6 +20,7 @@ func TestMaker(t *testing.T) {
 		"ESPR_Glaive":         "Esperia",
 		"GRIN_ROC":            "Greycat Industrial",
 		"XNAA_SanTokYai":      "Aopoa",
+		"VNCL_Scythe":         "Vanduul",
 		"RSI_Aurora_MR":       "Roberts Space Industries",
 		"inconnu":             "Roberts Space Industries",
 	} {

@@ -13,7 +13,7 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac", "crusader", "misc", "esperia", "greycat", "aopoa"], SKINS = { "": "" };
+const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac", "crusader", "misc", "esperia", "greycat", "aopoa", "vanduul"], SKINS = { "": "" };
 for (const n of NAMES) SKINS[n] = block(`html[data-skin="${n}"] {`);
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
@@ -55,7 +55,7 @@ test("habillages bien différents l'un de l'autre", () => {
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), value = (s) => (/--value: /.test(SKINS[s]) ? color("value", s) : color("text", s));
   const gap = (x, y) => Math.hypot(...rgb(x).map((v, i) => v - rgb(y)[i])), far = (n, a, b) => Math.hypot(...rgb(color(n, a)).map((v, i) => v - rgb(color(n, b))[i]));
   const warm = (s) => { const [r, , b] = rgb(color("surface", s)); return r > b; }; // fond chaud (Origin, Drake) ou froid : la différence se voit d'abord là
-  for (const [i, a] of NAMES.entries()) for (const b of NAMES.slice(i + 1)) assert.ok(warm(a) !== warm(b) || far("brand", a, b) + far("gauge", a, b) + far("surface", a, b) + gap(value(a), value(b)) > 180, `onglet, jauges, écrans et valeurs : ${a}, ${b}`);
+  for (const [i, a] of NAMES.entries()) for (const b of NAMES.slice(i + 1)) assert.ok((a === "esperia" && b === "vanduul") || warm(a) !== warm(b) || far("brand", a, b) + far("gauge", a, b) + far("surface", a, b) + gap(value(a), value(b)) > 180, `onglet, jauges, écrans et valeurs : ${a}, ${b}`);
   // Titres d'Aegis : texte blanc lisible, même sur le trait clair des hachures. Rose : le filet des onglets, jamais un texte ni un fond.
   const [, alpha] = SKINS.aegis.match(/--hatch: repeating-linear-gradient\(115deg, rgba\(255, 255, 255, ([.\d]+)\)/);
   const light = "#" + rgb(color("brand", "aegis")).map((v) => Math.round(v + (255 - v) * alpha).toString(16).padStart(2, "0")).join("");
@@ -133,11 +133,11 @@ test("MISC : l'or du décor ne passe pas pour un voyant à surveiller", () => {
   assert.ok(contrast(c("on-title"), c("title")) >= 7, "titre blanc sur brun-rouge");
 });
 
-test("Esperia : décor rouge, mais un aplat rouge vif veut toujours dire danger", () => {
-  const c = colorOf("esperia"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(c(a)).map((v, i) => v - rgb(c(b))[i]));
+for (const skin of ["esperia", "vanduul"]) test(`${skin} : décor rouge, mais un aplat rouge vif veut toujours dire danger`, () => {
+  const c = colorOf(skin), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(c(a)).map((v, i) => v - rgb(c(b))[i]));
   for (const n of ["ok", "gauge", "value", "brand", "title", "lit", "surface"]) assert.ok(far(n, "bad") > 110, `${n} trop proche du rouge d'alerte`);
   assert.ok(contrast(c("on-lit"), c("lit")) >= 7 && contrast(c("on-minor"), c("minor-bg")) >= 7);
-  assert.match(css, /data-skin="esperia"\] \.dk-lampbox\[data-lamp="major"\]::before \{ box-shadow: inset 0 0 0 calc\(var\(--k\) \* \.028\) #ffffff/, "voyant grave cerné de blanc");
+  assert.match(css, /data-skin="esperia"\], \[data-skin="vanduul"\]\) \.dk-lampbox\[data-lamp="major"\]::before \{ box-shadow: inset 0 0 0 calc\(var\(--k\) \* \.028\) #ffffff/, "voyant grave cerné de blanc");
 });
 
 test("Greycat : kaki allumé et jaune-orangé à surveiller ne se confondent pas", () => {

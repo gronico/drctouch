@@ -633,7 +633,7 @@ html[data-nav="rail"] #themes { padding-left: calc(var(--rail) + 10px); }
 .theme-pick[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); } .theme-pick[aria-pressed="true"] small { color: inherit; }
 .theme-text { flex: 1 1 0; min-width: 0; } .theme-text small { display: block; color: var(--soft); font: 400 12px/1.2 var(--font); }
 .theme-logo { flex: none; width: 28px; height: 28px; background: currentColor; -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
-.theme-logo.blason { background: url("/blason.png") center / contain no-repeat; -webkit-mask: none; mask: none; } .theme-logo.none { display: none; }
+.theme-logo.blason { background: url("/blason.png") center / contain no-repeat; -webkit-mask: none; mask: none; } .theme-logo.none { display: none; } .theme-logo.vide { background: none; }
 .theme-swatch { flex: none; width: 42px; height: 16px; border-radius: 4px; background: linear-gradient(90deg, var(--s-surface) 34%, var(--s-brand) 34% 67%, var(--s-ok) 67%); box-shadow: 0 0 0 1px var(--edge); }
 .theme-star { flex: none; min-width: 48px; padding: 4px 10px; border-left: 1px solid var(--line); color: var(--soft); } .theme-star[aria-pressed="true"] { color: var(--text); }
 .theme-help { margin: 10px 0 0; color: var(--soft); font-size: 13px; line-height: 1.35; }
@@ -992,6 +992,20 @@ html[data-skin="aopoa"] {
   --frame: inset 0 0 0 1px #52687a;
   --relief: inset 0 0 0 1px #6d8294, inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 0 #000;
 }
+/* Vanduul : mêmes règles qu'Esperia (danger compris), en plus organique : rouge plus profond, nervures courbes au lieu du quadrillage,
+   coins en griffes recourbées. */
+html[data-skin="vanduul"] {
+  --bg: #050001; --well: #0a0102; --surface: #1a0304; --raised: #290909; --raised-hi: #340d0c; --raised-lo: #200607; --hollow: #2a0a0a; --line: #641814; --edge: #b3665a;
+  --text: #ffffff; --soft: #ffd6cc; --muted: #cf9486; --gauge: #ffb9a8; --value: #ffdcd2;
+  --brand: #9c1610; --brand-hi: #a61b13; --brand-dark: #360907; --brand-text: #ff9582; --on-brand: #ffffff; --title: #450a08; --on-title: #ffffff;
+  --ok: #ffb3a1; --ok-rgb: 255, 179, 161;
+  --lit: #350706; --lit-line: #a62a20; --on-lit: #ffd6cc; --minor: #ffd21f; --minor-bg: #ffd21f; --on-minor: #151002; --claw: #cf2a1a; --pale: #ffdcd2;
+  --radius: 2px; --cut: 18px;
+  --grid: repeating-radial-gradient(circle at 50% 170%, transparent 0 30px, rgba(255, 60, 40, .10) 31px 32px, transparent 33px 46px);
+  --claws: radial-gradient(circle at 100% 100%, transparent calc(var(--cut) - 1px), var(--claw) var(--cut)) 0 0 / var(--cut) var(--cut) no-repeat, radial-gradient(circle at 0 0, transparent calc(var(--cut) - 1px), var(--claw) var(--cut)) 100% 100% / var(--cut) var(--cut) no-repeat;
+  --frame: inset 0 0 0 1px #8f2118;
+  --relief: inset 0 0 0 1px #7a2119, 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -1205,20 +1219,20 @@ html[data-skin="misc"] .dk-lampbox[data-lamp="off"] { color: #b3b0b4; } html[dat
 html[data-skin="misc"][data-size="phone"] .dk-key[data-kind="annunciators"] { box-shadow: inset 1px 0 0 var(--gold), inset -1px 0 0 var(--gold), inset 0 0 0 1px var(--line); }
 
 /* Esperia : quadrillage des écrans, griffes rouges dans deux coins ; voyant grave cerné de blanc, pour sauter aux yeux au milieu du rouge. */
-html[data-skin="esperia"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="esperia"] #page > .stack > .w, html[data-skin="esperia"] #page > .dbg,
-html[data-skin="esperia"] .mfd, html[data-skin="esperia"] .son-row, html[data-skin="esperia"] .dk-instruments, html[data-skin="esperia"] .dk-key[data-kind="annunciators"] { border-radius: 0; background: var(--claws), var(--grid), var(--surface); box-shadow: var(--frame); }
-html[data-skin="esperia"] .dk-instruments, html[data-skin="esperia"] .dk-key[data-kind="annunciators"] { --cut: calc(var(--k) * .1); background: var(--claws), var(--grid), var(--well); }
-html[data-skin="esperia"] .son-row.pinned { box-shadow: inset 5px 0 0 var(--claw), var(--frame); }
-html[data-skin="esperia"] .mfd { border-color: transparent; background: var(--claws) border-box, var(--grid), var(--surface); }
-html[data-skin="esperia"] .heading, html[data-skin="esperia"] .mfd-name, html[data-skin="esperia"] .dbg-group, html[data-skin="esperia"] .grp-title, html[data-skin="esperia"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; box-shadow: 0 0 0 3px var(--title), 0 1px 0 3px var(--claw); }
-html[data-skin="esperia"][data-nav="rail"] #bar { border-right-color: var(--claw); } html[data-skin="esperia"][data-nav="bar"] #bar { border-top-color: var(--claw); }
-html[data-skin="esperia"] #band { border-bottom-color: var(--claw); } html[data-skin="esperia"] #foot { border-top-color: var(--line); }
-html[data-skin="esperia"] #bar #tabs button[aria-current="page"]:not(.tab-test), html[data-skin="esperia"] .chip.son-out.on { box-shadow: inset 0 0 0 2px var(--pale); }
-html[data-skin="esperia"] .dk-lampbox::before { border-radius: 1px; } html[data-skin="esperia"] .dk-lampbox[data-lamp="nominal"]::before { box-shadow: inset 0 0 0 1px var(--lit-line); }
-html[data-skin="esperia"] .dk-lampbox[data-lamp="major"]::before { box-shadow: inset 0 0 0 calc(var(--k) * .028) #ffffff; }
-html[data-skin="esperia"] .ann .MAJOR_ON, html[data-skin="esperia"] .ann .MAJOR_FLASHING, html[data-skin="esperia"] .pp-pill.MAJOR_ON, html[data-skin="esperia"] .pp-pill.MAJOR_FLASHING { box-shadow: inset 0 0 0 2px #ffffff; }
-html[data-skin="esperia"] .dk-key:not([data-kind="annunciators"]) { border-radius: calc(var(--k) * .04); }
-html[data-skin="esperia"] .dk-key.danger, html[data-skin="esperia"] .btn.protected { box-shadow: inset 0 0 0 1.5px var(--pale), 0 2px 0 #000; }
+html:is([data-skin="esperia"], [data-skin="vanduul"]) #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html:is([data-skin="esperia"], [data-skin="vanduul"]) #page > .stack > .w, html:is([data-skin="esperia"], [data-skin="vanduul"]) #page > .dbg,
+html:is([data-skin="esperia"], [data-skin="vanduul"]) .mfd, html:is([data-skin="esperia"], [data-skin="vanduul"]) .son-row, html:is([data-skin="esperia"], [data-skin="vanduul"]) .dk-instruments, html:is([data-skin="esperia"], [data-skin="vanduul"]) .dk-key[data-kind="annunciators"] { border-radius: 0; background: var(--claws), var(--grid), var(--surface); box-shadow: var(--frame); }
+html:is([data-skin="esperia"], [data-skin="vanduul"]) .dk-instruments, html:is([data-skin="esperia"], [data-skin="vanduul"]) .dk-key[data-kind="annunciators"] { --cut: calc(var(--k) * .1); background: var(--claws), var(--grid), var(--well); }
+html:is([data-skin="esperia"], [data-skin="vanduul"]) .son-row.pinned { box-shadow: inset 5px 0 0 var(--claw), var(--frame); }
+html:is([data-skin="esperia"], [data-skin="vanduul"]) .mfd { border-color: transparent; background: var(--claws) border-box, var(--grid), var(--surface); }
+html:is([data-skin="esperia"], [data-skin="vanduul"]) .heading, html:is([data-skin="esperia"], [data-skin="vanduul"]) .mfd-name, html:is([data-skin="esperia"], [data-skin="vanduul"]) .dbg-group, html:is([data-skin="esperia"], [data-skin="vanduul"]) .grp-title, html:is([data-skin="esperia"], [data-skin="vanduul"]) #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; box-shadow: 0 0 0 3px var(--title), 0 1px 0 3px var(--claw); }
+html:is([data-skin="esperia"], [data-skin="vanduul"])[data-nav="rail"] #bar { border-right-color: var(--claw); } html:is([data-skin="esperia"], [data-skin="vanduul"])[data-nav="bar"] #bar { border-top-color: var(--claw); }
+html:is([data-skin="esperia"], [data-skin="vanduul"]) #band { border-bottom-color: var(--claw); } html:is([data-skin="esperia"], [data-skin="vanduul"]) #foot { border-top-color: var(--line); }
+html:is([data-skin="esperia"], [data-skin="vanduul"]) #bar #tabs button[aria-current="page"]:not(.tab-test), html:is([data-skin="esperia"], [data-skin="vanduul"]) .chip.son-out.on { box-shadow: inset 0 0 0 2px var(--pale); }
+html:is([data-skin="esperia"], [data-skin="vanduul"]) .dk-lampbox::before { border-radius: 1px; } html:is([data-skin="esperia"], [data-skin="vanduul"]) .dk-lampbox[data-lamp="nominal"]::before { box-shadow: inset 0 0 0 1px var(--lit-line); }
+html:is([data-skin="esperia"], [data-skin="vanduul"]) .dk-lampbox[data-lamp="major"]::before { box-shadow: inset 0 0 0 calc(var(--k) * .028) #ffffff; }
+html:is([data-skin="esperia"], [data-skin="vanduul"]) .ann .MAJOR_ON, html:is([data-skin="esperia"], [data-skin="vanduul"]) .ann .MAJOR_FLASHING, html:is([data-skin="esperia"], [data-skin="vanduul"]) .pp-pill.MAJOR_ON, html:is([data-skin="esperia"], [data-skin="vanduul"]) .pp-pill.MAJOR_FLASHING { box-shadow: inset 0 0 0 2px #ffffff; }
+html:is([data-skin="esperia"], [data-skin="vanduul"]) .dk-key:not([data-kind="annunciators"]) { border-radius: calc(var(--k) * .04); }
+html:is([data-skin="esperia"], [data-skin="vanduul"]) .dk-key.danger, html:is([data-skin="esperia"], [data-skin="vanduul"]) .btn.protected { box-shadow: inset 0 0 0 1.5px var(--pale), 0 2px 0 #000; }
 
 /* Greycat : liseré orange brûlé et un seul angle coupé, en bas à droite. */
 html[data-skin="greycat"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="greycat"] #page > .stack > .w, html[data-skin="greycat"] #page > .dbg,

@@ -63,9 +63,10 @@ test("MISC reconnu", () => {
   for (const get of [ship("MISC Starlancer MAX", "Musashi Industrial & Starflight Concern", "MISC_Starlancer_MAX"), ship("MISC Freelancer"), ship("", "", "MISC_Prospector")]) assert.equal(shown(get), "misc");
 });
 
-test("Esperia reconnu, pas les vaisseaux vanduul d'origine", () => {
+test("Esperia et Vanduul reconnus, chacun le sien", () => {
   for (const get of [ship("Esperia Glaive", "Esperia", "ESPR_Glaive"), ship("Esperia Prowler"), ship("", "", "ESPR_Talon")]) assert.equal(shown(get), "esperia");
-  assert.equal(shown(ship("Scythe", "Vanduul", "VNCL_Scythe")), "");
+  for (const get of [ship("Scythe", "Vanduul", "VNCL_Scythe"), ship("Vanduul Blade"), ship("", "", "VNCL_Blade")]) assert.equal(shown(get), "vanduul");
+  assert.equal(shown(ship("Blade", "Esperia", "VNCL_Blade")), "esperia", "réplique d'Esperia : le constructeur d'abord");
 });
 
 test("Greycat reconnu, au volant d'un véhicule au sol", () => {
@@ -125,10 +126,10 @@ test("la page : attribut posé puis retiré sans recharger, chemins demandés su
   assert.ok(!("skin" in html.dataset), "à pied : plus d'attribut, donc plus aucune règle d'habillage");
 });
 
-test("thèmes : DRCTouch, puis chaque marque de la table, nommée et avec son logo", () => {
+test("thèmes : DRCTouch, puis chaque marque de la table, nommée et avec son logo (Vanduul n'en a pas)", () => {
   assert.deepEqual(THEMES.map((t) => t.id), [BASE, ...Object.values(SKINS)]);
   const { makerLogo } = createRequire(import.meta.url)("../../internal/web/static/deck-core.js");
-  for (const t of THEMES.slice(1)) assert.ok((t.name !== t.code || ["RSI", "MISC"].includes(t.code)) && makerLogo("", t.code), t.id);
+  for (const t of THEMES.slice(1)) assert.ok((t.name !== t.code || ["RSI", "MISC"].includes(t.code)) && (makerLogo("", t.code) !== "") === (t.code !== "VNCL"), t.id);
 });
 
 test("thème montré : le choix à la main d'abord, puis la marque du vaisseau, puis le thème par défaut", () => {

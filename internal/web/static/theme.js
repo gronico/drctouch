@@ -24,7 +24,7 @@
   const row = (id, title, note, code) => {
     const node = el("div", "theme-row"), pick = el("button", "theme-pick"), text = el("span", "theme-text"), logo = el("span", "theme-logo");
     const href = code && DeckCore.makerLogo("", code);
-    if (href) logo.style.setProperty("--logo", `url("${href}")`); else logo.classList.add(id === SkinCore.BASE ? "blason" : "none");
+    if (href) logo.style.setProperty("--logo", `url("${href}")`); else logo.classList.add(id === SkinCore.BASE ? "blason" : code ? "vide" : "none"); // vide : marque sans logo, le nom reste aligné
     text.append(el("strong", "", title));
     if (note) text.append(el("small", "", note));
     pick.append(logo, text);
