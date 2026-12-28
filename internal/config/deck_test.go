@@ -352,6 +352,35 @@ func TestDeckPingLong(t *testing.T) {
 	}
 }
 
+// Train, VTOL, transformation et amplification de lumière : sur PILOTE, plus sur BORD. DÉCOUPLÉ : l'inverse.
+func TestDeckShipWithoutPilotKeys(t *testing.T) {
+	for _, m := range loadDeck(t).Decks {
+		where := map[string][]string{}
+		for _, p := range m.Pages {
+			for _, k := range p.Keys {
+				where[k.id()] = append(where[k.id()], p.Name)
+			}
+		}
+		for id, want := range map[string]string{"gear": "Flight", "vtol": "Flight", "transformation": "Flight", "light_amp": "Flight", "ifcs_coupled": "Ship"} {
+			if !slices.Equal(where[id], []string{want}) {
+				t.Errorf("%s : %s sur %v, attendu %s", m.ID, id, where[id], want)
+			}
+		}
+		if m.ID != "tablette" {
+			continue
+		}
+		// Rangée allégée : touches serrées à gauche, places vides ensemble.
+		for _, p := range m.Pages {
+			want := map[string]string{"Flight": "gear vtol transformation lights light_amp ifcs_cruise", "Ship": "ifcs_coupled lights v_flight_advanced_hud_toggle v_set_refuel_mode"}[p.Name]
+			for x, id := range strings.Fields(want) {
+				if !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.Y == 2 && k.X == x && k.id() == id }) {
+					t.Errorf("%s : %s attendu en %d,2", p.Name, id, x)
+				}
+			}
+		}
+	}
+}
+
 // Limiteur de vitesse : un appui long sur VITESSE de PILOTE, sur les deux modèles ; plus de touche LIM VIT. Le
 // réglage d'un appui long existe et se bascule.
 func TestDeckHold(t *testing.T) {
@@ -480,7 +509,7 @@ func TestDeckLampBlock(t *testing.T) {
 				}
 				full := m.Columns * m.Rows
 				if m.ID == "tablette" {
-					full-- // la place de LIM VIT, devenu l'appui long de VITESSE
+					full -= 2 // places de LIM VIT (appui long de VITESSE) et de DÉCOUPLÉ (sur BORD)
 				}
 				if mode == "" && cells != full {
 					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, full)

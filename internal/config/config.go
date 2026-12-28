@@ -237,6 +237,7 @@ var previousDefaults = map[string][]string{
 		"bffa82ce0969c06454ee8fd6c2c5a024a8ce7bf94cd904a2b6a32e0e15a17389", // develop 7170ddc (un voyant par touche sur PILOTE)
 		"2e10f8254ea0d6017664307ad87a6ae072c9dafa7ffddb92941bbb3adae27a2d", // develop b556e88 (G-SAFE sur PILOTE, ÉJECTION sur BORD)
 		"cb06b928fb0070e1fe29199b0408283adf92dcbfdd7efda973c7aab482f6d2a0", // develop 490e2fb (LIM VIT sur PILOTE)
+		"945f9c254d8a078f7c4c88561c8e561cbb48d888d83ee1dad9052204e2f29a96", // develop, limiteur sur VITESSE (DÉCOUPLÉ sur PILOTE ; TRAIN, VTOL, TRANSFO et AMPL LUM sur BORD)
 	},
 }
 

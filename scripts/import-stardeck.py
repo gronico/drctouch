@@ -88,12 +88,12 @@ MOBILE_PAGES = {
     "Flight": [
         "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode v_flightready",
         "gear vtol lights annunciators . . v_eject v_target_hail v_invoke_ping",
-        "ifcs_coupled ifcs_cruise boost v_toggle_docking_request status v_atc_loading_area_request v_emergency_exit light_amp v_atc_request",
+        "transformation ifcs_cruise boost v_toggle_docking_request status v_atc_loading_area_request v_emergency_exit light_amp v_atc_request",
     ],
     "Ship": [
         "pwr_shields pwr_engines pwr_weapons Settings g_current wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
         "pwr_all doors_open doors_lock v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
-        "v_toggle_all_portlocks light_amp transformation v_emergency_exit status v_self_destruct ifcs_gravity_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up",
+        "v_toggle_all_portlocks ifcs_coupled . v_emergency_exit status v_self_destruct ifcs_gravity_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up",
     ],
     "On Foot": [
         "mobiglas v_starmap toggle_flashlight health heart_rate oxygen operator-mode foip_pushtotalk foip_pushtotalk_proximity",
@@ -126,6 +126,9 @@ MODE_PAGES = {"MINING": "Mining", "SALVAGE": "Salvage", "SCANNING": "Scanning"}
 LAMPS = ["ann_pwr", "ann_wpn", "ann_thr", "ann_shld", "ann_cool", "ann_qdrv", "ann_radr", "ann_prox", "ann_hit", "ann_misl"]
 LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
 LAMPS_BESIDE = ["v_eject", "ifcs_esp", "wpn_gimbal"]
+
+# Touches de PILOTE retirées de BORD (move_decoupled).
+SHIP_DROPPED = {"gear", "vtol", "transformation", "light_amp"}
 
 # Zone Mode OP de PILOTE sur Mobile : ses places (colonne, rangée), puis leurs touches pour chaque mode.
 MOBILE_ZONE = [(1, 0), (8, 0), (1, 1), (7, 1), (8, 1), (1, 2), (6, 2), (7, 2), (8, 2)]
@@ -463,6 +466,24 @@ def group_lamps(decks: list) -> None:
         flight["keys"] = sorted(keys, key=lambda k: (k["y"], k["x"]))
 
 
+def move_decoupled(decks: list) -> None:
+    """DÉCOUPLÉ passe de PILOTE à BORD, à la place de TRAIN ; les touches de SHIP_DROPPED quittent BORD.
+
+    Sur leur rangée, les autres touches se serrent à gauche ; AUTODESTR garde le bord droit."""
+    for d in decks:
+        pages = {p["name"]: p for p in d["pages"]}
+        flight, ship = pages["Flight"], pages["Ship"]
+        key = next(k for k in flight["keys"] if k.get("field") == "ifcs_coupled")
+        gear = next(k for k in ship["keys"] if k.get("field") == "gear")
+        flight["keys"].remove(key)
+        ship["keys"] = [{**key, "x": k["x"], "y": k["y"]} if k is gear else k for k in ship["keys"] if k is gear or k.get("field") not in SHIP_DROPPED]
+        for page in (flight, ship):
+            row = sorted((k for k in page["keys"] if k["y"] == key["y"] and k.get("game_action") != "v_self_destruct"), key=lambda k: k["x"])
+            for x, k in enumerate(row):
+                k["x"] = x
+            page["keys"].sort(key=lambda k: (k["y"], k["x"]))
+
+
 def all_keys(p: dict) -> list:
     """Touches d'une page, avec celles de tous les modes de sa zone Mode OP."""
     return p["keys"] + [k for keys in p.get("modes", {}).values() for k in keys]
@@ -582,6 +603,7 @@ def main() -> int:
     merge_social(decks)
     merge_modes(decks)
     group_lamps(decks)
+    move_decoupled(decks)
     build_mobile(decks)
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
         if k.get("game_action") in LONG_PRESS:
