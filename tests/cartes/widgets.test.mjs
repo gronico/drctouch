@@ -142,6 +142,8 @@ test("Keep Alive : refus dit en clair avec le nouvel essai, touche envoyée sans
   assert.match(sent.textContent, /prochain geste dans .* · dernier geste : touche envoyée/);
   assert.doesNotMatch(sent.className, /warn/);
   assert.match(show({ result: "OK" }).textContent, /accepté par le jeu/);
+  assert.match(show({ result: "KEYS_SENT", gesture: "crouch" }).textContent, /dernier geste : accroupi, touche envoyée/);
+  assert.match(show({ result: "OK", gesture: "flashlight" }).textContent, /dernier geste : torche, accepté par le jeu/);
   assert.doesNotMatch(show({}).textContent, /dernier geste/);
 });
 

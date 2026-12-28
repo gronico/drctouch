@@ -168,7 +168,7 @@ func (a *App) openHub(context.Context) error {
 // modes renvoie les automatismes pilotés depuis les tablettes. Leurs appuis
 // passent par le moteur comme les autres.
 //
-//	keepalive : lampe puis accroupi, chacun son tour, toutes les 2 à 3 minutes, plus tôt après un refus ;
+//	keepalive : lampe ou accroupi, tiré au hasard toutes les 2 à 3 minutes, plus tôt après un refus ;
 //	autoping  : ping radar toutes les 3 secondes (appui long sur Ping radar).
 func (a *App) modes() map[string]hub.Mode {
 	out := map[string]hub.Mode{}

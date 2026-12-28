@@ -139,4 +139,5 @@ test("automatisme : refus et nouvel essai en clair", () => {
   const next = new Date().toISOString();
   assert.match(modeText({ on: true, next, retry: true, result: "NOT_FOREGROUND" }), /nouvel essai : .* · résultat : Star Citizen n'est pas au premier plan/);
   assert.match(modeText({ on: true, next, result: "KEYS_SENT" }), /prochain : .* · résultat : touche envoyée/);
+  assert.match(modeText({ on: true, next, gesture: "crouch", result: "KEYS_SENT" }), /geste : accroupi · résultat : touche envoyée/);
 });

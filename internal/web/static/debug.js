@@ -84,6 +84,7 @@ function modeText(s) {
   const parts = [s.on ? "actif" : "arrêté"];
   if (s.on && t(s.next)) parts.push((s.retry ? "nouvel essai : " : "prochain : ") + t(s.next));
   if (t(s.last)) parts.push("dernier : " + t(s.last));
+  if (GESTURE_FR[s.gesture]) parts.push("geste : " + GESTURE_FR[s.gesture]);
   if (s.result) parts.push("résultat : " + modeResult(s).text);
   return parts.join(" · ");
 }

@@ -258,10 +258,12 @@ function groupRows(items, node) {
 
 // ---------- Keep Alive ----------
 
-// Toutes les 2 à 3 minutes (au hasard), lampe ou accroupi, chacun son tour, joué
+// Toutes les 2 à 3 minutes (au hasard), lampe ou accroupi, joué
 // par le PC même si la tablette se met en veille : le jeu ne passe ni en
 // pause ni en veille.
-const KA_TEXT = "Arrêté. Toutes les 2 à 3 minutes, allume puis éteint la lampe ou, la fois suivante, accroupit puis relève le personnage.";
+const KA_TEXT = "Arrêté. Toutes les 2 à 3 minutes, au hasard : allume puis éteint la lampe, ou accroupit puis relève le personnage.";
+// Boutons des gestes de Keep Alive (internal/keepalive).
+const GESTURE_FR = { flashlight: "torche", crouch: "accroupi" };
 function makeKeepAlive(w) {
   const node = card(w, "keepalive");
   const btn = el("button", "btn ka-btn", "KEEP ALIVE");
@@ -278,7 +280,7 @@ function makeKeepAlive(w) {
     const left = Math.max(0, Math.round((Date.parse(st.next) - Date.now()) / 1000));
     const { text, bad } = modeResult(st);
     let txt = `Actif · ${st.retry ? "nouvel essai" : "prochain geste"} dans ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-    if (text) txt += " · dernier geste : " + text;
+    if (text) txt += " · dernier geste : " + [GESTURE_FR[st.gesture], text].filter(Boolean).join(", ");
     setText(info, txt);
     setClass(info, "ka-info" + (bad ? " warn" : ""));
   };

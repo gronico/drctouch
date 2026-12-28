@@ -2,9 +2,11 @@ package keepalive
 
 import (
 	"context"
+	"math"
 	"reflect"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -231,26 +233,67 @@ func TestPeriodIsRandomBetween2And3Minutes(t *testing.T) {
 	}
 }
 
-// La lampe, puis l'accroupi, puis la lampe… un seul geste à la fois ; rallumé, il reprend par la lampe.
-func TestGesturesAlternate(t *testing.T) {
+// Le geste est tiré à chaque échéance : une chance sur deux, jamais trois fois de suite le même,
+// et la suite n'est pas la même d'un allumage à l'autre.
+func TestGestureDrawnEachTime(t *testing.T) {
+	draw := func(n int) (string, map[string]int) {
+		r, h, seq, count := &Runner{}, history{}, "", map[string]int{}
+		for range n {
+			b := r.pick(h)
+			h.add(b, true)
+			seq += b[:1]
+			count[b]++
+		}
+		return seq, count
+	}
+	seq, count := draw(4000)
+	if strings.Contains(seq, "fff") || strings.Contains(seq, "ccc") {
+		t.Error("le même geste trois fois de suite")
+	}
+	for _, two := range []string{"ff", "cc", "fc", "cf"} {
+		if strings.Count(seq, two) < 200 {
+			t.Errorf("%s trop rare : la suite n'est pas tirée au hasard", two)
+		}
+	}
+	if count["flashlight"] < 1700 || count["crouch"] < 1700 {
+		t.Errorf("gestes mal répartis : %v", count)
+	}
+	a, _ := draw(100)
+	if b, _ := draw(100); a == b {
+		t.Error("deux allumages donnent la même suite")
+	}
+}
+
+// Dans la vraie boucle : un seul geste par échéance, tiré à ce moment-là et non à l'allumage.
+func TestOneGesturePerTick(t *testing.T) {
 	rec := &recorder{}
 	r := fast(rec, 10*time.Millisecond)
-	for range 2 {
-		r.Set(true)
-		n := len(rec.got())
-		wait(t, func() bool { return len(rec.got()) >= n+8 }, "quatre gestes")
-		r.Set(false)
-		if g := strings.Join(rec.got()[n:n+8], ","); g != "flashlight,flashlight,crouch,crouch,flashlight,flashlight,crouch,crouch" {
-			t.Fatalf("appuis = %s", g)
+	var x atomic.Uint64 // tirage, changé en cours de route
+	r.Rand = func() float64 { return math.Float64frombits(x.Load()) }
+	r.Press = func(ctx context.Context, b string) string {
+		res := rec.press(ctx, b)
+		if len(rec.got()) == 2 {
+			x.Store(math.Float64bits(0.9)) // après le premier geste
 		}
+		return res
+	}
+	r.Set(true)
+	wait(t, func() bool { return len(rec.got()) >= 8 }, "quatre gestes")
+	r.Set(false)
+	// 0 : lampe ; puis 0,9 : accroupi deux fois, et la lampe car jamais trois fois le même.
+	if g := strings.Join(rec.got()[:8], ","); g != "flashlight,flashlight,crouch,crouch,crouch,crouch,flashlight,flashlight" {
+		t.Fatalf("appuis = %s", g)
+	}
+	if b := r.Status().Gesture; b != "flashlight" && b != "crouch" {
+		t.Errorf("dernier geste = %q", b)
 	}
 }
 
 // Accroupi refusé (jeu à l'arrière-plan) : la lampe prend la suite sans attendre 2 à 3 minutes.
-func TestRefusedTurnGoesToNext(t *testing.T) {
+func TestRefusedGestureGoesToOther(t *testing.T) {
 	rec := &recorder{}
 	r := fast(rec, time.Hour)
-	r.Gestures = []Gesture{{"crouch"}, {"flashlight"}}
+	r.Rand = func() float64 { return 0.9 } // toujours l'accroupi, s'il est permis
 	r.Retries = []time.Duration{time.Millisecond}
 	r.Press = script(rec, "NOT_FOREGROUND")
 	r.Set(true)
@@ -261,17 +304,18 @@ func TestRefusedTurnGoesToNext(t *testing.T) {
 	}
 }
 
-// Second appui refusé : le geste est terminé seul, puis c'est le tour du suivant.
-func TestOwedPressKeepsTurn(t *testing.T) {
+// Second appui refusé : le geste est terminé seul, sans en tirer un autre à la même échéance.
+func TestOwedPressEndsGesture(t *testing.T) {
 	rec := &recorder{}
-	r := fast(rec, 10*time.Millisecond)
+	r := fast(rec, time.Hour)
 	r.Retries = []time.Duration{time.Millisecond}
 	r.Press = script(rec, "OK", "FILTERED")
 	r.Set(true)
 	defer r.Stop()
-	wait(t, func() bool { return len(rec.got()) >= 7 }, "geste terminé, puis deux autres")
-	if g := strings.Join(rec.got()[:7], ","); g != "flashlight,flashlight,flashlight,crouch,crouch,flashlight,flashlight" {
-		t.Fatalf("appuis = %s", g)
+	wait(t, func() bool { return len(rec.got()) == 3 }, "geste terminé")
+	time.Sleep(50 * time.Millisecond)
+	if g := rec.got(); len(g) != 3 || g[0] != g[2] || r.Status().Gesture != g[0] {
+		t.Fatalf("appuis = %v", g)
 	}
 }
 

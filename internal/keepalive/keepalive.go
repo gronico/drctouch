@@ -1,10 +1,11 @@
 // Package keepalive empêche le personnage de rester inactif pendant une
 // longue attente, pour que le jeu ne se mette ni en pause ni en veille.
 //
-// Toutes les deux à trois minutes (délai tiré au hasard), il joue un geste,
-// chacun son tour : allumer puis éteindre la lampe, la fois suivante
-// s'accroupir puis se relever, avec des pauses variables. Après un geste refusé
-// ou qui n'est pas parti, le suivant est essayé au bout de 10, 20 puis 40 s.
+// Toutes les deux à trois minutes, il joue un geste : allumer puis éteindre la
+// lampe, ou s'accroupir puis se relever. Le geste, le délai et la pause sont
+// tirés au hasard à chaque échéance ; jamais trois fois de suite le même geste.
+// Après un geste refusé ou qui n'est pas parti, l'autre est essayé au bout de
+// 10, 20 puis 40 s.
 package keepalive
 
 import (
@@ -30,6 +31,8 @@ type Status struct {
 	Last   time.Time `json:"last"`             // dernier geste
 	Result string    `json:"result,omitempty"` // résultat du dernier geste (OK, KEYS_SENT, NOT_FOREGROUND...)
 	Retry  bool      `json:"retry,omitempty"`  // le prochain geste est un nouvel essai après un refus
+	// Gesture : bouton du dernier geste ; vide pour le ping.
+	Gesture string `json:"gesture,omitempty"`
 }
 
 // Runner répète des gestes tant qu'il est allumé.
@@ -40,7 +43,7 @@ type Runner struct {
 	Retries []time.Duration
 	// Pause entre deux appuis, tirée entre PauseMin et PauseMax (0,8 et 2 s).
 	PauseMin, PauseMax time.Duration
-	Gestures           []Gesture // chacun son tour ; DefaultGestures par défaut
+	Gestures           []Gesture // DefaultGestures par défaut
 	// Fixed, s'il est donné, remplace les gestes : ces boutons, dans cet
 	// ordre, à chaque cycle (ping radar automatique).
 	Fixed []string
@@ -95,21 +98,49 @@ func (r *Runner) pause() time.Duration {
 	return between(r.rnd(), lo, hi)
 }
 
-// Plan donne les appuis du tour n (0, 1, 2…) : un seul geste, chacun son tour,
-// fait de deux appuis du même bouton.
-func (r *Runner) Plan(turn int) []string {
-	if r.Fixed != nil {
-		return r.Fixed
+// maxSame : le même geste ne réussit jamais plus de deux fois de suite.
+const maxSame = 2
+
+// history retient ce qu'il faut des gestes passés pour tirer le suivant.
+type history struct {
+	last    string // dernier geste réussi
+	same    int    // réussi tant de fois de suite
+	refused string // geste refusé à l'instant, vide après une réussite
+}
+
+func (h *history) add(button string, ok bool) {
+	if !ok {
+		h.refused = button
+		return
 	}
+	if button != h.last {
+		h.last, h.same = button, 0
+	}
+	h.same++
+	h.refused = ""
+}
+
+// pick tire le geste d'une échéance, à chances égales. Écarté : celui qui vient
+// d'être refusé, sinon celui qui a déjà réussi deux fois de suite.
+func (r *Runner) pick(h history) string {
 	g := r.Gestures
 	if g == nil {
 		g = DefaultGestures
 	}
-	if len(g) == 0 {
-		return nil
+	avoid := h.refused
+	if avoid == "" && h.same >= maxSame {
+		avoid = h.last
 	}
-	b := g[turn%len(g)].Button
-	return []string{b, b}
+	var choices []string
+	for _, x := range g {
+		if x.Button != avoid {
+			choices = append(choices, x.Button)
+		}
+	}
+	if len(choices) == 0 { // un seul geste possible
+		choices = append(choices, avoid)
+	}
+	return choices[int(r.rnd()*float64(len(choices)))]
 }
 
 // Status renvoie l'état actuel.
@@ -128,7 +159,7 @@ func (r *Runner) Set(on bool) {
 	}
 	if !on {
 		cancel, done := r.cancel, r.done
-		r.st = Status{Last: r.st.Last, Result: r.st.Result}
+		r.st = Status{Last: r.st.Last, Result: r.st.Result, Gesture: r.st.Gesture}
 		r.cancel, r.done = nil, nil
 		r.mu.Unlock()
 		cancel()
@@ -157,7 +188,9 @@ func (r *Runner) loop(ctx context.Context, ended chan struct{}) {
 	if r.Fixed != nil {
 		retries = nil // le ping revient déjà toutes les 3 secondes
 	}
-	tries, turn, owed := 0, 0, ""
+	tries, owed := 0, ""
+	var h history
+	gesture := ""
 	defer func() {
 		if owed != "" {
 			time.Sleep(gap)
@@ -170,14 +203,18 @@ func (r *Runner) loop(ctx context.Context, ended chan struct{}) {
 			return
 		case <-t.C:
 		}
-		// Geste resté à moitié fait : on le termine, sans prendre le tour du suivant.
-		var plan []string
-		if owed == "" {
-			plan = r.Plan(turn)
-			turn++
+		// Geste resté à moitié fait : on le termine, sans en tirer un autre.
+		plan := r.Fixed
+		if r.Fixed == nil && owed == "" {
+			if gesture = r.pick(h); gesture != "" {
+				plan = []string{gesture, gesture}
+			}
 		}
 		var res string
 		res, owed = r.cycle(ctx, owed, plan)
+		if owed == "" && gesture != "" {
+			h.add(gesture, done(res))
+		}
 		wait, retry := r.period(), false
 		if done(res) || tries >= len(retries) {
 			tries = 0
@@ -188,6 +225,7 @@ func (r *Runner) loop(ctx context.Context, ended chan struct{}) {
 		r.mu.Lock()
 		r.st.Last, r.st.Result, r.st.Retry = time.Now(), res, retry && ctx.Err() == nil
 		r.st.Next = time.Now().Add(wait)
+		r.st.Gesture = gesture
 		r.mu.Unlock()
 		t.Reset(wait)
 	}

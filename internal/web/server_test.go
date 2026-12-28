@@ -284,7 +284,7 @@ func TestKeepAliveButtonIsSmall(t *testing.T) {
 
 // L'explication sous le bouton Keep Alive dit ce qu'il fait, en une phrase.
 func TestKeepAliveExplanation(t *testing.T) {
-	const want = "Toutes les 2 à 3 minutes, allume puis éteint la lampe ou, la fois suivante, accroupit puis relève le personnage."
+	const want = "Toutes les 2 à 3 minutes, au hasard : allume puis éteint la lampe, ou accroupit puis relève le personnage."
 	if !strings.Contains(pageFile(t, "widgets.js"), want) {
 		t.Errorf("l'explication du Keep Alive doit dire : %s", want)
 	}
