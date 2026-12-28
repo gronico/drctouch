@@ -131,7 +131,7 @@ function onMessage(m) {
       setLink(m.game, m.message);
       break;
     case "mode":
-      app.modes[m.name] = m.state;
+      app.modes[m.name] = { ...m.state, at: Date.now() }; // at : heure d'arrivée, à l'horloge de l'appareil
       render();
       break;
     case "audio": // onglet Son (son.js) : état du mélangeur du PC

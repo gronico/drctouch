@@ -42,6 +42,7 @@ type deckFile struct {
 			Keys                []struct {
 				X, Y                int
 				Kind, Field, Target string
+				Long                string
 				GameAction          string `json:"game_action"`
 				Also                []string
 				Settings            map[string]any
@@ -304,6 +305,28 @@ func TestDeckMobile(t *testing.T) {
 	for id := range keys["tablette"] {
 		if !keys["mobile"][id] {
 			t.Errorf("%s : sur la Tablette, absent de Mobile", id)
+		}
+	}
+}
+
+// PING : appui long pour le ping automatique, sur toutes ses touches et aucune autre.
+func TestDeckPingLong(t *testing.T) {
+	for _, m := range loadDeck(t).Decks {
+		pings := 0
+		for _, p := range m.Pages {
+			for _, k := range p.Keys {
+				want := ""
+				if k.GameAction == "v_invoke_ping" {
+					want = "autoping"
+					pings++
+				}
+				if k.Long != want {
+					t.Errorf("%s/%s %s : appui long %q, %q attendu", m.ID, p.Name, k.GameAction, k.Long, want)
+				}
+			}
+		}
+		if pings == 0 {
+			t.Errorf("%s : aucune touche PING", m.ID)
 		}
 	}
 }

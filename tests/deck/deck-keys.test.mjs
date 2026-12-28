@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { run, writes } from "../aide/faux-dom.mjs";
+import { Node, run, writes } from "../aide/faux-dom.mjs";
 
 const require = createRequire(import.meta.url);
 const { State, under } = require("../../internal/web/static/values-core.js");
@@ -14,11 +14,12 @@ const data = JSON.parse(readFileSync(new URL("../../internal/config/defaults/dec
 
 const page = {
   DeckCore: require("../../internal/web/static/deck-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
-  app: { link: { state: "connected" }, hello: { device: {}, buttons: {} } }, LINK_TEXT: {}, deckData: data,
+  app: { link: { state: "connected" }, hello: { device: {}, buttons: {} }, modes: {} }, LINK_TEXT: {}, deckData: data,
 };
 const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs } = run(["dom.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], page, `const deck = { data: deckData, dialTabs: {}, history: new Map() };
 const { ENUM_FR } = WidgetsCore;
 function onPointerEnd() {} // buttons.js : les appuis ne sont pas testés ici
+const modeOn = (name) => !!(app.modes[name] && app.modes[name].on);
 const fieldOf = (id) => deckData.fields[id], actionLabel = (n) => n, sdkButton = (n) => (n ? "sdk:" + n : ""), deckStale = () => false;
 ({ KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs });`);
 
@@ -93,4 +94,25 @@ test("molettes : chaque onglet ne lit que les chemins annoncés, et s'écrit une
     tabs++;
   }
   assert.ok(tabs >= 40, `${tabs} onglets dessinés`);
+});
+
+test("PING automatique : touche orange tant que le PC le dit, contour relancé à chaque envoi", () => {
+  const { k, ctx } = allKeys.find((x) => x.k.long), r = KEY_KINDS[k.kind](k, ctx), key = new Node("button"), at = Date.now();
+  key.append(r.svg);
+  const show = (st) => { page.app.modes.autoping = st; r.update(); return [key.classList.contains("auto"), r.svg.getAttribute("data-beat") || ""]; };
+  const sent = (s) => ({ on: true, last: new Date(at + s * 1000).toISOString(), next: new Date(at + s * 1000 + 3000).toISOString(), at: Date.now() });
+  assert.deepEqual(show(undefined), [false, ""], "avant la première nouvelle du PC");
+  assert.deepEqual(show({ on: true, last: "0001-01-01T00:00:00Z", next: "0001-01-01T00:00:00Z" }), [true, ""], "allumé, pas encore d'envoi : contour plein");
+  assert.deepEqual(show(sent(0)), [true, "1"]);
+  assert.equal(r.svg.style["--auto"], "3000ms", "écart entre les deux heures du PC");
+  const before = writes.n;
+  r.update();
+  assert.equal(writes.n, before, "même envoi : rien n'est relancé");
+  assert.deepEqual(show(sent(3)), [true, "2"]);
+  assert.deepEqual(show({ ...sent(6), at: Date.now() - 1000 }), [true, "1"]);
+  assert.match(r.svg.style["--auto-late"], /^-1[0-9]{3}ms$/, "page rouverte en cours de route : le contour reprend où il en est");
+  assert.match(key.title, /appui long pour arrêter/);
+  assert.equal(key.getAttribute("aria-pressed"), "true");
+  assert.deepEqual(show({ on: false }), [false, ""]);
+  delete page.app.modes.autoping;
 });

@@ -331,6 +331,18 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-key.pressed, .dk-key:active:not(.empty):not(.passive) { transform: scale(.96); filter: brightness(1.35); box-shadow: inset 0 2px 8px #000; }
 .dk-key.flash-ok { box-shadow: inset 0 0 0 4px var(--ok); } .dk-key.flash-warn { box-shadow: inset 0 0 0 4px var(--warn); } .dk-key.flash-bad { box-shadow: inset 0 0 0 4px var(--bad); }
 .dk-key.holding::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 9%; background: var(--text); transform-origin: left; animation: dk-hold var(--hold, 1.5s) linear forwards; }
+/* Touche à appui long (PING) : contour, et touche orange tant que l'automatisme tourne (longState, deck-keys.js). */
+.dk-key.has-long.holding::after { content: none; }
+.dk-long-ring { fill: none; stroke: none; stroke-width: 3; stroke-dasharray: 100; } .dk-long-pill { display: none; }
+.dk-key.auto { background: linear-gradient(var(--warn-dim), var(--warn-dim)), var(--well); }
+.dk-key.auto .dk-icon-ink, .dk-key.auto .dk-name { fill: var(--warn); }
+.dk-key.auto .dk-long-body { transform: translate(5px, 0) scale(.86); }
+.dk-key.auto .dk-long-pill { display: inline; } .dk-long-pill rect { fill: var(--warn); } .dk-svg .dk-long-pill text { fill: var(--on-state); font-weight: 800; }
+.dk-key.auto .dk-long-ring { stroke: var(--warn); }
+.dk-key.auto [data-beat="1"].dk-svg .dk-long-ring { animation: dk-empty-1 var(--auto) linear var(--auto-late, 0s) forwards; }
+.dk-key.auto [data-beat="2"].dk-svg .dk-long-ring { animation: dk-empty-2 var(--auto) linear var(--auto-late, 0s) forwards; }
+.dk-key.has-long.holding .dk-svg .dk-long-ring { stroke: var(--text); animation: dk-fill var(--hold) linear forwards !important; }
+@keyframes dk-empty-1 { to { stroke-dashoffset: -100; } } @keyframes dk-empty-2 { to { stroke-dashoffset: -100; } } @keyframes dk-fill { from { stroke-dashoffset: 100; } }
 @keyframes dk-hold { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes dk-pulse { 50% { opacity: .4; } }
 

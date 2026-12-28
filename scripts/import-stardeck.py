@@ -159,6 +159,9 @@ MOBILE_EXTRA = [
     {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_increase_beam_spacing"},
 ]
 
+# Automatisme du PC allumé ou éteint par un appui long sur une touche (« long », comme dans layout.json).
+LONG_PRESS = {"v_invoke_ping": "autoping"}
+
 # Réglages de touche qui feraient taper une touche libre au PC : refusés.
 DROPPED_SETTINGS = {"press_keys"}
 
@@ -519,6 +522,9 @@ def main() -> int:
     drop_dials(decks)
     merge_social(decks)
     build_mobile(decks)
+    for k in [k for d in decks for p in d["pages"] for k in p["keys"]]:
+        if k.get("game_action") in LONG_PRESS:
+            k["long"] = LONG_PRESS[k["game_action"]]
     n_icons = copy_icons(src)
     lost = missing_icons(acts, decks)
     apply_overrides(fields)

@@ -190,6 +190,8 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | JEU | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), dans la couleur de l'état, avec les FPS quand le jeu les envoie, sur l'emblème de StarDeck en filigrane | Rien |
 | Dossier, retour | Le nom du dossier, son icône (celle de StarDeck ; un simple dossier pour RÉGLAGES) et l’étiquette DOSSIER | Change de page sur cet appareil |
 
+**Le ping automatique.** Un appui court sur **PING** envoie un ping, au relâchement. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC envoie alors un ping toutes les 3 secondes. La touche passe à l'orange avec la pastille **AUTO**, sur toutes les pages et tous les appareils, et son contour se vide jusqu'au ping suivant. Un nouvel appui long l'arrête ; un appui court envoie toujours un ping en plus. Glisser le doigt hors de la touche annule. Si le jeu refuse un ping (à pied, par exemple), l'automatique reste allumé et réessaie 3 secondes plus tard, sans message ; le dernier résultat est dans **Diagnostic**.
+
 **Les bandes tactiles** (Tablette, pages PILOTE et SCAN). Sous les touches, deux molettes de StarDeck sont des bandes tactiles **INSTRUMENTS**, chacune avec ses onglets (TOUT, CAP, VIT, ALT, ATM, G) ; elles se partagent toute la largeur. Le lieu, la juridiction, la zone et la mission suivie sont dans le bandeau du haut ; le CrimeStat et le solde, dans celui du bas ; le voyage quantique, sur la touche QUANTIQUE et dans l'onglet **Cockpit**, qui a aussi le bouton **Mode quantique** ; l'état du jeu, sur la touche JEU, et ses mesures (FPS, ping…) dans l'onglet **Diagnostic** ; le détail des boucliers, des armes et des contre-mesures, dans l'onglet **Cockpit**. On change d'onglet en le touchant ou en glissant le doigt sur la bande. Toucher le titre de la bande INSTRUMENTS remet à zéro le G max.
 
 **Les états du Deck**, comme sur StarDeck :
@@ -279,7 +281,7 @@ Le mode est éteint par défaut et ne concerne que l'appareil où tu l'allumes. 
 
 ## Ping radar automatique
 
-Dans la zone **Automatismes du PC** de la page Diagnostic, le bouton **Ping radar automatique** fait envoyer un ping radar par le PC toutes les 3 secondes, pour toutes les tablettes. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand DRCTouch s'arrête.
+Dans la zone **Automatismes du PC** de la page Diagnostic, le bouton **Ping radar automatique** fait envoyer un ping radar par le PC toutes les 3 secondes, pour toutes les tablettes. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand DRCTouch s'arrête. Dans le Deck, un **appui long** (0,7 s) sur une touche **PING** fait la même chose.
 
 ## Keep Alive
 

@@ -281,7 +281,7 @@ function deckKeys(m, page) {
     b.append(r.svg);
     b.title = r.title || "";
     b.setAttribute("aria-label", r.title || k.kind);
-    if (r.press) bindPress(b, r.press); else b.classList.add("passive");
+    if (r.press) bindPress(b, r.press, k.long); else b.classList.add("passive");
     keys.push({ r, k, needs: keyNeeds(k), clock: keyRunsOnClock(k) });
   }
   return { grid, keys };

@@ -32,6 +32,38 @@ function toggleMode(name) {
 
 const LONG_MS = 700; // appui long des boutons à automatisme
 
+// Appui court : short(), au relâchement. Appui long : allume ou éteint un automatisme du PC (ex. ping
+// radar toutes les 3 s), sans appui court. Doigt qui sort du bouton, ou geste interrompu : rien.
+function bindLong(node, mode, short) {
+  let end = null; // appui en cours : la fonction qui le termine
+  node.classList.add("has-long");
+  node.style.setProperty("--hold", LONG_MS + "ms");
+  node.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }
+    if (end) return;
+    node.classList.add("pressed", "holding");
+    const timer = setTimeout(() => {
+      end();
+      if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
+      toast(toggleMode(mode) ? "Automatique : activé" : "Automatique : arrêté");
+    }, LONG_MS);
+    end = held.begin(() => { clearTimeout(timer); end = null; node.classList.remove("pressed", "holding"); });
+  });
+  node.addEventListener("pointermove", (ev) => {
+    if (!end) return;
+    const r = node.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) end();
+  });
+  onPointerEnd(node, (ev) => {
+    if (!end) return; // appui long déjà traité, doigt sorti, ou rien en cours
+    end();
+    if (ev.type !== "pointerup") return;
+    ev.preventDefault();
+    short();
+  });
+}
+
 function makeButton(w) {
   const def = (app.hello.buttons || {})[w.button];
   if (!def) return null;
@@ -52,29 +84,7 @@ function makeButton(w) {
   if (def.protect) { node.classList.add("protected"); node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms"); }
   let end = null; // appui en cours : la fonction qui le termine
   if (w.long) {
-    // Appui court : le bouton normal. Appui long : allume ou éteint un
-    // automatisme du PC (ex. ping radar toutes les 3 s).
-    node.classList.add("has-long");
-    node.style.setProperty("--hold", LONG_MS + "ms");
-    node.addEventListener("pointerdown", (ev) => {
-      ev.preventDefault();
-      try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }
-      if (end) return;
-      node.classList.add("pressed", "holding");
-      const timer = setTimeout(() => {
-        end();
-        if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
-        toast(toggleMode(w.long) ? "Automatique : activé" : "Automatique : arrêté");
-      }, LONG_MS);
-      end = held.begin(() => { clearTimeout(timer); end = null; node.classList.remove("pressed", "holding"); });
-    });
-    onPointerEnd(node, (ev) => {
-      if (!end) return; // appui long déjà traité, ou rien en cours
-      end();
-      if (ev.type !== "pointerup") return;
-      ev.preventDefault();
-      startPress(node, w.button, def)();
-    });
+    bindLong(node, w.long, () => startPress(node, w.button, def)());
   } else {
     node.addEventListener("pointerdown", (ev) => {
       ev.preventDefault();

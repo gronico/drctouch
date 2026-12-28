@@ -13,6 +13,33 @@ function keyLabel(svg, text, x = 36) {
   fitText(t, text, 11, 2 * x - 6);
   return t;
 }
+// Touche à appui long (« long » dans deck.json) : contour qui se remplit pendant l'appui. Automatisme allumé
+// sur le PC : touche orange, pastille AUTO, et contour qui se vide jusqu'au prochain envoi. La durée est l'écart
+// entre les deux heures du PC, comptée depuis l'arrivée du message : l'horloge de l'appareil n'y entre pas.
+function longState(svg, label, mode) {
+  sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
+  const pill = sv("g", { class: "dk-long-pill" }, svg);
+  sv("rect", { x: 22, y: 56.5, width: 28, height: 10, rx: 5 }, pill);
+  setText(svText(pill, 36, 64.3, 8, ""), "AUTO");
+  let next = null, beat = 0;
+  return { update() {
+    const key = svg.parentNode; // le bouton (deckKeys, deck.js)
+    if (!key) return;
+    const st = app.modes[mode] || {}, on = modeOn(mode);
+    key.classList.toggle("auto", on);
+    setAttr(key, "aria-pressed", on);
+    setAttr(key, "title", label + (on ? " : automatique, appui long pour arrêter" : " (appui long : automatique)"));
+    if (!on) { next = null; setAttr(svg, "data-beat", ""); return; }
+    if (st.next === next) return;
+    next = st.next;
+    const ms = Date.parse(st.next) - Date.parse(st.last), late = Math.max(0, Date.now() - (st.at || 0));
+    if (!(ms > 0 && ms <= 60000)) { setAttr(svg, "data-beat", ""); return; } // pas encore d'envoi : contour plein
+    svg.style.setProperty("--auto", ms + "ms");
+    svg.style.setProperty("--auto-late", -Math.min(late, ms) + "ms");
+    beat = 3 - (beat || 2); // 1, 2, 1… : une autre animation, donc relancée
+    setAttr(svg, "data-beat", beat);
+  } };
+}
 // Action dangereuse pour le jeu (deck.json), ou protégée par un appui long ou une confirmation
 // (actions.json) : hachures et panneau ⚠.
 function keyDanger(name) {
@@ -23,7 +50,7 @@ function keyDanger(name) {
 const KEY_KINDS = {
   // Déclencher : une icône et le nom de l'action.
   trigger(k) {
-    const svg = keyFrame("dk-trigger");
+    const frame = keyFrame("dk-trigger"), svg = k.long ? sv("g", { class: "dk-long-body" }, frame) : frame;
     const name = k.game_action;
     const label = k.label || actionLabel(name);
     const danger = keyDanger(name);
@@ -37,7 +64,7 @@ const KEY_KINDS = {
     }
     fitText(svText(svg, 36, danger ? 49 : 60, 13, "dk-name"), label, 13, 63);
     if (danger) { svSign(svg, 54, 4, 14); setText(svText(svg, 36, 61, 9, "dk-sub"), "MAINTENIR"); }
-    return { svg, title: label, danger, press: () => ({ button: sdkButton(name) }), update() {} };
+    return { svg: frame, title: label, danger, press: () => ({ button: sdkButton(name) }), update() {}, ...(k.long ? longState(frame, label, k.long) : {}) };
   },
 
   // Basculer : le nom, l'icône, et en bas un voyant qui dit l'état.

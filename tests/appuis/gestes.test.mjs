@@ -22,7 +22,7 @@ assert.ok(presses.includes("function startPress("), "startPress introuvable");
 
 const BUTTONS = {
   "sdk:eject": { label: "Éjection", protect: "hold", hold_ms: 1500 }, "sdk:brake": { label: "Freins", mode: "hold" }, "sdk:gear": { label: "Train" },
-  eject: { label: "Éjection", protect: "hold", hold_ms: 1500 }, ping: { label: "Ping" },
+  eject: { label: "Éjection", protect: "hold", hold_ms: 1500 }, ping: { label: "Ping" }, "sdk:ping": { label: "Ping" },
 };
 
 // Faux PC : appuis en cours, et ce qui arrive vraiment dans le jeu (done).
@@ -58,7 +58,8 @@ class Node {
   append(...n) { for (const x of n) { this.kids.push(x); x.isConnected = true; } }
   replaceChildren() { for (const x of this.kids) x.isConnected = false; this.kids = []; }
   // Retiré de la page : plus aucun événement.
-  fire(type) { if (this.isConnected) for (const f of this.on[type] || []) f({ type, pointerId: 1, preventDefault() {} }); }
+  getBoundingClientRect() { return { left: 0, top: 0, right: 100, bottom: 100 }; }
+  fire(type, at = {}) { if (this.isConnected) for (const f of this.on[type] || []) f({ type, pointerId: 1, preventDefault() {}, ...at }); }
   down() { this.fire("pointerdown"); }
   up() { this.fire("pointerup"); this.fire("lostpointercapture"); }
 }
@@ -91,12 +92,13 @@ function makeDeckPage() {
   const node = new Node();
   node.keys = {};
   for (const name of ["eject", "brake", "gear"]) { const k = new Node(); bindPress(k, () => ({ button: "sdk:" + name })); node.keys[name] = k; }
+  node.keys.ping = new Node(); bindPress(node.keys.ping, () => ({ button: "sdk:ping" }), "autoping");
   return { widgets: [{ node, update() {} }], paths: [] };
 }
 ${presses}
 ${["connect", "send", "onMessage"].map((n) => fn("app.js", n)).join("")}
 ${["everywhere", "showPage", "maybeFollow"].map((n) => fn("nav.js", n)).join("")}
-${fn("buttons.js", "makeButton")}${fn("deck-svg.js", "bindPress")}
+${fn("buttons.js", "bindLong")}${fn("buttons.js", "makeButton")}${fn("deck-svg.js", "bindPress")}
 ${["deckOpenPage", "deckAutoSwitch"].map((n) => fn("deck.js", n)).join("")}
 ({ app, deck, place, held, connect, showPage, makeButton, deckOpenPage, deckAutoSwitch });`, vm.createContext({
     PressCore: core("press-core.js"), LayoutCore: core("layout-core.js"), WidgetsCore: core("widgets-core.js"), WebSocket, Node, root, document, navigator: {}, location: { host: "pc" }, localStorage: { getItem: () => "jeton", setItem() {}, removeItem() {} },
@@ -389,6 +391,36 @@ test("bouton à automatisme (ping) : appui court, appui long, et rien si la page
     b.down();
     leave();
     p.wait(2000);
+    assert.equal(result(p), "");
+  }
+});
+
+test("touche PING du Deck : court, long, doigt sorti, geste interrompu", () => {
+  const p = open(), { ping } = p.keys();
+  ping.down();
+  p.wait(300);
+  assert.equal(result(p), "", "rien avant de savoir si l'appui est long");
+  ping.up();
+  assert.equal(result(p), "fait sdk:ping");
+  ping.down();
+  p.wait(700);
+  ping.up();
+  assert.equal(result(p), "mode autoping true", "un appui long n'envoie pas de ping en plus");
+  p.app.modes.autoping = { on: true };
+  ping.down(); ping.up();
+  assert.equal(result(p), "fait sdk:ping", "appui court inchangé pendant l'automatique");
+  ping.down();
+  p.wait(700);
+  ping.up();
+  assert.equal(result(p), "mode autoping false");
+  for (const stop of [() => ping.fire("pointermove", { clientX: 101, clientY: 50 }), () => ping.fire("pointercancel"), () => p.hide()]) {
+    ping.down();
+    ping.fire("pointermove", { clientX: 90, clientY: 50 });
+    assert.equal(ping.cls.has("holding"), true, "le doigt bouge sur la touche : l'appui continue");
+    stop();
+    assert.equal(ping.cls.has("holding"), false);
+    p.wait(2000);
+    ping.up();
     assert.equal(result(p), "");
   }
 });

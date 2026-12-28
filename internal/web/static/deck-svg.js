@@ -72,8 +72,17 @@ function arcPath(cx, cy, r, a0, a1) {
 // Relie une touche à un bouton DRCTouch (« sdk:<action> ») : même protocole
 // que les autres boutons (press, release, confirmation, appui long protégé).
 // Les touches de page et de dossier (local) ne font que changer de page sur l'appareil.
-function bindPress(node, which) {
+// long : automatisme du PC allumé ou éteint par un appui long (bindLong, buttons.js).
+function bindPress(node, which, long) {
   let end = null; // appui en cours : la fonction qui le termine
+  const press = (r) => {
+    const def = (app.hello.buttons || {})[r.button];
+    if (!def) { toast("Action indisponible : " + r.button.replace(/^sdk:/, "")); return null; }
+    if (def.protect) node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms");
+    return startPress(node, r.button, def, () => { end = null; });
+  };
+  node.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  if (long) { bindLong(node, long, () => { const stop = press(which()); if (stop) stop(); }); return; }
   node.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
     try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }
@@ -81,11 +90,7 @@ function bindPress(node, which) {
     if (!r) return;
     if (r.local) { r.local(); node.classList.add("flash-ok"); setTimeout(() => node.classList.remove("flash-ok"), 200); return; }
     if (end) return;
-    const def = (app.hello.buttons || {})[r.button];
-    if (!def) { toast("Action indisponible : " + r.button.replace(/^sdk:/, "")); return; }
-    if (def.protect) node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms");
-    end = startPress(node, r.button, def, () => { end = null; });
+    end = press(r);
   });
   onPointerEnd(node, () => { if (end) end(); });
-  node.addEventListener("contextmenu", (ev) => ev.preventDefault());
 }

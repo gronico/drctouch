@@ -120,6 +120,21 @@ try {
   await page.waitForTimeout(600);
   await page.screenshot({ path: join(shots, "deck-xl-tablette.png") });
 
+  // PING : appui long, le ping automatique s'allume ; la touche est orange sur toutes les pages, un nouvel appui long l'arrête.
+  const longPing = async (key) => { const b = await key.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up(); };
+  const autoKey = (key) => key.evaluate((b) => ({ auto: b.classList.contains("auto"), beat: b.querySelector(".dk-svg").dataset.beat, pill: getComputedStyle(b.querySelector(".dk-long-pill")).display !== "none", anim: getComputedStyle(b.querySelector(".dk-long-ring")).animationName }));
+  await longPing(keyAt(page, 1, 3));
+  const lit = await settle(() => autoKey(keyAt(page, 1, 3)), (k) => k.auto && k.pill && /^dk-empty-/.test(k.anim), "PING automatique : touche orange, pastille et contour");
+  await waitFor(async () => (await autoKey(keyAt(page, 1, 3))).beat !== lit.beat, "contour relancé au ping suivant", 5000);
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: join(shots, "deck-ping-auto.png") });
+  await page.click('#tabs button[data-deck="On Foot"]');
+  await settle(() => autoKey(keyAt(page, 0, 4)), (k) => k.auto && k.pill, "PING d'À PIED : automatique aussi");
+  await longPing(keyAt(page, 0, 4));
+  await settle(() => autoKey(keyAt(page, 0, 4)), (k) => !k.auto && !k.pill && k.anim === "none", "PING automatique arrêté");
+  await page.click('#tabs button[data-deck="Flight"]');
+  await waitFor(async () => (await deckPageName(page)) === "Flight", "retour sur PILOTE");
+
   // Interrupteur : GEAR bascule dans le jeu, la touche suit.
   const gear = keyAt(page, 0, 2);
   const gearState = () => gear.locator("svg").getAttribute("data-state");
