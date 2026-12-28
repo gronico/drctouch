@@ -92,13 +92,13 @@ try {
   console.log(`onglet Deck : ${first} ms au premier affichage (profils téléchargés), ${best} ms ensuite`);
   if (best > LIMITE_PAGE) fail("onglet Deck trop lent : " + best + " ms");
 
-  // Modèle Stream Deck XL : 7×4 touches, page PILOT choisie toute seule (siège pilote, mode vol).
-  await page.selectOption(".dk-model", "xl");
+  // Modèle Tablette : 8×4 touches, page PILOT choisie toute seule (siège pilote, mode vol).
+  await page.selectOption(".dk-model", "tablette");
   await page.waitForSelector(".dk-key[data-kind]");
-  if ((await page.locator(".dk-key").count()) !== 28) fail("XL : 28 touches attendues");
-  if (await page.locator('.dk-key[data-kind="page"]').count()) fail("XL, page PILOTE : aucune touche ne doit doubler un onglet");
-  const xlTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
-  if (xlTabs !== "PILOTE BORD À PIED SOCIAL MINAGE RÉCUP SCAN") fail("onglets des pages du XL : " + xlTabs);
+  if ((await page.locator(".dk-key").count()) !== 32) fail("Tablette : 32 touches attendues");
+  if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page PILOTE : aucune touche ne doit doubler un onglet");
+  const deckTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
+  if (deckTabs !== "PILOTE BORD À PIED SOCIAL MINAGE RÉCUP SCAN") fail("onglets des pages de la Tablette : " + deckTabs);
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
   const info = await page.textContent(".dk-info");
   if (!/pilote/.test(info)) fail("place du joueur non affichée : " + info);
@@ -106,14 +106,14 @@ try {
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
   await waitFor(async () => (await keyText(page, 1, 0)) !== speed, "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+%/], [3, 0, /COQUE \| 97%/], [4, 0, /H2 \| 82%/], [6, 0, /MODE \| SCM/], [0, 1, /IMPACT/], [6, 1, /MODE OP \| VOL/], [6, 2, /QUANTIQUE \| PRÊT/], [6, 3, /JEU \| EN JEU/]]) {
+  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+%/], [3, 0, /COQUE \| 97%/], [4, 0, /H2 \| 82%/], [6, 0, /MODE \| SCM/], [0, 1, /IMPACT/], [7, 0, /MODE OP \| VOL/], [7, 1, /QUANTIQUE \| PRÊT/], [7, 3, /JEU \| EN JEU/]]) {
     const t = await keyText(page, x, y);
     if (!re.test(t)) fail(`touche ${x},${y} : ${t}`);
   }
   if ((await keyAt(page, 0, 1).locator("svg").getAttribute("data-lamp")) !== "nominal") fail("voyant HIT : nominal attendu");
   // Mise à jour de toute la page : bien en dessous des 100 ms entre deux envois.
   const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 50; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 50; });
-  console.log("mise à jour de la page PILOT (28 touches) :", upd.toFixed(2), "ms");
+  console.log("mise à jour de la page PILOT (32 touches) :", upd.toFixed(2), "ms");
   if (upd > 25) fail("mise à jour du Deck trop lente : " + upd + " ms");
   await page.waitForTimeout(600);
   await page.screenshot({ path: join(shots, "deck-xl-tablette.png") });
@@ -134,9 +134,9 @@ try {
   if ((await page.getAttribute('#tabs button[data-deck="Ship"]', "aria-current")) !== "page") fail("onglet SHIP non allumé");
   await page.waitForTimeout(1500);
   if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
-  if (await page.locator('.dk-key[data-kind="page"]').count()) fail("XL, page BORD : aucune touche ne doit doubler un onglet");
-  if (!/CARDAN/.test(await keyText(page, 0, 0))) fail("XL, page BORD : commandes d'armes en haut, " + (await keyText(page, 0, 0)));
-  if ((await page.locator(".dk-key").count()) !== 48 || !/G-SAFE/.test(await keyText(page, 3, 4))) fail("XL, page BORD : grille 8×6, IFCS en bas, " + (await keyText(page, 3, 4)));
+  if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page BORD : aucune touche ne doit doubler un onglet");
+  if (!/CARDAN/.test(await keyText(page, 0, 0))) fail("Tablette, page BORD : commandes d'armes en haut, " + (await keyText(page, 0, 0)));
+  if ((await page.locator(".dk-key").count()) !== 48 || !/G-SAFE/.test(await keyText(page, 2, 4))) fail("Tablette, page BORD : grille 8×6, IFCS en bas, " + (await keyText(page, 2, 4)));
   if (!/à la main/.test(await page.textContent(".dk-info"))) fail("page manuelle non signalée");
   // Mode minage dans le jeu : le Deck passe sur MINE (après le délai de 1 s).
   const t0 = Date.now();
@@ -176,8 +176,8 @@ try {
   if ((await deckPageName(page)) !== "Social") fail("retour du dossier vers SOCIAL");
 
   // Commande dangereuse : appui long protégé (barre qui se remplit), relâcher annule.
-  const exit = keyAt(page, 5, 3);
-  if (!/SORTIE URG/.test(await keyText(page, 5, 3))) fail("touche sortie de siège : " + (await keyText(page, 5, 3)));
+  const exit = keyAt(page, 6, 3);
+  if (!/SORTIE URG/.test(await keyText(page, 6, 3))) fail("touche sortie de siège : " + (await keyText(page, 6, 3)));
   const box = await exit.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -194,7 +194,6 @@ try {
   await waitFor(() => page.evaluate(() => !document.querySelector(".dk-face").classList.contains("dead")), "teinte retirée à la réapparition");
 
   // Tablette : six bandes tactiles sur PILOTE, aucune sur BORD, dont les touches tiennent dans l'écran.
-  await page.selectOption(".dk-model", "tablette");
   await page.click('#tabs button[data-deck="Flight"]');
   await page.waitForSelector(".dk-dial[data-dial]");
   await page.click('#tabs button[data-deck="Ship"]');
@@ -231,7 +230,7 @@ try {
   await pp.waitForSelector("#tabs button.tab-deck");
   await pp.waitForSelector(".dk-key[data-kind]"); // le Deck s'ouvre par défaut
   const model = await pp.inputValue(".dk-model");
-  if (!["mk2", "mini", "neo"].includes(model)) fail("téléphone : modèle " + model);
+  if (!["mobile", "mini", "neo"].includes(model)) fail("téléphone : modèle " + model);
   await pp.waitForTimeout(500);
   await pp.screenshot({ path: join(shots, "deck-telephone.png") });
   // Changer de page (par l'onglet : aucune touche ne le double) n'agit pas dans le jeu ; une touche d'action, si.

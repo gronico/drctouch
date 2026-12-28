@@ -74,7 +74,20 @@ test("molettes : ◀ ● ▶ tant qu'ils tiennent sous la bande, sinon l'appui s
   p.view.w = 390;
   p.fire("resize");
   assert.equal(p.tight(), true, "suit la taille de la page");
-  assert.equal(open(decks.find((d) => d.id === "xl"), 390, 688).tight(), false, "sans molettes");
+  assert.equal(open(decks.find((d) => d.id === "mobile"), 390, 688).tight(), false, "sans molettes");
+});
+
+test("choix gardé par l'appareil : modèle retiré remplacé d'après l'écran, modèle personnalisé gardé", () => {
+  const code = read("deck.js").match(/^const deckModel = [\s\S]*?^};/m)[0];
+  const pick = (model, w, h, list = decks) => run([], {
+    DeckCore, deck: { model, data: { decks: list } }, viewSize: () => ({ w, h }), LayoutCore: { room: (a, b) => ({ w: a, h: b }) }, DECK_HEAD_H: HEAD, DECK_PAD: 8,
+  }, code + "\ndeckModel().id;");
+  for (const gone of ["xl", "mk2", "galleon", ""]) {
+    assert.equal(pick(gone, 1080, 820), "tablette", `« ${gone} » sur une tablette`);
+    assert.equal(pick(gone, 390, 760), "mobile", `« ${gone} » sur un téléphone`);
+  }
+  assert.equal(pick("mini", 1080, 820), "mini", "modèle encore là : gardé");
+  assert.equal(pick("xl", 1080, 820, [...decks, { id: "xl", columns: 7, rows: 4, pages: [] }]), "xl", "deck.json personnalisé");
 });
 
 // screen.js : la place de la croix est prise au passage en plein écran, parfois après « resize ».

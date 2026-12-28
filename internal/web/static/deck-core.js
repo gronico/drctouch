@@ -470,7 +470,7 @@
   function defaultDeck(decks, width, height) {
     // Même calcul que la façade (deck.js fitDeck).
     const fit = (d) => { const u = faceUnits(d); return Math.min(width / u.across, height / u.down); };
-    const order = ["tablette", "xl", "mk2", "plus", "neo", "mini"];
+    const order = ["tablette", "mobile", "plus", "neo", "mini"];
     for (const id of order) {
       const d = decks.find((x) => x.id === id);
       if (d && fit(d) >= 64) return d.id;

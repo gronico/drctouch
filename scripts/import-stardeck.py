@@ -70,6 +70,9 @@ FIELD_OVERRIDES = {
 # Identifiants de modèle propres à DRCTouch ; les fichiers de StarDeck gardent les leurs.
 MODEL_IDS = {"plus-xl": "tablette"}
 
+# Modèles de StarDeck que DRCTouch ne propose pas.
+REMOVED_MODELS = {"xl", "mk2", "galleon"}
+
 # Ordre des commandes d'IFCS sur BORD (merge_ifcs) ; les autres touches suivent.
 IFCS_ORDER = [
     "v_ifcs_speed_limiter_down", "ifcs_speed_limiter", "v_ifcs_speed_limiter_up", "ifcs_g_safe", "ifcs_esp",
@@ -215,7 +218,7 @@ def apply_overrides(fields: dict) -> None:
 def drop_tab_keys(decks: list) -> None:
     """Retire les touches de page : chaque page a déjà son onglet.
 
-    Sur le XL et la Tablette, elles remplissaient la première colonne : elle disparaît, et
+    Sur la Tablette, elles remplissaient la première colonne : elle disparaît, et
     les autres touches avancent d'une place. Dans un dossier, la place 0,0 reste à la
     touche RETOUR que deck.js y met : les actions se suivent juste après.
     """
@@ -283,12 +286,6 @@ def merge_ifcs(decks: list) -> None:
         ship = pages["Ship"]
         known = [content(k) for k in pages["Flight"]["keys"] + ship["keys"]]
         moved = sorted((k for k in ifcs["keys"] if content(k) not in known), key=lambda k: (rank(k), k["y"], k["x"]))
-        if d["columns"] < 8:  # XL : LOUPE rejoint les armes, MODE OP va au bout de la rangée
-            for k in ship["keys"]:
-                if k["kind"] == "operator-mode":
-                    k["x"], k["y"] = 7, 0
-                elif k.get("field") == "wpn_magnified":
-                    k["x"], k["y"] = 6, 0
         for i, k in enumerate(moved):
             k["x"], k["y"] = i % 8, d["rows"] + i // 8
         page = {"name": ship["name"], "label": ship["label"], "columns": 8,
@@ -343,17 +340,15 @@ def main() -> int:
     files = {}
     decks = []
     for dev in load("profiles.toml")["device"]:
-        base = dev.get("twin_of", dev["id"])
+        if dev["id"] in REMOVED_MODELS:
+            continue
+        base = dev.get("twin_of", dev["id"])  # un jumeau lit les pages d'un autre modèle, même retiré
         if base not in files:
             files[base] = load(f"profiles/{base}.toml")
         prof = files[base]
         d = {"id": MODEL_IDS.get(dev["id"], dev["id"]), "label": dev["label"], "columns": dev["columns"], "rows": dev["rows"]}
         if dev.get("encoders") and "twin_of" not in dev:
             d["encoders"] = dev["encoders"]
-        if dev.get("dial_positions"):
-            d["dial_positions"] = dev["dial_positions"]
-        if "twin_of" in dev:
-            d["twin_of"] = MODEL_IDS.get(dev["twin_of"], dev["twin_of"])
         pages = [convert_page(p, dropped, dev["id"]) for p in prof.get("page", [])]
         # Dossiers (sous-pages, ex. émotes) : comme une page, avec « parent ».
         # Sur Stream Deck, la touche 0,0 d'un dossier ramène au parent.

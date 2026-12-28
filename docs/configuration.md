@@ -70,7 +70,7 @@ Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de 
              "mining": "Mining", "salvage": "Salvage", "scanning": "Scanning", "switch_ms": 1000, "altitude_ms": 3000},
   "fields": {"gear": {"path": "vehicle.flight.state.gear", "label": "TRAIN", "kind": "Enum", "toggle": "v_toggle_landing_system"}},
   "actions": {"v_lights": {"label": "FEUX", "category": "Vaisseau", "glyph": "3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg"}},
-  "decks": [{"id": "xl", "label": "Stream Deck XL", "columns": 7, "rows": 4, "pages": [
+  "decks": [{"id": "tablette", "label": "Tablette", "columns": 8, "rows": 4, "pages": [
     {"name": "Flight", "label": "PILOTE", "keys": [
       {"x": 0, "y": 2, "kind": "state-toggle", "field": "gear"},
       {"x": 1, "y": 3, "kind": "trigger", "game_action": "v_invoke_ping"}

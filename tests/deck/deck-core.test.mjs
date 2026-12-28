@@ -186,25 +186,25 @@ test("place du joueur : même résultat avec les groupes déjà comptés par la 
 });
 
 test("règles de page (switching.rs) sur chaque modèle", () => {
-  const R = deck.switch, xl = deck.decks.find((d) => d.id === "xl"), plus = deck.decks.find((d) => d.id === "plus");
+  const R = deck.switch, big = deck.decks.find((d) => d.id === "tablette"), plus = deck.decks.find((d) => d.id === "plus");
   const page = (m, values) => D.pickPage(m, D.resolve(R, D.place(values)));
-  assert.equal(page(xl, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.altitude": 1 })), "Flight");
-  assert.equal(page(xl, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.speed": 1 })), "Flight", "espace : même page que pilote");
-  assert.equal(page(xl, seat("CREW", null)), "Ship");
-  assert.equal(page(xl, seat("GUNNER", "TURRET")), "Ship", "artilleur : BORD, qui a les commandes d'armes");
-  const own = { pages: [...xl.pages, { name: "Ship Weapons", keys: [] }] };
+  assert.equal(page(big, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.altitude": 1 })), "Flight");
+  assert.equal(page(big, seat("PILOT", "FLIGHT", { "vehicle.flight.instruments.speed": 1 })), "Flight", "espace : même page que pilote");
+  assert.equal(page(big, seat("CREW", null)), "Ship");
+  assert.equal(page(big, seat("GUNNER", "TURRET")), "Ship", "artilleur : BORD, qui a les commandes d'armes");
+  const own = { pages: [...big.pages, { name: "Ship Weapons", keys: [] }] };
   assert.equal(D.pickPage(own, D.resolve({ ...R, gunner: "Ship Weapons" }, D.place(seat("GUNNER", "TURRET")))), "Ship Weapons", "deck.json personnalisé avec une page ARMES");
-  const mk2 = deck.decks.find((d) => d.id === "mk2");
-  assert.equal(page(mk2, seat("GUNNER", "TURRET")), "Ship", "sans WEP : SHIP");
+  const mobile = deck.decks.find((d) => d.id === "mobile");
+  assert.equal(page(mobile, seat("GUNNER", "TURRET")), "Ship", "sans WEP : SHIP");
   assert.equal(page(plus, seat("GUNNER", "TURRET")), null, "Stream Deck + sans WEP ni SHIP : on reste");
-  assert.equal(page(xl, { "actor.state.locomotion": "ON_FOOT" }), "On Foot");
-  assert.equal(page(xl, { "actor.state.locomotion": "EVA" }), "On Foot");
-  assert.equal(page(xl, seat("PILOT", "MINING")), "Mining");
-  assert.equal(page(xl, seat("CREW", "SALVAGE")), "Salvage", "sous-mode aussi depuis un siège d'équipage");
-  assert.equal(page(xl, seat("PILOT", "SCANNING")), "Scanning");
-  assert.equal(page(xl, {}), null, "place inconnue : on ne change pas");
-  assert.equal(D.pickPage(xl, D.resolve({ ...R, submodes_from_crew: false }, D.place(seat("CREW", "SALVAGE")))), "Ship");
-  assert.equal(D.pickPage(xl, D.resolve({ ...R, gunner: "none" }, D.place(seat("GUNNER", null)))), null);
+  assert.equal(page(big, { "actor.state.locomotion": "ON_FOOT" }), "On Foot");
+  assert.equal(page(big, { "actor.state.locomotion": "EVA" }), "On Foot");
+  assert.equal(page(big, seat("PILOT", "MINING")), "Mining");
+  assert.equal(page(big, seat("CREW", "SALVAGE")), "Salvage", "sous-mode aussi depuis un siège d'équipage");
+  assert.equal(page(big, seat("PILOT", "SCANNING")), "Scanning");
+  assert.equal(page(big, {}), null, "place inconnue : on ne change pas");
+  assert.equal(D.pickPage(big, D.resolve({ ...R, submodes_from_crew: false }, D.place(seat("CREW", "SALVAGE")))), "Ship");
+  assert.equal(D.pickPage(big, D.resolve({ ...R, gunner: "none" }, D.place(seat("GUNNER", null)))), null);
   for (const m of deck.decks) assert.ok(page(m, seat("PILOT", "FLIGHT")), `${m.id} : page pilote`);
 });
 
@@ -242,8 +242,8 @@ test("texte d'une touche : police réduite, puis coupé avec …", () => {
 
 test("molettes : boutons dessinés sauf sur la Tablette, dont les bandes prennent la place", () => {
   const model = (id) => deck.decks.find((d) => d.id === id);
-  assert.equal(D.dialLayout(model("xl")), null, "XL : pas de molettes");
-  assert.equal(D.dialLayout(model("mk2")), null);
+  assert.equal(D.dialLayout(model("mobile")), null, "Mobile : pas de molettes");
+  assert.equal(D.dialLayout(model("virtual")), null, "Virtual : pas de molettes");
   assert.equal(D.dialLayout(null), null);
   assert.deepEqual(D.dialLayout(model("plus")), { knobs: true, strip: 1.35 }, "Deck + : quatre lignes tiennent dans une bande");
   const tablette = D.dialLayout(model("tablette"));
@@ -252,7 +252,7 @@ test("molettes : boutons dessinés sauf sur la Tablette, dont les bandes prennen
   const units = (id) => D.faceUnits(model(id));
   assert.ok(Math.abs(units("tablette").down - (4 + 3 * 0.12 + 0.44 + 2.1)) < 1e-9);
   assert.ok(Math.abs(units("plus").down - (2 + 0.12 + 0.44 + 2.4)) < 1e-9);
-  assert.ok(Math.abs(units("xl").down - (4 + 3 * 0.12 + 0.44)) < 1e-9);
+  assert.ok(Math.abs(units("mobile").down - (3 + 2 * 0.12 + 0.44)) < 1e-9);
   assert.ok(Math.abs(units("tablette").across - (8 + 7 * 0.12 + 0.44)) < 1e-9);
 });
 
@@ -279,17 +279,17 @@ test("grille et molettes propres à une page", () => {
 
 test("modèle par défaut selon l'écran", () => {
   assert.equal(D.defaultDeck(deck.decks, 1180, 700), "tablette", "tablette paysage");
-  assert.equal(D.defaultDeck(deck.decks, 1000, 380), "xl", "écran large mais bas : pas de place pour les molettes");
-  assert.equal(D.defaultDeck(deck.decks, 844, 270), "mk2", "téléphone paysage");
-  assert.equal(D.defaultDeck(deck.decks, 390, 700), "mk2", "téléphone portrait");
+  assert.equal(D.defaultDeck(deck.decks, 1000, 380), "mobile", "écran large mais bas : pas de place pour les molettes");
+  assert.equal(D.defaultDeck(deck.decks, 844, 270), "mobile", "téléphone paysage");
+  assert.equal(D.defaultDeck(deck.decks, 390, 700), "mobile", "téléphone portrait");
   assert.equal(D.defaultDeck(deck.decks, 250, 600), "mini");
 });
 
-test("performance : une page XL entière lue et mise en forme en moins de 2 ms", () => {
+test("performance : une page entière lue et mise en forme en moins de 2 ms", () => {
   const values = {};
   for (const f of Object.values(F)) if (f.path) values[f.path] = f.kind === "Bool" ? true : f.kind === "Enum" ? "ON" : 12.5;
-  const xl = deck.decks.find((d) => d.id === "xl");
-  const keys = xl.pages.flatMap((p) => p.keys).filter((k) => k.field);
+  const big = deck.decks.find((d) => d.id === "tablette");
+  const keys = big.pages.flatMap((p) => p.keys).filter((k) => k.field);
   let best = Infinity;
   for (let r = 0; r < 20; r++) {
     const t0 = performance.now();
@@ -365,7 +365,7 @@ test("icônes : chaque action, interrupteur et dossier de deck.json a son fichie
     folders++;
     assert.ok(p.icon && existsSync(iconFile(D.iconHref(p.icon))), `${d.id}/${p.name} : ${p.icon}`);
   }
-  assert.ok(folders >= 8, `${folders} dossiers`);
+  assert.ok(folders >= 4, `${folders} dossiers`);
   for (const f of [D.EMBLEM, D.CRIME_SEAL]) assert.ok(existsSync(iconFile(D.iconHref(f))), f);
   assert.ok(existsSync(new URL("LICENSE.md", ICONS)), "licence des visuels de CIG gardée avec les fichiers");
 });

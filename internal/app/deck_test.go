@@ -43,7 +43,7 @@ func TestDeckTab(t *testing.T) {
 			}
 		}
 	}
-	if err := json.Unmarshal(raw, &deck); err != nil || len(deck.Decks) != 9 {
+	if err := json.Unmarshal(raw, &deck); err != nil || len(deck.Decks) != 6 {
 		t.Fatalf("deck.json : %v, %d modèles", err, len(deck.Decks))
 	}
 
@@ -67,7 +67,7 @@ func TestDeckTab(t *testing.T) {
 		}
 	}
 
-	// Page PILOT du XL : train (interrupteur), boucliers, voyants, place du joueur.
+	// Page PILOT de la Tablette : train (interrupteur), boucliers, voyants, place du joueur.
 	c.until("jeu connecté", func(m map[string]any) bool { return m["t"] == "link" && m["game"] == "connected" })
 	c.send(map[string]any{"t": "subscribe", "page": "deck", "paths": []string{"actor.state", "vehicle.flight.state.gear", "vehicle.shields", "vehicle.annunciators", "game"}})
 	st := c.until("état du Deck", func(m map[string]any) bool {
