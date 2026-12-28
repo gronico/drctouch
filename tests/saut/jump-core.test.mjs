@@ -47,7 +47,7 @@ test("fermée au doigt : revient au saut suivant", () => {
 
 test("page : la bande apparaît, mais jamais sous un doigt qui tient un bouton", () => {
   const p = runPage(["jump-core.js", "jump.js"], { device: {}, buttons: {} }, `window: (globalThis.Event = function (type) { this.type = type; }, globalThis.window = globalThis.window || {}, globalThis.window.dispatchEvent = () => { app.resized = (app.resized || 0) + 1; })`);
-  const node = p.document.querySelector("#jump");
+  const node = p.document.querySelector("#jump"), band = p.document.querySelector("#band");
   node.hidden = true;
   p.app.link = { state: "connected" };
   const show = (o) => { p.app.state.replace(state(o)); p.render(); p.frame(); };
@@ -58,8 +58,11 @@ test("page : la bande apparaît, mais jamais sous un doigt qui tient un bouton",
   show({ state: "ALIGNING", "destination.display_name": "Hurston" });
   assert.equal(node.hidden, false);
   assert.match(node.textContent, /Hurston/);
+  assert.equal(band.hidden, true, "la carte prend la place du bandeau");
   assert.equal(p.app.resized, 1, "le Deck refait ses touches");
   node.fire("click");
   p.frame();
   assert.equal(node.hidden, true);
+  assert.equal(band.hidden, false, "le bandeau revient");
+  assert.equal(p.app.resized, 2, "le Deck reprend sa taille");
 });

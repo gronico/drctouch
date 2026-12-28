@@ -453,13 +453,13 @@
   const pageGrid = (m, page) => ({ columns: (page && page.columns) || m.columns, rows: (page && page.rows) || m.rows });
 
   // Taille de la façade en unités de touche : touches, espaces de 0,12, bord de
-  // 0,22 de chaque côté ; molettes : espace, bande, puis boutons (0,12 + 0,75).
+  // 0,12 de chaque côté ; molettes : espace, bande, puis boutons (0,12 + 0,75).
   // Sans page : celle du modèle.
   function faceUnits(m, page) {
     const dl = dialLayout(m, page), { columns, rows } = pageGrid(m, page);
     return {
-      across: columns + (columns - 1) * 0.12 + 0.44,
-      down: rows + (rows - 1) * 0.12 + 0.44 + (dl ? 0.18 + dl.strip + (dl.knobs ? 0.12 + 0.75 : 0) : 0),
+      across: columns + (columns - 1) * 0.12 + 0.24,
+      down: rows + (rows - 1) * 0.12 + 0.24 + (dl ? 0.18 + dl.strip + (dl.knobs ? 0.12 + 0.75 : 0) : 0),
     };
   }
 
@@ -468,7 +468,7 @@
   const KNOBS_MIN_W = 3 * 44 + 2 * 6;
   function knobsFit(m, width, k) {
     if (!m.encoders) return true;
-    return (width - k * (0.44 + (m.encoders - 1) * 0.12)) / m.encoders >= KNOBS_MIN_W;
+    return (width - k * (0.24 + (m.encoders - 1) * 0.12)) / m.encoders >= KNOBS_MIN_W;
   }
 
   // Modèle d'un appareil : Mobile sur un téléphone, Tablette sinon. S'il manque (deck.json

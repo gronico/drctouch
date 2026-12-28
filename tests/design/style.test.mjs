@@ -91,11 +91,14 @@ test("barre du bas : la place prévue par layout-core.js est celle que prend la 
   };
   const tab = Number(file("nav.js").match(/"--tab-h", rail \? f\.h \+ "px" : "(\d+)px"/)[1]);
   const around = 2 * px("#bar", "padding") + px('html[data-nav="bar"] #bar', "border-top");
-  assert.equal(390 - room(844, 390).h, tab + around, "téléphone couché : une ligne");
+  const band = (of) => Number(css.match(new RegExp(of + "[^}]*--band: (\\d+)px"))[1]), small = band("html\\.short, html\\.tiny \\{");
+  assert.equal(820 - room(1180, 820).h, band(":root \\{"), "tablette : le bandeau seul, les onglets sont dans le rail");
+  assert.equal(390 - room(844, 390).h, tab + around + small, "téléphone couché : une ligne");
   const touch = Number(root.match(/--touch: (\d+)px/)[1]);
   const two = touch + px("html.stacked #bar", "gap") + 2 * tab + px("#tabs", "gap");
   const phone = 844 - room(390, 844).h;
-  assert.equal(phone, two + around, "téléphone debout : l'état du jeu, puis deux lignes d'onglets");
+  assert.equal(phone, two + around + band("html\\.narrow \\{"), "téléphone debout : l'état du jeu, puis deux lignes d'onglets");
+  assert.equal(640 - room(360, 640).h, two + around + small, "petit téléphone debout");
 });
 
 test("mouvement réduit : tout s'arrête, sauf la barre d'un appui long", () => {

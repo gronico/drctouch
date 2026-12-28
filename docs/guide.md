@@ -109,9 +109,13 @@ Quelle que soit la page ouverte, l'écran passe au rouge avec le nom du danger, 
 
 Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent toujours. Les réglages sont en bas de l'onglet **Son**, pour chaque appareil : **Écran rouge**, **Voix** et **Essayer**. Avec plusieurs appareils allumés, coupe la voix sur tous sauf un. La voix est celle de l'appareil ; sur iPad et iPhone, elle marche après un premier toucher de la page.
 
+### Bandeau du haut
+
+En haut de chaque page : à gauche le lieu où tu es, avec le chemin (« Crusader », « Stanton ») et **Armistice** en zone d'armistice ; à droite la mission suivie dans le jeu, avec l'objectif en cours (à défaut, le nom du donneur), les objectifs faits et le temps restant s'il y en a un. Sur un téléphone debout, Armistice et le temps restant ne sont pas affichés, faute de place. Hors ligne, il est atténué. Pendant un saut quantique, la carte de saut prend sa place.
+
 ### Carte de saut quantique
 
-Pendant l'alignement puis le voyage, une bande s'affiche au-dessus de la page : destination, calibrage et charge du moteur, puis temps restant, distance et carburant quantique, avec une barre d'avancement. Les touches du Deck se resserrent pour lui laisser la place. Touche la bande pour la fermer jusqu'au prochain saut.
+Pendant l'alignement puis le voyage, une bande remplace le bandeau du haut : destination, calibrage et charge du moteur, puis temps restant, distance et carburant quantique, avec une barre d'avancement. Les touches du Deck se resserrent pour lui laisser la place. Touche la bande pour la fermer jusqu'au prochain saut : le bandeau revient.
 
 ### Choisir les panneaux
 
@@ -157,7 +161,7 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 - à pied ou en EVA : À PIED ;
 - en mode minage, salvage ou scan (pilote ou équipage) : MINAGE, RÉCUP ou SCAN.
 
-Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ; la petite ligne d'état, au-dessus des touches, l'indique (« page choisie à la main »). Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule.
+Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place. Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule.
 
 ![Passage automatique sur MINAGE en mode minage](captures/deck-mine-tablette.png)
 

@@ -9,12 +9,12 @@ import (
 	"drctouch/internal/state"
 )
 
-// Alertes et carte de saut quantique : visibles sur toutes les pages, donc
+// Alertes, carte de saut quantique et bandeau : visibles sur toutes les pages, donc
 // abonnées partout, à des chemins que le jeu envoie vraiment.
 func TestOverlayPathsInSchema(t *testing.T) {
 	known := state.SchemaPaths(schema.MustEmbedded().StreamResponse, state.DefaultMapping)
-	quoted := regexp.MustCompile(`"(vehicle\.[a-z_.]+)"`)
-	for _, name := range []string{"alerts-core.js", "jump-core.js"} {
+	quoted := regexp.MustCompile(`"((?:vehicle|actor)\.[a-z_.]+)"`)
+	for _, name := range []string{"alerts-core.js", "jump-core.js", "band-core.js"} {
 		found := quoted.FindAllStringSubmatch(pageFile(t, name), -1)
 		if len(found) < 2 {
 			t.Errorf("%s : chemins introuvables", name)
@@ -29,8 +29,19 @@ func TestOverlayPathsInSchema(t *testing.T) {
 			}
 		}
 	}
+	// Champs lus par le bandeau sous ces deux groupes.
+	for _, path := range []string{"location.hierarchy", "location.armistice_zone", "tracked_contract.details.title", "tracked_contract.details.giver_name",
+		"tracked_contract.details.current_objective.text", "tracked_contract.details.objectives_completed", "tracked_contract.details.objectives_total", "tracked_contract.details.ends_at_unix_ms"} {
+		ok := false
+		for _, k := range known {
+			ok = ok || k.Path == "actor.state."+path
+		}
+		if !ok {
+			t.Errorf("bandeau : actor.state.%s n'existe pas dans le schéma du jeu", path)
+		}
+	}
 	if n := strings.Count(pageFile(t, "nav.js"), "...everywhere()"); n != 2 {
-		t.Errorf("nav.js : %d abonnements sur 2 ajoutent les chemins des alertes et du saut", n)
+		t.Errorf("nav.js : %d abonnements sur 2 ajoutent les chemins des alertes, du saut et du bandeau", n)
 	}
 }
 

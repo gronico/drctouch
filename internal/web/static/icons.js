@@ -3,6 +3,8 @@
 
 // Icônes dessinées ici (SVG fixe, aucun texte venant du jeu).
 const PP_ICONS = {
+  "band-place": '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.5a7.5 7.5 0 0 0-7.5 7.5c0 5.4 7.5 13.5 7.5 13.5S19.5 14.4 19.5 9A7.5 7.5 0 0 0 12 1.5zM12 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg>',
+  "band-mission": '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>',
   vol: '<svg viewBox="0 0 24 24"><path d="M12 2l3 8 7 3-7 2-3 7-3-7-7-2 7-3z"/></svg>',
   combat: '<svg viewBox="0 0 24 24"><path d="M11 2h2v5h-2zM11 17h2v5h-2zM2 11h5v2H2zM17 11h5v2h-5zM12 8a4 4 0 110 8 4 4 0 010-8zm0 2a2 2 0 100 4 2 2 0 000-4z"/></svg>',
   minage: '<svg viewBox="0 0 24 24"><path d="M12 2l7 6-7 14L5 8zm0 3.2L8 8.6l4 8.2 4-8.2z"/></svg>',

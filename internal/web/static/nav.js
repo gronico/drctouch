@@ -144,9 +144,10 @@ function revealTab() {
   const b = document.querySelector('#tabs button[aria-current="page"]');
   if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
-// Chemins lus sur toutes les pages, pour les alertes et le saut quantique.
+// Chemins lus sur toutes les pages, pour les alertes, le saut quantique et le bandeau.
 function everywhere() {
-  return [...(typeof AlertsCore !== "undefined" ? AlertsCore.PATHS : []), ...(typeof JumpCore !== "undefined" ? JumpCore.PATHS : [])];
+  return [...(typeof AlertsCore !== "undefined" ? AlertsCore.PATHS : []), ...(typeof JumpCore !== "undefined" ? JumpCore.PATHS : []),
+    ...(typeof BandCore !== "undefined" ? BandCore.PATHS : [])];
 }
 function showPage(id) {
   const p = tabs().find((x) => x.id === id);

@@ -205,9 +205,7 @@ function makeDeckPage() {
   face.style.setProperty("--cols", size.columns);
   face.style.setProperty("--rows", size.rows);
   const { grid, keys } = deckKeys(m, page), { row, dials } = deckDials(m, page);
-  // Ligne d'état dans la marge du haut de la façade : elle ne prend rien aux touches.
-  const info = el("span", "dk-info");
-  face.append(info, grid);
+  face.append(grid);
   if (row) face.append(row);
   const choice = DeckCore.ownModels(deck.data.decks);
   if (choice) node.append(deckModelSelect());
@@ -233,7 +231,6 @@ function makeDeckPage() {
       face.classList.toggle("offline", state === "offline");
       face.classList.toggle("stale", state === "stale");
       face.classList.toggle("dead", deckLife(now));
-      setText(info, deckPlace() + (deck.manual ? " · page choisie à la main" : ""));
     },
   });
   const needs = new Set(["actor.state", "actor.vitals.health", "vehicle.type", "vehicle.flight.instruments.altitude", "game"]);
@@ -325,15 +322,6 @@ function deckHistory(keys) {
   };
 }
 
-// Ligne d'état : la place du joueur en clair. HORS LIGNE et FIGÉ s'écrivent à sa place (style.css).
-const REGIME_FR = { on_foot: "à pied", eva: "en EVA", vehicle_atmo: "en vaisseau (atmosphère)", vehicle_space: "en vaisseau (espace)" };
-const SEAT_FR = { pilot: "pilote", gunner: "artilleur", crew: "équipage" };
-function deckPlace() {
-  const pl = deck.tracker && deck.tracker.published;
-  if (!pl || pl.regime === "unknown") return "place inconnue";
-  return REGIME_FR[pl.regime] + (pl.seat ? ", " + SEAT_FR[pl.seat] : "") + (pl.operator ? " · " + enumFr(pl.operator).toLowerCase() : "");
-}
-
 // Taille des touches : la façade tient dans la largeur et la hauteur disponibles, head px en moins
 // pour le choix du modèle.
 function fitDeck(face, m, page, head) {
@@ -346,7 +334,6 @@ function fitDeck(face, m, page, head) {
     const { across, down } = DeckCore.faceUnits(m, page);
     const k = Math.max(40, Math.min(150, Math.floor(Math.min(w / across, h / down))));
     face.style.setProperty("--k", k + "px");
-    face.style.setProperty("--avail", w + "px"); // largeur permise à la ligne d'état
     // Page étroite : les flèches des molettes se recouvriraient. On tourne alors en glissant sur la bande.
     face.classList.toggle("tight", !DeckCore.knobsFit(m, w, k));
   };

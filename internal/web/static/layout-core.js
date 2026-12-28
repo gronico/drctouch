@@ -18,7 +18,8 @@
   //   stacked état du jeu sur sa propre ligne, au-dessus des onglets ;
   //   size    « phone » ou « tablet » ; orient « portrait » ou « paysage » ;
   //   narrow  page étroite (deux colonnes de cartes au plus) ;
-  //   short   page basse (téléphone couché) ; brand : blason en haut du rail.
+  //   short   page basse (téléphone couché) ; brand : blason en haut du rail ;
+  //   tiny    petit téléphone debout : bandeau du haut plus serré, pour des touches de 44 px.
   function describe(w, h) {
     const portrait = h > w;
     const phone = Math.min(w, h) < TABLET_MIN;
@@ -30,6 +31,7 @@
       orient: portrait ? "portrait" : "paysage",
       narrow: w <= 520,
       short: h <= 520,
+      tiny: portrait && w <= 520 && h <= 680,
       brand: nav === "rail" && h >= BRAND_MIN_H,
     };
   }
@@ -42,12 +44,15 @@
     return (real > 0 ? real : Math.min(view.w, view.h)) < TABLET_MIN;
   }
 
-  // Place laissée au contenu par le rail ou la barre : les tests la comparent à style.css et
+  // Hauteur du bandeau du haut, filet compris (--band dans style.css).
+  const band = (d) => (d.short || d.tiny ? 27 : d.narrow ? 39 : 57);
+
+  // Place laissée au contenu par le bandeau et le rail ou la barre : les tests la comparent à style.css et
   // y font tenir le Deck.
   function room(w, h) {
     const d = describe(w, h);
-    if (d.nav === "rail") return { w: w - RAIL_W, h };
-    return { w, h: h - (d.stacked ? (d.size === "phone" ? 156 : 116) : 56) };
+    if (d.nav === "rail") return { w: w - RAIL_W, h: h - band(d) };
+    return { w, h: h - band(d) - (d.stacked ? (d.size === "phone" ? 156 : 116) : 56) };
   }
 
   // En plein écran, Safari sur iPad pose sa croix dans le coin haut gauche de

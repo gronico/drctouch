@@ -258,10 +258,10 @@ test("molettes : boutons dessinés sauf sur la Tablette, dont les bandes prennen
   assert.equal(tablette.knobs, false, "Tablette : ni flèches ni bouton de molette");
   assert.ok(tablette.strip > 1.35, "Tablette : bandes tactiles plus hautes");
   const units = (id) => D.faceUnits(model(id));
-  assert.ok(Math.abs(units("tablette").down - (4 + 3 * 0.12 + 0.44 + 2.1)) < 1e-9);
-  assert.ok(Math.abs(D.faceUnits(plus).down - (2 + 0.12 + 0.44 + 2.4)) < 1e-9);
-  assert.ok(Math.abs(units("mobile").down - (3 + 2 * 0.12 + 0.44)) < 1e-9);
-  assert.ok(Math.abs(units("tablette").across - (8 + 7 * 0.12 + 0.44)) < 1e-9);
+  assert.ok(Math.abs(units("tablette").down - (4 + 3 * 0.12 + 0.24 + 2.1)) < 1e-9);
+  assert.ok(Math.abs(D.faceUnits(plus).down - (2 + 0.12 + 0.24 + 2.4)) < 1e-9);
+  assert.ok(Math.abs(units("mobile").down - (3 + 2 * 0.12 + 0.24)) < 1e-9);
+  assert.ok(Math.abs(units("tablette").across - (8 + 7 * 0.12 + 0.24)) < 1e-9);
 });
 
 test("choix gardé par l'appareil : effacé avec le deck.json livré, repris avec un deck.json personnalisé", () => {
@@ -289,7 +289,7 @@ test("grille et molettes propres à une page", () => {
   assert.deepEqual(D.faceUnits(m, plain), D.faceUnits(m), "page avec molettes : taille du modèle");
   assert.equal(D.dialLayout(m, own), null, "page sans molettes : pas de bandes");
   const u = D.faceUnits(m, own);
-  assert.ok(Math.abs(u.across - (9 + 8 * 0.12 + 0.44)) < 1e-9 && Math.abs(u.down - (6 + 5 * 0.12 + 0.44)) < 1e-9, "place des bandes rendue aux touches");
+  assert.ok(Math.abs(u.across - (9 + 8 * 0.12 + 0.24)) < 1e-9 && Math.abs(u.down - (6 + 5 * 0.12 + 0.24)) < 1e-9, "place des bandes rendue aux touches");
 });
 
 test("modèle d'après l'appareil : Mobile sur un téléphone, Tablette sinon", () => {

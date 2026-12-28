@@ -15,7 +15,7 @@ function orientationChanged() {
   const v = viewSize(), d = LayoutCore.describe(v.w, v.h), html = document.documentElement;
   document.body.dataset.orientation = d.orient;
   for (const k of ["nav", "size", "orient"]) html.dataset[k] = d[k];
-  for (const k of ["stacked", "narrow", "short", "brand"]) html.classList.toggle(k, d[k]);
+  for (const k of ["stacked", "narrow", "short", "tiny", "brand"]) html.classList.toggle(k, d[k]);
   html.dataset.cross = LayoutCore.cross(d.nav, app.rotation);
   fitTabs();
   revealTab();

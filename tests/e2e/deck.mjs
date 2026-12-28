@@ -97,7 +97,8 @@ try {
   const deckTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
   if (deckTabs !== "PILOTE BORD À PIED SOCIAL MINAGE RÉCUP SCAN") fail("onglets des pages de la Tablette : " + deckTabs);
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
-  await settle(() => page.textContent(".dk-info"), (t) => /pilote/.test(t), "place du joueur non affichée");
+  // Bandeau du haut : lieu et mission.
+  await waitFor(async () => /Crusader.*Stanton.*Livraison vers Area18.*\d\/5/.test(await page.textContent("#band")), "bandeau : lieu et mission", 25000);
   // La vitesse affiche « — » tant que la première télémétrie n'est pas arrivée :
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
@@ -131,7 +132,7 @@ try {
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page BORD : aucune touche ne doit doubler un onglet");
   if (!/CARDAN/.test(await keyText(page, 0, 0))) fail("Tablette, page BORD : commandes d'armes en haut, " + (await keyText(page, 0, 0)));
   if ((await page.locator(".dk-key").count()) !== 48 || !/G-SAFE/.test(await keyText(page, 2, 4))) fail("Tablette, page BORD : grille 8×6, IFCS en bas, " + (await keyText(page, 2, 4)));
-  if (!/à la main/.test(await page.textContent(".dk-info"))) fail("page manuelle non signalée");
+  if (await page.locator(".dk-info").count()) fail("la ligne d'état du Deck doit avoir disparu");
   // Mode minage dans le jeu : le Deck passe sur MINE (après le délai de 1 s).
   const t0 = Date.now();
   await page.evaluate(() => send({ t: "press", button: "sdk:v_set_mining_mode", id: ++app.reqId }));
@@ -257,6 +258,8 @@ try {
   await checkGrid("3×9", "Flight", "petit téléphone debout");
   await pp.setViewportSize({ width: 360, height: 640 });
   await checkGrid("3×9", "Flight", "très petit téléphone debout");
+  await settle(() => keyAt(pp, 0, 0).evaluate((k) => k.offsetWidth), (w) => w >= 44, "très petit téléphone debout : touches de 44 px au moins, bandeau compris");
+  if (!(await pp.locator("#band").isVisible())) fail("très petit téléphone debout : bandeau absent");
   await pp.setViewportSize({ width: 844, height: 390 });
   await checkGrid("9×3", "Flight", "téléphone couché");
   await pp.waitForTimeout(500);

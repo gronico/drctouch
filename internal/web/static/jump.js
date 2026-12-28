@@ -1,5 +1,5 @@
 // DRCTouch : carte de saut quantique, au-dessus de la page pendant l'alignement et le voyage, quelle que
-// soit la page (calculs dans jump-core.js). Elle prend sa place au lieu de couvrir les touches. Un
+// soit la page (calculs dans jump-core.js). Elle remplace le bandeau (band.js) sans couvrir les touches. Un
 // toucher la ferme jusqu'au prochain saut.
 "use strict";
 
@@ -36,5 +36,6 @@ app.always.push({ update() {
   if (!!j === jump.shown || held.any()) return;
   jump.shown = !!j;
   $("#jump").hidden = !j;
+  $("#band").hidden = !!j;
   window.dispatchEvent(new Event("drctouch-rotation")); // le Deck refait ses touches
 } });
