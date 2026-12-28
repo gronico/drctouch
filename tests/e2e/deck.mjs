@@ -27,7 +27,8 @@ const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-
   "aegis-pilote-tablette.png", "aegis-cockpit-tablette.png", "aegis-pilote-telephone.png",
   "argo-pilote-tablette.png", "argo-cockpit-tablette.png", "argo-pilote-telephone.png",
   "consolidated-pilote-tablette.png", "consolidated-cockpit-tablette.png", "consolidated-pilote-telephone.png",
-  "drake-pilote-tablette.png", "drake-cockpit-tablette.png", "drake-pilote-telephone.png"];
+  "drake-pilote-tablette.png", "drake-cockpit-tablette.png", "drake-pilote-telephone.png",
+  "theme-panneau-tablette.png", "theme-panneau-telephone.png"];
 const LIMITE_PAGE = 1000;
 let other; // deuxième faux jeu, à bord d'un vaisseau qui a son habillage
 
@@ -105,7 +106,7 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
   // Bandeau du haut : lieu et mission.
   await waitFor(async () => /Crusader.*Zone libre.*UEE.*Stanton.*Livraison vers Area18.*\d\/5/.test(await page.textContent("#band")), "bandeau : lieu, zone, juridiction et mission", 25000);
-  await settle(() => page.textContent("#foot"), (t) => /^CrimeStat0Solde1\s284\s355 aUEC$/.test(t), "bandeau du bas : CrimeStat et solde");
+  await settle(() => page.textContent("#foot"), (t) => /^CrimeStat0Auto ·DRCTouchSolde1\s284\s355 aUEC$/.test(t), "bandeau du bas : CrimeStat, thème et solde");
   // La vitesse affiche « — » tant que la première télémétrie n'est pas arrivée :
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
@@ -342,7 +343,7 @@ try {
   if (!(await pp.locator("#band").isVisible())) fail("très petit téléphone debout : bandeau absent");
   // Bandeau du bas entier, sans recouvrir ni les touches, ni l'état du jeu, ni le plein écran.
   const footFree = (where) => settle(() => pp.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), f = r("#foot"), hit = (o) => o.width && f.left < o.right - 1 && f.right > o.left + 1 && f.top < o.bottom - 1 && f.bottom > o.top + 1;
-    return { h: f.height, over: ["#page", "#link", "#fullscreen", "#tabs"].filter((q) => hit(r(q))), cut: [...document.querySelectorAll("#foot strong")].some((x) => x.scrollWidth > x.clientWidth + 1), out: f.right > innerWidth || f.bottom > innerHeight }; }),
+    return { h: f.height, over: ["#page", "#link", "#fullscreen", "#tabs"].filter((q) => hit(r(q))), cut: [...document.querySelectorAll("#foot strong, #foot .theme-name")].some((x) => x.scrollWidth > x.clientWidth + 1), out: f.right > innerWidth || f.bottom > innerHeight }; }),
   (d) => d.h > 0 && !d.over.length && !d.cut && !d.out, where + " : bandeau du bas");
   await footFree("très petit téléphone debout");
   await pp.setViewportSize({ width: 844, height: 390 });
@@ -398,6 +399,30 @@ try {
   // ---------- Habillages : un autre faux jeu, à bord d'un Hornet, d'un Gladius, d'une MOLE, d'une Mustang puis d'un Cutlass ----------
   const skinOf = (p) => p.evaluate(() => document.documentElement.dataset.skin || "");
   if ((await skinOf(page)) || (await skinOf(pp))) fail("à bord d'un RSI : couleurs de DRCTouch attendues");
+  // Sélecteur de thème : choix à la main gardé au rechargement, défaut montré par Auto dans un vaisseau sans thème.
+  for (const [p, name] of [[page, "tablette"], [pp, "telephone"]]) {
+    await p.click(".theme-button");
+    await waitFor(() => p.locator(".theme-box").isVisible(), name + " : panneau des thèmes");
+    if (await p.evaluate(() => { const b = document.querySelector(".theme-box").getBoundingClientRect(); return b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight || [...document.querySelectorAll(".theme-pick, .theme-star")].some((x) => x.offsetHeight < 44 || x.offsetWidth < 44); })) fail(name + " : panneau des thèmes hors de l'écran, ou bouton de moins de 44 px");
+    await p.screenshot({ path: join(shots, `theme-panneau-${name}.png`) });
+    await p.keyboard.press("Escape");
+    if (await p.locator("#themes").isVisible()) fail(name + " : Échap doit fermer le panneau des thèmes");
+  }
+  const pick = async (name) => { await page.click(".theme-button"); await page.locator(".theme-pick", { hasText: name }).click(); };
+  await page.click(".theme-button");
+  await page.locator('.theme-star[aria-label="Par défaut : Aegis"]').click();
+  await page.keyboard.press("Escape");
+  await waitFor(async () => (await skinOf(page)) === "aegis", "Auto dans un RSI : thème par défaut");
+  await pick("Drake");
+  if ((await skinOf(page)) !== "drake") fail("thème choisi à la main : tout de suite");
+  await page.reload();
+  if ((await skinOf(page)) !== "drake") fail("thème choisi à la main : gardé, posé dès l'ouverture");
+  await waitFor(() => page.locator(".theme-button").isVisible(), "page rechargée");
+  await pick("Auto");
+  await page.click(".theme-button");
+  await page.locator('.theme-star[aria-label="Par défaut : DRCTouch"]').click();
+  await page.keyboard.press("Escape");
+  await waitFor(async () => (await skinOf(page)) === "", "Auto, défaut DRCTouch");
   for (const [skin, ship] of [["anvil", "ANVL_Hornet_F7C"], ["aegis", "AEGS_Gladius"], ["argo", "ARGO_MOLE"], ["consolidated", "CNOU_Mustang_Alpha"], ["drake", "DRAK_Cutlass_Black"]]) {
     other = startServer(exe, mkdtempSync(join(tmpdir(), `drctouch-${skin}-`)), { DRCTOUCH_HORS_LIGNE: "1", DRCTOUCH_FAUX_VAISSEAU: ship });
     const otherAdmin = await waitFor(other.admin, "démarrage du faux jeu " + skin);
@@ -427,7 +452,7 @@ try {
     for (const f of DOC_SHOTS) copyFileSync(join(shots, f), join(process.env.DOC_CAPTURES, f));
     console.log("captures de la documentation mises à jour dans", process.env.DOC_CAPTURES);
   }
-  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone, habillages Anvil, Aegis, Argo, Consolidated et Drake). Captures dans", shots);
+  console.log("OK : onglet Deck vérifié (touches, interrupteur, mode maître, pages automatiques, dossier, appui long, OFFLINE, mort, molettes, téléphone, habillages Anvil, Aegis, Argo, Consolidated et Drake, sélecteur de thème). Captures dans", shots);
 } finally {
   server.stop();
   if (other) other.stop();

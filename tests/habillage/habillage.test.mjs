@@ -3,8 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { runPage } from "../aide/faux-dom.mjs";
 
-const { PATHS, SKINS, HOLD_MS, Skin } = createRequire(import.meta.url)("../../internal/web/static/skin-core.js");
+const { PATHS, SKINS, BASE, AUTO, THEMES, settings, shownTheme, HOLD_MS, Skin } = createRequire(import.meta.url)("../../internal/web/static/skin-core.js");
 const from = (values) => (k) => values[k];
 const ship = (name, manufacturer, cls) => from({ "vehicle.name": name, "vehicle.manufacturer": manufacturer, "vehicle.class_name": cls });
 const shown = (get, live = true) => new Skin().next(get, live, 0);
@@ -72,9 +73,60 @@ test("la page : attribut posé puis retiré sans recharger, chemins demandés su
   let values = { "vehicle.manufacturer": "Anvil Aerospace" };
   const source = readFileSync(new URL("../../internal/web/static/skin.js", import.meta.url), "utf8");
   const onChange = (f) => { let last; return (v) => { if (v !== last) { last = v; f(v); } }; };
-  new Function("onChange", "document", "SkinCore", "app", "get", "Date", source)(onChange, { documentElement: html }, { Skin }, app, (k) => values[k], { now: () => now });
+  new Function("onChange", "document", "SkinCore", "app", "get", "Date", "localStorage", source)(onChange, { documentElement: html }, { BASE, settings, shownTheme, Skin }, app, (k) => values[k], { now: () => now }, { getItem: () => null });
   app.always[0].update();
   assert.equal(html.dataset.skin, "anvil");
   values = {}; app.always[0].update(); now = HOLD_MS; app.always[0].update();
   assert.ok(!("skin" in html.dataset), "à pied : plus d'attribut, donc plus aucune règle d'habillage");
+});
+
+test("thèmes : DRCTouch, puis chaque marque de la table, nommée et avec son logo", () => {
+  assert.deepEqual(THEMES.map((t) => t.id), [BASE, ...Object.values(SKINS)]);
+  const { makerLogo } = createRequire(import.meta.url)("../../internal/web/static/deck-core.js");
+  for (const t of THEMES.slice(1)) assert.ok(t.name !== t.code && makerLogo("", t.code), t.id);
+});
+
+test("thème montré : le choix à la main d'abord, puis la marque du vaisseau, puis le thème par défaut", () => {
+  assert.equal(shownTheme(settings(null, null), ""), BASE, "d'origine : Auto et DRCTouch");
+  assert.equal(shownTheme(settings(AUTO, "argo"), "drake"), "drake", "Auto : la marque du vaisseau");
+  assert.equal(shownTheme(settings(AUTO, "argo"), ""), "argo", "à pied, ou marque sans thème");
+  assert.equal(shownTheme(settings("anvil", "argo"), "drake"), "anvil", "choix à la main, quel que soit le vaisseau");
+  assert.equal(shownTheme(settings(BASE, "argo"), "drake"), BASE);
+  assert.deepEqual(settings("inconnu", "auto"), { choice: AUTO, fallback: BASE }, "valeurs inconnues : celles d'origine");
+});
+
+test("sélecteur : bouton entre CrimeStat et solde, choix qui ferme, étoile qui règle le défaut, réglages gardés", () => {
+  const saved = {}, p = runPage(["jump-core.js", "band-core.js", "deck-core.js", "skin-core.js", "jump.js", "band.js", "skin.js", "theme.js"], { device: {}, buttons: {} }, "theme", { getItem: (k) => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem() {} });
+  const foot = p.document.querySelector("#foot"), panel = p.document.querySelector("#themes"), button = foot.one("theme-button"), html = p.document.documentElement;
+  const label = () => (button.one("theme-mode").hidden ? "" : "Auto ") + button.one("theme-name").textContent;
+  const row = (name) => panel.all("theme-row").find((r) => r.one("theme-text").childNodes[0].textContent === name);
+  const board = (cls) => { p.app.link = { state: "connected" }; p.app.state.replace(cls ? { "vehicle.class_name": cls } : {}); p.render(); p.frame(); };
+  assert.equal(foot.childNodes[1], button);
+  assert.equal(panel.all("theme-row").length, THEMES.length + 1);
+  assert.equal(panel.hidden, true);
+  assert.equal(label(), "Auto DRCTouch");
+  board("DRAK_Clipper");
+  assert.equal(label(), "Auto Drake"); assert.equal(html.dataset.skin, "drake");
+  button.fire("click"); assert.equal(panel.hidden, false);
+  row("Argo").one("theme-star").fire("click");
+  assert.equal(panel.hidden, false, "l'étoile laisse le panneau ouvert");
+  assert.equal(label(), "Auto Drake", "la marque du vaisseau passe avant le défaut");
+  row("Anvil").one("theme-pick").fire("click");
+  assert.equal(panel.hidden, true); assert.equal(label(), "Anvil"); assert.equal(html.dataset.skin, "anvil");
+  board("DRAK_Clipper"); assert.equal(label(), "Anvil", "reste, quel que soit le vaisseau");
+  assert.deepEqual(saved, { "drctouch.theme.defaut": "argo", "drctouch.theme": "anvil" });
+  row("DRCTouch").one("theme-pick").fire("click"); assert.ok(!("skin" in html.dataset));
+  board("RSI_Aurora_MR"); row("Auto").one("theme-pick").fire("click"); board("RSI_Aurora_MR");
+  assert.equal(label(), "Auto Argo", "marque sans thème : le défaut");
+  button.fire("click"); panel.fire("click", { target: panel }); assert.equal(panel.hidden, true, "toucher à côté ferme");
+});
+
+test("premier dessin : thème gardé posé avant la page, sans passer par un autre", () => {
+  const dir = "../../internal/web/static/", file = (n) => readFileSync(new URL(dir + n, import.meta.url), "utf8"), source = file("theme-debut.js");
+  const first = (saved) => { const dataset = {}; new Function("localStorage", "document", source)({ getItem: (k) => saved[k] ?? null }, { documentElement: { dataset } }); return dataset.skin; };
+  assert.equal(first({}), undefined);
+  assert.equal(first({ "drctouch.theme": "drake" }), "drake");
+  assert.equal(first({ "drctouch.theme": "auto", "drctouch.theme.defaut": "argo" }), "argo");
+  assert.equal(first({ "drctouch.theme": "drctouch", "drctouch.theme.defaut": "argo" }), undefined);
+  assert.ok(file("index.html").indexOf("/theme-debut.js") < file("index.html").indexOf("<body>"));
 });

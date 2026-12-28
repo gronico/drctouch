@@ -122,7 +122,17 @@ Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent t
 
 Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuses et les rayures des onglets de test restent les mêmes.
 
-C'est automatique : la page change dès que tu prends place, et reprend ses couleurs habituelles environ deux secondes après que tu as quitté le vaisseau, ou tout de suite si tu passes dans le vaisseau d'un autre constructeur. Anvil, Aegis, Argo, Consolidated Outland et Drake ont leur habillage pour l'instant.
+**Choisir le thème.** Au milieu du bandeau du bas, un bouton montre le thème : « Auto · Drake » en automatique, « Drake » si tu l'as choisi (une pastille de couleur sur un petit téléphone debout). Touche-le pour ouvrir la liste :
+
+- **Auto** suit la marque de ton vaisseau : la page change dès que tu prends place, et revient au thème par défaut environ deux secondes après que tu as quitté le vaisseau, ou tout de suite si tu passes dans le vaisseau d'une marque sans thème.
+- **DRCTouch** ou une **marque** reste affiché, quel que soit ton vaisseau, à pied aussi.
+- L'**étoile** d'une ligne en fait le thème **par défaut** : celui qu'Auto affiche à pied, hors du jeu ou dans un vaisseau d'une marque sans thème. D'origine, c'est DRCTouch.
+
+Touche à côté du panneau pour le fermer sans rien changer. Ces réglages sont propres à chaque appareil. Anvil, Aegis, Argo, Consolidated Outland et Drake ont leur thème pour l'instant.
+
+![Choix du thème, sur une tablette](captures/theme-panneau-tablette.png)
+
+![Choix du thème, sur un téléphone](captures/theme-panneau-telephone.png)
 
 ![Page PILOTE à bord d'un Anvil](captures/anvil-pilote-tablette.png)
 
@@ -158,7 +168,7 @@ C'est automatique : la page change dès que tu prends place, et reprend ses coul
 
 En haut de chaque page : à gauche le lieu où tu es et, dessous, la zone (**Armistice** en vert, ou « Zone libre »), la juridiction et le chemin (« Crusader », « Zone libre · UEE · Stanton ») ; ce que le jeu ne dit pas n'est pas affiché ; à droite la mission suivie dans le jeu, avec l'objectif en cours (à défaut, le nom du donneur), les objectifs faits et le temps restant s'il y en a un. Sur un téléphone debout, le temps restant n'est pas affiché, faute de place. Pendant un saut quantique, la carte de saut prend sa place.
 
-En bas de chaque page, un bandeau fin : ton **CrimeStat** (orange à 1 et 2, rouge à partir de 3) et ton **solde**. Sur un petit téléphone debout, ils sont à côté de l'état du jeu, pour ne pas réduire les touches. Hors ligne, les deux bandeaux sont atténués.
+En bas de chaque page, un bandeau fin : ton **CrimeStat** (orange à 1 et 2, rouge à partir de 3) et ton **solde**, avec au milieu le [choix du thème](#couleurs-de-ton-vaisseau). Sur un petit téléphone debout, ils sont à côté de l'état du jeu, pour ne pas réduire les touches. Hors ligne, les deux bandeaux sont atténués.
 
 ### Carte de saut quantique
 

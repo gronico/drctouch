@@ -90,7 +90,7 @@ export class Node {
 export function makeDocument() {
   const fixed = new Map();
   return {
-    visibilityState: "visible", addEventListener() {},
+    visibilityState: "visible", documentElement: new Node("html"), addEventListener() {},
     createElement: (tag) => new Node(tag),
     createElementNS: (_, tag) => new Node(tag),
     createTextNode: (t) => Object.assign(new Node("#text"), { data: String(t) }),
@@ -109,12 +109,12 @@ export function run(files, globals, tail) {
 // Page de DRCTouch avec le vrai app.js, sans PC au bout : files en plus de l'essentiel, tail comme
 // pour run. frame() joue l'image suivante, later() les délais en attente, sent liste les messages
 // envoyés au PC.
-export function runPage(files, hello, tail) {
+export function runPage(files, hello, tail, storage = { getItem: () => null, setItem() {}, removeItem() {} }) {
   const frames = [], sent = [], timers = new Map();
   let timerId = 0;
   const socket = { readyState: 1, send: (m) => sent.push(JSON.parse(m)), close() {} };
   const globals = {
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, navigator: {}, location: { host: "pc" }, WebSocket: { OPEN: 1 },
+    localStorage: storage, navigator: {}, location: { host: "pc" }, WebSocket: { OPEN: 1 },
     setTimeout: (f) => { timers.set(++timerId, f); return timerId; }, clearTimeout: (id) => timers.delete(id),
     requestAnimationFrame: (f) => frames.push(f), fetch: () => new Promise(() => {}), testHello: hello, testSocket: socket,
   };

@@ -9,6 +9,15 @@
   const PATHS = [NAME, MAKER, CLASS];
   // Code du constructeur → data-skin. Un constructeur absent garde les couleurs de DRCTouch.
   const SKINS = { ANVL: "anvil", AEGS: "aegis", ARGO: "argo", CNOU: "consolidated", DRAK: "drake" };
+  // Thèmes du sélecteur (theme.js) : celui de DRCTouch, puis un par marque de la table, avec son code pour son logo.
+  const BASE = "drctouch", AUTO = "auto";
+  const NAMES = { ANVL: "Anvil", AEGS: "Aegis", ARGO: "Argo", CNOU: "Consolidated", DRAK: "Drake" };
+  const THEMES = [{ id: BASE, name: "DRCTouch", code: "" }, ...Object.entries(SKINS).map(([code, id]) => ({ id, name: NAMES[code] || code, code }))];
+  const known = (id) => THEMES.some((t) => t.id === id);
+  // Réglages gardés sur l'appareil : choix (« auto » ou un thème) et thème par défaut. Valeur inconnue : ceux d'origine.
+  const settings = (choice, fallback) => ({ choice: known(choice) ? choice : AUTO, fallback: known(fallback) ? fallback : BASE });
+  // Thème à montrer. auto : habillage du vaisseau (Skin.next), "" sans marque reconnue ; alors le thème par défaut.
+  const shownTheme = ({ choice, fallback }, auto) => (choice !== AUTO ? choice : auto || fallback);
   // Constructeur inconnu un instant (changement de page, coupure brève) : l'habillage reste, sans clignoter.
   const HOLD_MS = 2000;
 
@@ -34,7 +43,7 @@
     }
   }
 
-  const api = { PATHS, SKINS, HOLD_MS, maker, Skin };
+  const api = { PATHS, SKINS, BASE, AUTO, THEMES, settings, shownTheme, HOLD_MS, maker, Skin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SkinCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
