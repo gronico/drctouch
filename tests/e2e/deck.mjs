@@ -246,10 +246,13 @@ try {
     const f = document.querySelector(".dk-face").getBoundingClientRect(), g = document.querySelector("#page").getBoundingClientRect(), xy = [...document.querySelectorAll(".dk-key")].map((b) => [+b.dataset.x, +b.dataset.y]);
     return { size: Math.max(...xy.map((p) => p[0])) + 1 + "×" + (Math.max(...xy.map((p) => p[1])) + 1), page: deck.page, spill: f.left < g.left - 1 || f.right > g.right + 1 || f.top < g.top - 1 || f.bottom > g.bottom + 1 };
   });
+  // setViewportSize rend la main avant l'événement resize : la page peut encore avoir ses anciennes
+  // tailles. On attend donc la mise en page finale ; un vrai débordement, lui, reste et fait échouer.
   const checkGrid = async (size, name, where) => {
-    await waitFor(async () => (await grid()).size === size, `${where} : grille ${size}`);
-    const g = await grid();
-    if (g.spill || g.page !== name) fail(`${where} : ${JSON.stringify(g)}`);
+    let g;
+    const end = Date.now() + 2000;
+    do { g = await grid(); if (g.size === size && !g.spill) break; await pp.waitForTimeout(20); } while (Date.now() < end);
+    if (g.size !== size || g.spill || g.page !== name) fail(`${where} : ${JSON.stringify(g)}, grille ${size} attendue`);
   };
   await waitFor(async () => (await deckPageName(pp)) === "Flight", "téléphone : page PILOTE");
   await checkGrid("3×9", "Flight", "téléphone debout");
@@ -257,6 +260,8 @@ try {
   await pp.screenshot({ path: join(shots, "deck-telephone.png") });
   await pp.setViewportSize({ width: 360, height: 740 });
   await checkGrid("3×9", "Flight", "petit téléphone debout");
+  await pp.setViewportSize({ width: 360, height: 640 });
+  await checkGrid("3×9", "Flight", "très petit téléphone debout");
   await pp.setViewportSize({ width: 844, height: 390 });
   await checkGrid("9×3", "Flight", "téléphone couché");
   await pp.waitForTimeout(500);
