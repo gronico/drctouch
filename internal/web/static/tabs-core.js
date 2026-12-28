@@ -11,7 +11,7 @@
   const MIN_W = 28, MAX_W = 76, COMPACT_W = 46;
   // Plus petite cible confortable pour un doigt, en px.
   const TOUCH = 44;
-  const MAX_H = 64;
+  const MAX_H = 80; // neuf onglets remplissent le rail d'un iPad (820 px de haut)
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   // Part de chacun quand count éléments se partagent avail px, gap entre deux.
