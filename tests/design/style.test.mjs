@@ -13,7 +13,7 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi"], SKINS = { "": "" };
+const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu"], SKINS = { "": "" };
 for (const n of NAMES) SKINS[n] = block(`html[data-skin="${n}"] {`);
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
@@ -99,6 +99,16 @@ test("RSI : l'actif doré est un trait et un texte, un plein orange est une aler
   assert.ok(contrast(c("on-minor"), c("minor-bg")) >= 4.5 && contrast(c("on-title"), c("title")) >= 4.5);
   assert.match(css, /html\[data-skin="rsi"\] \.dk-toggle\[data-state="on"\] \.dk-lamp-box \{ fill: var\(--well\); stroke: var\(--ok\);/);
   assert.ok(!/html\[data-skin="rsi"\] \.(dk-key|btn)\.(auto|danger|protected)/.test(css), "ping auto et danger : ceux de DRCTouch");
+});
+
+test("Banu : le rouge et l'orange du décor restent sombres ou en traits, loin des alertes", () => {
+  const c = colorOf("banu"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(c(a)).map((v, i) => v - rgb(c(b))[i]));
+  assert.ok(lum(c("bad")) > 3 * lum(c("brand")) && lum(c("warn")) > 5 * lum(c("brand")), "onglet et titres bien plus sombres qu'une alerte");
+  assert.ok(far("ok", "warn") > 80 && far("ok", "bad") > 120, "actif jaune citron");
+  for (const n of ["soft", "muted", "rose", "warm"]) assert.ok(far(n, "bad") > 60 && far(n, "warn") > 45, "décor : " + n);
+  for (const [, prop] of css.matchAll(/([a-z-]+): [^;{}]*var\(--(?:rose|warm)\)/g)) assert.match(prop, /^(--up|--down|--rail|background|box-shadow|border-(right|top|bottom)-color)$/, "des traits, jamais un texte");
+  assert.ok(contrast(c("on-title"), c("title")) >= 7);
+  assert.ok(!/html\[data-skin="banu"\] \.(dk-key|btn)\.(auto|danger|protected)/.test(css), "ping auto et danger : ceux de DRCTouch");
 });
 
 test("Consolidated : une valeur vert-jaune n'est pas l'alerte jaune, et le cadre de métal le distingue", () => {

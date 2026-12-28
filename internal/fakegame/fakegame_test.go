@@ -13,6 +13,7 @@ func TestMaker(t *testing.T) {
 		"KRIG_L21_Wolf":      "Kruger Intergalactic",
 		"MRAI_Fury":          "Mirai",
 		"ORIG_300i":          "Origin Jumpworks",
+		"BANU_Defender":      "Banu",
 		"RSI_Aurora_MR":      "Roberts Space Industries",
 		"inconnu":            "Roberts Space Industries",
 	} {

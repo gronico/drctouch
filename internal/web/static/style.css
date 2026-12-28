@@ -901,6 +901,19 @@ html[data-skin="rsi"] {
   --frame: inset 0 0 0 1px #8b8fa3;
   --relief: inset 0 0 0 1px #77748f, inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 #000;
 }
+/* Banu : noir à peine brun-rouge, écrans aux coins largement coupés, contour fin du rose saumon (en haut) à l'orange chaud (en bas),
+   valeurs, jauges, actif et voyants jaune citron, titres brun-rouge. Le rouge et l'orange du décor : sombres ou en traits fins,
+   et des noms saumon pâle, pour que l'orange et le rouge vifs restent des alertes. */
+html[data-skin="banu"] {
+  --bg: #0a0504; --well: #060302; --surface: #180b09; --raised: #2e1713; --raised-hi: #3a1f19; --raised-lo: #25120f; --hollow: #23110e; --line: #54291f; --edge: #b08070;
+  --text: #fff5ec; --soft: #f0c4b2; --muted: #cb9c8b; --gauge: #f2f06a; --value: #f2f06a;
+  --brand: #80402c; --brand-hi: #8a4833; --brand-dark: #34160f; --brand-text: #f2f06a; --on-brand: #fff5ec; --title: #3a1712; --on-title: #fff5ec;
+  --ok: #f2f06a; --ok-rgb: 242, 240, 106;
+  --lit: #1d0e0b; --lit-line: #f2f06a; --minor: #ffb02e; --minor-bg: #ffb02e; --on-minor: #101113; --rose: #c25a69; --warm: #d98a45;
+  --radius: 2px; --cut: 16px;
+  --frame: inset 0 0 22px rgba(194, 90, 105, .10);
+  --relief: inset 0 0 0 1px #8a4a38, inset 0 1px 0 rgba(255, 220, 200, .08), 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -1041,3 +1054,23 @@ html[data-skin="rsi"] .dk-lampbox[data-lamp="minor"]::before { --side: var(--min
 html[data-skin="rsi"] .dk-lampbox[data-lamp="nominal"]::before, html[data-skin="rsi"] .dk-lampbox[data-lamp="minor"]::before { background: linear-gradient(135deg, var(--side)) 0 0 / var(--cut-size), linear-gradient(225deg, var(--side)) 100% 0 / var(--cut-size),
   linear-gradient(45deg, var(--side)) 0 100% / var(--cut-size), linear-gradient(315deg, var(--side)) 100% 100% / var(--cut-size), var(--lit); }
 html[data-skin="rsi"] .dk-lampbox[data-lamp="minor"]::before { background-color: var(--minor-bg); }
+
+/* Banu : quatre coins coupés à double trait, bords en dégradé, constellation très atténuée au fond, voyants en hexagones allongés. */
+html[data-skin="banu"] #page { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='20 70 230 160' opacity='.11'%3E%3Cpath d='M40 150 95 170 80 215M95 170 160 140 205 142 185 105 150 90M160 140 180 180 225 168' fill='none' stroke='%23e0697a'/%3E%3Cg fill='%23ff7a4d'%3E%3Ccircle cx='40' cy='150' r='7'/%3E%3Ccircle cx='95' cy='170' r='4'/%3E%3Ccircle cx='80' cy='215' r='6'/%3E%3Ccircle cx='160' cy='140' r='8'/%3E%3Ccircle cx='205' cy='142' r='6'/%3E%3Ccircle cx='185' cy='105' r='3'/%3E%3Ccircle cx='150' cy='90' r='4'/%3E%3Ccircle cx='180' cy='180' r='6'/%3E%3Ccircle cx='225' cy='168' r='4'/%3E%3C/g%3E%3C/svg%3E") 100% 100% / min(46%, 460px) auto no-repeat, var(--bg); }
+html[data-skin="banu"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="banu"] #page > .stack > .w, html[data-skin="banu"] #page > .dbg,
+html[data-skin="banu"] .mfd, html[data-skin="banu"] .son-row, html[data-skin="banu"] .dk-instruments, html[data-skin="banu"] .dk-key[data-kind="annunciators"] {
+  --twice: calc(50% + 1.5px), transparent calc(50% + 2px) calc(50% + 4px); --up: var(--rose) var(--twice), var(--rose) calc(50% + 4.5px) calc(50% + 5px), transparent calc(50% + 5.5px); --down: var(--warm) var(--twice), var(--warm) calc(50% + 4.5px) calc(50% + 5px), transparent calc(50% + 5.5px);
+  --cut-size: var(--cut) var(--cut) no-repeat; --rail: linear-gradient(var(--rose), var(--warm)); border-radius: 0; box-shadow: var(--frame); clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  background: linear-gradient(135deg, var(--up)) 0 0 / var(--cut-size), linear-gradient(225deg, var(--up)) 100% 0 / var(--cut-size), linear-gradient(45deg, var(--down)) 0 100% / var(--cut-size), linear-gradient(315deg, var(--down)) 100% 100% / var(--cut-size),
+    var(--rail) 0 0 / 1.5px 100% no-repeat, var(--rail) 100% 0 / 1.5px 100% no-repeat, linear-gradient(var(--rose), var(--rose)) 0 0 / 100% 1.5px no-repeat, linear-gradient(var(--warm), var(--warm)) 0 100% / 100% 1.5px no-repeat, var(--surface); }
+html[data-skin="banu"] .dk-instruments, html[data-skin="banu"] .dk-key[data-kind="annunciators"] { --cut: calc(var(--k) * .13); background-color: var(--well); }
+html[data-skin="banu"] .mfd { border-color: transparent; }
+html[data-skin="banu"] .dk-key:not([data-kind="annunciators"]), html[data-skin="banu"] .btn, html[data-skin="banu"] .chip, html[data-skin="banu"] #bar #tabs button { border-radius: 4px; }
+html[data-skin="banu"] .heading, html[data-skin="banu"] .mfd-name, html[data-skin="banu"] .dbg-group, html[data-skin="banu"] .grp-title, html[data-skin="banu"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; box-shadow: 0 0 0 3px var(--title), 0 1px 0 3px var(--warm); } html[data-skin="banu"] .mfd-name { box-shadow: 0 0 0 3px var(--title), 0 0 0 4px var(--ok); }
+html[data-skin="banu"] #bar #tabs button[aria-current="page"]:not(.tab-test) { box-shadow: inset 0 0 0 2px var(--ok); }
+html[data-skin="banu"][data-nav="rail"] #bar { border-right-color: var(--rose); } html[data-skin="banu"][data-nav="bar"] #bar { border-top-color: var(--rose); }
+html[data-skin="banu"] #band { border-bottom-color: var(--rose); } html[data-skin="banu"] #foot { border-top-color: var(--warm); }
+html[data-skin="banu"] .dk-lampbox::before { --tip: calc(var(--k) * .08); border-radius: 0; clip-path: polygon(var(--tip) 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, var(--tip) 100%, 0 50%); }
+html[data-skin="banu"][data-size="phone"] .dk-lampbox::before { --tip: calc(var(--k) * .032); }
+html[data-skin="banu"] .dk-lampbox[data-lamp="nominal"]::before { --side: var(--lit-line) calc(50% + 1px), transparent calc(50% + 1.5px); --cut-size: var(--tip) 50% no-repeat;
+  background: linear-gradient(to bottom right, var(--side)) 0 0 / var(--cut-size), linear-gradient(to bottom left, var(--side)) 100% 0 / var(--cut-size), linear-gradient(to top right, var(--side)) 0 100% / var(--cut-size), linear-gradient(to top left, var(--side)) 100% 100% / var(--cut-size), var(--lit); }

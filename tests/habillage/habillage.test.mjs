@@ -47,6 +47,10 @@ test("RSI reconnu", () => {
   for (const get of [ship("RSI_Aurora_MR_1001", "Roberts Space Industries", "RSI_Aurora_MR"), ship("Aurora MR", "Roberts Space Industries"), ship("RSI Constellation Andromeda"), ship("", "", "RSI_Zeus_CL")]) assert.equal(shown(get), "rsi");
 });
 
+test("Banu reconnu", () => {
+  for (const get of [ship("Banu Defender", "Banu", "BANU_Defender"), ship("Defender", "Banu"), ship("Banu Merchantman"), ship("", "", "BANU_Defender")]) assert.equal(shown(get), "banu");
+});
+
 test("Drake reconnu", () => {
   for (const get of [ship("Drake Cutlass Black", "Drake Interplanetary", "DRAK_Cutlass_Black"), ship("Cutlass Black", "Drake Interplanetary"), ship("Drake Clipper"), ship("", "", "DRAK_Clipper")]) assert.equal(shown(get), "drake");
 });
