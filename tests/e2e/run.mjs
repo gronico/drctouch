@@ -7,6 +7,7 @@ import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { settle as attend } from "../aide/attendre.mjs";
 import { pairing as askPairing, startServer } from "../aide/serveur.mjs";
 
 const require = createRequire(import.meta.url);
@@ -18,6 +19,8 @@ mkdirSync(shots, { recursive: true });
 if (!exe) { console.error("usage : node run.mjs <drctouch>"); process.exit(2); }
 
 const fail = (msg) => { console.error("ÉCHEC :", msg); process.exitCode = 1; throw new Error(msg); };
+// Relit une valeur jusqu'à ce qu'elle convienne (2 s au plus), au lieu de la lire une seule fois.
+const settle = (read, ok, what) => attend(read, ok, what, fail);
 const data = mkdtempSync(join(tmpdir(), "drctouch-e2e-"));
 // Vaisseau du faux jeu : l'Aurora, ou E2E_VAISSEAU=DRAK_Clipper (avec E2E_RSI=1)
 // pour vérifier qu'un autre vaisseau s'affiche bien en 3D.
@@ -81,11 +84,12 @@ async function tabsFitEachAngle(p, what, prefix) {
   for (let i = 0; i <= 4; i++) {
     if (i) await p.click("#rotate");
     await p.waitForTimeout(150);
-    const m = await measure();
-    const turned = m.angle % 180 !== 0;
-    const fills = turned ? Math.abs(m.bw - m.ih) <= 2 && Math.abs(m.bh - m.iw) <= 2 : Math.abs(m.bw - m.iw) <= 2 && Math.abs(m.bh - m.ih) <= 2;
-    if (!fills || m.scroll || m.cut.length || m.icons.length || m.n < 5)
-      fail(`${what} à ${m.angle}° : onglets ou page mal ajustés ` + JSON.stringify(m));
+    const angle = (360 - 90 * i) % 360 || 0;
+    const fits = (m) => {
+      const [w, h] = m.angle % 180 ? [m.ih, m.iw] : [m.iw, m.ih];
+      return m.angle === angle && Math.abs(m.bw - w) <= 2 && Math.abs(m.bh - h) <= 2 && !m.scroll && !m.cut.length && !m.icons.length && m.n >= 5;
+    };
+    const m = await settle(measure, fits, `${what} à ${angle}° : onglets ou page mal ajustés`);
     console.log(`${what} à ${m.angle}° : ${m.nav === "rail" ? "rail" : "barre"}, ${m.n} onglets de ${m.tabW} × ${m.tabH} px${m.compact ? " (icônes seules)" : ""}`);
     if (i === 0) await shot(p, prefix + "-0.png");
     if (i === 1) await shot(p, prefix + "-90.png");
@@ -146,13 +150,12 @@ try {
   if (JSON.stringify(appTabs) !== JSON.stringify(["Perso", "Vaisseau", "Cockpit", "MFD", "Diagnostic", "Son"]) || tabs.length < 8 || tabs.slice(-6).some((t) => t.startsWith("deck:")))
     fail("pages du Deck puis Perso, Vaisseau, Cockpit, MFD, Diagnostic et Son attendus, obtenu " + tabs.join(", "));
   // Tablette en paysage : rail à gauche. Son en bas des onglets, contre plein écran et rotation.
-  const rail = await page.evaluate(() => {
+  await settle(() => page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect(), bar = r("#bar");
     return { nav: document.documentElement.dataset.nav, left: bar.left, height: bar.height, ih: innerHeight, page: r("#page").left - bar.right,
       sonGap: r("#rotate").top - r("#tabs button.tab-son").bottom };
-  });
-  if (rail.nav !== "rail" || Math.abs(rail.left) > 1 || Math.abs(rail.height - rail.ih) > 2 || Math.abs(rail.page) > 1) fail("rail à gauche attendu : " + JSON.stringify(rail));
-  if (rail.sonGap < 0 || rail.sonGap > 20) fail("onglet Son collé contre la rotation attendu, écart " + rail.sonGap);
+  }), (rail) => rail.nav === "rail" && Math.abs(rail.left) <= 1 && Math.abs(rail.height - rail.ih) <= 2 && Math.abs(rail.page) <= 1 && rail.sonGap >= 0 && rail.sonGap <= 20,
+    "rail à gauche, onglet Son collé contre la rotation attendus");
   if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
   await page.waitForSelector(".dk-key[data-kind]");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
@@ -274,7 +277,9 @@ try {
   await page.click('#tabs button[data-page="cockpit"]');
   await page.waitForSelector("#page .ck-map");
   if (await page.locator('#page[data-page="cockpit"] > .w, #page[data-page="cockpit"] > .pp').count() !== 4) fail("page Cockpit : Boucliers, Quantique, Armes et panneau d'énergie attendus");
-  if (await overflows(page)) fail("la page Cockpit déborde en largeur");
+  // Les valeurs du jeu arrivent après la page : coque, état quantique, groupe d'armes.
+  await settle(() => page.textContent("#page"), (t) => /97\s%/.test(t) && /Prêt/.test(t) && /Groupe 1/.test(t), "page Cockpit : valeurs du jeu attendues");
+  await settle(() => overflows(page), (o) => !o, "la page Cockpit déborde en largeur");
   await shot(page, "cockpit-tablette.png");
 
   // Page Diagnostic : liaison, état du jeu, mesures et journal, puis la suite (debug.js), vérifiée plus bas.
@@ -317,7 +322,7 @@ try {
   await phone.waitForSelector("#tabs button.tab-deck");
   await phone.click("#tabs button[data-page='vaisseau']");
   await phone.waitForSelector("#page .btn");
-  if (await phone.$$eval("#page .btn", (bs) => bs.some((b) => b.disabled))) fail("téléphone : tous les boutons doivent être actifs");
+  await settle(() => phone.$$eval("#page .btn", (bs) => bs.filter((b) => b.disabled).map((b) => b.textContent)), (off) => !off.length, "téléphone : tous les boutons doivent être actifs");
 
   // Portrait / paysage : on tourne le téléphone, la mise en page suit toute seule.
   // La barre est en bas dans les deux sens ; debout, les onglets passent sous l'état du jeu.
@@ -328,33 +333,27 @@ try {
   }), overflow: await overflows(phone) });
   await phone.click("#tabs button[data-page='diag']");
   await phone.waitForSelector('[data-type="events"]');
-  let L = await layout();
-  if (L.o !== "portrait" || !L.tabsBelow || !L.atBottom || L.overflow) fail("téléphone debout mal mis en page : " + JSON.stringify(L));
+  await settle(layout, (L) => L.o === "portrait" && L.tabsBelow && L.atBottom && !L.overflow, "téléphone debout mal mis en page");
   const tabVisible = () => phone.evaluate(() => { const b = document.querySelector('#tabs button[aria-current="page"]').getBoundingClientRect(), t = document.querySelector("#tabs").getBoundingClientRect(); return b.left >= t.left - 1 && b.right <= t.right + 1 && b.top >= t.top - 1 && b.bottom <= t.bottom + 1; });
-  if (!(await tabVisible())) fail("onglet actif hors de vue sur le téléphone debout");
+  await settle(tabVisible, (v) => v, "onglet actif hors de vue sur le téléphone debout");
   await phone.setViewportSize({ width: 844, height: 390 });
-  await waitFor(async () => (await layout()).o === "paysage", "passage en paysage");
-  L = await layout();
-  if (L.tabsBelow || !L.atBottom || L.overflow || L.bar > 56) fail("téléphone couché mal mis en page : " + JSON.stringify(L));
+  await settle(layout, (L) => L.o === "paysage" && !L.tabsBelow && L.atBottom && !L.overflow && L.bar <= 56, "téléphone couché mal mis en page");
   // Téléphone couché : à chaque angle, tous les onglets tiennent dans la barre et la page remplit l'écran.
   await tabsFitEachAngle(phone, "téléphone paysage", "onglets-telephone-paysage");
   await phone.setViewportSize({ width: 390, height: 844 });
   await waitFor(async () => (await layout()).o === "portrait", "retour en portrait");
-  if (!(await tabVisible())) fail("onglet actif hors de vue après rotation");
+  await settle(tabVisible, (v) => v, "onglet actif hors de vue après rotation");
   // Suite de Diagnostic sur le téléphone : tout est là, rien ne déborde, tous les boutons sont actifs.
   await phone.click("#tabs button[data-page='diag']");
   await phone.waitForSelector(".dbg-sdk .dbg-cell");
-  const PD = { overflow: await overflows(phone),
-    disabled: await phone.evaluate(() => [...document.querySelectorAll(".dbg .btn")].filter((b) => b.disabled).length) };
-  if (PD.overflow || PD.disabled) fail("suite de Diagnostic sur le téléphone : " + JSON.stringify(PD));
+  const fine = (s) => async () => ({ overflow: await overflows(phone), disabled: await phone.$$eval(s, (bs) => bs.filter((b) => b.disabled).length) });
+  await settle(fine(".dbg .btn"), (P) => !P.overflow && !P.disabled, "suite de Diagnostic sur le téléphone");
   await phone.evaluate(() => document.querySelector(".dbg-bar").scrollIntoView());
   await shot(phone, "diag-suite-telephone.png");
   // Onglet Son sur le téléphone : visible et réglable.
   await phone.click("#tabs button[data-page='son']");
   await phone.waitForSelector(".son-apps .son-row");
-  const PS = { overflow: await overflows(phone),
-    disabled: await phone.evaluate(() => [...document.querySelectorAll(".son button")].filter((b) => b.disabled).length) };
-  if (PS.overflow || PS.disabled) fail("onglet Son sur le téléphone : " + JSON.stringify(PS));
+  await settle(fine(".son button"), (P) => !P.overflow && !P.disabled, "onglet Son sur le téléphone");
   await shot(phone, "son-telephone.png");
 
   // Suite de Diagnostic : toutes les valeurs, tous les boutons, toutes les actions du jeu.
@@ -395,7 +394,7 @@ try {
   await page.fill(".dbg-search", "");
   // Une action du jeu, appuyée depuis la page Diagnostic, agit vraiment.
   const lightsVal = () => page.evaluate(() => [...document.querySelectorAll(".dbg-row")].find((r) => r.querySelector(".dbg-path").textContent === "vehicle.lights_enabled").querySelector(".dbg-val").textContent);
-  const lightsBefore = await lightsVal();
+  const lightsBefore = await settle(lightsVal, (t) => /true|false|oui|non/i.test(t), "valeur des feux dans la page Diagnostic");
   await page.locator(".dbg-sdk .btn", { hasText: /^v_lights$/ }).click();
   await waitFor(async () => (await lightsVal()) !== lightsBefore, "feux basculés par sdk:v_lights");
   // Commande dangereuse : protégée même dans la page Diagnostic.
