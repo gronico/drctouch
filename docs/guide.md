@@ -120,6 +120,8 @@ Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent t
 
 À bord d'un **Drake** : vieil écran ambré, brun chaud à fines lignes de balayage, titres ambre entre deux filets, onglet ouvert crème, jauges crème et touches actives pêche. Un voyant allumé est un rectangle brun à cadre clair ; à surveiller, il devient un **carré orange plein**.
 
+À bord d'un **Kruger** : noir épuré, fins cadres ivoire très arrondis, valeurs et touches actives turquoise pâle, titres et onglet ouvert vert sombre à cadre turquoise, jauges ivoire. Un voyant allumé est une gélule noire à cadre ivoire ; à surveiller, elle devient **jaune pleine**.
+
 Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuses et les rayures des onglets de test restent les mêmes.
 
 **Choisir le thème.** Au milieu du bandeau du bas, un bouton montre le thème : « Auto · Drake » en automatique, « Drake » si tu l'as choisi (une pastille de couleur sur un petit téléphone debout). Touche-le pour ouvrir la liste :
@@ -128,7 +130,7 @@ Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuse
 - **DRCTouch** ou une **marque** reste affiché, quel que soit ton vaisseau, à pied aussi.
 - L'**étoile** d'une ligne en fait le thème **par défaut** : celui qu'Auto affiche à pied, hors du jeu ou dans un vaisseau d'une marque sans thème. D'origine, c'est DRCTouch.
 
-Touche à côté du panneau pour le fermer sans rien changer. Ces réglages sont propres à chaque appareil. Anvil, Aegis, Argo, Consolidated Outland et Drake ont leur thème pour l'instant.
+Touche à côté du panneau pour le fermer sans rien changer. Ces réglages sont propres à chaque appareil. Anvil, Aegis, Argo, Consolidated Outland, Drake et Kruger ont leur thème pour l'instant.
 
 ![Choix du thème, sur une tablette](captures/theme-panneau-tablette.png)
 
@@ -163,6 +165,12 @@ Touche à côté du panneau pour le fermer sans rien changer. Ces réglages sont
 ![Page Cockpit à bord d'un Drake](captures/drake-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Drake, sur un téléphone](captures/drake-pilote-telephone.png)
+
+![Page PILOTE à bord d'un Kruger](captures/kruger-pilote-tablette.png)
+
+![Page Cockpit à bord d'un Kruger](captures/kruger-cockpit-tablette.png)
+
+![Page PILOTE à bord d'un Kruger, sur un téléphone](captures/kruger-pilote-telephone.png)
 
 ### Bandeaux du haut et du bas
 
@@ -242,8 +250,8 @@ Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces :
 | Voyant | Sens |
 | --- | --- |
 | Le nom seul, gris | Éteint |
-| Carré vert plein (sombre à cadre clair à bord d'un Aegis, à cadre jaune à bord d'un Argo, à cadre blanc à bord d'un Consolidated Outland, brun à cadre clair à bord d'un Drake) | Tout va bien |
-| Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis, carré orange plein à bord d'un Argo ou d'un Drake, carré clair à cadre jaune à bord d'un Consolidated Outland) | À surveiller |
+| Carré vert plein (sombre à cadre clair à bord d'un Aegis, à cadre jaune à bord d'un Argo, à cadre blanc à bord d'un Consolidated Outland, brun à cadre clair à bord d'un Drake, gélule noire à cadre ivoire à bord d'un Kruger) | Tout va bien |
+| Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis, carré orange plein à bord d'un Argo ou d'un Drake, carré clair à cadre jaune à bord d'un Consolidated Outland, jaune plein à bord d'un Kruger) | À surveiller |
 | Carré rouge plein | Grave |
 
 Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi de G-SAFE, ESP et CARDANS, qui sont aussi sur BORD ; sur Mobile, le milieu de la page.

@@ -31,6 +31,10 @@ test("Consolidated Outland, en deux mots, reconnu à son nom, son constructeur o
   for (const get of [ship("Consolidated Outland Mustang Alpha", "Consolidated Outland", "CNOU_Mustang_Alpha"), ship("Mustang Alpha", "Consolidated Outland"), ship("C.O. Nomad", "Consolidated Outland"), ship("CO Nomad", "Consolidated Outland"), ship("Consolidated Outland Nomad"), ship("", "", "CNOU_Nomad")]) assert.equal(shown(get), "consolidated");
 });
 
+test("Kruger reconnu", () => {
+  for (const get of [ship("Kruger L-21 Wolf", "Kruger Intergalactic", "KRIG_L21_Wolf"), ship("P-52 Merlin", "Kruger Intergalactic"), ship("Kruger P-72 Archimedes"), ship("", "", "KRIG_P52_Merlin")]) assert.equal(shown(get), "kruger");
+});
+
 test("Drake reconnu", () => {
   for (const get of [ship("Drake Cutlass Black", "Drake Interplanetary", "DRAK_Cutlass_Black"), ship("Cutlass Black", "Drake Interplanetary"), ship("Drake Clipper"), ship("", "", "DRAK_Clipper")]) assert.equal(shown(get), "drake");
 });

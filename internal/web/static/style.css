@@ -851,6 +851,19 @@ html[data-skin="drake"] {
   --frame: inset 0 0 0 1px var(--amber), inset 0 0 26px rgba(255, 170, 60, .13);
   --relief: inset 0 0 0 1px #79603a, inset 0 1px 0 rgba(255, 240, 210, .10), 0 2px 0 #000;
 }
+/* Kruger : noir épuré, cadres fins ivoire aux grands arrondis, reflets de métal sur les côtés, valeurs et actif turquoise pâle,
+   titres et onglet ouvert vert sombre à cadre turquoise, voyants en gélule. */
+html[data-skin="kruger"] {
+  --bg: #040505; --well: #000000; --surface: #0c0e0d; --raised: #1a1e1d; --raised-hi: #252a29; --raised-lo: #131615; --hollow: #181b1a; --line: #3d3e37; --edge: #96917d;
+  --text: #fbf6e4; --soft: #dcd6c1; --muted: #aea893; --gauge: #f3ecd2; --value: #7fe9d7;
+  --brand: #2a5f55; --brand-hi: #30695e; --brand-dark: #14302b; --brand-text: #7fe9d7; --on-brand: #ecfffa; --title: #1b3f38; --on-title: #7fe9d7;
+  --ok: #6fe3d0; --ok-rgb: 111, 227, 208;
+  --lit: #0a0b0a; --lit-line: #efe9d2; --minor: #ffcb3d; --minor-bg: #ffcb3d; --on-minor: #101113; --ivory: #efe9d2;
+  --radius: 20px;
+  --metal: linear-gradient(90deg, rgba(239, 233, 210, .20), transparent 6% 94%, rgba(239, 233, 210, .20));
+  --frame: inset 0 0 0 1px var(--ivory);
+  --relief: inset 0 0 0 1px #8c8875, 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -920,3 +933,16 @@ html[data-skin="drake"] .dk-instruments, html[data-skin="drake"] .dk-key[data-ki
 html[data-skin="drake"] .mfd { border-color: transparent; }
 html[data-skin="drake"] .dk-key, html[data-skin="drake"] .chip, html[data-skin="drake"] #bar #tabs button { border-radius: 4px; }
 html[data-skin="drake"] .heading, html[data-skin="drake"] .mfd-name, html[data-skin="drake"] .dbg-group, html[data-skin="drake"] .grp-title, html[data-skin="drake"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; background: var(--scan), var(--title); box-shadow: 0 0 0 3px var(--title), 0 -1px 0 3px var(--soft), 0 1px 0 3px var(--soft); }
+
+/* Kruger : grands arrondis partout, reflet de métal aux deux bords, cadre turquoise des titres et de l'onglet ouvert. */
+html[data-skin="kruger"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="kruger"] #page > .stack > .w, html[data-skin="kruger"] #page > .dbg,
+html[data-skin="kruger"] .mfd, html[data-skin="kruger"] .son-row, html[data-skin="kruger"] .dk-instruments, html[data-skin="kruger"] .dk-key[data-kind="annunciators"] { border-radius: 20px; background: var(--metal), var(--surface); box-shadow: var(--frame); }
+html[data-skin="kruger"] .dk-instruments, html[data-skin="kruger"] .dk-key[data-kind="annunciators"] { background-color: var(--well); border-radius: calc(var(--k) * .22); }
+html[data-skin="kruger"] .mfd { border-color: transparent; }
+html[data-skin="kruger"] .dk-key:not([data-kind="annunciators"]) { border-radius: calc(var(--k) * .17); }
+html[data-skin="kruger"] .btn, html[data-skin="kruger"] .chip, html[data-skin="kruger"] #bar #tabs button { border-radius: 14px; }
+html[data-skin="kruger"] .heading, html[data-skin="kruger"] .mfd-name, html[data-skin="kruger"] .dbg-group, html[data-skin="kruger"] .grp-title, html[data-skin="kruger"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 8px; box-shadow: 0 0 0 3px var(--title), 0 0 0 4px var(--ok); }
+html[data-skin="kruger"] #bar #tabs button[aria-current="page"]:not(.tab-test) { box-shadow: inset 0 0 0 2px var(--ok); }
+html[data-skin="kruger"] #band { border-bottom-color: var(--ivory); } html[data-skin="kruger"] #foot { border-top-color: var(--ivory); }
+html[data-skin="kruger"][data-nav="rail"] #bar { border-right-color: var(--ivory); } html[data-skin="kruger"][data-nav="bar"] #bar { border-top-color: var(--ivory); }
+html[data-skin="kruger"] .dk-lampbox::before, html[data-skin="kruger"] .ann span, html[data-skin="kruger"] .pp-pill { border-radius: 999px; }
