@@ -145,6 +145,40 @@ test("thème montré : le choix à la main d'abord, puis la marque du vaisseau, 
   assert.deepEqual(settings("inconnu", "auto"), { choice: AUTO, fallback: BASE }, "valeurs inconnues : celles d'origine");
 });
 
+// Page neuve avec ce stockage, puis « hello » du PC : ce qui est montré, gardé et envoyé.
+function hello(saved, fromPC, open = true) {
+  const p = runPage(["jump-core.js", "band-core.js", "deck-core.js", "skin-core.js", "jump.js", "band.js", "skin.js", "theme.js"], { device: {}, buttons: {} }, "theme, setTheme", { getItem: (k) => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem() {} });
+  if (open) p.onMessage({ t: "hello", buttons: {}, device: { theme: fromPC } });
+  return { ...p, skin: () => p.document.documentElement.dataset.skin, themes: () => p.sent.filter((m) => m.t === "theme").map((m) => m.theme) };
+}
+const stored = (choice, fallback, at) => ({ "drctouch.theme": choice, "drctouch.theme.defaut": fallback, "drctouch.theme.date": String(at) });
+
+test("thème gardé sur le PC : retrouvé quand le navigateur est vidé ou l'adresse du PC changée", () => {
+  const saved = {}, p = hello(saved, { choice: "auto", fallback: "argo", at: 5 });
+  assert.equal(p.skin(), "argo"); assert.deepEqual(saved, stored("auto", "argo", 5), "copie pour la prochaine ouverture"); assert.deepEqual(p.themes(), []);
+  assert.equal(hello({ ...saved }, null, false).skin(), "argo", "page rechargée, avant même la liaison");
+});
+
+test("thème réglé avant cette fonction (sans date) : repris une fois sur le PC, sinon le PC vaut", () => {
+  const saved = { "drctouch.theme.defaut": "drake" }, p = hello(saved, undefined);
+  assert.equal(p.skin(), "drake"); assert.equal(p.themes().length, 1);
+  const { at, ...sent } = p.themes()[0];
+  assert.deepEqual(sent, { choice: "auto", fallback: "drake" }); assert.ok(at > 0); assert.equal(saved["drctouch.theme.date"], String(at));
+  assert.deepEqual(hello(saved, p.themes()[0]).themes(), [], "déjà sur le PC : plus d'envoi");
+  assert.equal(hello({ "drctouch.theme": "anvil" }, { choice: "rsi", fallback: "argo", at: 5 }).skin(), "rsi");
+  const fresh = {}; assert.deepEqual(hello(fresh, undefined).themes(), [], "jamais réglé : rien à envoyer"); assert.deepEqual(fresh, {});
+});
+
+test("thème différent sur l'appareil et le PC : le plus récent vaut, même choisi sans liaison", () => {
+  const saved = stored("anvil", "argo", 5), p = hello(saved, null, false);
+  p.app.ws.readyState = 3; p.setTheme({ choice: "misc" }); assert.deepEqual(p.themes(), [], "PC injoignable : gardé sur l'appareil");
+  p.app.ws.readyState = 1; p.onMessage({ t: "hello", buttons: {}, device: { theme: { choice: "anvil", fallback: "argo", at: 5 } } });
+  assert.equal(p.skin(), "misc"); assert.equal(p.themes()[0].choice, "misc", "envoyé à la reconnexion");
+  assert.equal(hello(stored("anvil", "argo", 5), { choice: "origin", fallback: "argo", at: 9 }).skin(), "origin", "PC plus récent");
+  const odd = hello(stored("anvil", "argo", 5), { choice: "zzz", fallback: "zzz", at: 9 });
+  assert.equal(odd.skin(), undefined, "valeur inconnue : réglages d'origine"); assert.deepEqual(odd.themes(), []);
+});
+
 test("sélecteur : bouton entre CrimeStat et solde, choix qui ferme, étoile qui règle le défaut, réglages gardés", () => {
   const saved = {}, p = runPage(["jump-core.js", "band-core.js", "deck-core.js", "skin-core.js", "jump.js", "band.js", "skin.js", "theme.js"], { device: {}, buttons: {} }, "theme", { getItem: (k) => saved[k] ?? null, setItem: (k, v) => { saved[k] = v; }, removeItem() {} });
   const foot = p.document.querySelector("#foot"), panel = p.document.querySelector("#themes"), button = foot.one("theme-button"), html = p.document.documentElement;
@@ -164,7 +198,9 @@ test("sélecteur : bouton entre CrimeStat et solde, choix qui ferme, étoile qui
   row("Anvil").one("theme-pick").fire("click");
   assert.equal(panel.hidden, true); assert.equal(label(), "Anvil"); assert.equal(html.dataset.skin, "anvil");
   board("DRAK_Clipper"); assert.equal(label(), "Anvil", "reste, quel que soit le vaisseau");
-  assert.deepEqual(saved, { "drctouch.theme.defaut": "argo", "drctouch.theme": "anvil" });
+  const { "drctouch.theme.date": date, ...kept } = saved;
+  assert.deepEqual(kept, { "drctouch.theme.defaut": "argo", "drctouch.theme": "anvil" }); assert.ok(Number(date) > 0);
+  assert.deepEqual(p.sent.filter((m) => m.t === "theme").at(-1).theme, { choice: "anvil", fallback: "argo", at: Number(date) }, "envoyé au PC à chaque choix");
   row("DRCTouch").one("theme-pick").fire("click"); assert.ok(!("skin" in html.dataset));
   board("ZZZZ_Inconnu"); row("Auto").one("theme-pick").fire("click");
   const real = Date.now; Date.now = () => real() + HOLD_MS; board("ZZZZ_Inconnu"); Date.now = real;

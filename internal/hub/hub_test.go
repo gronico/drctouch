@@ -380,3 +380,45 @@ func TestKeepAlive(t *testing.T) {
 		t.Fatalf("%d réglages, 2 attendus", n)
 	}
 }
+
+// Le thème d'un appareil : reçu dans le hello, enregistré à son nom seulement,
+// refusé avec un message s'il est inconnu.
+func TestThemePerDevice(t *testing.T) {
+	reg, err := security.OpenRegistry(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tokens := map[string]string{}
+	for _, name := range []string{"Tablette", "Téléphone"} {
+		if _, tokens[name], err = reg.Pair(reg.NewPairing().Code, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e := newEnv(t)
+	e.hub.auth, e.hub.opt.SetTheme = reg, reg.SetTheme
+	set := func(name, choice string) {
+		c := e.dial(t, tokens[name])
+		c.next("hello")
+		c.send(map[string]any{"t": "theme", "theme": map[string]any{"choice": choice, "fallback": "argo", "at": 7}})
+		c.send(map[string]any{"t": "ping", "ts": 1})
+		c.next("pong") // les messages sont traités dans l'ordre
+	}
+	set("Tablette", "drake")
+	set("Téléphone", "auto")
+	for name, want := range map[string]string{"Tablette": "drake", "Téléphone": "auto"} {
+		c := e.dial(t, tokens[name])
+		th, _ := c.next("hello")["device"].(map[string]any)["theme"].(map[string]any)
+		if th["choice"] != want || th["fallback"] != "argo" || th["at"] != 7.0 {
+			t.Errorf("%s : thème = %v", name, th)
+		}
+	}
+	c := e.dial(t, tokens["Tablette"])
+	c.next("hello")
+	c.send(map[string]any{"t": "theme", "theme": map[string]any{"choice": "zzz", "fallback": "argo", "at": 8}})
+	if r := c.next("result"); r["status"] != "ERROR" || r["button"] != "theme" {
+		t.Errorf("thème inconnu : %v", r)
+	}
+	if d, _ := reg.Authenticate(tokens["Tablette"]); d.Theme == nil || d.Theme.Choice != "drake" {
+		t.Errorf("thème après un refus : %+v", d.Theme)
+	}
+}

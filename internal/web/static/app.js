@@ -105,6 +105,7 @@ function onMessage(m) {
       app.hello = m;
       app.pingTimer = setInterval(() => send({ t: "ping", ts: Date.now() }), 2000);
       held.reconnected();
+      if (typeof themeOnHello === "function") themeOnHello(m.device && m.device.theme); // thème gardé sur le PC (skin.js)
       buildTabs();
       showPage(pickPage());
       break;

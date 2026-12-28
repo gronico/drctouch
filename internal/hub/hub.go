@@ -59,8 +59,10 @@ type Options struct {
 	// appareils quand il change.
 	Modes map[string]Mode
 	// Audio est le mélangeur de volume (onglet Son) ; nil = pas d'onglet Son.
-	Audio  AudioSource
-	Logger *slog.Logger
+	Audio AudioSource
+	// SetTheme garde le thème choisi sur un appareil ; nil = rien n'est gardé.
+	SetTheme func(device string, t security.Theme) error
+	Logger   *slog.Logger
 	// SkipRequestCheck désactive CheckRequest (tests uniquement).
 	SkipRequestCheck bool
 }

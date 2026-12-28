@@ -85,7 +85,11 @@ func (w *writer) hello(ctx context.Context) error {
 		m = w.c.h.opt.Hello(w.c.dev)
 	}
 	m["t"] = "hello"
-	m["device"] = map[string]any{"id": w.c.dev.ID, "name": w.c.dev.Name}
+	dev := map[string]any{"id": w.c.dev.ID, "name": w.c.dev.Name}
+	if w.c.dev.Theme != nil {
+		dev["theme"] = w.c.dev.Theme
+	}
+	m["device"] = dev
 	return w.out(ctx, m)
 }
 

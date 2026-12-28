@@ -44,7 +44,7 @@ Pour essayer sans le jeu : `DRCTouch.exe -fake` démarre un faux jeu intégré q
 | `actions.json` | Les boutons autorisés et ce qu'ils font |
 | `layout.json` | Les pages et leurs widgets |
 | `deck.json` | Les modèles, pages et touches de l'onglet Deck (repris de StarDeck) |
-| `devices.json` | Appareils appairés (jetons stockés hachés) |
+| `devices.json` | Appareils appairés (jetons stockés hachés) et thème choisi sur chacun |
 | `tls\ca.crt`, `tls\ca-key.bin` | Autorité de certification locale (clé chiffrée avec DPAPI) |
 | `actions-du-jeu.json` | Actions natives que le jeu accepte, relues à chaque connexion |
 | `journal-actions.jsonl` | Journal de toutes les actions déclenchées |

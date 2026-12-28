@@ -434,6 +434,9 @@ try {
   await page.reload();
   if ((await skinOf(page)) !== "drake") fail("thème choisi à la main : gardé, posé dès l'ouverture");
   await waitFor(() => page.locator(".theme-button").isVisible(), "page rechargée");
+  await page.evaluate(() => { for (const k of ["drctouch.theme", "drctouch.theme.defaut", "drctouch.theme.date"]) localStorage.removeItem(k); });
+  await page.reload();
+  await waitFor(async () => (await skinOf(page)) === "drake" && (await page.evaluate(() => localStorage.getItem("drctouch.theme.defaut"))) === "aegis", "thème et défaut retrouvés sur le PC, stockage du navigateur vidé");
   await pick("Auto");
   await waitFor(async () => (await skinOf(page)) === "rsi", "Auto : la marque du vaisseau, avant le défaut");
   await page.click(".theme-button");

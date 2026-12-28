@@ -10,7 +10,6 @@
     if (rule) for (const v of ["surface", "brand", "ok"]) node.style.setProperty("--s-" + v, rule.style.getPropertyValue("--" + v));
     return node;
   };
-  const save = (key, v) => { try { localStorage.setItem(key, v); } catch (e) { /* stockage refusé : le temps de la page */ } };
 
   // Bouton du bandeau : « Auto · Drake », ou « Drake » pour un choix à la main.
   const button = el("button", "theme-button"), dot = el("span", "theme-dot"), mode = el("span", "theme-mode", "Auto ·"), name = el("span", "theme-name");
@@ -29,13 +28,13 @@
     if (note) text.append(el("small", "", note));
     pick.append(logo, text);
     if (id !== SkinCore.AUTO) pick.append(swatch(id));
-    pick.addEventListener("click", () => { theme.choice = id; save(THEME_KEY, id); applyTheme(); draw(); close(); });
+    pick.addEventListener("click", () => { setTheme({ choice: id }); draw(); close(); });
     node.append(pick);
     let star = null;
     if (id !== SkinCore.AUTO) {
       star = el("button", "theme-star");
       setAttr(star, "aria-label", "Par défaut : " + title);
-      star.addEventListener("click", () => { theme.fallback = id; save(THEME_DEFAULT_KEY, id); applyTheme(); draw(); });
+      star.addEventListener("click", () => { setTheme({ fallback: id }); draw(); });
       node.append(star);
     }
     list.append(node);

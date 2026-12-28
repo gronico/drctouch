@@ -16,6 +16,13 @@
   const known = (id) => THEMES.some((t) => t.id === id);
   // Réglages gardés sur l'appareil : choix (« auto » ou un thème) et thème par défaut. Valeur inconnue : ceux d'origine.
   const settings = (choice, fallback) => ({ choice: known(choice) ? choice : AUTO, fallback: known(fallback) ? fallback : BASE });
+  // À la connexion, réglage de l'appareil et réglage gardé sur le PC (null : aucun) : le plus récent vaut, le PC à égalité.
+  // « send » : c'est celui de l'appareil, à enregistrer sur le PC (choix fait hors connexion, ou d'avant cette fonction).
+  // at : date du choix ; own : l'appareil a un réglage, même sans date.
+  function agree(mine, own, saved) {
+    if (own && (!saved || mine.at > saved.at)) return { ...mine, send: true };
+    return saved ? { ...settings(saved.choice, saved.fallback), at: saved.at, send: false } : { ...mine, send: false };
+  }
   // Thème à montrer. auto : habillage du vaisseau (Skin.next), "" sans marque reconnue ; alors le thème par défaut.
   const shownTheme = ({ choice, fallback }, auto) => (choice !== AUTO ? choice : auto || fallback);
   // Constructeur inconnu un instant (changement de page, coupure brève) : l'habillage reste, sans clignoter.
@@ -43,7 +50,7 @@
     }
   }
 
-  const api = { PATHS, SKINS, BASE, AUTO, THEMES, settings, shownTheme, HOLD_MS, maker, Skin };
+  const api = { PATHS, SKINS, BASE, AUTO, THEMES, settings, agree, shownTheme, HOLD_MS, maker, Skin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SkinCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

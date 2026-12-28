@@ -29,6 +29,7 @@ type Device struct {
 	TokenHash string    `json:"token_hash"` // SHA-256 du jeton ; le jeton n'est jamais stocké
 	Created   time.Time `json:"created"`
 	LastSeen  time.Time `json:"last_seen"`
+	Theme     *Theme    `json:"theme,omitempty"` // couleurs choisies sur l'appareil (theme.go)
 }
 
 // Erreurs d'appairage et d'authentification.
@@ -129,7 +130,7 @@ func (r *Registry) Pair(code, name string) (Device, string, error) {
 		name = string(letters[:maxName]) // en caractères, pour ne pas couper une lettre accentuée
 	}
 	token := randomString(32)
-	d := &Device{ID: randomHex(8), Name: name, TokenHash: hash(token), Created: now, LastSeen: now}
+	d := &Device{ID: randomHex(8), Name: name, TokenHash: hash(token), Created: now, LastSeen: now, Theme: r.themeOfLocked(name)}
 	r.devices[d.ID] = d
 	if err := r.saveLocked(); err != nil {
 		delete(r.devices, d.ID)

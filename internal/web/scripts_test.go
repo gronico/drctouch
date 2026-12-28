@@ -2,8 +2,11 @@ package web
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"drctouch/internal/security"
 )
 
 // Un fichier de la page (static/), en texte.
@@ -98,5 +101,21 @@ func TestInnerHTMLOnlyForIcons(t *testing.T) {
 				t.Errorf("%s:%d : HTML brut interdit : %s", name, i+1, strings.TrimSpace(line))
 			}
 		}
+	}
+}
+
+// La liste des thèmes que le PC accepte (security.Themes) est celle de la page.
+func TestThemesMatchPage(t *testing.T) {
+	js := pageFile(t, "skin-core.js")
+	table := regexp.MustCompile(`const SKINS = \{([^}]+)\}`).FindStringSubmatch(js)
+	if table == nil {
+		t.Fatal("skin-core.js : table SKINS introuvable")
+	}
+	page := []string{"drctouch"}
+	for _, m := range regexp.MustCompile(`: "([a-z]+)"`).FindAllStringSubmatch(table[1], -1) {
+		page = append(page, m[1])
+	}
+	if !slices.Equal(page, security.Themes) {
+		t.Errorf("page : %v\nPC : %v", page, security.Themes)
 	}
 }

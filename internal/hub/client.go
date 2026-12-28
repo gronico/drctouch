@@ -29,6 +29,8 @@ type inMsg struct {
 	Name   string   `json:"name,omitempty"`
 	// Audio est une commande de la page Son (voir audio.Command).
 	Audio json.RawMessage `json:"audio,omitempty"`
+	// Theme est le thème choisi sur l'appareil.
+	Theme *security.Theme `json:"theme,omitempty"`
 }
 
 // client est un appareil connecté.
@@ -121,6 +123,15 @@ func (c *client) receive(ctx context.Context, m inMsg) {
 		// glisser un curseur, la dernière valeur l'emporte.
 		if err := a.Apply(m.Audio); err != nil {
 			c.send(map[string]any{"t": "result", "id": m.ID, "button": "son", "status": actions.StatusError, "message": err.Error()})
+		}
+	case "theme":
+		if c.h.opt.SetTheme == nil || m.Theme == nil {
+			return
+		}
+		// Rare et court : écrit ici, dans l'ordre des messages.
+		if err := c.h.opt.SetTheme(c.dev.ID, *m.Theme); err != nil {
+			c.h.opt.Logger.Warn("thème non enregistré", "appareil", c.dev.Name, "erreur", err)
+			c.send(map[string]any{"t": "result", "id": m.ID, "button": "theme", "status": actions.StatusError, "message": err.Error()})
 		}
 	case "ping":
 		c.send(map[string]any{"t": "pong", "ts": m.TS})

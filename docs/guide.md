@@ -154,6 +154,8 @@ Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuse
 - **DRCTouch** ou une **marque** reste affiché, quel que soit ton vaisseau, à pied aussi.
 - L'**étoile** d'une ligne en fait le thème **par défaut** : celui qu'Auto affiche à pied, hors du jeu ou quand la marque du vaisseau n'est pas reconnue. D'origine, c'est DRCTouch.
 
+Le choix et l'étoile sont **enregistrés sur le PC**, pour chaque appareil : ils restent après une mise à jour, un redémarrage de DRCTouch ou un nettoyage du navigateur. Si tu appaires de nouveau un appareil, donne-lui le **même nom** pour retrouver son thème. Supprimer l'appareil dans la page d'administration efface aussi son thème, sauf si un autre appareil du même nom le garde. Un choix fait pendant que le PC est injoignable est envoyé à la reconnexion.
+
 Touche à côté du panneau pour le fermer sans rien changer. Ces réglages sont propres à chaque appareil. Anvil, Aegis, Argo, Consolidated Outland, Drake, Kruger, Mirai, Origin, RSI, Banu, Gatac, Crusader, MISC, Esperia, Greycat, Aopoa, Vanduul et Tumbril ont leur thème pour l'instant.
 
 ![Choix du thème, sur une tablette](captures/theme-panneau-tablette.png)

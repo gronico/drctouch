@@ -154,6 +154,7 @@ func (a *App) openHub(context.Context) error {
 	a.Hub = hub.New(a.Store, a.Engine, a.Registry, hub.Options{
 		Interval: time.Duration(a.Config.Settings().IntervalMs) * time.Millisecond,
 		Audio:    a.Audio,
+		SetTheme: a.Registry.SetTheme,
 		Logger:   a.log,
 		Modes:    a.modes(),
 		Link:     func() (string, string) { l, m := a.Game.Link(); return string(l), m },
