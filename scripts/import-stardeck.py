@@ -87,8 +87,8 @@ IFCS_ORDER = [
 MOBILE_PAGES = {
     "Flight": [
         "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode v_flightready",
-        "gear vtol ann_hit ann_prox ann_shld lights ann_misl ann_wpn v_invoke_ping",
-        "ifcs_coupled ifcs_cruise boost ann_thr status ann_radr v_emergency_exit ifcs_speed_limiter v_atc_request",
+        "gear vtol lights annunciators . . light_amp v_target_hail v_invoke_ping",
+        "ifcs_coupled ifcs_cruise boost v_toggle_docking_request status v_atc_loading_area_request v_emergency_exit ifcs_speed_limiter v_atc_request",
     ],
     "Ship": [
         "pwr_shields pwr_engines pwr_weapons Settings g_current wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
@@ -120,6 +120,12 @@ MOBILE_PAGES = {
 # Pages de StarDeck réunies avec PILOTE (merge_modes), par mode opérateur du jeu.
 MODE_PAGES = {"MINING": "Mining", "SALVAGE": "Salvage", "SCANNING": "Scanning"}
 
+# Bloc de voyants de PILOTE (group_lamps) : ses voyants, dans l'ordre du cockpit, sa largeur en cases sur chaque
+# modèle, puis les touches de BORD qui prennent les cases libérées sur la Tablette.
+LAMPS = ["ann_pwr", "ann_wpn", "ann_thr", "ann_shld", "ann_cool", "ann_qdrv", "ann_radr", "ann_prox", "ann_hit", "ann_misl"]
+LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
+LAMPS_BESIDE = ["ifcs_g_safe", "ifcs_esp", "wpn_gimbal"]
+
 # Zone Mode OP de PILOTE sur Mobile : ses places (colonne, rangée), puis leurs touches pour chaque mode.
 MOBILE_ZONE = [(1, 0), (8, 0), (1, 1), (7, 1), (8, 1), (1, 2), (6, 2), (7, 2), (8, 2)]
 MOBILE_MODES = {
@@ -127,8 +133,8 @@ MOBILE_MODES = {
               "v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_atc_request",
     "SALVAGE": "v_salvage_toggle_gimbal_mode v_salvage_focus_fracture v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate "
                "v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_atc_request",
-    "SCANNING": "v_scanning_trigger_scan v_toggle_docking_request v_inc_scan_focus_level v_target_hail v_invoke_ping "
-                "v_dec_scan_focus_level v_emergency_exit v_atc_loading_area_request v_atc_request",
+    "SCANNING": "v_scanning_trigger_scan v_flightready v_inc_scan_focus_level v_target_hail v_invoke_ping "
+                "v_dec_scan_focus_level v_emergency_exit ifcs_speed_limiter v_atc_request",
 }
 
 # Dossiers de Mobile que la Tablette n'a pas : page d'où ils s'ouvrent et icône.
@@ -436,6 +442,19 @@ def merge_modes(decks: list) -> None:
             d["pages"].remove(page)
 
 
+def group_lamps(decks: list) -> None:
+    """Réunit les voyants d'alerte de PILOTE en un bloc au début de leur rangée, suivi des touches de LAMPS_BESIDE."""
+    for d in decks:
+        pages = {p["name"]: p for p in d["pages"]}
+        flight, ship = pages["Flight"], {k.get("field"): k for k in pages["Ship"]["keys"]}
+        y = next(k["y"] for k in flight["keys"] if k["kind"] == "annunciator")
+        keys = [k for k in flight["keys"] if k["kind"] != "annunciator"]
+        width = LAMPS_WIDTH[d["id"]]
+        keys.append({"x": 0, "y": y, "kind": "annunciators", "w": width, "fields": LAMPS})
+        keys += [{**ship[f], "x": width + i, "y": y} for i, f in enumerate(LAMPS_BESIDE)]
+        flight["keys"] = sorted(keys, key=lambda k: (k["y"], k["x"]))
+
+
 def all_keys(p: dict) -> list:
     """Touches d'une page, avec celles de tous les modes de sa zone Mode OP."""
     return p["keys"] + [k for keys in p.get("modes", {}).values() for k in keys]
@@ -476,6 +495,9 @@ def build_mobile(decks: list) -> None:
         if p.get("folder") and p.get("parent") == "On Foot" and p["name"] not in MOBILE_FOLDERS:
             page["parent"] = "Emotes"
         page["keys"] = [{**pool[n], "x": i % 9, "y": i // 9} for i, n in enumerate(names) if n != "."]
+        for k in page["keys"]:
+            if k["kind"] == "annunciators":
+                k["w"] = LAMPS_WIDTH["mobile"]
         if p["name"] == "Flight":
             page["modes"] = {mode: [{**pool[n], "x": x, "y": y} for n, (x, y) in zip(row.split(), MOBILE_ZONE, strict=True)]
                              for mode, row in MOBILE_MODES.items()}
@@ -551,6 +573,7 @@ def main() -> int:
     drop_dials(decks)
     merge_social(decks)
     merge_modes(decks)
+    group_lamps(decks)
     build_mobile(decks)
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
         if k.get("game_action") in LONG_PRESS:
@@ -566,7 +589,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION retirées, les deux bandes INSTRUMENTS réunies en une zone d'affichage, touches CRIMESTAT, MISSION, DÉPLAC, RÔLE et UEC retirées d'À PIED, SOCIAL réunie avec À PIED, MINAGE, RÉCUP et SCAN réunies avec PILOTE (zone Mode OP)",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION retirées, les deux bandes INSTRUMENTS réunies en une zone d'affichage, touches CRIMESTAT, MISSION, DÉPLAC, RÔLE et UEC retirées d'À PIED, SOCIAL réunie avec À PIED, MINAGE, RÉCUP et SCAN réunies avec PILOTE (zone Mode OP), voyants d'alerte de PILOTE réunis en un bloc",
         },
         "switch": SWITCH,
         "fields": fields,

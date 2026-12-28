@@ -303,6 +303,27 @@
     }[v] || { lamp: "unknown", flash: false };
   }
 
+  // Nom d'un voyant dans le bloc de PILOTE : celui du cockpit (PWR, WPN, QTM…), tiré de son chemin.
+  function lampName(field) {
+    const id = String((field && field.path) || "").split(".").pop();
+    return id === "qdrv" ? "QTM" : id.toUpperCase();
+  }
+  // État d'un voyant en toutes lettres, pour le nom accessible.
+  const LAMP_FR = { off: "éteint", nominal: "normal", minor: "à surveiller", major: "grave", unknown: "pas de donnée" };
+
+  // Places de la grille : les touches larges (« w » cases, bloc de voyants), par place, et les places
+  // qu'elles couvrent. Coupées au bord de la grille ; une touche de la zone Mode OP a toujours une case.
+  function wideKeys(keys, columns, zone) {
+    const span = new Map(), covered = new Set();
+    for (const k of keys) {
+      const n = Math.min(Math.floor(Number(k.w)) || 1, columns - k.x);
+      if (n < 2 || zone.has(placeOf(k))) continue;
+      span.set(placeOf(k), n);
+      for (let i = 1; i < n; i++) covered.add(placeOf({ x: k.x + i, y: k.y }));
+    }
+    return { span, covered };
+  }
+
   // ---------- Place du joueur (context.rs) ----------
 
   // Régime : on_foot, eva, vehicle_atmo, vehicle_space, unknown ; siège : pilot, gunner, crew, null.
@@ -593,7 +614,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, fitText, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, fitText, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

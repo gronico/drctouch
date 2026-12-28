@@ -57,6 +57,8 @@ type deckKey struct {
 	Long                string
 	GameAction          string `json:"game_action"`
 	Also                []string
+	W                   int      // largeur en cases ; 0 : une
+	Fields              []string // bloc de voyants
 	Settings            map[string]any
 }
 
@@ -92,7 +94,7 @@ func loadDeck(t testing.TB) deckFile {
 var deckKinds = map[string]bool{
 	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
 	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
-	"operator-mode": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
+	"annunciators": true, "operator-mode": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
 }
 
 // Molettes que deck.js sait dessiner.
@@ -147,15 +149,17 @@ func TestDeckProfiles(t *testing.T) {
 			seen := map[string]bool{}
 			columns, rows := cmp.Or(p.Columns, m.Columns), cmp.Or(p.Rows, m.Rows)
 			for _, k := range p.Keys {
-				at := fmt.Sprintf("%d,%d", k.X, k.Y)
-				if seen[at] {
-					t.Errorf("%s : deux touches en %s", where, at)
+				for x := k.X; x < k.X+max(k.W, 1); x++ { // une touche large occupe toutes ses cases
+					at := fmt.Sprintf("%d,%d", x, k.Y)
+					if seen[at] {
+						t.Errorf("%s : deux touches en %s", where, at)
+					}
+					seen[at] = true
 				}
-				seen[at] = true
 			}
 			for _, k := range p.all() {
 				at := fmt.Sprintf("%d,%d", k.X, k.Y)
-				if k.X < 0 || k.Y < 0 || k.X >= columns || k.Y >= rows {
+				if k.X < 0 || k.Y < 0 || k.X+max(k.W, 1) > columns || k.Y >= rows {
 					t.Errorf("%s : touche %s hors de la grille", where, at)
 				}
 				if !deckKinds[k.Kind] {
@@ -172,9 +176,9 @@ func TestDeckProfiles(t *testing.T) {
 				if k.Kind == "trigger" && !official[k.GameAction] {
 					t.Errorf("%s %s : action %q absente de la liste officielle", where, at, k.GameAction)
 				}
-				if k.Field != "" {
-					if _, ok := d.Fields[k.Field]; !ok {
-						t.Errorf("%s %s : valeur %q absente du catalogue", where, at, k.Field)
+				for _, f := range append(slices.Clone(k.Fields), k.Field) {
+					if _, ok := d.Fields[f]; f != "" && !ok {
+						t.Errorf("%s %s : valeur %q absente du catalogue", where, at, f)
 					}
 				}
 				if k.Kind == "state-toggle" && d.Fields[k.Field].Toggle == "" && d.Fields[k.Field].Cycle == nil {
@@ -358,10 +362,10 @@ func TestDeckModeZone(t *testing.T) {
 			"SCANNING": "v_invoke_ping v_scanning_trigger_scan v_inc_scan_focus_level v_dec_scan_focus_level v_atc_request v_target_hail v_toggle_docking_request",
 		},
 		"mobile": {
-			"":         "quantum-drive v_flightready vtol ann_wpn v_invoke_ping ifcs_cruise v_emergency_exit ifcs_speed_limiter v_atc_request",
+			"":         "quantum-drive v_flightready vtol v_target_hail v_invoke_ping ifcs_cruise v_emergency_exit ifcs_speed_limiter v_atc_request",
 			"MINING":   "v_toggle_mining_laser_type v_scanning_trigger_scan v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_atc_request",
 			"SALVAGE":  "v_salvage_toggle_gimbal_mode v_salvage_focus_fracture v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_atc_request",
-			"SCANNING": "v_scanning_trigger_scan v_toggle_docking_request v_inc_scan_focus_level v_target_hail v_invoke_ping v_dec_scan_focus_level v_emergency_exit v_atc_loading_area_request v_atc_request",
+			"SCANNING": "v_scanning_trigger_scan v_flightready v_inc_scan_focus_level v_target_hail v_invoke_ping v_dec_scan_focus_level v_emergency_exit ifcs_speed_limiter v_atc_request",
 		},
 	}
 	line := func(keys []deckKey, places map[[2]int]bool) string {
@@ -406,6 +410,56 @@ func TestDeckModeZone(t *testing.T) {
 				}
 				if got := line(keys, places); got != w {
 					t.Errorf("%s, zone Mode OP, mode %q : %s\nattendu : %s", m.ID, mode, got, w)
+				}
+			}
+		}
+	}
+}
+
+// PILOTE : les dix voyants dans un seul bloc, dans l'ordre du cockpit, plus aucun voyant séparé ; aucune place
+// vide, aucune touche en double, dans aucun mode. Sur Mobile, le repli par blocs de colonnes ne le coupe pas.
+func TestDeckLampBlock(t *testing.T) {
+	lamps := strings.Fields("ann_pwr ann_wpn ann_thr ann_shld ann_cool ann_qdrv ann_radr ann_prox ann_hit ann_misl")
+	at := map[string][3]int{"tablette": {0, 1, 4}, "mobile": {3, 1, 3}} // colonne, rangée, largeur
+	for _, m := range loadDeck(t).Decks {
+		for _, p := range m.Pages {
+			blocks := 0
+			for _, k := range p.all() {
+				if k.Kind == "annunciator" {
+					t.Errorf("%s/%s : voyant %s hors du bloc", m.ID, p.Name, k.Field)
+				}
+				if k.Kind != "annunciators" {
+					continue
+				}
+				blocks++
+				if p.Name != "Flight" || [3]int{k.X, k.Y, k.W} != at[m.ID] || !slices.Equal(k.Fields, lamps) {
+					t.Errorf("%s/%s : bloc de voyants en %d,%d sur %d cases : %v", m.ID, p.Name, k.X, k.Y, k.W, k.Fields)
+				}
+				if m.Fold > 0 && k.X/m.Fold != (k.X+k.W-1)/m.Fold {
+					t.Errorf("%s : bloc de voyants coupé par le repli", m.ID)
+				}
+			}
+			if p.Name != "Flight" {
+				continue
+			}
+			if blocks != 1 {
+				t.Errorf("%s : %d blocs de voyants", m.ID, blocks)
+			}
+			for _, mode := range append([]string{""}, slices.Sorted(maps.Keys(p.Modes))...) {
+				shown, cells := map[[2]int]string{}, 0
+				for _, k := range append(slices.Clone(p.Keys), p.Modes[mode]...) {
+					shown[[2]int{k.X, k.Y}] = k.id() // la touche du mode remplace celle de PILOTE
+					cells += max(k.W, 1)
+				}
+				if mode == "" && cells != m.Columns*m.Rows {
+					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows)
+				}
+				seen := map[string]bool{}
+				for _, id := range shown {
+					if seen[id] {
+						t.Errorf("%s, mode %q : %s en double", m.ID, mode, id)
+					}
+					seen[id] = true
 				}
 			}
 		}
@@ -469,7 +523,6 @@ func TestDeckOnFootWithSocial(t *testing.T) {
 func TestDeckWeaponsInShip(t *testing.T) {
 	want := []string{"wpn_gimbal", "wpn_stagger", "wpn_prec_lines", "wpn_single_pip", "wpn_lag_pip", "wpn_pip_fade", "wpn_magnified"}
 	for _, m := range loadDeck(t).Decks {
-		shown := map[string]bool{} // valeurs de PILOTE et BORD
 		ship := map[string]bool{}
 		for _, p := range m.Pages {
 			if p.Name == "Ship Weapons" {
@@ -478,9 +531,6 @@ func TestDeckWeaponsInShip(t *testing.T) {
 			for _, k := range p.Keys {
 				if p.Name == "Ship" {
 					ship[k.Field] = true
-				}
-				if p.Name == "Ship" || p.Name == "Flight" {
-					shown[k.Field] = true
 				}
 			}
 		}
@@ -491,9 +541,6 @@ func TestDeckWeaponsInShip(t *testing.T) {
 			if !ship[f] {
 				t.Errorf("%s : %s absent de BORD", m.ID, f)
 			}
-		}
-		if !shown["ann_thr"] {
-			t.Errorf("%s : voyant ann_thr ni sur PILOTE ni sur BORD", m.ID)
 		}
 	}
 }

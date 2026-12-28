@@ -110,7 +110,7 @@ Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent t
 
 ### Couleurs de ton vaisseau
 
-À bord d'un **Anvil**, toute la page prend les couleurs de son cockpit : vert d'eau lumineux sur fond presque noir, cadres clairs, titres et onglet ouvert en bandeau clair. Les voyants d'alerte s'allument comme dans le jeu : le nom seul quand le voyant est éteint, un carré plein quand tout va bien, un **cadre jaune** à surveiller, tout en **rouge** quand c'est grave. Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuses et les rayures des onglets de test restent les mêmes.
+À bord d'un **Anvil**, toute la page prend les couleurs de son cockpit : vert d'eau lumineux sur fond presque noir, cadres clairs, titres et onglet ouvert en bandeau clair. Les voyants d'alerte s'allument comme dans le jeu, avec un **cadre jaune** à surveiller ([bloc de voyants](#onglet-deck)). Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuses et les rayures des onglets de test restent les mêmes.
 
 C'est automatique : la page change dès que tu prends place, et reprend ses couleurs habituelles environ deux secondes après que tu as quitté le vaisseau, ou tout de suite si tu passes dans le vaisseau d'un autre constructeur. Seul Anvil a son habillage pour l'instant.
 
@@ -185,13 +185,24 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 | Récupération | RÉC CARD (cardan), MOD G, MOD D, MOD STR (modificateurs), RÉC FRAC (fracture), RÉC DÉS (désintégration), ATC |
 | Scan | PING, SCAN, FOCUS +, FOCUS −, ATC, HÉLER, AMARRAGE |
 
-Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces : le moteur quantique, PRÊT VOL, VTOL, le voyant ARMES, PING, le régulateur, SORTIE URG, le limiteur et ATC y laissent la place aux touches du mode, avec le faisceau de récupération en plus. ATC reste toujours en bas à droite. Un trait entoure les touches de la zone quand un mode les a changées. Elle change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui. Le ping automatique continue même quand la touche PING n'est pas affichée (minage et récupération sur Tablette, récupération sur Mobile) ; pour l'arrêter, reviens à un mode qui la montre, ou va sur À PIED (Tablette).
+Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces : le moteur quantique, PRÊT VOL, VTOL, HÉLER, PING, le régulateur, SORTIE URG, le limiteur et ATC y laissent la place aux touches du mode, avec le faisceau de récupération en plus. ATC reste toujours en bas à droite. Un trait entoure les touches de la zone quand un mode les a changées. Elle change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui. Le ping automatique continue même quand la touche PING n'est pas affichée (minage et récupération sur Tablette, récupération sur Mobile) ; pour l'arrêter, reviens à un mode qui la montre, ou va sur À PIED (Tablette).
 
 ![Zone Mode OP en mode minage](captures/deck-mode-minage.png)
 
 ![Zone Mode OP en mode récupération](captures/deck-mode-recup.png)
 
 ![Zone Mode OP en mode scan](captures/deck-mode-scan.png)
+
+**Le bloc de voyants** (page PILOTE). Les dix voyants d'alerte du vaisseau, réunis comme dans le cockpit, avec les noms du jeu, sur deux rangées : PWR (énergie), WPN (armes), THR (propulseurs), SHLD (boucliers), COOL (refroidissement), puis QTM (quantique), RADR (radar), PROX (proximité), HIT (impact) et MISL (missile). Il se regarde seulement : le toucher ne fait rien.
+
+| Voyant | Sens |
+| --- | --- |
+| Le nom seul, gris | Éteint |
+| Carré vert plein | Tout va bien |
+| Cadre et nom orange (jaunes à bord d'un Anvil) | À surveiller |
+| Carré rouge plein | Grave |
+
+Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi de G-SAFE, ESP et CARDANS, qui sont aussi sur BORD ; sur Mobile, le milieu de la page.
 
 **Les touches.** On les reconnaît sans les lire :
 
@@ -207,7 +218,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | Action | L'icône de l'action et son nom ; un rond pour les quelques actions sans icône dans StarDeck. Pour une action dangereuse (éjection, sortie d'urgence, autodestruction, larguer la cargaison) : icône rouge, hachures, ⚠ et MAINTENIR | Déclenche l'action du jeu |
 | Interrupteur | Un système, l'icône de son action et, en bas, un voyant avec son état : ON (plein, vert), OFF (creux), DÉPLOIE / RENTRE (train, orange clignotant), N/I (pas installé sur ce vaisseau, en pointillé) ; l'interrupteur à glissière si l'action n'a pas d'icône | Bascule le système |
 | Jauge | Une valeur (VITESSE, BOUCLIER, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau (titre et valeur lisibles au-dessus et au centre de l'arc), arc de voyants ou courbe ; en blanc cassé, puis orange et rouge aux seuils de CIG (carburant bas, santé basse…). Un petit filet en haut reprend la couleur donnée par StarDeck à la jauge (rouge pour la santé) | Rien, sauf le G-mètre de la page BORD (remise à zéro du G max) |
-| Voyant | Un voyant d'alerte du vaisseau (IMPACT, PROX, MISSILE…) : éteint, normal (petit voyant vert), puis toute la touche en orange (mineur) ou en rouge (majeur), clignotante si le jeu la fait clignoter | Rien |
+| Voyant (dans un `deck.json` personnalisé ; PILOTE a le bloc de voyants) | Un voyant d'alerte du vaisseau (IMPACT, PROX, MISSILE…) : éteint, normal (petit voyant vert), puis toute la touche en orange (mineur) ou en rouge (majeur), clignotante si le jeu la fait clignoter | Rien |
 | BOOST | La réserve de boost (segments), la sortie quand il est engagé, rouge clignotant s'il est critique | Rien |
 | Instrument de vol | Vitesse (en m/s comme le HUD du jeu et la page Vaisseau ; « 25k » au-delà de 10 000 m/s), cap, altitude, altitude radar, vitesse verticale, densité de l'atmosphère, G | Rien |
 | MODE | Le mode maître (NAV ou SCM) | Passe de NAV à SCM et inversement |

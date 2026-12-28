@@ -113,6 +113,7 @@ test("seuils et jauges", () => {
   assert.equal(D.ratio(F.speed, D.read(F.speed, ctxOf({ "vehicle.flight.instruments.speed": 180 })), { range_min: "0", range_max: "360" }), 0.5, "échelle en m/s");
   assert.deepEqual(D.annunciator({ t: "enum", v: "MAJOR_FLASHING" }), { lamp: "major", flash: true });
   assert.deepEqual(D.annunciator(null), { lamp: "unknown", flash: false });
+  for (const v of ["NOMINAL", "OFF", "MINOR_ON", "MAJOR_ON", "?"]) assert.ok(D.LAMP_FR[D.annunciator({ t: "enum", v }).lamp], v);
 });
 
 test("moteur quantique : état et texte", () => {
@@ -500,4 +501,21 @@ test("constructeur : code et logo d'après le nom et le constructeur (StarDeck s
   assert.equal(D.makerCode("Truc", "Inconnu SA"), "");
   assert.equal(D.makerLogo("Avenger Titan", "Aegis Dynamics"), "/sc-icons/11-makers/aegs__icon_brand_aegis.svg");
   for (const file of Object.values(D.MAKER_LOGOS)) assert.ok(existsSync(new URL("11-makers/" + file, ICONS)), file);
+});
+
+test("bloc de voyants : noms du cockpit, touche large coupée au bord et ses places couvertes", () => {
+  const { decks, fields } = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
+  for (const m of decks) for (const p of [m, D.fold(m, true)].map((d) => d.pages.find((x) => x.name === "Flight"))) {
+    const block = p.keys.find((k) => k.kind === "annunciators"), columns = m.fold && p.columns === 3 ? 3 : m.columns;
+    assert.equal(block.fields.map((f) => D.lampName(fields[f])).join(" "), "PWR WPN THR SHLD COOL QTM RADR PROX HIT MISL");
+    const { span, covered } = D.wideKeys(p.keys, columns, D.zonePlaces(p));
+    assert.deepEqual([...span], [[block.x + "," + block.y, block.w]], m.id);
+    assert.equal(covered.size, block.w - 1);
+    assert.ok(!p.keys.some((k) => covered.has(k.x + "," + k.y)), "aucune touche sous le bloc");
+  }
+  const wide = (k, zone = new Set()) => [...D.wideKeys([k], 8, zone).covered].join(" ");
+  assert.equal(wide({ x: 6, y: 1, w: 5 }), "7,1", "coupée au bord");
+  assert.equal(wide({ x: 0, y: 0 }) + wide({ x: 0, y: 0, w: 1 }) + wide({ x: 0, y: 0, w: "x" }), "", "une case");
+  assert.equal(wide({ x: 0, y: 3, w: 3 }, new Set(["0,3"])), "", "zone Mode OP : toujours une case");
+  assert.equal(D.lampName(undefined), "");
 });

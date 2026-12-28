@@ -55,7 +55,7 @@ test("habillage Anvil : onglet ouvert, titres et voyants lisibles, états bien d
   assert.ok(SKINS.anvil.length > 100, "bloc de variables");
   assert.ok(contrast(c("on-brand"), c("brand")) >= 4.5 && contrast(c("on-brand"), c("brand-hi")) >= 4.5, "texte sombre sur le bandeau clair");
   assert.ok(contrast(c("brand"), c("surface")) >= 7, "onglet ouvert, bien plus clair que les autres");
-  assert.ok(contrast(c("text"), c("lit")) >= 4.5, "voyant allumé : texte clair sur le carré plein");
+  for (const skin of Object.keys(SKINS)) assert.ok(contrast(color("text", skin), color("lit", skin)) >= 4.5, "voyant allumé : texte clair sur le carré plein " + skin);
   for (const bg of ["well", "surface"]) {
     assert.ok(contrast(c("minor"), c(bg)) >= 4.5, "voyant à surveiller, sur " + bg);
     assert.ok(contrast(c("edge"), c(bg)) >= 4.5, "voyant éteint, le nom seul, sur " + bg);

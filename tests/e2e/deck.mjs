@@ -94,7 +94,7 @@ try {
   if (kept[0] !== null || kept[1] !== "1") fail("ancien choix du modèle : " + JSON.stringify(kept));
   // 8×4 touches, page PILOT choisie toute seule (siège pilote, mode vol).
   await page.waitForSelector(".dk-key[data-kind]");
-  if ((await page.locator(".dk-key").count()) !== 32) fail("Tablette : 32 touches attendues");
+  if ((await page.locator(".dk-key").count()) !== 29) fail("Tablette : 28 touches et le bloc de voyants attendus");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page PILOTE : aucune touche ne doit doubler un onglet");
   const deckTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
   if (deckTabs !== "PILOTE BORD À PIED") fail("onglets des pages de la Tablette : " + deckTabs);
@@ -106,10 +106,15 @@ try {
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
   await waitFor(async () => (await keyText(page, 1, 0)) !== speed, "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+%/], [3, 0, /COQUE \| 97%/], [4, 0, /H2 \| 82%/], [6, 0, /MODE \| SCM/], [0, 1, /IMPACT/], [7, 0, /MODE OP \| VOL/], [7, 1, /QUANTIQUE \| PRÊT/], [7, 3, /JEU \| EN JEU/]]) {
+  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+%/], [3, 0, /COQUE \| 97%/], [4, 0, /H2 \| 82%/], [6, 0, /MODE \| SCM/], [4, 1, /G-SAFE/], [5, 1, /ESP/], [6, 1, /CARDANS/], [7, 0, /MODE OP \| VOL/], [7, 1, /QUANTIQUE \| PRÊT/], [7, 3, /JEU \| EN JEU/]]) {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
-  await settle(() => keyAt(page, 0, 1).locator("svg").getAttribute("data-lamp"), (v) => v === "nominal", "voyant HIT : nominal attendu");
+  // Bloc de voyants : les dix, allumés, rien de coupé, sur la place prévue, et rien au toucher.
+  const lampBlock = (p, cells, where) => settle(() => p.evaluate(() => { const b = document.querySelector('.dk-key[data-kind="annunciators"]'), r = b.getBoundingClientRect(), k = document.querySelector('.dk-key[data-x="0"][data-y="0"]').offsetWidth;
+    return { names: [...b.querySelectorAll(".dk-lampbox")].map((s) => s.textContent).join(" "), lit: b.querySelectorAll('[data-lamp="nominal"]').length, cut: [...b.querySelectorAll(".dk-lampbox")].some((s) => s.scrollWidth > s.clientWidth),
+      wide: (r.width / k - 1) / 1.12 + 1, high: r.height / k, through: !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; }),
+  (d) => d.names === "PWR WPN THR SHLD COOL QTM RADR PROX HIT MISL" && d.lit === 10 && !d.cut && Math.abs(d.wide - cells) < 0.05 && Math.abs(d.high - 1) < 0.05 && d.through, where + " : bloc de voyants");
+  await lampBlock(page, 4, "tablette");
   // Zone INSTRUMENTS : huit mesures sur toute la largeur des touches, rien de coupé, et rien au toucher.
   const instruments = (where) => settle(() => page.evaluate(() => { const r = (x) => x.getBoundingClientRect(), z = document.querySelector(".dk-instruments"), g = r(document.querySelector(".dk-grid")), f = r(document.querySelector(".dk-face")), b = r(z);
     return { n: document.querySelectorAll(".dk-dial").length, values: [...z.querySelectorAll(".dk-instr-v")].map((v) => v.textContent), wide: Math.abs(b.left - g.left) < 2 && Math.abs(b.right - g.right) < 2, inside: f.bottom <= innerHeight + 1,
@@ -181,7 +186,7 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "Flight" && (await zoneMode(page)) === "MINING", "page PILOTE automatique, zone Mode OP sur le minage", 5000);
   const delay = Date.now() - t0;
   console.log("passage automatique sur PILOTE en mode minage :", delay, "ms");
-  if ((await page.locator(".dk-key").count()) !== 32 || (await page.locator(".dk-key[data-zone]").count()) !== 7) fail("zone Mode OP : 7 touches sur 32");
+  if ((await page.locator(".dk-key").count()) !== 29 || (await page.locator(".dk-key[data-zone]").count()) !== 7) fail("zone Mode OP : 7 touches sur 29");
   await instruments("mode minage");
   if (delay < 900) fail("le changement de page doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
@@ -195,7 +200,7 @@ try {
     await page.waitForTimeout(300);
     await page.screenshot({ path: join(shots, `deck-mode-${shot}.png`) });
   }
-  if (!(await page.evaluate(() => window.__kept.length === 25 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
+  if (!(await page.evaluate(() => window.__kept.length === 22 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
   // Plus de bouton Auto : la pastille « Jeu connecté » coupe le changement automatique.
   if (await page.locator(".dk-auto").count()) fail("le bouton Auto du Deck doit avoir disparu");
   await page.click("#link");
@@ -290,7 +295,7 @@ try {
   await settle(strip("encoder-pilot"), (t) => /Testeur/.test(t) && /1,284,355 aUEC/.test(t), "molette pilote");
   await settle(() => op.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.left < -1; }), (spill) => !spill, "la façade déborde de l'écran");
   await op.selectOption(".dk-model", "");
-  await waitFor(async () => (await op.locator(".dk-key").count()) === 32, "Automatique : retour sur la Tablette");
+  await waitFor(async () => (await op.locator(".dk-key").count()) === 29, "Automatique : retour sur la Tablette");
   // Une page de la Tablette avec une seule bande : basse, onglets de 44 px et valeurs sur la même ligne, rien de coupé.
   const lowStrip = (where) => settle(() => op.evaluate(() => { const r = (e) => e.getBoundingClientRect(), s = r(document.querySelector(".dk-strip")), tabs = [...document.querySelectorAll(".dk-tab")].map(r), lines = [...document.querySelectorAll(".dk-line")].map(r);
     return { n: document.querySelectorAll(".dk-dial").length, h: s.height, touch: Math.min(...tabs.map((t) => Math.min(t.width, t.height))), lines: lines.length,
@@ -321,12 +326,14 @@ try {
   };
   await waitFor(async () => (await deckPageName(pp)) === "Flight", "téléphone : page PILOTE");
   await checkGrid("3×9", "Flight", "téléphone debout");
+  await lampBlock(pp, 3, "téléphone debout");
   await pp.waitForTimeout(500);
   await pp.screenshot({ path: join(shots, "deck-telephone.png") });
   await pp.setViewportSize({ width: 360, height: 740 });
   await checkGrid("3×9", "Flight", "petit téléphone debout");
   await pp.setViewportSize({ width: 360, height: 640 });
   await checkGrid("3×9", "Flight", "très petit téléphone debout");
+  await lampBlock(pp, 3, "très petit téléphone debout");
   await settle(() => keyAt(pp, 0, 0).evaluate((k) => k.offsetWidth), (w) => w >= 44, "très petit téléphone debout : touches de 44 px au moins, bandeau compris");
   if (!(await pp.locator("#band").isVisible())) fail("très petit téléphone debout : bandeau absent");
   // Bandeau du bas entier, sans recouvrir ni les touches, ni l'état du jeu, ni le plein écran.
@@ -336,6 +343,7 @@ try {
   await footFree("très petit téléphone debout");
   await pp.setViewportSize({ width: 844, height: 390 });
   await checkGrid("9×3", "Flight", "téléphone couché");
+  await lampBlock(pp, 3, "téléphone couché");
   await footFree("téléphone couché");
   await pp.waitForTimeout(500);
   await pp.screenshot({ path: join(shots, "deck-telephone-couche.png") });
@@ -393,7 +401,7 @@ try {
     ap.on("pageerror", (e) => errors.push("Anvil : " + e.message));
     await ap.goto(await askPairing(anvilAdmin));
     await waitFor(async () => (await skinOf(ap)) === "anvil", name + " : habillage Anvil");
-    await waitFor(async () => (await ap.locator('.dk-ann[data-lamp="nominal"]').count()) > 0, name + " : voyants allumés");
+    await waitFor(async () => (await ap.locator('.dk-lampbox[data-lamp="nominal"]').count()) > 0, name + " : voyants allumés");
     await ap.waitForTimeout(500);
     await ap.screenshot({ path: join(shots, `anvil-pilote-${name}.png`) });
     if (name === "tablette") {

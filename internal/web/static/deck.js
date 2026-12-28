@@ -273,7 +273,8 @@ const deckOperator = () => (deck.tracker ? deck.tracker.published.operator : nul
 
 // Une touche de la grille ; live : ce qui se redessine, { r, k, needs, clock }, null pour une place vide.
 function deckKey(k, x, y, ctx) {
-  const b = el("button", "dk-key");
+  const lamps = !!k && k.kind === "annunciators"; // se lit seulement, voyant par voyant : pas un bouton
+  const b = el(lamps ? "div" : "button", "dk-key");
   b.dataset.x = x; b.dataset.y = y;
   const make = k && KEY_KINDS[k.kind];
   if (!make) { b.classList.add("empty"); b.disabled = true; b.setAttribute("aria-label", "Touche vide"); return { b, k, live: null }; }
@@ -283,6 +284,7 @@ function deckKey(k, x, y, ctx) {
   b.append(r.svg);
   b.title = r.title || "";
   b.setAttribute("aria-label", r.title || k.kind);
+  if (lamps) b.setAttribute("role", "group");
   if (r.press) bindPress(b, r.press, k.long); else b.classList.add("passive");
   return { b, k, live: { r, k, needs: keyNeeds(k), clock: keyRunsOnClock(k) } };
 }
@@ -291,7 +293,7 @@ function deckKey(k, x, y, ctx) {
 // d'un mode opérateur, sans toucher aux autres ; il renvoie true si la zone a changé.
 function deckKeys(m, page) {
   const grid = el("div", "dk-grid"), keys = [], cells = new Map(), ctx = { model: m, page };
-  const { columns, rows } = DeckCore.pageGrid(m, page), zone = DeckCore.zonePlaces(page);
+  const { columns, rows } = DeckCore.pageGrid(m, page), zone = DeckCore.zonePlaces(page), { span, covered } = DeckCore.wideKeys(page.keys, columns, zone);
   let mode = null;
   const setMode = (operator) => {
     const next = DeckCore.zoneMode(page, operator);
@@ -301,8 +303,10 @@ function deckKeys(m, page) {
     if (page.folder && !byPos.has("0,0")) byPos.set("0,0", { x: 0, y: 0, kind: "back" });
     for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) {
       const at = x + "," + y, old = cells.get(at);
+      if (covered.has(at)) continue; // sous une touche large
       if (old && (!zone.has(at) || old.k === byPos.get(at))) continue;
       const cell = deckKey(byPos.get(at), x, y, ctx);
+      if (span.has(at)) cell.b.style.setProperty("--w", span.get(at));
       if (zone.has(at)) cell.b.dataset.zone = mode || "defaut";
       if (old) old.b.replaceWith(cell.b); else grid.append(cell.b);
       cells.set(at, cell);

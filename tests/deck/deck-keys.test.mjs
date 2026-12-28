@@ -175,3 +175,16 @@ test("zone INSTRUMENTS : toutes les mesures, un tiret pour celle qui manque, auc
   const all = (n) => [n, ...n.childNodes.flatMap(all)];
   for (const n of all(d.node)) { assert.deepEqual(Object.keys(n.listeners), []); assert.notEqual(n.tagName, "button"); assert.equal(n.getAttribute("role"), null); }
 });
+
+test("bloc de voyants : quatre états, clignotement, nom français complet, rien à toucher", () => {
+  const flight = data.decks[0].pages.find((p) => p.name === "Flight"), k = flight.keys.find((x) => x.kind === "annunciators");
+  const key = KEY_KINDS.annunciators(k), lamps = () => key.svg.childNodes;
+  assert.equal(key.press, undefined, "affichage seul : aucun appui");
+  const A = "vehicle.annunciators.";
+  key.update(reader({ [A + "pwr"]: "NOMINAL", [A + "wpn"]: "MINOR_FLASHING", [A + "thr"]: "OFF", [A + "hit"]: "MAJOR_ON" }).rc);
+  assert.deepEqual([0, 1, 2, 8].map((i) => lamps()[i].dataset.lamp), ["nominal", "minor", "off", "major"]);
+  assert.deepEqual([...lamps()].filter((n) => n.classList.contains("flash")).map((n) => n.textContent), ["WPN"]);
+  assert.equal(lamps()[1].getAttribute("aria-label"), "Voyant armes : à surveiller");
+  key.update(reader({}).rc);
+  assert.ok(lamps().every((n) => n.dataset.lamp === "unknown" && !n.classList.contains("flash")), "sans données");
+});

@@ -169,6 +169,28 @@ const KEY_KINDS = {
     };
   },
 
+  // Bloc de voyants (PILOTE) : deux rangées de cinq, avec les noms du cockpit. À regarder seulement.
+  annunciators(k) {
+    const box = el("div", "dk-lamps");
+    const lamps = (k.fields || []).map((id) => {
+      const f = fieldOf(id) || {}, node = el("span", "dk-lampbox", DeckCore.lampName(f));
+      node.setAttribute("role", "img");
+      box.append(node);
+      const show = onChange((lamp) => { node.dataset.lamp = lamp; node.title = `${f.long || id} : ${DeckCore.LAMP_FR[lamp]}`; node.setAttribute("aria-label", node.title); });
+      return { f, show, node };
+    });
+    return {
+      svg: box, title: "Voyants du vaisseau",
+      update(rc) {
+        for (const { f, show, node } of lamps) {
+          const a = DeckCore.annunciator(DeckCore.read(f, rc));
+          show(a.lamp);
+          node.classList.toggle("flash", a.flash);
+        }
+      },
+    };
+  },
+
   page(k, ctx) {
     const svg = keyFrame("dk-pagekey");
     const target = ctx.model.pages.find((p) => p.name === k.target);
@@ -411,6 +433,7 @@ function keyNeeds(k) {
   const f = (id) => DeckCore.needs(fieldOf(id));
   switch (k.kind) {
     case "gauge": case "state-toggle": case "annunciator": return f(k.field);
+    case "annunciators": return (k.fields || []).flatMap(f);
     case "boost": return ["vehicle.flight.instruments.boost"];
     case "flight-instrument": return ["vehicle.flight.instruments"];
     case "master-mode": return ["vehicle.master_mode"];

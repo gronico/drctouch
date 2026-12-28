@@ -17,6 +17,8 @@
   /* États, et rien d'autre : bon, à surveiller, grave ou dangereux. */
   --ok: #46d483; --warn: #ffb02e; --bad: #ff5847; --on-state: #101113;
   --ok-rgb: 70, 212, 131; --ok-dim: rgba(var(--ok-rgb), .16); --warn-dim: rgba(255, 176, 46, .16); --bad-dim: rgba(255, 88, 71, .16);
+  /* Bloc de voyants : carré plein quand c'est bon, cadre à surveiller. */
+  --lit: #1c6b41; --minor: #ffb02e;
   /* Danger, lisible sans la couleur : hachures et panneau ⚠ (dessiné, pour ne pas devenir un émoji). */
   --hazard: repeating-linear-gradient(135deg, rgba(255, 88, 71, .85) 0 6px, transparent 6px 12px);
   --hazard-dim: repeating-linear-gradient(135deg, rgba(255, 88, 71, .13) 0 7px, transparent 7px 14px);
@@ -405,6 +407,18 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-ann[data-lamp="minor"] .dk-lamp-led, .dk-ann[data-lamp="major"] .dk-lamp-led { fill: var(--on-state); stroke: none; }
 .dk-ann.flash .dk-lamp { animation: dk-pulse .6s steps(2) infinite; }
 
+/* Bloc de voyants (PILOTE) : compact, sur la largeur de ses « --w » cases. Éteint, le nom seul ; bon, carré plein à
+   cadre clair ; à surveiller, cadre et nom orange ; grave, tout rouge. Seul le fond clignote : le nom reste lisible. */
+.dk-key[data-kind="annunciators"] { grid-column: span var(--w, 1); width: auto; pointer-events: none; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
+.dk-lamps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(var(--k) * .05); height: 100%; padding: calc(var(--k) * .08); }
+.dk-lampbox { position: relative; z-index: 0; display: flex; align-items: center; justify-content: center; min-width: 0; color: var(--muted); font: 700 calc(var(--k) * min(.2, var(--w, 1) * .062))/1 var(--font-num); white-space: nowrap; }
+.dk-lampbox::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 3px; }
+.dk-lampbox[data-lamp="unknown"] { opacity: .55; }
+.dk-lampbox[data-lamp="nominal"] { color: var(--text); } .dk-lampbox[data-lamp="nominal"]::before { background: var(--lit); box-shadow: inset 0 0 0 1px var(--ok); }
+.dk-lampbox[data-lamp="minor"] { color: var(--minor); } .dk-lampbox[data-lamp="minor"]::before { box-shadow: inset 0 0 0 2px var(--minor); }
+.dk-lampbox[data-lamp="major"] { color: var(--on-state); } .dk-lampbox[data-lamp="major"]::before { background: var(--bad); }
+.dk-lampbox.flash::before { animation: dk-pulse .6s steps(2) infinite; }
+
 /* Touches de page : la page affichée porte le rouge du blason, comme son onglet. */
 .dk-key[data-kind="page"] { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .dk-svg .dk-page-label { fill: var(--soft); }
@@ -457,10 +471,10 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-instr-v { color: var(--text); font-size: calc(var(--k) * .32); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .dk-instr-v.long { font-size: calc(var(--k) * .22); }
 
 /* Façade hors ligne, figée (gris) ; personnage mort (teinte rouge). */
-.dk-face.offline .dk-key:not(.empty) .dk-svg, .dk-face.stale .dk-key:not(.empty) .dk-svg { filter: grayscale(1) brightness(.6); }
+.dk-face.offline .dk-key:not(.empty) .dk-svg, .dk-face.stale .dk-key:not(.empty) .dk-svg, .dk-face.offline .dk-lamps, .dk-face.stale .dk-lamps { filter: grayscale(1) brightness(.6); }
 .dk-face.offline::after, .dk-face.stale::after { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 4px; background: var(--warn); color: var(--on-state); font: 800 14px/1.2 var(--font-num); letter-spacing: .08em; }
 .dk-face.offline::after { content: "HORS LIGNE"; } .dk-face.stale::after { content: "FIGÉ"; }
-.dk-face.dead .dk-key:not(.empty) .dk-svg { background: rgba(200, 0, 0, .38); }
+.dk-face.dead .dk-key:not(.empty) .dk-svg, .dk-face.dead .dk-lamps { background: rgba(200, 0, 0, .38); }
 
 /* ---------- 8. Son : mélangeur de volume du PC (son.js) ---------- */
 .w.son { display: flex; flex-direction: column; gap: var(--gap); padding: 0; background: none; }
@@ -754,7 +768,6 @@ html[data-skin="anvil"] {
   --text: #e2fffa; --soft: #b5ded6; --muted: #8abbb1; --gauge: #7df5dc;
   --brand: #7df5dc; --brand-hi: #a4fbe9; --brand-dark: #0d3b35; --brand-text: #7df5dc; --on-brand: #04201c;
   --ok: #7df5dc; --ok-rgb: 125, 245, 220;
-  /* Voyants : carré plein allumé, cadre jaune à surveiller. */
   --lit: #0b7567; --minor: #ffe45c;
   --frame: inset 0 0 0 1px #3f8f83, 0 0 8px rgba(125, 245, 220, .14);
   --relief: inset 0 0 0 1px #3f8f83, inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 0 #000, 0 0 6px rgba(125, 245, 220, .14);
