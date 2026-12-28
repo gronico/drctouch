@@ -235,6 +235,7 @@ var previousDefaults = map[string][]string{
 		"8d7afb0313451595f3d4f9ac1f8abe075552f920741d960ac56f607d82189c4b", // feature/mfd-quantique a9a0fff (deux bandes INSTRUMENTS)
 		"ba1702f5f353408013e90c9dc7d26dfd885a6adec19d67a012eaebe4674fef14", // develop 7bd7190 (pages MINAGE, RÉCUP et SCAN à part)
 		"bffa82ce0969c06454ee8fd6c2c5a024a8ce7bf94cd904a2b6a32e0e15a17389", // develop 7170ddc (un voyant par touche sur PILOTE)
+		"2e10f8254ea0d6017664307ad87a6ae072c9dafa7ffddb92941bbb3adae27a2d", // develop b556e88 (G-SAFE sur PILOTE, ÉJECTION sur BORD)
 	},
 }
 

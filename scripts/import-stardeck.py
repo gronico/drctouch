@@ -121,10 +121,11 @@ MOBILE_PAGES = {
 MODE_PAGES = {"MINING": "Mining", "SALVAGE": "Salvage", "SCANNING": "Scanning"}
 
 # Bloc de voyants de PILOTE (group_lamps) : ses voyants, dans l'ordre du cockpit, sa largeur en cases sur chaque
-# modèle, puis les touches de BORD qui prennent les cases libérées sur la Tablette.
+# modèle, puis les touches de BORD qui prennent les cases libérées sur la Tablette. Sur celle-ci,
+# QUANTIQUE est au-dessus de MODE OP et ÉJECTION quitte BORD (Mobile l'y garde : c'est sa seule place).
 LAMPS = ["ann_pwr", "ann_wpn", "ann_thr", "ann_shld", "ann_cool", "ann_qdrv", "ann_radr", "ann_prox", "ann_hit", "ann_misl"]
 LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
-LAMPS_BESIDE = ["ifcs_g_safe", "ifcs_esp", "wpn_gimbal"]
+LAMPS_BESIDE = ["v_eject", "ifcs_esp", "wpn_gimbal"]
 
 # Zone Mode OP de PILOTE sur Mobile : ses places (colonne, rangée), puis leurs touches pour chaque mode.
 MOBILE_ZONE = [(1, 0), (8, 0), (1, 1), (7, 1), (8, 1), (1, 2), (6, 2), (7, 2), (8, 2)]
@@ -446,12 +447,16 @@ def group_lamps(decks: list) -> None:
     """Réunit les voyants d'alerte de PILOTE en un bloc au début de leur rangée, suivi des touches de LAMPS_BESIDE."""
     for d in decks:
         pages = {p["name"]: p for p in d["pages"]}
-        flight, ship = pages["Flight"], {k.get("field"): k for k in pages["Ship"]["keys"]}
+        flight, ship = pages["Flight"], {k.get("field") or k.get("game_action"): k for k in pages["Ship"]["keys"]}
         y = next(k["y"] for k in flight["keys"] if k["kind"] == "annunciator")
         keys = [k for k in flight["keys"] if k["kind"] != "annunciator"]
         width = LAMPS_WIDTH[d["id"]]
         keys.append({"x": 0, "y": y, "kind": "annunciators", "w": width, "fields": LAMPS})
         keys += [{**ship[f], "x": width + i, "y": y} for i, f in enumerate(LAMPS_BESIDE)]
+        if d["id"] == "tablette":
+            a, b = (next(k for k in keys if k["kind"] == kind) for kind in ("operator-mode", "quantum-drive"))
+            a["x"], a["y"], b["x"], b["y"] = b["x"], b["y"], a["x"], a["y"]
+            pages["Ship"]["keys"] = [k for k in pages["Ship"]["keys"] if k.get("game_action") != "v_eject"]
         flight["keys"] = sorted(keys, key=lambda k: (k["y"], k["x"]))
 
 

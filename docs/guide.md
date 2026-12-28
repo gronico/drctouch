@@ -354,7 +354,7 @@ Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces :
 | Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis, carré orange plein à bord d'un Argo, d'un Drake, d'un RSI ou d'un Banu, brun à cadre jaune-orange à bord d'un Gatac, carré clair à cadre jaune à bord d'un Consolidated Outland ou d'un Origin, jaune plein à bord d'un Kruger, d'un Mirai, d'un Crusader, d'un MISC, d'un Esperia, d'un Aopoa ou d'un Vanduul) | À surveiller |
 | Carré rouge plein | Grave |
 
-Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi de G-SAFE, ESP et CARDANS, qui sont aussi sur BORD ; sur Mobile, le milieu de la page.
+Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi d'ÉJECTION (appui long de 1,5 s ; sur Mobile, elle est sur BORD), d'ESP et de CARDANS, qui sont aussi sur BORD, puis de MODE OP, sous QUANTIQUE ; sur Mobile, le milieu de la page.
 
 **Les touches.** On les reconnaît sans les lire :
 

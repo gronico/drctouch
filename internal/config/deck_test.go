@@ -466,6 +466,39 @@ func TestDeckLampBlock(t *testing.T) {
 	}
 }
 
+// PILOTE sur Tablette : QUANTIQUE en haut à droite, MODE OP dessous, et ÉJECTION, protégée, à côté des
+// voyants et seulement là. G-SAFE n'est que sur BORD. Mobile garde ÉJECTION sur BORD, sa seule place.
+func TestDeckPilotEject(t *testing.T) {
+	for _, m := range loadDeck(t).Decks {
+		at := map[string]map[[2]int]string{}
+		where := map[string][]string{}
+		for _, p := range m.Pages {
+			at[p.Name] = map[[2]int]string{}
+			for _, k := range p.Keys {
+				at[p.Name][[2]int{k.X, k.Y}] = k.id()
+				where[k.id()] = append(where[k.id()], p.Name)
+			}
+		}
+		if slices.Contains(where["ifcs_g_safe"], "Flight") || !slices.Contains(where["ifcs_g_safe"], "Ship") || !slices.Equal(where["v_eject"], []string{map[string]string{"tablette": "Flight", "mobile": "Ship"}[m.ID]}) {
+			t.Errorf("%s : G-SAFE sur %v, ÉJECTION sur %v", m.ID, where["ifcs_g_safe"], where["v_eject"])
+		}
+		if m.ID != "tablette" {
+			continue
+		}
+		for place, id := range map[[2]int]string{{7, 0}: "quantum-drive", {7, 1}: "operator-mode", {4, 1}: "v_eject", {5, 1}: "ifcs_esp", {6, 1}: "wpn_gimbal"} {
+			if got := at["Flight"][place]; got != id {
+				t.Errorf("PILOTE %v : %s, attendu %s", place, got, id)
+			}
+		}
+	}
+	s, _ := Open(t.TempDir(), secret.Plain{})
+	buttons, _ := s.Buttons()
+	b := actions.WithDebugButtons(buttons, []actions.NativeAction{{Name: "v_eject", Holdable: true}})[actions.DebugButtonID("v_eject")]
+	if b == nil || b.Protect != actions.ProtectHold || b.HoldMs != 1500 {
+		t.Errorf("ÉJECTION : appui long de 1,5 s attendu, %+v", b)
+	}
+}
+
 // À PIED : sans CRIMESTAT, MISSION, DÉPLAC, RÔLE ni UEC, et réunie avec SOCIAL. Toutes les autres
 // commandes de SOCIAL restent : sur la page, ou dans ses dossiers (ÉMOTES et VR sur Mobile) ; celles de
 // vaisseau, sur une autre page de Mobile.
