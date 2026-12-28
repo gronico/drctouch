@@ -443,6 +443,13 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-strip-push { align-self: flex-start; max-width: 100%; margin: -2px 0 0 -4px; padding: 2px 8px; border-radius: 4px; background: var(--raised); cursor: pointer; }
 .dk-strip-push.pressed, .dk-strip-push.flash-ok { background: var(--ok); color: var(--on-state); }
 
+/* Zone INSTRUMENTS : à regarder seulement, transparente au doigt (la page défile dessous). Une mesure par colonne de touches. */
+.dk-instruments { flex-direction: row; align-items: stretch; height: calc(var(--k) * var(--strip)); border-radius: 8px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--font-num);
+  pointer-events: none; cursor: default; user-select: none; -webkit-user-select: none; }
+.dk-instr { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: calc(var(--k) * .05); white-space: nowrap; }
+.dk-instr-l { color: var(--soft); font-size: calc(var(--k) * .15); font-weight: 700; line-height: 1.1; } .dk-instr-l small { color: var(--muted); font-size: .85em; }
+.dk-instr-v { color: var(--text); font-size: calc(var(--k) * .32); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .dk-instr-v.long { font-size: calc(var(--k) * .22); }
+
 /* Façade hors ligne, figée (gris) ; personnage mort (teinte rouge). */
 .dk-face.offline .dk-key:not(.empty) .dk-svg, .dk-face.stale .dk-key:not(.empty) .dk-svg { filter: grayscale(1) brightness(.6); }
 .dk-face.offline::after, .dk-face.stale::after { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 4px; background: var(--warn); color: var(--on-state); font: 800 14px/1.2 var(--font-num); letter-spacing: .08em; }

@@ -246,7 +246,7 @@ function deckModelSelect() {
   sel.append(auto);
   for (const model of deck.data.decks) {
     const d = DeckCore.fold(model, deckPortrait()); // la grille telle qu'elle est affichée
-    const o = el("option", "", d.label + (d.encoders ? ` (${d.columns}×${d.rows} + ${d.encoders} molettes)` : ` (${d.columns}×${d.rows})`));
+    const o = el("option", "", d.label + (d.encoders && d.id !== "tablette" ? ` (${d.columns}×${d.rows} + ${d.encoders} molettes)` : ` (${d.columns}×${d.rows})`));
     o.value = d.id;
     if (d.id === deck.model) o.selected = true;
     sel.append(o);

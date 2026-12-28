@@ -82,7 +82,7 @@ var deckKinds = map[string]bool{
 // Molettes que deck.js sait dessiner.
 var deckDials = map[string]bool{
 	"encoder-pilot": true, "encoder-navigation": true, "encoder-mission": true,
-	"encoder-instruments": true, "encoder-game": true, "encoder-ship": true,
+	"encoder-instruments": true, "encoder-game": true, "encoder-ship": true, "instruments": true,
 }
 
 // Profils importés de StarDeck : chaque modèle, chaque page, chaque touche.
@@ -92,7 +92,7 @@ func TestDeckProfiles(t *testing.T) {
 		t.Errorf("provenance incomplète : %v", d.Source)
 	}
 	want := map[string][3]int{ // colonnes, rangées, molettes
-		"tablette": {8, 4, 2}, "mobile": {9, 3, 0},
+		"tablette": {8, 4, 1}, "mobile": {9, 3, 0},
 	}
 	if len(d.Decks) != len(want) {
 		t.Fatalf("%d modèles, %d attendus", len(d.Decks), len(want))
@@ -233,7 +233,7 @@ func TestDeckNoTabKeys(t *testing.T) {
 // ni NAVIGATION (le bandeau et la touche QUANTIQUE) ; celles qui restent se suivent sans trou.
 func TestDeckDialsNotRepeated(t *testing.T) {
 	want := map[string]string{
-		"Flight":   "instruments instruments",
+		"Flight":   "instruments",
 		"On Foot":  "",
 		"Signal":   "",
 		"Happy":    "",
@@ -241,7 +241,7 @@ func TestDeckDialsNotRepeated(t *testing.T) {
 		"Mood":     "",
 		"Mining":   "",
 		"Salvage":  "",
-		"Scanning": "instruments instruments",
+		"Scanning": "instruments",
 	}
 	for _, m := range loadDeck(t).Decks {
 		for _, p := range m.Pages {
@@ -253,7 +253,7 @@ func TestDeckDialsNotRepeated(t *testing.T) {
 				if dl.Dial == "encoder-pilot" || dl.Dial == "encoder-mission" || dl.Dial == "encoder-ship" || dl.Dial == "encoder-game" || dl.Dial == "encoder-navigation" {
 					t.Errorf("%s/%s : bande %s encore là", m.ID, p.Name, dl.Dial)
 				}
-				got = append(got, strings.TrimPrefix(dl.Dial, "encoder-"))
+				got = append(got, dl.Dial)
 			}
 			if w, ok := want[p.Name]; m.ID == "tablette" && ok && strings.Join(got, " ") != w {
 				t.Errorf("tablette/%s : bandes %v, attendu %s", p.Name, got, w)
@@ -450,7 +450,7 @@ func TestDeckIFCSInShip(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		if want := map[string]bool{"encoder-instruments": true}; !maps.Equal(strips, want) {
+		if want := map[string]bool{"instruments": true}; !maps.Equal(strips, want) {
 			t.Errorf("Tablette : bandes %v, attendu %v", strips, want)
 		}
 		for _, k := range want {

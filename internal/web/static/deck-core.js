@@ -443,11 +443,14 @@
   // dessinés sous les bandes tactiles ; strip = hauteur des bandes, en touches.
   // La Tablette n'a que ses bandes tactiles : elles prennent la place des boutons.
   // Une seule bande sur la page : elle est basse (low), onglets et valeurs sur une ligne.
+  // La zone INSTRUMENTS, à regarder seulement, a sa propre hauteur : une rangée de nombres.
   // Une page sans molette (dials) laisse toute la place aux touches.
   function dialLayout(m, page) {
     if (!m || !m.encoders || (page && !(page.dials || []).length)) return null;
     const knobs = m.id !== "tablette";
-    const low = !knobs && !!page && page.dials.length === 1;
+    const alone = !knobs && !!page && page.dials.length === 1;
+    if (alone && page.dials[0].dial === "instruments") return { knobs, low: false, strip: 0.8 };
+    const low = alone;
     return { knobs, low, strip: knobs ? 1.35 : low ? 0.6 : 1.66 };
   }
 

@@ -108,17 +108,33 @@ try {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   await settle(() => keyAt(page, 0, 1).locator("svg").getAttribute("data-lamp"), (v) => v === "nominal", "voyant HIT : nominal attendu");
-  // Bandes tactiles : deux zones égales, sur toute la largeur, chacune avec ses onglets sur une rangée.
-  await settle(() => page.$$eval(".dk-dial", (ds) => { const r = document.querySelector(".dk-dials").getBoundingClientRect(), w = ds.map((d) => d.getBoundingClientRect());
-    return { zones: ds.map((d) => d.dataset.dial).join(" "), same: Math.max(...w.map((x) => x.width)) - Math.min(...w.map((x) => x.width)) < 1, end: Math.abs(r.right - w[w.length - 1].right) < 1,
-      row: ds.every((d) => new Set([...d.querySelectorAll(".dk-tab")].map((t) => t.offsetTop)).size === 1) }; }),
-  (d) => d.zones === "encoder-instruments encoder-instruments" && d.same && d.end && d.row, "bandes tactiles de PILOTE");
+  // Zone INSTRUMENTS : huit mesures sur toute la largeur des touches, rien de coupé, et rien au toucher.
+  const instruments = (where) => settle(() => page.evaluate(() => { const r = (x) => x.getBoundingClientRect(), z = document.querySelector(".dk-instruments"), g = r(document.querySelector(".dk-grid")), f = r(document.querySelector(".dk-face")), b = r(z);
+    return { n: document.querySelectorAll(".dk-dial").length, values: [...z.querySelectorAll(".dk-instr-v")].map((v) => v.textContent), wide: Math.abs(b.left - g.left) < 2 && Math.abs(b.right - g.right) < 2, inside: f.bottom <= innerHeight + 1,
+      cut: [...z.querySelectorAll(".dk-instr")].some((c) => [...c.children].some((x) => r(x).width > r(c).width + 1)), buttons: z.querySelectorAll("button, [role=button]").length, through: !z.contains(document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2)) }; }),
+  (z) => z.n === 1 && z.values.length === 8 && /\d/.test(z.values[1]) && z.wide && z.inside && !z.cut && !z.buttons && z.through, "zone INSTRUMENTS, " + where);
+  await instruments("tablette couchée");
+  const still = () => page.$eval(".dk-instruments", (z) => z.outerHTML.replace(/>[^<]*</g, "><").replace(/ long/g, "")), zone = await page.locator(".dk-instruments").boundingBox(), quiet = await still();
+  await page.evaluate(() => { window.__out = []; const s = app.ws.send.bind(app.ws); app.ws.send = (m) => { window.__out.push(JSON.parse(m).t); s(m); }; });
+  await page.touchscreen.tap(zone.x + 60, zone.y + 30);
+  await page.mouse.move(zone.x + 60, zone.y + 30); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.move(zone.x + 500, zone.y + 30, { steps: 5 }); await page.mouse.up();
+  if ((await still()) !== quiet || (await deckPageName(page)) !== "Flight" || (await page.evaluate(() => window.__out)).some((t) => t === "press" || t === "mode")) fail("zone INSTRUMENTS : le toucher ne doit rien faire");
   // Mise à jour de toute la page : bien en dessous des 100 ms entre deux envois.
   const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 50; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 50; });
   console.log("mise à jour de la page PILOT (32 touches) :", upd.toFixed(2), "ms");
   if (upd > 25) fail("mise à jour du Deck trop lente : " + upd + " ms");
   await page.waitForTimeout(600);
   await page.screenshot({ path: join(shots, "deck-xl-tablette.png") });
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await instruments("tablette debout");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(shots, "deck-tablette-debout.png") });
+  const faceK = () => page.$eval(".dk-face", (f) => parseInt(f.style.getPropertyValue("--k"), 10)), standing = await faceK();
+  console.log("touches de PILOTE debout :", standing);
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await settle(faceK, (k) => k > standing, "tablette recouchée : touches plus grandes que debout");
+  await instruments("tablette recouchée");
+  console.log("touches de PILOTE couchée :", await faceK());
 
   // PING : appui long, le ping automatique s'allume ; la touche est orange sur toutes les pages, un nouvel appui long l'arrête.
   const longPing = async (key) => { const b = await key.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up(); };
@@ -212,7 +228,7 @@ try {
   await page.evaluate(() => { app.events.unshift({ type: "ACTOR_RESPAWN", time_ms: Date.now() }); render(); });
   await waitFor(() => page.evaluate(() => !document.querySelector(".dk-face").classList.contains("dead")), "teinte retirée à la réapparition");
 
-  // Tablette : deux bandes tactiles sur PILOTE, aucune sur BORD, dont les touches tiennent dans l'écran.
+  // Tablette : zone INSTRUMENTS sur PILOTE, aucune sur BORD, dont les touches tiennent dans l'écran.
   await page.click('#tabs button[data-deck="Flight"]');
   await page.waitForSelector(".dk-dial[data-dial]");
   await page.click('#tabs button[data-deck="Ship"]');

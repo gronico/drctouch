@@ -116,3 +116,21 @@ test("PING automatique : touche orange tant que le PC le dit, contour relancé �
   assert.deepEqual(show({ on: false }), [false, ""]);
   delete page.app.modes.autoping;
 });
+
+test("zone INSTRUMENTS : toutes les mesures, un tiret pour celle qui manque, aucun geste", () => {
+  const I = "vehicle.flight.instruments.", d = makeDial({ dial: "instruments" }, "x", false), cells = d.node.all("dk-instr");
+  const shown = (values) => { const { rc, read } = reader(values); d.update(rc); for (const p of read) assert.ok(d.needs.some((n) => under(p, n)), p + " lu sans être annoncé"); return d.node.all("dk-instr-v").map((v) => v.textContent).join(" | "); };
+  const flying = { [I + "heading"]: 45.62, [I + "speed"]: 212.4, [I + "vertical_speed_indicator"]: -12.34, [I + "altitude"]: 12345, [I + "radar_altitude"]: 30123.4, [I + "atmospheric_density"]: 1.225, [I + "g_meter.current"]: 1.24, [I + "g_meter.max"]: 6.1 };
+  assert.deepEqual(d.node.all("dk-instr-l").map((l) => l.textContent), ["CAP °", "VITESSE m/s", "VIT VERT m/s", "ALT m", "ALT RAD m", "ATMO kg/m³", "G", "G MAX"]);
+  assert.equal(shown({}), "— | — | — | — | — | — | — | —");
+  assert.equal(shown(flying), "45.6 | 212 | -12.3 | 12.3k | 30123 | 1.225 | 1.2 | 6.1");
+  assert.equal(shown({ ...flying, [I + "altitude"]: 1e9, [I + "radar_altitude"]: 1e9 }), "45.6 | 212 | -12.3 | — | — | 1.225 | 1.2 | 6.1", "dans l'espace : la place reste");
+  shown({ ...flying, [I + "vertical_speed_indicator"]: -1234.5 });
+  assert.equal(d.node.all("dk-instr-v")[2].classList.contains("long"), true, "nombre long : plus petit, pas coupé");
+  assert.deepEqual(d.node.all("dk-instr"), cells, "les cases ne changent pas");
+  const before = writes.n;
+  shown({ ...flying, [I + "vertical_speed_indicator"]: -1234.5 });
+  assert.equal(writes.n, before, "mêmes valeurs, rien à réécrire");
+  const all = (n) => [n, ...n.childNodes.flatMap(all)];
+  for (const n of all(d.node)) { assert.deepEqual(Object.keys(n.listeners), []); assert.notEqual(n.tagName, "button"); assert.equal(n.getAttribute("role"), null); }
+});

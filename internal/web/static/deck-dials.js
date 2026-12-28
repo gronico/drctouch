@@ -1,8 +1,33 @@
-// DRCTouch : molettes du Deck et leur bande tactile (Tablette, et modèles à molettes d'un deck.json personnalisé).
+// DRCTouch : zone INSTRUMENTS du Deck (Tablette), et molettes avec leur bande tactile (deck.json personnalisé).
 "use strict";
 
-// Sur la Tablette, seules les bandes tactiles sont dessinées (pas de ◀ ● ▶) et elles
-// sont plus hautes ; l'appui de molette passe par le titre de la bande.
+// Zone INSTRUMENTS (« instruments ») : toutes les mesures côte à côte, à regarder seulement. Aucun geste : style.css
+// la rend transparente au doigt (pointer-events). Une mesure sans valeur garde sa place, avec un tiret.
+const INSTRUMENTS = ["heading", "speed", "vsi", "alt", "radar_alt", "atmo_density", "g_current", "g_max"];
+function makeInstruments() {
+  const node = el("div", "dk-dial dk-instruments");
+  node.dataset.dial = "instruments";
+  const cells = INSTRUMENTS.map((id) => {
+    const f = fieldOf(id), cell = el("div", "dk-instr"), name = el("span", "dk-instr-l", f.label), v = el("span", "dk-instr-v", "—");
+    if (f.unit && !f.label.startsWith(f.unit)) name.append(el("small", "", " " + f.unit));
+    cell.title = f.long;
+    cell.append(name, v);
+    node.append(cell);
+    return { f, bare: { ...f, unit: "" }, v }; // l'unité est à côté du nom
+  });
+  return { node, needs: ["vehicle.flight.instruments"], update(rc) {
+    for (const { f, bare, v } of cells) {
+      const raw = DeckCore.read(f, rc);
+      let text = DeckCore.format(bare, raw, "touch");
+      if (text.length > 6) text = DeckCore.format(bare, raw, "key"); // moins de décimales
+      setText(v, text);
+      v.classList.toggle("long", text.length > 6);
+    }
+  } };
+}
+
+// Sur la Tablette, une bande tactile d'un deck.json personnalisé n'a pas de ◀ ● ▶ et elle est
+// plus haute ; l'appui de molette passe par le titre de la bande.
 
 // Onglets de chaque molette, comme dans StarDeck. Chaque onglet renvoie des
 // lignes [libellé, texte] (bande tactile : texte complet, avec unités).
@@ -74,6 +99,7 @@ function fmtField(id, rc) {
 const enumFr = (v) => (v ? ENUM_FR[v] || String(v).replace(/_/g, " ") : "---");
 
 function makeDial(d, key, knobs = true) {
+  if (d.dial === "instruments") return makeInstruments();
   const def = DIALS[d.dial];
   const node = el("div", "dk-dial");
   node.dataset.dial = d.dial;

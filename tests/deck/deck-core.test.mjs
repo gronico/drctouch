@@ -269,6 +269,8 @@ test("une seule bande sur la page : basse, et la hauteur revient aux touches", (
   assert.equal(D.dialLayout(m, one).low, true, "n'importe quelle bande, pas seulement PILOTE");
   assert.equal(D.dialLayout(m, two).low, false);
   assert.ok(D.faceUnits(m, two).down - D.faceUnits(m, one).down > 1);
+  const tablette = deck.decks.find((x) => x.id === "tablette"), flight = tablette.pages.find((p) => p.name === "Flight");
+  assert.deepEqual(D.dialLayout(tablette, flight), { knobs: false, low: false, strip: 0.8 }, "zone INSTRUMENTS : une rangée de nombres");
   assert.deepEqual(D.dialLayout(plus, one), D.dialLayout(plus, two), "molettes à boutons : rien ne change");
 });
 
