@@ -7,15 +7,17 @@
 
   const PLACES = 4;
 
-  // Écran de chaque place : le choix gardé par l'appareil s'il est encore valable, sinon celui de
-  // layout.json (slots), complété dans l'ordre. ids : écrans existants. Jamais deux fois le même.
+  // Écran de chaque place : le choix gardé par l'appareil s'il est valable, sinon celui de layout.json
+  // (slots), complété dans l'ordre. ids : écrans existants. Un écran gardé qui n'existe plus laisse sa place
+  // au premier écran libre, sans toucher aux autres. Jamais deux fois le même.
   function places(saved, slots, ids) {
     const n = Math.min(PLACES, ids.length);
     let kept = null;
     try { kept = JSON.parse(saved || "null"); } catch (_) { /* réglage abîmé : celui de layout.json */ }
-    const valid = Array.isArray(kept) && kept.length === n && new Set(kept).size === n && kept.every((id) => ids.includes(id));
-    if (valid) return kept;
-    return [...new Set([...(slots || []).filter((id) => ids.includes(id)), ...ids])].slice(0, n);
+    const order = [...new Set([...(slots || []).filter((id) => ids.includes(id)), ...ids])];
+    if (!Array.isArray(kept) || kept.length !== n || new Set(kept).size !== n) return order.slice(0, n);
+    const free = order.filter((id) => !kept.includes(id));
+    return kept.map((id) => (ids.includes(id) ? id : free.shift()));
   }
 
   // Écran suivant (dir 1) ou précédent (-1) à la place i. S'il est déjà à une autre place, les deux

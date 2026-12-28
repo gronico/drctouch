@@ -140,7 +140,6 @@ Types de widgets :
 | `mfd` | La page MFD : `screens` = liste d'écrans `{id, title, widgets}`, `slots` = les quatre `id` affichés au départ, `missile` = `{path, widgets}`, les cartes qui recouvrent la première place quand le voyant `path` signale un missile |
 | `flight` | Les instruments de vol : `path` = `vehicle.flight.instruments` (cap et vitesse verticale), `items` = mesures de chaque côté, la première moitié à gauche (comme un `value`), `strip` = états en bas (`label`, `path`) |
 | `ship_status` | L'état du vaisseau : boucliers en anneau (`path`, total dans `level`), autour du modèle 3D (`ship` = `{path, name_path}`, comme la carte `ship` ; sans lui, une icône), et `items` = jauges `{label, path, max, low, high, optional}` sur les côtés, la première moitié à gauche (`max` : 1 par défaut) |
-| `quantum_drive` | Le voyage quantique en détail : `path` = `vehicle.quantum_travel` (état, préparation et calibrage en barres, destination, temps et distance restants) |
 | `shield_faces` | Les boucliers, chaque face à sa place (`path`), et le total au centre (`level`) |
 | `power_levels` | Les niveaux d'énergie estimés d'après les appuis : `columns` (`state_path`, `toggle`, `up`, `down`, `min`, `max` : boutons d'`actions.json`), `items` = autres systèmes, allumés ou non (`label`, `icon`, `path`, `on`), `global` = centrale (`state_path`) et Répartition égale (`reset`), `path` = `vehicle.class_name` (un autre vaisseau remet les niveaux à « ? ») |
 | `heading` | Un titre de section |

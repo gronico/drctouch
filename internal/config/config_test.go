@@ -428,12 +428,12 @@ func TestDeckIntermediateBuildKnown(t *testing.T) {
 	}
 }
 
-// layout.json de la page MFD sans l'écran Quantique, et de la page Cockpit
+// layout.json de la page MFD avec l'écran Quantique, retiré depuis, et de la page Cockpit
 // (branche abandonnée, absente de l'historique de celle-ci) : reconnus tous les
 // deux, pour être remplacés au démarrage.
-func TestLayoutBeforeQuantumScreenKnown(t *testing.T) {
+func TestLayoutWithQuantumScreenKnown(t *testing.T) {
 	for _, sum := range []string{
-		"9e04758d768fdf64bf842c3c82ac1c58e5b135391024073742057ec119074651",
+		"fcf760307a827994b69971ce6cdd52c2d17dade4ddaf0682c71ab226a21509e0",
 		"8bff40d0313a69b0acc2b72d51f87522d76b4cbe067cb3d2c8c6751d28c794fb",
 	} {
 		if !slices.Contains(previousDefaults["layout.json"], sum) {

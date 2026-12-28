@@ -36,7 +36,7 @@ Affiche : Vaisseau, Modèle, Alimentation.
 
 ## MFD
 
-Quatre écrans parmi sept : Énergie, État, Armes, Pilotage, Vol, Quantique, Boucliers, et les contre-mesures quand un missile approche (voir le [guide](guide.md#page-mfd)). Leurs boutons sont ceux d'`actions.json` : `weapons_…`, `engines_…`, `shields_…` (touches `F5` à `F7`), `power_weapons`, `power_thrusters`, `power_shields`, `power_reset`, `decoy`, `noise`, `gimbals`, `stagger`, `decoupled`, `gsafe`, `esp`, `proximity`, `gravity_comp`, `cruise`, `speed_limiter`, `lights`, `quantum_mode`, `quantum`.
+Quatre écrans parmi six : Énergie, État, Armes, Pilotage, Vol, Boucliers, et les contre-mesures quand un missile approche (voir le [guide](guide.md#page-mfd)). Leurs boutons sont ceux d'`actions.json` : `weapons_…`, `engines_…`, `shields_…` (touches `F5` à `F7`), `power_weapons`, `power_thrusters`, `power_shields`, `power_reset`, `decoy`, `noise`, `gimbals`, `stagger`, `decoupled`, `gsafe`, `esp`, `proximity`, `gravity_comp`, `cruise`, `speed_limiter`, `lights`.
 
 ## Diagnostic
 

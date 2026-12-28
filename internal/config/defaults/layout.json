@@ -305,15 +305,6 @@
               {"label": "Mode", "path": "vehicle.master_mode.mode"}
             ]}
           ]},
-          {"id": "quantique", "title": "Quantique", "widgets": [
-            {"type": "annunciators", "path": "vehicle.annunciators", "only": ["pwr", "qdrv", "cool", "prox", "misl"], "w": 4},
-            {"type": "quantum_drive", "path": "vehicle.quantum_travel", "w": 2},
-            {"type": "stack", "w": 2, "widgets": [
-              {"type": "gauge", "label": "Carburant quantique", "path": "vehicle.flight.instruments.quantum_fuel", "max": 1, "low": {"warning": 50, "danger": 20}, "optional": true},
-              {"type": "button", "button": "quantum_mode", "state_path": "actor.state.operator_mode", "on": ["QUANTUM_NAVIGATION"]},
-              {"type": "button", "button": "quantum", "state_path": "vehicle.quantum_travel.state", "on": ["ALIGNING", "TRAVELING"]}
-            ]}
-          ]},
           {"id": "boucliers", "title": "Boucliers", "widgets": [
             {"type": "annunciators", "path": "vehicle.annunciators", "only": ["pwr", "shld", "prox", "hit", "misl"], "w": 4},
             {"type": "shield_faces", "path": "vehicle.shields.faces", "level": "vehicle.shields.level", "w": 4}
