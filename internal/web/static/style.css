@@ -1006,6 +1006,22 @@ html[data-skin="vanduul"] {
   --frame: inset 0 0 0 1px #8f2118;
   --relief: inset 0 0 0 1px #7a2119, 0 2px 0 #000;
 }
+/* Tumbril : véhicule militaire, châssis vert olive, écrans bronze doré dégradés vers le bas, traits ivoire doré, titres entre
+   crochets, filet rouge sombre en haut. Un voyant à surveiller est en plein orange vif, loin de l'olive et de l'ivoire. */
+html[data-skin="tumbril"] {
+  --bg: #0f110a; --well: #0b0a05; --surface: #1c2012; --raised: #2d331d; --raised-hi: #384025; --raised-lo: #262b18; --hollow: #2a301b; --line: #535a38; --edge: #a9a57f;
+  --text: #ffffff; --soft: #f1e8cd; --muted: #c2ba96; --gauge: #f3dfae; --value: #ffffff;
+  --brand: #56682c; --brand-hi: #5c6f30; --brand-dark: #2a3316; --brand-text: #f3dfae; --on-brand: #ffffff; --title: #33301a; --on-title: #f8ecca;
+  --ok: #f3dfae; --ok-rgb: 243, 223, 174;
+  --lit: #3d4a1f; --lit-line: #f3dfae; --on-lit: #ffffff; --minor: #ff981f; --minor-bg: #ff981f; --on-minor: #0f0d05; --ivory: #f3dfae; --garnet: #7d1d17;
+  --radius: 3px; --cut: 9px;
+  --screen: linear-gradient(180deg, #3a2c10, #1e180b 85%);
+  --cuts: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  --bevel: linear-gradient(135deg, var(--edge) calc(var(--cut) * .7071 + 1px), transparent calc(var(--cut) * .7071 + 1.5px)), linear-gradient(225deg, var(--edge) calc(var(--cut) * .7071 + 1px), transparent calc(var(--cut) * .7071 + 1.5px)),
+    linear-gradient(45deg, var(--edge) calc(var(--cut) * .7071 + 1px), transparent calc(var(--cut) * .7071 + 1.5px)), linear-gradient(315deg, var(--edge) calc(var(--cut) * .7071 + 1px), transparent calc(var(--cut) * .7071 + 1.5px));
+  --frame: inset 0 0 0 1px var(--edge);
+  --relief: inset 0 0 0 1px #6f7849, inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -1266,3 +1282,16 @@ html[data-skin="aopoa"] #band { border-bottom-color: var(--trace); } html[data-s
 html[data-skin="aopoa"] #bar #tabs button[aria-current="page"]:not(.tab-test), html[data-skin="aopoa"] .chip.son-out.on { box-shadow: inset 0 0 0 1.5px #ffffff, inset 0 0 14px rgba(var(--ok-rgb), .55); }
 html[data-skin="aopoa"] .dk-key:not([data-kind="annunciators"]) { border-radius: calc(var(--k) * .05); }
 html[data-skin="aopoa"] .dk-lampbox::before { border-radius: 2px; }
+
+/* Tumbril : écrans bronze à coins coupés courts, titres entre crochets, filet rouge sombre sous le haut du châssis. */
+html[data-skin="tumbril"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="tumbril"] #page > .stack > .w, html[data-skin="tumbril"] #page > .dbg,
+html[data-skin="tumbril"] .mfd, html[data-skin="tumbril"] .son-row, html[data-skin="tumbril"] .dk-instruments { border-radius: 0; background: var(--bevel), var(--screen); box-shadow: var(--frame); clip-path: var(--cuts); }
+html[data-skin="tumbril"] .mfd { border-color: transparent; background: var(--bevel) border-box, var(--screen) border-box; }
+html[data-skin="tumbril"] .dk-key[data-kind="annunciators"] { border-radius: 3px; background: var(--well); box-shadow: var(--frame); }
+html[data-skin="tumbril"] .son-row.pinned { box-shadow: inset 5px 0 0 var(--ivory), var(--frame); }
+html[data-skin="tumbril"] .heading, html[data-skin="tumbril"] .mfd-name, html[data-skin="tumbril"] .dbg-group, html[data-skin="tumbril"] .grp-title, html[data-skin="tumbril"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; box-shadow: 0 0 0 3px var(--title), -2px 0 0 3px var(--ivory), 2px 0 0 3px var(--ivory); }
+html[data-skin="tumbril"][data-nav="rail"] #bar { border-right-color: var(--edge); } html[data-skin="tumbril"][data-nav="bar"] #bar { border-top-color: var(--edge); }
+html[data-skin="tumbril"] #band { border-bottom-color: var(--garnet); } html[data-skin="tumbril"] #foot { border-top-color: var(--line); }
+html[data-skin="tumbril"] #bar #tabs button[aria-current="page"]:not(.tab-test), html[data-skin="tumbril"] .chip.son-out.on { box-shadow: inset 0 0 0 2px var(--ivory); }
+html[data-skin="tumbril"] .dk-key:not([data-kind="annunciators"]):not(.dk-instruments) { border-radius: calc(var(--k) * .05); }
+html[data-skin="tumbril"] .dk-lampbox::before { border-radius: 2px; }

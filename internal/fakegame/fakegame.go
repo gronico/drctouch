@@ -410,6 +410,8 @@ func maker(class string) string {
 		return "Aopoa"
 	case "VNCL":
 		return "Vanduul"
+	case "TMBL":
+		return "Tumbril Land Systems"
 	case "ARGO":
 		return "Argo Astronautics"
 	case "CNOU":

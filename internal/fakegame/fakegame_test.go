@@ -21,6 +21,7 @@ func TestMaker(t *testing.T) {
 		"GRIN_ROC":            "Greycat Industrial",
 		"XNAA_SanTokYai":      "Aopoa",
 		"VNCL_Scythe":         "Vanduul",
+		"TMBL_Storm":          "Tumbril Land Systems",
 		"RSI_Aurora_MR":       "Roberts Space Industries",
 		"inconnu":             "Roberts Space Industries",
 	} {

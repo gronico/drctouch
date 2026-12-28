@@ -45,7 +45,7 @@
   for (const t of SkinCore.THEMES) row(t.id, t.name, "", t.code);
   const title = el("h2", "", "Thème");
   title.id = "themes-title";
-  box.append(title, list, el("p", "theme-help", "★ Par défaut : le thème qu'Auto affiche à pied, hors du jeu ou dans un vaisseau d'une marque sans thème."));
+  box.append(title, list, el("p", "theme-help", "★ Par défaut : le thème qu'Auto affiche à pied, hors du jeu ou quand la marque du vaisseau n'est pas reconnue."));
   panel.append(box);
 
   const draw = () => {

@@ -13,7 +13,7 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac", "crusader", "misc", "esperia", "greycat", "aopoa", "vanduul"], SKINS = { "": "" };
+const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac", "crusader", "misc", "esperia", "greycat", "aopoa", "vanduul", "tumbril"], SKINS = { "": "" };
 for (const n of NAMES) SKINS[n] = block(`html[data-skin="${n}"] {`);
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
@@ -55,7 +55,8 @@ test("habillages bien différents l'un de l'autre", () => {
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), value = (s) => (/--value: /.test(SKINS[s]) ? color("value", s) : color("text", s));
   const gap = (x, y) => Math.hypot(...rgb(x).map((v, i) => v - rgb(y)[i])), far = (n, a, b) => Math.hypot(...rgb(color(n, a)).map((v, i) => v - rgb(color(n, b))[i]));
   const warm = (s) => { const [r, , b] = rgb(color("surface", s)); return r > b; }; // fond chaud (Origin, Drake) ou froid : la différence se voit d'abord là
-  for (const [i, a] of NAMES.entries()) for (const b of NAMES.slice(i + 1)) assert.ok((a === "esperia" && b === "vanduul") || warm(a) !== warm(b) || far("brand", a, b) + far("gauge", a, b) + far("surface", a, b) + gap(value(a), value(b)) > 180, `onglet, jauges, écrans et valeurs : ${a}, ${b}`);
+  // Vanduul reprend Esperia ; Greycat et Tumbril, deux véhicules verts : voyants kaki clair d'un côté, olive sombre de l'autre.
+  for (const [i, a] of NAMES.entries()) for (const b of NAMES.slice(i + 1)) assert.ok((a === "esperia" && b === "vanduul") || (a === "greycat" && b === "tumbril" && far("lit", a, b) > 180) || warm(a) !== warm(b) || far("brand", a, b) + far("gauge", a, b) + far("surface", a, b) + gap(value(a), value(b)) > 180, `onglet, jauges, écrans et valeurs : ${a}, ${b}`);
   // Titres d'Aegis : texte blanc lisible, même sur le trait clair des hachures. Rose : le filet des onglets, jamais un texte ni un fond.
   const [, alpha] = SKINS.aegis.match(/--hatch: repeating-linear-gradient\(115deg, rgba\(255, 255, 255, ([.\d]+)\)/);
   const light = "#" + rgb(color("brand", "aegis")).map((v) => Math.round(v + (255 - v) * alpha).toString(16).padStart(2, "0")).join("");
@@ -151,6 +152,13 @@ test("Aopoa : le turquoise va à l'actif et aux jauges, les valeurs restent blan
   const c = colorOf("aopoa");
   assert.equal(c("ok"), c("gauge")); assert.equal(c("value"), "#ffffff");
   assert.ok(contrast(c("on-lit"), c("lit")) >= 7 && contrast(c("on-minor"), c("minor-bg")) >= 7);
+});
+
+test("Tumbril : textes lisibles sur le bronze des écrans, olive allumé et orange à surveiller bien distincts", () => {
+  const c = colorOf("tumbril"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(c(a)).map((v, i) => v - rgb(c(b))[i]));
+  const [, bronze] = SKINS.tumbril.match(/--screen: linear-gradient\(180deg, (#[0-9a-f]{6})/);
+  for (const n of ["text", "soft", "muted", "value", "gauge", "ok", "edge"]) assert.ok(contrast(c(n), bronze) >= 4.5, n + " sur le haut des écrans");
+  assert.ok(far("lit", "minor-bg") > 110 && far("ok", "minor-bg") > 110 && contrast(c("on-lit"), c("lit")) >= 7 && contrast(c("on-minor"), c("minor-bg")) >= 7);
 });
 
 test("Consolidated : une valeur vert-jaune n'est pas l'alerte jaune, et le cadre de métal le distingue", () => {
