@@ -147,6 +147,8 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 **Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes, armes et contrôle de vol du vaisseau), **À PIED**, **SOCIAL** (radio, émotes, casque VR), **MINAGE**, **RÉCUP** (salvage) et **SCAN**. Les pages ARMES et IFCS de StarDeck sont réunies avec BORD, qui a 8×6 touches sur Tablette : les commandes d'armes en haut (cardans, tir décalé, lignes de visée, pips, loupe), le contrôle de vol dans les deux rangées du bas (limiteur de vitesse, G-Safe, ESP, proximité, compensations, stabilité…). Chaque onglet de page a son icône : manche de vol (PILOTE), cadran (BORD), silhouette qui marche (À PIED), bulles (SOCIAL), cristal (MINAGE), cadre de découpe (RÉCUP) et radar (SCAN). Les onglets changent de page, et ramènent aussi au Deck depuis Vaisseau ou Diagnostic. Les touches de page de StarDeck (PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL), en double avec eux, sont retirées : Tablette a une colonne de moins, et des touches plus grandes. Une touche **dossier** (émotes de la page SOCIAL : SIGNES, JOIE, HOSTILE, HUMEUR ; RÉGLAGES de la page BORD sur Mobile) ouvre une sous-page ; sa touche en haut à gauche ramène à la page parente.
 
+![Page BORD sur une tablette : 8×6 touches](captures/deck-bord-tablette.png)
+
 ![Dossier SIGNES de la page SOCIAL](captures/deck-dossier-tablette.png)
 
 **Le changement de page automatique** (allumé par défaut, coupé ou rallumé en touchant la pastille **Jeu connecté**) suit la place du personnage, avec les règles de StarDeck (sauf l'artilleur, envoyé sur BORD) :
