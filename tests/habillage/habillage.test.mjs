@@ -59,6 +59,10 @@ test("Crusader reconnu", () => {
   for (const get of [ship("Crusader C2 Hercules", "Crusader Industries", "CRUS_Starlifter_C2"), ship("C1 Spirit", "Crusader Industries"), ship("Crusader Mercury Star Runner"), ship("", "", "CRUS_Spirit_C1")]) assert.equal(shown(get), "crusader");
 });
 
+test("MISC reconnu", () => {
+  for (const get of [ship("MISC Starlancer MAX", "Musashi Industrial & Starflight Concern", "MISC_Starlancer_MAX"), ship("MISC Freelancer"), ship("", "", "MISC_Prospector")]) assert.equal(shown(get), "misc");
+});
+
 test("Drake reconnu", () => {
   for (const get of [ship("Drake Cutlass Black", "Drake Interplanetary", "DRAK_Cutlass_Black"), ship("Cutlass Black", "Drake Interplanetary"), ship("Drake Clipper"), ship("", "", "DRAK_Clipper")]) assert.equal(shown(get), "drake");
 });
@@ -111,7 +115,7 @@ test("la page : attribut posé puis retiré sans recharger, chemins demandés su
 test("thèmes : DRCTouch, puis chaque marque de la table, nommée et avec son logo", () => {
   assert.deepEqual(THEMES.map((t) => t.id), [BASE, ...Object.values(SKINS)]);
   const { makerLogo } = createRequire(import.meta.url)("../../internal/web/static/deck-core.js");
-  for (const t of THEMES.slice(1)) assert.ok((t.name !== t.code || t.code === "RSI") && makerLogo("", t.code), t.id);
+  for (const t of THEMES.slice(1)) assert.ok((t.name !== t.code || ["RSI", "MISC"].includes(t.code)) && makerLogo("", t.code), t.id);
 });
 
 test("thème montré : le choix à la main d'abord, puis la marque du vaisseau, puis le thème par défaut", () => {

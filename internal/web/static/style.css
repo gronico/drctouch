@@ -938,6 +938,18 @@ html[data-skin="crusader"] {
   --frame: inset 0 0 0 3px #2b2e35, inset 0 0 0 4px #66727a;
   --relief: inset 0 0 0 1.5px var(--ring), inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 0 #000;
 }
+/* MISC : panneaux gris-brun sur nuit, filets or pâle, valeurs, jauges et actif turquoise, titres blancs sur bandeau brun-rouge,
+   voyants bruns à cadre et nom or. L'or du décor reste pâle : à surveiller, le voyant est en plein jaune. */
+html[data-skin="misc"] {
+  --bg: #08080e; --well: #0b0a0d; --surface: #221e20; --raised: #302a2a; --raised-hi: #3a3332; --raised-lo: #292424; --hollow: #2f2928; --line: #574c3a; --edge: #a8966a;
+  --text: #ffffff; --soft: #eee6d2; --muted: #c0b498; --gauge: #35d0c4; --value: #5fe6da;
+  --brand: #6b5820; --brand-hi: #7a6526; --brand-dark: #33291a; --brand-text: #ead27c; --on-brand: #ffffff; --title: #4a2525; --on-title: #ffffff;
+  --ok: #3fdccf; --ok-rgb: 63, 220, 207;
+  --lit: #2e2712; --lit-line: #d9bf66; --on-lit: #f3e2a4; --minor: #ffe03a; --minor-bg: #ffe03a; --on-minor: #1a1500; --gold: #e3c868;
+  --radius: 6px;
+  --frame: inset 3px 0 0 var(--gold), inset -3px 0 0 var(--gold), inset 0 0 0 1px var(--line);
+  --relief: inset 0 0 0 1px #2a938b, inset 0 1px 0 rgba(255, 255, 255, .08), 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -1135,3 +1147,17 @@ html[data-skin="crusader"][data-nav="rail"] #bar { border-right-color: var(--ok)
 html[data-skin="crusader"] #band { border-bottom-color: var(--line); } html[data-skin="crusader"] #foot { border-top-color: var(--line); }
 html[data-skin="crusader"] .dk-lampbox::before { border-radius: 7px; } html[data-skin="crusader"] .dk-lampbox[data-lamp="nominal"]::before { box-shadow: inset 0 0 0 1.5px var(--lit-line); }
 html[data-skin="crusader"][data-size="phone"] .dk-key[data-kind="annunciators"] { box-shadow: inset 0 0 0 1px var(--line); }
+
+/* MISC : écrans tenus entre deux filets or, comme les cases du cockpit. */
+html[data-skin="misc"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="misc"] #page > .stack > .w, html[data-skin="misc"] #page > .dbg,
+html[data-skin="misc"] .mfd, html[data-skin="misc"] .son-row, html[data-skin="misc"] .dk-instruments, html[data-skin="misc"] .dk-key[data-kind="annunciators"] { border-radius: 4px; box-shadow: var(--frame); }
+html[data-skin="misc"] .dk-instruments, html[data-skin="misc"] .dk-key[data-kind="annunciators"] { background: var(--well); }
+html[data-skin="misc"] .son-row.pinned { box-shadow: inset 8px 0 0 var(--gold), var(--frame); }
+html[data-skin="misc"] .mfd { border-color: transparent; }
+html[data-skin="misc"] .heading, html[data-skin="misc"] .mfd-name, html[data-skin="misc"] .dbg-group, html[data-skin="misc"] .grp-title, html[data-skin="misc"] #page[data-page="cockpit"] > .w > .lbl:first-child { background: var(--title); color: var(--on-title); border-radius: 2px; }
+html[data-skin="misc"][data-nav="rail"] #bar { border-right-color: var(--gold); } html[data-skin="misc"][data-nav="bar"] #bar { border-top-color: var(--gold); }
+html[data-skin="misc"] #band { border-bottom-color: var(--gold); } html[data-skin="misc"] #foot { border-top-color: var(--line); }
+html[data-skin="misc"] #bar #tabs button[aria-current="page"]:not(.tab-test), html[data-skin="misc"] .chip.son-out.on { box-shadow: inset 0 0 0 2px var(--gold); }
+html[data-skin="misc"] .dk-lampbox::before { border-radius: 6px; } html[data-skin="misc"] .dk-lampbox[data-lamp="nominal"]::before { box-shadow: inset 0 0 0 2px var(--lit-line); }
+html[data-skin="misc"] .dk-lampbox[data-lamp="off"] { color: #b3b0b4; } html[data-skin="misc"] .dk-lampbox[data-lamp="off"]::before { box-shadow: inset 0 0 0 1px #5d5a60; }
+html[data-skin="misc"][data-size="phone"] .dk-key[data-kind="annunciators"] { box-shadow: inset 1px 0 0 var(--gold), inset -1px 0 0 var(--gold), inset 0 0 0 1px var(--line); }
