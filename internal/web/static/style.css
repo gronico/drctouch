@@ -914,6 +914,18 @@ html[data-skin="banu"] {
   --frame: inset 0 0 22px rgba(194, 90, 105, .10);
   --relief: inset 0 0 0 1px #8a4a38, inset 0 1px 0 rgba(255, 220, 200, .08), 0 2px 0 #000;
 }
+/* Gatac : hologrammes xi'an sur noir violacé, traits violets à lueur légère, valeurs lavande, titres soulignés de deux traits,
+   onglet ouvert violet. Actif : le cyan clair plein de ses interrupteurs. Voyants en parallélogrammes à cadre violet. */
+html[data-skin="gatac"] {
+  --bg: #08050f; --well: #050309; --surface: #150e24; --raised: #261a40; --raised-hi: #302150; --raised-lo: #1f1535; --hollow: #1d1433; --line: #43306b; --edge: #9a86c4;
+  --text: #ffffff; --soft: #dccdf7; --muted: #b3a2d8; --gauge: #b98aff; --value: #d9c4ff;
+  --brand: #6a3fc0; --brand-hi: #7448cc; --brand-dark: #2b1b4d; --brand-text: #d9c4ff; --on-brand: #ffffff; --title: #2b1b4d; --on-title: #ffffff;
+  --ok: #7fe6ff; --ok-rgb: 127, 230, 255;
+  --lit: #1c1140; --lit-line: #a58aff; --on-lit: #e6daff; --minor: #ffc04a; --minor-bg: #7a4e08; --on-minor: #ffe0a0; --violet: #a56bff; --lavender: #d9c4ff;
+  --radius: 2px; --cut: 14px;
+  --frame: inset 0 0 0 1px #6f4bb0, inset 0 0 18px rgba(165, 107, 255, .16);
+  --relief: inset 0 0 0 1px #7650ba, inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 0 #000;
+}
 
 /* Cadres des cartes. */
 html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg,
@@ -1074,3 +1086,26 @@ html[data-skin="banu"] .dk-lampbox::before { --tip: calc(var(--k) * .08); border
 html[data-skin="banu"][data-size="phone"] .dk-lampbox::before { --tip: calc(var(--k) * .032); }
 html[data-skin="banu"] .dk-lampbox[data-lamp="nominal"]::before { --side: var(--lit-line) calc(50% + 1px), transparent calc(50% + 1.5px); --cut-size: var(--tip) 50% no-repeat;
   background: linear-gradient(to bottom right, var(--side)) 0 0 / var(--cut-size), linear-gradient(to bottom left, var(--side)) 100% 0 / var(--cut-size), linear-gradient(to top right, var(--side)) 0 100% / var(--cut-size), linear-gradient(to top left, var(--side)) 100% 100% / var(--cut-size), var(--lit); }
+
+/* Gatac : deux coins coupés à trois traits obliques, touches aux quatre coins coupés, voyants penchés avec un trait plus épais à gauche. */
+html[data-skin="gatac"] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin="gatac"] #page > .stack > .w, html[data-skin="gatac"] #page > .dbg,
+html[data-skin="gatac"] .mfd, html[data-skin="gatac"] .son-row, html[data-skin="gatac"] .dk-instruments, html[data-skin="gatac"] .dk-key[data-kind="annunciators"] {
+  --strokes: var(--lavender) calc(50% + 1.5px), transparent calc(50% + 2px) calc(50% + 4px), var(--violet) calc(50% + 4.5px) calc(50% + 5.5px), transparent calc(50% + 6px) calc(50% + 8px), var(--violet) calc(50% + 8.5px) calc(50% + 9.5px), transparent calc(50% + 10px);
+  --cut-size: var(--cut) var(--cut) no-repeat; border-radius: 0; box-shadow: var(--frame);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+  background: linear-gradient(225deg, var(--strokes)) 100% 0 / var(--cut-size), linear-gradient(45deg, var(--strokes)) 0 100% / var(--cut-size), var(--surface); }
+html[data-skin="gatac"] .dk-instruments, html[data-skin="gatac"] .dk-key[data-kind="annunciators"] { --cut: calc(var(--k) * .13); background-color: var(--well); }
+html[data-skin="gatac"] .mfd { border-color: transparent; }
+html[data-skin="gatac"] .dk-key:not([data-kind="annunciators"]), html[data-skin="gatac"] .btn, html[data-skin="gatac"] .chip, html[data-skin="gatac"] #bar #tabs button { border-radius: 3px; }
+html[data-skin="gatac"] .dk-key:not([data-kind="annunciators"]):not(.passive) { --cut: calc(var(--k) * .07); clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
+html[data-skin="gatac"] .heading, html[data-skin="gatac"] .mfd-name, html[data-skin="gatac"] .dbg-group, html[data-skin="gatac"] .grp-title, html[data-skin="gatac"] #page[data-page="cockpit"] > .w > .lbl:first-child { border-radius: 0; box-shadow: 0 0 0 3px var(--title), 0 1px 0 3px var(--lavender), 0 2.5px 0 3px var(--title), 0 3.5px 0 3px var(--violet);
+  clip-path: polygon(-3px -3px, calc(100% + 3px) -3px, calc(100% - 7px) calc(100% + 7px), -3px calc(100% + 7px)); }
+html[data-skin="gatac"] #bar #tabs button[aria-current="page"]:not(.tab-test) { box-shadow: inset 0 0 0 1px var(--lavender); }
+html[data-skin="gatac"][data-nav="rail"] #bar { border-right-color: var(--violet); } html[data-skin="gatac"][data-nav="bar"] #bar { border-top-color: var(--violet); }
+html[data-skin="gatac"] .dk-lampbox::before { --lean: calc(var(--k) * .07); border-radius: 0; clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+html[data-skin="gatac"][data-size="phone"] .dk-lampbox::before { --lean: calc(var(--k) * .035); }
+html[data-skin="gatac"] .dk-lampbox:nth-child(n + 6)::before { clip-path: polygon(0 0, calc(100% - var(--lean)) 0, 100% 100%, var(--lean) 100%); }
+html[data-skin="gatac"] .dk-lampbox[data-lamp="nominal"]::before, html[data-skin="gatac"] .dk-lampbox[data-lamp="minor"]::before { --thick: var(--ink) calc(50% + 3px), transparent calc(50% + 3.5px); --thin: var(--ink) calc(50% + 1px), transparent calc(50% + 1.5px); --cut-size: var(--lean) 100% no-repeat;
+  --ink: var(--lit-line); background: linear-gradient(to bottom right, var(--thick)) 0 0 / var(--cut-size), linear-gradient(to top left, var(--thin)) 100% 0 / var(--cut-size), var(--lit); }
+html[data-skin="gatac"] .dk-lampbox[data-lamp="nominal"]:nth-child(n + 6)::before, html[data-skin="gatac"] .dk-lampbox[data-lamp="minor"]:nth-child(n + 6)::before { background: linear-gradient(to top right, var(--thick)) 0 0 / var(--cut-size), linear-gradient(to bottom left, var(--thin)) 100% 0 / var(--cut-size), var(--lit); }
+html[data-skin="gatac"] .dk-lampbox[data-lamp="minor"]:nth-child(n)::before { --ink: var(--minor); background-color: var(--minor-bg); }

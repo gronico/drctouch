@@ -51,6 +51,10 @@ test("Banu reconnu", () => {
   for (const get of [ship("Banu Defender", "Banu", "BANU_Defender"), ship("Defender", "Banu"), ship("Banu Merchantman"), ship("", "", "BANU_Defender")]) assert.equal(shown(get), "banu");
 });
 
+test("Gatac reconnu", () => {
+  for (const get of [ship("Gatac Syulen", "Gatac Manufacture", "GAMA_Syulen"), ship("Syulen", "Gatac Manufacture"), ship("Gatac Railen"), ship("", "", "GAMA_Syulen")]) assert.equal(shown(get), "gatac");
+});
+
 test("Drake reconnu", () => {
   for (const get of [ship("Drake Cutlass Black", "Drake Interplanetary", "DRAK_Cutlass_Black"), ship("Cutlass Black", "Drake Interplanetary"), ship("Drake Clipper"), ship("", "", "DRAK_Clipper")]) assert.equal(shown(get), "drake");
 });

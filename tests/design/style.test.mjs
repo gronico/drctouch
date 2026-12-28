@@ -13,7 +13,7 @@ const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 const block = (start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
 // Couleurs de chaque habillage : son bloc de variables, et celles de :root pour le reste.
-const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu"], SKINS = { "": "" };
+const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac"], SKINS = { "": "" };
 for (const n of NAMES) SKINS[n] = block(`html[data-skin="${n}"] {`);
 const color = (name, skin = "") => {
   const m = SKINS[skin].match(new RegExp(`--${name}: (#[0-9a-f]{6});`)) || root.match(new RegExp(`--${name}: (#[0-9a-f]{6});`));
@@ -109,6 +109,13 @@ test("Banu : le rouge et l'orange du décor restent sombres ou en traits, loin d
   for (const [, prop] of css.matchAll(/([a-z-]+): [^;{}]*var\(--(?:rose|warm)\)/g)) assert.match(prop, /^(--up|--down|--rail|background|box-shadow|border-(right|top|bottom)-color)$/, "des traits, jamais un texte");
   assert.ok(contrast(c("on-title"), c("title")) >= 7);
   assert.ok(!/html\[data-skin="banu"\] \.(dk-key|btn)\.(auto|danger|protected)/.test(css), "ping auto et danger : ceux de DRCTouch");
+});
+
+test("Gatac : violet et lavande, voyant à surveiller bien distinct d'un voyant allumé", () => {
+  const c = colorOf("gatac"), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(c(a)).map((v, i) => v - rgb(c(b))[i]));
+  for (const n of ["violet", "lavender", "brand", "gauge", "value"]) { const [r, g, b] = rgb(c(n)); assert.ok(b > r && r > g, "violet, pas magenta ni bleu : " + n); }
+  assert.ok(far("minor", "lit-line") > 180 && far("minor-bg", "lit") > 80, "cadre et fond");
+  assert.ok(contrast(c("on-minor"), c("minor-bg")) >= 4.5 && contrast(c("on-title"), c("title")) >= 7);
 });
 
 test("Consolidated : une valeur vert-jaune n'est pas l'alerte jaune, et le cadre de métal le distingue", () => {
