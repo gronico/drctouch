@@ -349,11 +349,12 @@ def merge_ifcs(decks: list) -> None:
 def drop_dials(decks: list) -> None:
     """Retire les bandes tactiles qui répètent le reste de l'écran, et resserre les autres.
 
-    MISSION : le bandeau du haut la montre. VAISSEAU : ses valeurs sont dans les touches du haut. « encoders » devient le plus grand nombre de bandes d'une page.
+    MISSION : le bandeau du haut la montre. VAISSEAU : ses valeurs sont dans les touches du haut.
+    JEU : une touche et la page Diagnostic les montrent. « encoders » devient le plus grand nombre de bandes d'une page.
     """
     for d in decks:
         for p in d["pages"]:
-            kept = [x for x in p.get("dials", []) if x["dial"] not in ("encoder-mission", "encoder-ship")]
+            kept = [x for x in p.get("dials", []) if x["dial"] not in ("encoder-mission", "encoder-ship", "encoder-game")]
             for i, x in enumerate(kept):
                 x["at"] = i
             if "dials" in p:
@@ -474,7 +475,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles MISSION et VAISSEAU retirées",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles MISSION, VAISSEAU et JEU retirées",
         },
         "switch": SWITCH,
         "fields": fields,

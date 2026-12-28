@@ -172,6 +172,7 @@ try {
   await settle(() => keyText(page, 0, 0), (t) => /RETOUR/.test(t), "touche retour du dossier absente");
   if ((await page.getAttribute('#tabs button[data-deck="Social"]', "aria-current")) !== "page") fail("dossier ouvert : l'onglet SOCIAL doit rester allumé");
   await settle(() => keyText(page, 1, 0), (t) => /COUCOU|ÉMOTE/.test(t), "émote du dossier");
+  if ((await page.$$eval(".dk-dial", (ds) => ds.map((d) => d.dataset.dial).join(" "))) !== "encoder-pilot encoder-navigation") fail("dossier d'émotes : bandes PILOTE et NAVIGATION seulement");
   await page.screenshot({ path: join(shots, "deck-dossier-tablette.png") });
   await keyAt(page, 0, 0).click();
   await settle(() => deckPageName(page), (n) => n === "Social", "retour du dossier vers SOCIAL");
