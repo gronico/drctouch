@@ -140,6 +140,7 @@ Types de widgets :
 | `contract` | Le contrat suivi ; `items` ajoute des lignes au-dessus (pilote, solde…) |
 | `events` | Les derniers événements (décollage, atterrissage...) |
 | `link` | L'état de la connexion au jeu |
+| `perf` | Performances et serveur, en quatre groupes : `path` = `game.debug`, `clock_path` = `header.game_time_unix_ms` |
 | `ship` | L'image du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` (voir le [guide](guide.md#image-du-vaisseau)) |
 | `ship_stats` | Le nom, la fiche officielle RSI et les données de jeu du vaisseau (coque, boucliers, résistances, DPS, agilité, quantique, signatures ; Star Citizen Wiki) : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` |
 | `mfd` | La page MFD : `screens` = liste d'écrans `{id, title, widgets}`, `slots` = les quatre `id` affichés au départ, `missile` = `{path, widgets}`, les cartes qui recouvrent la première place quand le voyant `path` signale un missile |

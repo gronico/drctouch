@@ -15,6 +15,7 @@ const app = {
   get values() { return this.state.values; },
   lastUpdate: 0, lastMessage: 0, reqId: 0, retry: 500, pingTimer: null, wakeLock: null,
   follow: localStorage.getItem(FOLLOW_KEY) === "1",
+  memory: 0, // mémoire vive du jeu en octets, 0 si inconnue ; reçue sur Diagnostic seulement
   modes: {}, // automatismes du PC : keepalive, autoping
 };
 
@@ -133,6 +134,10 @@ function onMessage(m) {
       break;
     case "mode":
       app.modes[m.name] = { ...m.state, at: Date.now() }; // at : heure d'arrivée, à l'horloge de l'appareil
+      render();
+      break;
+    case "memory": // page Diagnostic : mémoire vive du jeu (perf.js)
+      app.memory = m.game || 0;
       render();
       break;
     case "audio": // onglet Son (son.js) : état du mélangeur du PC

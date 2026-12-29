@@ -60,12 +60,18 @@ type Options struct {
 	Modes map[string]Mode
 	// Audio est le mélangeur de volume (onglet Son) ; nil = pas d'onglet Son.
 	Audio AudioSource
+	// GameMemory donne la mémoire vive du jeu en octets, 0 si elle est inconnue ;
+	// demandée pour la page Diagnostic seulement. nil = rien n'est envoyé.
+	GameMemory func() uint64
 	// SetTheme garde le thème choisi sur un appareil ; nil = rien n'est gardé.
 	SetTheme func(device string, t security.Theme) error
 	Logger   *slog.Logger
 	// SkipRequestCheck désactive CheckRequest (tests uniquement).
 	SkipRequestCheck bool
 }
+
+// DiagPage est la page Diagnostic, la seule qui reçoit la mémoire du jeu.
+const DiagPage = "diag"
 
 // Mode est un automatisme : son état et de quoi l'allumer ou l'éteindre.
 type Mode struct {

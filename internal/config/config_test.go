@@ -51,6 +51,7 @@ type layoutWidget struct {
 	Path      string
 	StatePath string `json:"state_path"`
 	MaxPath   string `json:"max_path"`
+	ClockPath string `json:"clock_path"`
 	Level     string
 	Style     string
 	// group
@@ -149,7 +150,7 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 			if w.Type == "button" {
 				btns = append(btns, w.Button)
 			}
-			paths := []string{w.Path, w.StatePath, w.MaxPath, w.Level}
+			paths := []string{w.Path, w.StatePath, w.MaxPath, w.ClockPath, w.Level}
 			if w.Type == "group" || len(w.Items) > 0 {
 				if len(w.Items) == 0 {
 					t.Errorf("page %s : groupe vide", p.ID)
@@ -440,6 +441,39 @@ func TestLayoutBeforeCockpitKnown(t *testing.T) {
 		if !slices.Contains(previousDefaults["layout.json"], sum) {
 			t.Errorf("layout.json %s absent de previousDefaults", sum)
 		}
+	}
+}
+
+// Diagnostic : la zone « Performances et serveur » en tête, sans répéter ses mesures dans d'autres
+// cartes ; liaison, état du jeu, mode et journal restent. L'ancienne version livrée est reconnue.
+func TestDiagPerfZone(t *testing.T) {
+	b, err := defaults.ReadFile("defaults/layout.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var layout struct {
+		Pages []struct {
+			ID      string
+			Widgets []layoutWidget
+		}
+	}
+	if err := json.Unmarshal(b, &layout); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, p := range layout.Pages {
+		for _, w := range p.Widgets {
+			if p.ID == "diag" {
+				got = append(got, strings.TrimSpace(w.Type+" "+w.Path+" "+w.ClockPath))
+			}
+		}
+	}
+	if want := []string{"perf game.debug header.game_time_unix_ms", "link", "enum game.state", "value game.game_mode", "events"}; !slices.Equal(got, want) {
+		t.Errorf("cartes de Diagnostic : %q, attendu %q", got, want)
+	}
+	const before = "122799f86d7eda4ad153bc800a1909f2d6f069a7eb2a5844a7780a7ed0b168a0"
+	if !slices.Contains(previousDefaults["layout.json"], before) {
+		t.Errorf("layout.json %s absent de previousDefaults", before)
 	}
 }
 

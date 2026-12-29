@@ -207,6 +207,7 @@ var previousDefaults = map[string][]string{
 		"8bff40d0313a69b0acc2b72d51f87522d76b4cbe067cb3d2c8c6751d28c794fb", // feature/auxhud 1a19cdb (première page Cockpit, avant la page MFD)
 		"fcf760307a827994b69971ce6cdd52c2d17dade4ddaf0682c71ab226a21509e0", // develop a407786 (écran Quantique de la page MFD)
 		"9e04758d768fdf64bf842c3c82ac1c58e5b135391024073742057ec119074651", // 40567b5 et develop 167b457 (avant l'onglet Cockpit)
+		"122799f86d7eda4ad153bc800a1909f2d6f069a7eb2a5844a7780a7ed0b168a0", // develop 817b95a à 063a50a (mesures de Diagnostic en cartes séparées)
 	},
 	// deck.json : profils importés de StarDeck (feature/starDeck-import).
 	"deck.json": {

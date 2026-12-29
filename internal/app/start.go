@@ -12,6 +12,7 @@ import (
 	"drctouch/internal/config"
 	"drctouch/internal/fakegame"
 	"drctouch/internal/game"
+	"drctouch/internal/gamemem"
 	"drctouch/internal/hub"
 	"drctouch/internal/keepalive"
 	"drctouch/internal/schema"
@@ -151,13 +152,18 @@ func (a *App) openHub(context.Context) error {
 		return err
 	}
 	paths := state.SchemaPaths(a.Schema.StreamResponse, state.DefaultMapping)
+	memory := gamemem.New()
+	if a.opt.Fake {
+		memory = gamemem.Fixed(12_600_000_000)
+	}
 	a.Hub = hub.New(a.Store, a.Engine, a.Registry, hub.Options{
-		Interval: time.Duration(a.Config.Settings().IntervalMs) * time.Millisecond,
-		Audio:    a.Audio,
-		SetTheme: a.Registry.SetTheme,
-		Logger:   a.log,
-		Modes:    a.modes(),
-		Link:     func() (string, string) { l, m := a.Game.Link(); return string(l), m },
+		Interval:   time.Duration(a.Config.Settings().IntervalMs) * time.Millisecond,
+		Audio:      a.Audio,
+		SetTheme:   a.Registry.SetTheme,
+		GameMemory: memory.Bytes,
+		Logger:     a.log,
+		Modes:      a.modes(),
+		Link:       func() (string, string) { l, m := a.Game.Link(); return string(l), m },
 		Hello: func(security.Device) map[string]any {
 			return map[string]any{"version": Version, "buttons": a.Engine.Buttons(), "layout": json.RawMessage(layout),
 				"debug": a.debugHello(a.nativeActions, paths)}

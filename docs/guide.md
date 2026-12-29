@@ -14,7 +14,7 @@ Dans Star Citizen : **Options › Comms, FOIP, VR & Head Tracking**, tout en bas
 | --- | --- | --- |
 | Game Telemetry | **Oui** | Le jeu envoie ses données à DRCTouch |
 | Game Telemetry Actions | **Oui** | DRCTouch peut déclencher des actions natives (train, feux...) |
-| Game Telemetry Debug Info | Au choix | Ajoute les FPS, le ping, etc. à la page Diagnostic |
+| Game Telemetry Debug Info | Au choix | Remplit la zone **Performances et serveur** de la page Diagnostic (FPS, ping, serveur…) |
 | Local Services Access | **Local Only** | DRCTouch tourne sur le même PC : inutile d'ouvrir le jeu au réseau |
 
 Tu peux aussi laisser DRCTouch le faire : dans l'administration, bouton **Activer la télémétrie dans USER.cfg** (une copie de sauvegarde de `USER.cfg` est faite avant). Il faut alors relancer le jeu.
@@ -452,7 +452,26 @@ Si tu as modifié `layout.json` à la main, la page n'apparaît pas toute seule 
 
 ![Page Diagnostic sur une tablette](captures/diag-tablette.png)
 
-En haut, de quoi savoir d'un coup d'œil si tout va bien : la liaison avec le jeu, les FPS, le ping, le serveur, puis le **Journal** des événements.
+En haut, la zone **Performances et serveur** reprend les mesures techniques du jeu :
+
+| Groupe | Ce qu'il montre |
+| --- | --- |
+| Fluidité | FPS, temps par image, et le temps pris par le processeur, le rendu et la carte graphique : le plus long des trois est ce qui limite les FPS |
+| Serveur | FPS du serveur, image la plus courte et la plus longue, à-coups, nom du shard |
+| Réseau | Ping, pertes, débits reçu et envoyé |
+| Mémoire et heures | Mémoire vidéo utilisée sur celle disponible, mémoire vive du jeu, heure du serveur (UTC), date et heure de l'univers |
+
+Trois mesures changent de couleur :
+
+| Mesure | Bon | À surveiller | Grave |
+| --- | --- | --- | --- |
+| FPS du serveur | 20 ou plus | moins de 20 | moins de 10 |
+| Ping | jusqu'à 150 ms | plus de 150 ms | plus de 250 ms |
+| Pertes | jusqu'à 1 % | plus de 1 % | plus de 5 % |
+
+Un tiret veut dire que la mesure n'est pas connue. Si le jeu n'en envoie aucune, une phrase rappelle d'activer **Game Telemetry Debug Info** dans ses options. La mémoire vive est donnée par Windows, toutes les 5 secondes, seulement quand cette page est ouverte ; les autres mesures viennent du jeu.
+
+Dessous : la liaison avec le jeu, son état, le mode de jeu, puis le **Journal** des événements.
 
 ![Suite de la page Diagnostic : tout ce que DRCTouch sait afficher ou déclencher](captures/diag-suite-tablette.png)
 

@@ -365,17 +365,10 @@
     {
       "id": "diag", "title": "Diagnostic",
       "widgets": [
+        {"type": "perf", "label": "Performances et serveur", "path": "game.debug", "clock_path": "header.game_time_unix_ms", "w": 4},
         {"type": "link", "label": "Liaison", "w": 2},
         {"type": "enum", "label": "État du jeu", "path": "game.state", "w": 1},
         {"type": "value", "label": "Mode de jeu", "path": "game.game_mode", "w": 1},
-        {"type": "value", "label": "FPS", "path": "game.debug.fps", "digits": 0, "w": 1},
-        {"type": "value", "label": "Trame", "path": "game.debug.frame_time_ms", "unit": "ms", "digits": 1, "w": 1},
-        {"type": "value", "label": "GPU", "path": "game.debug.gpu_ms", "unit": "ms", "digits": 1, "optional": true, "w": 1},
-        {"type": "value", "label": "VRAM", "path": "game.debug.vram.used_mb", "unit": "Mo", "digits": 0, "w": 1},
-        {"type": "value", "label": "Ping", "path": "game.debug.network.ping_ms", "unit": "ms", "digits": 0, "w": 1},
-        {"type": "value", "label": "Pertes", "path": "game.debug.network.packet_loss_percent", "unit": "%", "digits": 1, "w": 1},
-        {"type": "value", "label": "FPS serveur", "path": "game.debug.server.fps", "digits": 0, "w": 1},
-        {"type": "value", "label": "Shard", "path": "game.debug.shard_name", "optional": true, "w": 1},
         {"type": "events", "label": "Journal", "w": 4}
       ]
     }

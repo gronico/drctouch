@@ -506,7 +506,12 @@ func ScenarioState(i int, st map[string]bool) string {
       "trackedContract": %s},
     "environment": {"externalTemperature": -12, "breathableAtmosphere": false}
   },
-  "game": {"state": "GAME_STATE_IN_GAME", "gameMode": "PU"}
+  "game": {"state": "GAME_STATE_IN_GAME", "gameMode": "PU", "debug": {
+    "fps": 72.4, "frameTimeMs": 13.8, "mainThreadMs": 11.2, "renderThreadMs": 8.6, "gpuMs": 12.9,
+    "vram": {"usedMb": 9870, "budgetMb": 15360},
+    "network": {"pingMs": 38, "packetLossPercent": 0.2, "bitsPerSecondIn": 1240000, "bitsPerSecondOut": 96000},
+    "server": {"fps": 28.6, "minFrameTimeMs": 31.2, "maxFrameTimeMs": 48.9, "hitchCount": 2},
+    "universeTimeUnixMs": "%d", "shardId": "faux-shard-001", "shardName": "Faux shard 001"}}
 }`,
 		i, time.Now().UnixMilli(), ShipClass, ShipClass, maker(ShipClass), lights,
 		annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann),
@@ -515,6 +520,7 @@ func ScenarioState(i int, st map[string]bool) string {
 		shield, shield, shield*0.9, shield*0.95, shield,
 		masterMode(st), quantumJSON(i, st["quantum"]), power, power, power, power,
 		72+5*math.Sin(t), operatorMode(st), contractJSON(i),
+		time.Now().AddDate(965, 0, 0).UnixMilli(),
 	)
 }
 

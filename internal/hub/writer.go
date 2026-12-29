@@ -30,6 +30,10 @@ type writer struct {
 	stopAudio func()
 	audioVer  uint64
 	levels    json.RawMessage
+
+	// Page Diagnostic ouverte (diag) : dernière mémoire du jeu envoyée.
+	diag   bool
+	memory uint64
 }
 
 // sentMode est l'état d'un automatisme déjà envoyé, tel quel et en JSON.
@@ -95,7 +99,7 @@ func (w *writer) hello(ctx context.Context) error {
 
 // changes envoie tout ce qui a changé, dans un ordre fixe.
 func (w *writer) changes(ctx context.Context) error {
-	for _, send := range []func(context.Context) error{w.sendLink, w.sendModes, w.sendValues, w.sendAudio} {
+	for _, send := range []func(context.Context) error{w.sendLink, w.sendModes, w.sendValues, w.sendMemory, w.sendAudio} {
 		if err := send(ctx); err != nil {
 			return err
 		}
@@ -154,6 +158,24 @@ func (w *writer) sendValues(ctx context.Context) error {
 	}
 	w.known.Apply(d)
 	return w.out(ctx, map[string]any{"t": "delta", "seq": snap.Seq, "time_ms": snap.TimeMs, "values": d})
+}
+
+// sendMemory, sur la page Diagnostic seulement : mémoire vive du jeu, à
+// l'ouverture de la page puis quand elle change.
+func (w *writer) sendMemory(ctx context.Context) error {
+	if w.c.h.opt.GameMemory == nil {
+		return nil
+	}
+	if sub := w.c.sub.Load(); sub == nil || sub.page != DiagPage {
+		w.diag = false
+		return nil
+	}
+	n := w.c.h.opt.GameMemory()
+	if w.diag && n == w.memory {
+		return nil
+	}
+	w.diag, w.memory = true, n
+	return w.out(ctx, map[string]any{"t": "memory", "game": n})
 }
 
 // sendAudio, sur la page Son seulement : état du mélangeur quand il change,

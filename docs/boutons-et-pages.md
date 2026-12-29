@@ -74,7 +74,7 @@ Quatre écrans parmi six : Énergie, État, Armes, Pilotage, Vol, Boucliers, et 
 
 ![Page Diagnostic sur une tablette](captures/diag-tablette.png)
 
-Affiche : Liaison, État du jeu, Mode de jeu, FPS, Trame, GPU, VRAM, Ping, Pertes, FPS serveur, Shard, Journal.
+Affiche : Performances et serveur, Liaison, État du jeu, Mode de jeu, Journal.
 
 En dessous, ajouté par DRCTouch et toujours présent même si `layout.json` change : en vrac, toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG) et les automatismes du PC. Voir le [guide](guide.md#page-diagnostic).
 

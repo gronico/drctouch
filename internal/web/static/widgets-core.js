@@ -146,7 +146,7 @@
     const out = new Set();
     const add = (p) => { if (p) out.add(p); };
     const walk = (x) => {
-      for (const k of ["path", "state_path", "max_path", "level", "name_path"]) add(x[k]);
+      for (const k of ["path", "state_path", "max_path", "level", "name_path", "clock_path"]) add(x[k]);
       if (setting(x.state_path)) add(setting(x.state_path).enabled);
       for (const i of x.items || []) add(i.path);
       for (const s of x.strip || []) add(s.path);

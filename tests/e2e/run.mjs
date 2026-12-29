@@ -267,12 +267,12 @@ try {
 
   // Page Diagnostic : liaison, état du jeu, mesures et journal, puis la suite (debug.js), vérifiée plus bas.
   await page.click("#tabs button[data-page='diag']");
-  await waitFor(() => page.evaluate(() => document.querySelector('[data-type="link"] .val')?.textContent === "Jeu connecté" && document.querySelectorAll("#page > .w:not(.dbg)").length >= 10 && !!document.querySelector(".dbg-sdk .dbg-cell")), "page Diagnostic");
+  await waitFor(() => page.evaluate(() => document.querySelector('[data-type="link"] .val')?.textContent === "Jeu connecté" && document.querySelectorAll("#page > .w:not(.dbg)").length === 5 && !!document.querySelector(".dbg-sdk .dbg-cell")), "page Diagnostic");
   await shot(page, "diag-tablette.png");
   // Performance : aller-retour Vaisseau → Diagnostic, page dessinée en moins de LIMITE_PAGE.
   const dtd = await bestOf(3, async () => {
     await page.click("#tabs button[data-page='vaisseau']");
-    return pageTime(page, "diag", [["#page > .w:not(.dbg)", 12, true]]);
+    return pageTime(page, "diag", [["#page > .w:not(.dbg)", 5, true]]);
   });
   if (dtd > LIMITE_PAGE) fail("page Diagnostic trop lente à s'afficher : " + dtd + " ms");
   console.log("page Diagnostic affichée en", dtd, "ms");

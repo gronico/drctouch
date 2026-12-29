@@ -29,6 +29,7 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `mode` | `name`, `state` (`on`, `next`, `last`, `result`, `retry` : le prochain geste est un nouvel essai après un refus ; `gesture` : bouton du dernier geste de Keep Alive) | État d'un automatisme, à la connexion puis à chaque changement |
 | `audio` | `state` | État du son du PC, aux appareils qui affichent l'onglet Son (`subscribe` avec `page: "son"`) : à l'ouverture de l'onglet puis à chaque changement |
 | `levels` | `levels` | Niveaux des vumètres de l'onglet Son, au plus à chaque envoi (`interval_ms`), quand ils changent |
+| `memory` | `game` | Mémoire vive du jeu en octets (0 : inconnue), aux appareils qui affichent Diagnostic (`subscribe` avec `page: "diag"`) : à l'ouverture de la page puis à chaque changement, mesurée toutes les 5 s au plus |
 | `pong` | `ts` | Réponse au `ping` |
 
 `values` est un objet plat dont les clés sont des chemins pointés, par exemple `"vehicle.flight.instruments.speed": 53.2`.
