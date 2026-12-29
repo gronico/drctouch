@@ -26,8 +26,8 @@ html:is([data-skin="banu"], [data-skin="esperia"], [data-skin="vanduul"]) { --ri
 html[data-skin] .dk-key.danger { background: var(--risk); }
 html[data-skin] .dk-key.danger::before { background: var(--risk-fill); }
 html[data-skin] .dk-key.danger .dk-svg text:not(.dk-state) { paint-order: stroke; stroke: var(--risk-dark); stroke-width: 5px; stroke-linejoin: round; }
-html[data-skin] .dk-key.danger .dk-svg .dk-name { fill: #ffffff; } html[data-skin] .dk-key.danger .dk-svg .dk-sub { fill: var(--risk-note); }
-html[data-skin] .dk-key.danger .dk-icon-ink, html[data-skin] .dk-key.danger .dk-sign { fill: var(--risk-ink); }
+html[data-skin] .dk-key.danger:not(.unsigned) .dk-svg .dk-name { fill: #ffffff; } html[data-skin] .dk-key.danger:not(.unsigned) .dk-svg .dk-sub { fill: var(--risk-note); }
+html[data-skin] .dk-key.danger:not(.unsigned) .dk-icon-ink, html[data-skin] .dk-key.danger .dk-sign { fill: var(--risk-ink); }
 /* Ping automatique : orange. */
 html[data-skin] .dk-key.auto { background: #ff9d2e; } html[data-skin] .dk-key.auto::before { background: linear-gradient(#5c3406, #3a2004); }
 html[data-skin] .dk-key.auto .dk-icon-ink, html[data-skin] .dk-key.auto .dk-name { fill: #ffc27a; }

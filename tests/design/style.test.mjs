@@ -161,8 +161,12 @@ test("danger reconnaissable sans la couleur : hachures et panneau ⚠", () => {
     assert.ok(i >= 0, `${rule} absent`);
     assert.match(css.slice(i, css.indexOf("}", i)), /var\(--(hazard|sign)\)/, rule);
   }
-  assert.match(file("deck-keys.js"), /if \(danger\) svSign\(svg, 54/, "panneau sur les touches qui déclenchent");
-  assert.match(file("deck-keys.js"), /if \(danger\) svSign\(svg, 4,/, "panneau sur les touches qui basculent");
+  assert.match(file("deck-keys.js"), /if \(sign\) svSign\(svg, 54/, "panneau sur les touches qui déclenchent");
+  assert.match(file("deck-keys.js"), /if \(sign\) svSign\(svg, 4,/, "panneau sur les touches qui basculent");
+  // Sans panneau (ÉJECTION, SORTIE, PORTS, PORTES, AUTODESTR) : hachures gardées, lettrage du thème.
+  for (const part of [".dk-svg .dk-name", ".dk-svg .dk-sub", ".dk-icon-ink"]) {
+    assert.ok(file("themes.css").includes(`.dk-key.danger:not(.unsigned) ${part}`), part); assert.ok(!file("themes.css").includes(`.dk-key.danger ${part}`), part);
+  }
 });
 
 test("la mise en page suit la taille de la page : attributs et classes posés par screen.js", () => {

@@ -162,10 +162,10 @@ const made = deckKeys(model, open);
 test("SORTIE et PORTES : rouges sans MAINTENIR ; les touches protégées le gardent", () => {
   const made = run(["dom.js", "deck-svg.js"], { DeckCore: page.DeckCore, deck: { data }, app: { values: {}, hello: { buttons: { "sdk:v_emergency_exit": {}, "sdk:v_toggle_all_doors": {}, "sdk:v_eject": { protect: "hold" }, "sdk:v_toggle_all_doorlocks": { protect: "hold" }, "sdk:v_lights": {} } } } }, `
 const sdkButton = (n) => (n ? "sdk:" + n : "");
-${readFileSync(new URL("../../internal/web/static/deck-keys.js", import.meta.url), "utf8").match(/^function keyDanger[\s\S]*?^}/m)[0]}
+${readFileSync(new URL("../../internal/web/static/deck-keys.js", import.meta.url), "utf8").match(/^const UNSIGNED = .*\nfunction keyDanger[\s\S]*?^}/m)[0]}
 keyDanger;`);
-  for (const [name, danger, held] of [["v_emergency_exit", true, false], ["v_toggle_all_doors", true, false], ["v_eject", true, true], ["v_toggle_all_doorlocks", true, true], ["v_lights", false, false]])
-    assert.deepEqual({ ...made(name) }, { danger, held }, name);
+  for (const [name, danger, sign, held] of [["v_emergency_exit", true, false, false], ["v_toggle_all_doors", true, false, false], ["v_eject", true, false, true], ["v_toggle_all_doorlocks", true, true, true], ["v_lights", false, false, false]])
+    assert.deepEqual({ ...made(name) }, { danger, sign, held }, name);
   assert.equal(data.actions.v_emergency_exit.label, "SORTIE");
 });
 
@@ -398,6 +398,19 @@ test("FOCUS : glisser vers le haut ou le bas, « SLIDE » écrit en bas, un appu
     assert.equal(r.slide.button(1).button, "sdk:v_inc_scan_focus_level"); assert.equal(r.slide.button(-1).button, "sdk:v_dec_scan_focus_level");
     assert.equal(r.svg.one("dk-name").textContent, "FOCUS"); assert.equal(r.svg.one("dk-sub").textContent, "SLIDE");
   }
+});
+
+test("ÉJECTION, SORTIE, PORTS, PORTES et AUTODESTR : hachures sans panneau ⚠ ; les autres touches dangereuses le gardent", () => {
+  const names = ["v_eject", "v_emergency_exit", "v_toggle_all_portlocks", "v_toggle_all_doors", "v_self_destruct"], seen = new Set();
+  page.app.hello.buttons = Object.fromEntries(["v_eject", "v_toggle_all_portlocks", "v_self_destruct", "v_jettison_volatile_cargo"].map((n) => ["sdk:" + n, { protect: "hold" }]));
+  for (const { k, ctx } of allKeys.filter((x) => ["trigger", "state-toggle"].includes(x.k.kind))) {
+    const name = k.game_action || (data.fields[k.field] || {}).toggle, r = KEY_KINDS[k.kind](k, ctx), signs = r.svg.all("dk-sign").length;
+    if (names.includes(name)) { seen.add(name); assert.deepEqual([r.danger, r.sign, signs], [true, false, 0], name); }
+    else if (name === "v_jettison_volatile_cargo") assert.deepEqual([r.danger, r.sign, signs], [true, true, 1], "LARGUER");
+    else assert.equal(signs, 0, name);
+  }
+  assert.equal(seen.size, names.length);
+  page.app.hello.buttons = {};
 });
 
 test("TRAIN : ON sorti, OFF rentré, DÉPLOIE et RENTRE pendant le mouvement", () => {

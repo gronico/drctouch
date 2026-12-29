@@ -288,6 +288,7 @@ function deckKey(k, x, y, ctx) {
   const r = make(k, ctx);
   b.dataset.kind = k.kind;
   if (r.danger) b.classList.add("danger");
+  if (r.danger && !r.sign) b.classList.add("unsigned"); // hachures, mais lettrage du thème
   if (k.long_action || (k.slide && k.kind === "trigger")) b.classList.add("two"); // deux textes : pas d'hexagone sur Gatac
   b.append(r.svg);
   b.title = r.title || "";

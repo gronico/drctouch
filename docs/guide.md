@@ -373,13 +373,13 @@ Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moi
 - ce qui se **lit** est à plat, sur fond noir, la valeur en grand ;
 - ce qui se **bascule** est en relief, avec un voyant en bas : plein et vert (ON), creux (OFF) ;
 - ce qui se **déclenche** est en relief, avec une icône ;
-- ce qui est **dangereux** porte en plus des hachures et le panneau ⚠, avec le mot MAINTENIR quand il faut garder le doigt. SORTIE (sortie du siège) et PORTES sont rouges aussi, mais agissent d'un simple appui (PORTES : au relâchement).
+- ce qui est **dangereux** porte en plus des hachures, avec le mot MAINTENIR quand il faut garder le doigt. SORTIE (sortie du siège) et PORTES sont rouges aussi, mais agissent d'un simple appui (PORTES : au relâchement). ÉJECTION, SORTIE, PORTS, PORTES et AUTODESTR sont écrites aux couleurs du thème ; LARGUER garde l'icône rouge et le panneau ⚠.
 
 Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touches reprennent les types de StarDeck, avec les mêmes icônes, celles de l'interface du jeu que CIG fournit avec StarDeck (dossier `tools` de son dépôt). Tous les libellés (pages, actions, valeurs, états) sont en français ; ils viennent de `scripts/stardeck-fr.json`, appliqué à chaque import. Restent tels quels les sigles d'usage (ON, OFF, SCM, NAV, IFCS, G-SAFE, VTOL, HUD, QT, FPS, PING) :
 
 | Touche | Ce qu'elle montre | Ce que fait un appui |
 | --- | --- | --- |
-| Action | L'icône de l'action et son nom ; un rond pour les quelques actions sans icône dans StarDeck. Pour une action dangereuse (éjection, sortie d'urgence, autodestruction, larguer la cargaison) : icône rouge, hachures, ⚠ et MAINTENIR | Déclenche l'action du jeu |
+| Action | L'icône de l'action et son nom ; un rond pour les quelques actions sans icône dans StarDeck. Pour une action dangereuse (éjection, sortie d'urgence, autodestruction, larguer la cargaison) : hachures et MAINTENIR ; LARGUER a aussi l'icône rouge et le panneau ⚠ | Déclenche l'action du jeu |
 | Interrupteur | Un système, l'icône de son action et, en bas, un voyant avec son état : ON (plein, vert), OFF (creux), DÉPLOIE / RENTRE (train, orange clignotant) ; PORTES dit OUVERT ou FERMÉ, N/I (pas installé sur ce vaisseau, en pointillé) ; l'interrupteur à glissière si l'action n'a pas d'icône | Bascule le système |
 | Jauge | Une valeur (VITESSE, BOUCLIER, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau (titre et valeur lisibles au-dessus et au centre de l'arc), arc de voyants ou courbe ; en blanc cassé, puis orange et rouge aux seuils de CIG (carburant bas, santé basse…). Un petit filet en haut reprend la couleur donnée par StarDeck à la jauge (rouge pour la santé) | Rien (sur VITESSE, un appui long allume ou coupe le limiteur, glisser vers le haut ou le bas le règle) |
 | Bloc de vol (Tablette, PILOTE, quatre cases) | À gauche, BOUCLIER et COQUE ; à droite, CARB H2 et CARB QT, chacun avec son alerte. Au centre, la vitesse en grand, la pastille **LIM**, et dessous la réserve de boost, ou sa sortie quand il est engagé (orange), rouge clignotant s'il est critique | Au centre, partout, ligne BOOST comprise : un appui long allume ou coupe le limiteur, glisser vers le haut ou le bas le règle ; jamais le boost. Les côtés : rien |
@@ -577,7 +577,7 @@ Si la page ne tourne pas, coupe le verrouillage de rotation de l'appareil (centr
 
 ## Boutons protégés
 
-Les commandes dangereuses portent des **hachures** et le panneau **⚠** : on les reconnaît même sans distinguer les couleurs.
+Les commandes dangereuses portent des **hachures**, et le panneau **⚠** sauf sur cinq touches du Deck (ÉJECTION, SORTIE, PORTS, PORTES et AUTODESTR) : on les reconnaît même sans distinguer les couleurs.
 
 - **Appui long** (éjection, tout éteindre, ouvrir les portes...) : garde le doigt posé jusqu'à ce que la barre se remplisse. Lever le doigt avant annule.
 - **Double confirmation** (autodestruction, larguer la cargaison) : le même appui long, puis **Confirmer** dans les 5 secondes.
