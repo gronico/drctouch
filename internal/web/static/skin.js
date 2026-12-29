@@ -8,6 +8,7 @@ const theme = { ...SkinCore.settings(localStorage.getItem(THEME_KEY), localStora
 
 const drawSkin = onChange((id) => {
   if (id !== SkinCore.BASE) document.documentElement.dataset.skin = id; else delete document.documentElement.dataset.skin;
+  if (typeof deckSkinChanged === "function") deckSkinChanged(); // textes du Deck (deck-svg.js)
 });
 function applyTheme() {
   theme.shown = SkinCore.shownTheme(theme, theme.auto);

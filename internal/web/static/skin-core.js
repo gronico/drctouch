@@ -12,6 +12,32 @@
   // Thèmes du sélecteur (theme.js) : celui de DRCTouch, puis un par marque de la table, avec son code pour son logo.
   const BASE = "drctouch", AUTO = "auto";
   const NAMES = { ANVL: "Anvil", AEGS: "Aegis", ARGO: "Argo", CNOU: "Consolidated", DRAK: "Drake", KRIG: "Kruger", MRAI: "Mirai", ORIG: "Origin", RSI: "RSI", BANU: "Banu", GAMA: "Gatac", CRUS: "Crusader", MISC: "MISC", ESPR: "Esperia", GRIN: "Greycat", XNAA: "Aopoa", VNCL: "Vanduul", TMBL: "Tumbril" };
+  // Textes du Deck dans chaque habillage (deck-svg.js) : police de polices.css, échelle des tailles, largeur moyenne d'un
+  // caractère tant que la police n'est pas chargée, interlettrage ; tag et half : dessin d'un nom, seul ou par deux dans une
+  // touche ; label : place d'un nom ; plate : valeur toujours sur une plaque ; zeros : zéros de tête atténués ; quote : chevrons.
+  const LOOKS = {
+    anvil: { font: "Quantico", scale: 0.94, char: 0.65, ls: 0.01, plate: true },
+    aegis: { font: "Saira Semi Condensed", scale: 1.02, char: 0.58, ls: 0.01, tag: "tab", half: "bar", label: 58 },
+    argo: { font: "Barlow Condensed", scale: 1.16, char: 0.46, ls: 0.02, tag: "line" },
+    consolidated: { font: "Chakra Petch", scale: 0.98, char: 0.63, ls: 0.01, tag: "band" },
+    drake: { font: "Share Tech Mono", scale: 1.06, char: 0.54, ls: 0.04, quote: true },
+    kruger: { font: "Aldrich", scale: 0.92, char: 0.71, ls: 0.01, label: 60 },
+    mirai: { font: "Bai Jamjuree", scale: 0.98, char: 0.65, ls: 0.01, label: 60 },
+    origin: { font: "Barlow Condensed", scale: 1.17, char: 0.46, ls: 0.035 },
+    rsi: { font: "Goldman", scale: 0.9, char: 0.75, ls: 0.01, tag: "box", half: "box", label: 54, zeros: true },
+    banu: { font: "Tektur", scale: 1, char: 0.64, ls: 0.01, tag: "line", label: 58 },
+    gatac: { font: "Montserrat", scale: 0.88, char: 0.73, ls: 0.01, label: 60, name: 52 },
+    crusader: { font: "Barlow Condensed", scale: 1.17, char: 0.46, ls: 0.03 },
+    misc: { font: "Barlow Condensed", scale: 1.15, char: 0.46, ls: 0.02, half: "dot" },
+    esperia: { font: "Rajdhani", scale: 1.12, char: 0.54, ls: 0.02 },
+    greycat: { font: "Orbitron", scale: 0.8, char: 0.82, ls: 0.01, tag: "box", label: 58 },
+    aopoa: { font: "Jura", scale: 1, char: 0.67, ls: 0.01, label: 52 },
+    vanduul: { font: "Iceberg", scale: 1.12, char: 0.58, ls: 0.03, label: 46, name: 58 },
+    tumbril: { font: "Electrolize", scale: 0.97, char: 0.68, ls: 0.01 },
+  };
+  // Chiffres affichés par les mesures à zéros de tête (champs de deck.json).
+  const ZEROS = { boost_reserves: 3, speed: 4, heading: 3, alt: 5, radar_alt: 4 };
+  const leadingZeros = (field, text) => (ZEROS[field] && /^\d+%?$/.test(text) ? "0".repeat(Math.max(0, ZEROS[field] - text.replace("%", "").length)) : "");
   const THEMES = [{ id: BASE, name: "DRCTouch", code: "" }, ...Object.entries(SKINS).map(([code, id]) => ({ id, name: NAMES[code] || code, code }))];
   const known = (id) => THEMES.some((t) => t.id === id);
   // Réglages gardés sur l'appareil : choix (« auto » ou un thème) et thème par défaut. Valeur inconnue : ceux d'origine.
@@ -50,7 +76,7 @@
     }
   }
 
-  const api = { PATHS, SKINS, BASE, AUTO, THEMES, settings, agree, shownTheme, HOLD_MS, maker, Skin };
+  const api = { PATHS, SKINS, LOOKS, leadingZeros, BASE, AUTO, THEMES, settings, agree, shownTheme, HOLD_MS, maker, Skin };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SkinCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

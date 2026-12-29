@@ -323,6 +323,11 @@ function deckKeys(m, page) {
     return true;
   };
   setMode(deckOperator());
+  const place = DeckCore.logoPlace(page, columns, (x) => { const c = cells.get(x + ",0"); return !!c && !c.live && !zone.has(x + ",0"); });
+  if (place !== null) { // décor des habillages (themes.css) : à regarder, jamais à toucher
+    const b = cells.get(place + ",0").b, logo = el("span", "dk-logo");
+    setAttr(logo, "aria-hidden", "true"); b.classList.add("has-logo"); b.append(logo);
+  }
   return { grid, keys, setMode };
 }
 

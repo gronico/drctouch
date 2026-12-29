@@ -448,8 +448,15 @@
 
   // Texte d'une touche : la police baisse jusqu'à 8 pour tenir dans la largeur ; plus long encore,
   // le texte est coupé avec « … » au lieu de déborder. Un caractère gras fait 0,62 fois la police.
-  function fitText(t, base, width) {
+  // look : la police d'un habillage (deck-svg.js) ; scale règle la taille, em(texte) donne la vraie largeur, police 1.
+  function fitText(t, base, width, look) {
     const text = String(t === null || t === undefined ? "" : t), chars = [...text], CHAR = 0.62, MIN = 8;
+    if (look) {
+      const big = base * look.scale, size = Math.round(Math.min(big, Math.max(Math.min(MIN - 1, big), width / Math.max(look.em(text), 0.01))) * 10) / 10;
+      let cut = chars.length, shown = text;
+      while (cut > 1 && look.em(shown) * size > width + 0.5) shown = chars.slice(0, --cut).join("").trimEnd() + "…";
+      return { text: shown, size };
+    }
     if (chars.length * base * CHAR <= width) return { text, size: base };
     const size = Math.max(MIN, Math.floor(width / (chars.length * CHAR))), room = Math.floor(width / (size * CHAR));
     return { text: chars.length > room ? chars.slice(0, Math.max(1, room - 1)).join("").trimEnd() + "…" : text, size };
@@ -467,6 +474,13 @@
     if (!ownModels(decks)) { if (old) storage.removeItem(key); return ""; }
     if (id !== old) storage.setItem(key, id);
     return id;
+  }
+
+  // Logo d'un habillage : dans les deux premières cases vides voisines du haut de PILOTE, sur une grille large ; null : aucune place.
+  function logoPlace(page, columns, isEmpty) {
+    if (page.name !== "Flight" || columns < 8) return null;
+    for (let x = 0; x + 1 < columns; x++) if (isEmpty(x) && isEmpty(x + 1)) return x;
+    return null;
   }
 
   // Zone Mode OP : les places d'une page dont les touches changent avec le mode opérateur du jeu.
@@ -623,7 +637,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, isModeButton, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, fitText, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, isModeButton, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

@@ -2,7 +2,7 @@
 "use strict";
 
 (() => {
-  // Pastille : couleurs lues dans le bloc de variables du thème (style.css), pour ne pas les répéter ici.
+  // Pastille : couleurs lues dans le bloc de variables du thème (themes.css), pour ne pas les répéter ici.
   const rules = [...(document.styleSheets || [])].flatMap((s) => [...s.cssRules]);
   const swatch = (id) => {
     const node = el("span", "theme-swatch"), sel = id === SkinCore.BASE ? ":root" : `html[data-skin="${id}"]`;

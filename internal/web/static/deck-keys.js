@@ -71,13 +71,14 @@ const KEY_KINDS = {
     // Icône de l'action (assets.toml de StarDeck), en rouge pour les dangereuses ;
     // sans icône, un rond.
     const glyph = DeckCore.actionGlyph(deck.data.actions, name);
+    if (glyph && !danger) sv("circle", { cx: 36, cy: 25, r: 19, class: "dk-medal" }, svg); // médaillon d'un habillage (Kruger)
     if (glyph) svIcon(svg, glyph, danger ? 21 : 18, danger ? 5 : 7, danger ? 30 : 36, danger ? "danger" : "");
     else {
       sv("circle", { cx: 36, cy: danger ? 20 : 25, r: 12, class: "dk-glyph" }, svg);
       sv("circle", { cx: 36, cy: danger ? 20 : 25, r: 4, class: "dk-glyph-dot" }, svg);
     }
     fitText(svText(svg, 36, danger ? 49 : 60, 13, "dk-name"), label, 13, 63);
-    if (danger) { svSign(svg, 54, 4, 14); setText(svText(svg, 36, 61, 9, "dk-sub"), "MAINTENIR"); }
+    if (danger) { svSign(svg, 54, 4, 14); fitText(svText(svg, 36, 61, 9, "dk-sub"), "MAINTENIR", 9, 64); }
     return { svg: frame, title: label, danger, press: () => ({ button: sdkButton(name) }), update() {}, ...(k.long ? longState(frame, label, k.long) : {}) };
   },
 
@@ -140,7 +141,7 @@ const KEY_KINDS = {
         const a = ((-135 + (i + 0.5) * (270 / 12)) * Math.PI) / 180;
         leds.push(sv("circle", { cx: 36 + 24 * Math.sin(a), cy: 44 - 24 * Math.cos(a), r: 3.2 }, svg));
       }
-      draw = (r, color) => leds.forEach((l, i) => { setAttr(l, "fill", r !== null && (i + 0.5) / 12 <= r ? color : "var(--raised-hi)"); });
+      draw = (r, color) => leds.forEach((l, i) => { setAttr(l, "fill", r !== null && (i + 0.5) / 12 <= r ? color : "var(--track, var(--raised-hi))"); });
     } else if (visual === "graph") {
       const line = sv("polyline", { points: "", class: "dk-graph" }, svg);
       draw = (r, color) => {
@@ -152,6 +153,7 @@ const KEY_KINDS = {
     } else draw = svLevel(svg, 1);
     const size = round ? 19 : side ? 24 : 30, width = round ? 34 : side ? 50 : 66;
     const val = svText(svg, x, round ? 50 : 47, size, "dk-value");
+    val.field = k.field; // zéros de tête d'un habillage (RSI)
     const hold = k.hold ? holdState(svg, f.long || f.label, k.hold) : null;
     return {
       svg, title: f.long || f.label, long: hold && hold.long,
@@ -314,6 +316,7 @@ const KEY_KINDS = {
     keyLabel(svg, "BOOST", 29);
     const draw = svLevel(svg, 10, { x: 56, y: 6, w: 10, h: 60, up: true });
     const val = svText(svg, 29, 46, 24, "dk-value");
+    val.field = "boost_reserves";
     const sub = svText(svg, 29, 63, 9, "dk-sub");
     return {
       svg, title: "Boost",
@@ -338,6 +341,7 @@ const KEY_KINDS = {
     const graphic = k.settings && k.settings.fi_display === "graphic";
     const tape = metric === "heading" || graphic ? svLevel(svg, 1) : null;
     const val = svText(svg, 36, 47, 30, "dk-value");
+    val.field = id;
     const unit = svText(svg, 36, 64, 11, "dk-sub");
     if (!tape) setText(unit, f.unit || "");
     return {
@@ -405,6 +409,7 @@ const KEY_KINDS = {
     const svg = keyFrame("dk-qd");
     keyLabel(svg, "QUANTIQUE");
     const val = svText(svg, 36, 44, 25, "dk-value");
+    val.quote = true; // entre chevrons (Drake)
     const level = svLevel(svg, 1, { y: 50, h: 7 });
     const sub = svText(svg, 36, 67, 10, "dk-sub");
     const eta = fieldOf("qt_eta") || {};

@@ -1,0 +1,121 @@
+/* DRCTouch : habillages, la page aux couleurs du constructeur du vaisseau (chargé après style.css).
+   skin.js pose data-skin sur <html> d'après skin-core.js ; sans data-skin, rien ici ne s'applique. Un habillage change
+   couleurs, traits, formes et police (polices.css) : jamais la place, la taille ni l'action d'une touche.
+   D'abord les règles communes, puis un bloc de variables par marque et ce qui lui est propre. Dessins faits pour DRCTouch.
+   Deux allures : les écrans, qui se lisent (--fill, --rim), et les commandes, qui se touchent (--bfill, --brim). Le contour est
+   le fond de la touche, l'intérieur son ::before en retrait de --bw : les coins coupés (--shape) gardent leur trait.
+   --u : un pixel de la maquette ; dans le Deck, il suit la taille des touches (124 pour une touche). */
+
+html[data-skin] .dk-face { --u: calc(var(--k) / 124); }
+html[data-skin] body:not(.doc) { background: var(--paint) var(--bg); }
+html[data-skin] #page { background: var(--decor) center / 100% 100% no-repeat; }
+html[data-skin][data-size="phone"] #page, html[data-skin] #page[data-page="diag"] { background: none; } /* pas de décor derrière du texte */
+
+/* ---------- Touches du Deck ---------- */
+html[data-skin] .dk-key { isolation: isolate; border-radius: var(--r); clip-path: var(--shape); background: var(--brim); box-shadow: none; }
+html[data-skin] .dk-key::before { content: ""; position: absolute; inset: var(--bw); z-index: -1; height: auto; border-radius: var(--ri); clip-path: var(--shape); background: var(--bfill); }
+html[data-skin] .dk-key.passive { background: var(--rim); }
+html[data-skin] .dk-key.passive::before { background: var(--fill); }
+html[data-skin] .dk-key.empty { background: none; clip-path: none; }
+html[data-skin] .dk-key.empty::before { content: none; }
+html[data-skin] .dk-key[data-zone]:not(.empty) { outline: none; }
+html[data-skin] .dk-key[data-zone]:not([data-zone="defaut"]):not(.empty):not(.danger) { background: var(--ok); }
+/* Danger : hachures, jaunes chez Banu, Esperia et Vanduul dont le décor est déjà rouge ; noms détourés pour rester lisibles. */
+html[data-skin] { --risk: #ff4a3d; --risk-fill: repeating-linear-gradient(135deg, #5d1512 0 9px, #1c0a09 9px 20px); --risk-ink: #ff7466; --risk-note: #ffc4bd; --risk-dark: #1c0a09; }
+html:is([data-skin="banu"], [data-skin="esperia"], [data-skin="vanduul"]) { --risk: #ffd84a; --risk-fill: repeating-linear-gradient(135deg, #6b5206 0 9px, #141004 9px 20px); --risk-ink: #ffe27a; --risk-note: #ffe9a0; --risk-dark: #141004; }
+html[data-skin] .dk-key.danger { background: var(--risk); }
+html[data-skin] .dk-key.danger::before { background: var(--risk-fill); }
+html[data-skin] .dk-key.danger .dk-svg text:not(.dk-state) { paint-order: stroke; stroke: var(--risk-dark); stroke-width: 5px; stroke-linejoin: round; }
+html[data-skin] .dk-key.danger .dk-svg .dk-name { fill: #ffffff; } html[data-skin] .dk-key.danger .dk-svg .dk-sub { fill: var(--risk-note); }
+html[data-skin] .dk-key.danger .dk-icon-ink, html[data-skin] .dk-key.danger .dk-sign { fill: var(--risk-ink); }
+/* Ping automatique : orange. */
+html[data-skin] .dk-key.auto { background: #ff9d2e; } html[data-skin] .dk-key.auto::before { background: linear-gradient(#5c3406, #3a2004); }
+html[data-skin] .dk-key.auto .dk-icon-ink, html[data-skin] .dk-key.auto .dk-name { fill: #ffc27a; }
+html[data-skin] .dk-key.flash-ok { background: var(--ok); } html[data-skin] .dk-key.flash-warn { background: var(--warn); } html[data-skin] .dk-key.flash-bad { background: var(--bad); }
+html[data-skin] .dk-key:is(.flash-ok, .flash-warn, .flash-bad)::before { inset: 4px; }
+
+html[data-skin] .dk-svg text { font-weight: 600; letter-spacing: var(--ls); }
+html[data-skin] .dk-svg .dk-label { fill: var(--label); } html[data-skin] .dk-svg .dk-name { fill: var(--name); }
+html[data-skin] .dk-svg .dk-sub { fill: var(--soft); }
+html[data-skin] .dk-icon-ink { fill: var(--ink); }
+html[data-skin] .dk-toggle .dk-lamp-box { rx: calc(var(--sr) * .58); stroke: var(--soft); } html[data-skin] .dk-toggle .dk-state { fill: var(--text); }
+html[data-skin] .dk-toggle[data-state="on"] .dk-lamp-box { fill: var(--on); stroke: var(--on); } html[data-skin] .dk-toggle[data-state="on"] .dk-state { fill: var(--on-ink); }
+html[data-skin] .dk-toggle:is([data-state="deploying"], [data-state="retracting"]) .dk-lamp-box { fill: var(--warn); stroke: var(--warn); } html[data-skin] .dk-toggle:is([data-state="deploying"], [data-state="retracting"]) .dk-state { fill: var(--on-state); }
+html[data-skin] .dk-toggle:is([data-state="na"], [data-state="unknown"]) { opacity: 1; } html[data-skin] .dk-toggle:is([data-state="na"], [data-state="unknown"]) :is(.dk-toggle-icon, .dk-lamp-box) { opacity: .6; }
+html[data-skin] .dk-bar-bg, html[data-skin] .dk-seg:not(.lit) { fill: var(--track); } html[data-skin] .dk-ring-bg { stroke: var(--track); }
+html[data-skin] .dk-level rect { rx: calc(var(--gr) * .58); }
+html[data-skin] .dk-pair-line { stroke: var(--sep); }
+/* Plaque derrière une valeur : seulement quand elle est grave (ou toujours, Anvil), pour la lire sur tous les fonds. */
+html[data-skin] .dk-plate { display: inline; fill: none; } html[data-skin] .dk-tag { display: inline; fill: none; }
+html[data-skin] :is(.dk-svg, .dk-half):is([data-level="danger"], [data-level="critical"], [data-level="bad"]) > .dk-plate { fill: var(--bad); }
+html[data-skin] :is(.dk-svg, .dk-half):is([data-level="danger"], [data-level="critical"], [data-level="bad"]) > .dk-value { fill: var(--on-state); }
+html[data-skin] .dk-zeros { opacity: .42; }
+
+/* ---------- Bloc de voyants : contour ::before, intérieur ::after. Allumé, à surveiller et grave ont chacun leur fond. ---------- */
+html[data-skin] .dk-key[data-kind="annunciators"] { background: var(--lamps-line); clip-path: none; } html[data-skin] .dk-key[data-kind="annunciators"]::before { background: var(--lamps-bg); clip-path: none; }
+html[data-skin] .dk-lamps { gap: var(--lg); padding: calc(8 * var(--u)); }
+html[data-skin] .dk-lampbox { font-weight: 600; letter-spacing: 0; font-size: calc(var(--k) * min(.165, var(--w, 1) * var(--lamp-fit, .047)) * var(--scale)); }
+html[data-skin] .dk-lampbox::before, html[data-skin] .dk-lampbox::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: var(--lr); clip-path: var(--lamp-shape); box-shadow: none; }
+html[data-skin] .dk-lampbox::after { inset: var(--lamp-bw); border-radius: var(--lri); }
+html[data-skin] .dk-lampbox:is([data-lamp="off"], [data-lamp="unknown"]) { color: var(--lamp-off); } html[data-skin] .dk-lampbox[data-lamp="unknown"] { opacity: .7; }
+html[data-skin] .dk-lampbox[data-lamp="nominal"] { color: var(--lamp-ink); } html[data-skin] .dk-lampbox[data-lamp="nominal"]::before { background: var(--lamp-line); } html[data-skin] .dk-lampbox[data-lamp="nominal"]::after { background: var(--lamp-fill); }
+html[data-skin] .dk-lampbox[data-lamp="minor"] { color: var(--minor-ink); } html[data-skin] .dk-lampbox[data-lamp="minor"]::before { background: var(--minor-line); } html[data-skin] .dk-lampbox[data-lamp="minor"]::after { background: var(--minor-fill); }
+html[data-skin] .dk-lampbox[data-lamp="major"] { color: var(--major-ink); font-weight: 700; } html[data-skin] .dk-lampbox[data-lamp="major"]::before { background: var(--major-line); } html[data-skin] .dk-lampbox[data-lamp="major"]::after { background: var(--major-fill); }
+html[data-skin] .dk-lampbox.flash::after { animation: dk-pulse .6s steps(2) infinite; }
+
+/* ---------- Zone INSTRUMENTS, avec son titre, et logo de la marque dans les cases vides de PILOTE ---------- */
+html[data-skin] .dk-instruments { position: relative; isolation: isolate; padding-top: calc(25 * var(--u)); border-radius: var(--r); clip-path: var(--ishape); background: var(--rim); box-shadow: none; }
+html[data-skin] .dk-instruments::before { content: ""; position: absolute; inset: var(--bw); z-index: -1; border-radius: var(--ri); clip-path: var(--ishape); background: var(--instr-fill); }
+html[data-skin] .dk-instruments::after { content: "INSTRUMENTS"; position: absolute; top: 0; left: var(--title-l); right: var(--title-rt); height: calc(23 * var(--u)); border-radius: var(--title-r); clip-path: var(--title-shape); background: var(--title); color: var(--on-title);
+  font: 600 calc(15 * var(--u) * var(--scale))/calc(24 * var(--u)) var(--font-num); letter-spacing: .08em; text-align: center; }
+html[data-skin] .dk-instr { gap: 0; } html[data-skin] .dk-instr + .dk-instr { box-shadow: inset 1px 0 0 var(--sep); }
+html[data-skin] .dk-instr-l { color: var(--label); font-size: calc(var(--k) * .13 * var(--scale)); font-weight: 600; } html[data-skin] .dk-instr-l small { color: inherit; opacity: .85; }
+html[data-skin] .dk-instr-v { font-size: calc(var(--k) * .3 * var(--scale)); font-weight: 600; } html[data-skin] .dk-instr-v.long { font-size: calc(var(--k) * .21 * var(--scale)); }
+html[data-skin] .dk-key.has-logo { overflow: visible; }
+html[data-skin] .dk-logo { display: grid; place-items: center; position: absolute; inset: 0 auto 0 0; width: calc(var(--k) * 2.12); pointer-events: none; }
+html[data-skin] .dk-logo::before { content: ""; width: var(--logo-w); height: calc(78 * var(--u)); background: var(--logo); opacity: .9; -webkit-mask: var(--logo-img, linear-gradient(transparent, transparent)) center / contain no-repeat; mask: var(--logo-img, linear-gradient(transparent, transparent)) center / contain no-repeat; }
+
+/* ---------- Écrans des autres pages : cartes, MFD, Son, Diagnostic ---------- */
+html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg, html[data-skin] .mfd, html[data-skin] .son-row, html[data-skin] .son-empty, html[data-skin] .theme-box, html[data-skin] #confirm .box {
+  border-radius: var(--panel-r); clip-path: var(--shape); background: var(--panel-corners), var(--fill), var(--surface); box-shadow: inset 0 0 0 var(--bw) var(--rim); }
+html[data-skin] .mfd { border-color: transparent; background-clip: border-box; background-origin: border-box; }
+html[data-skin] #page[data-page="cockpit"] > .w { border-top-color: transparent; }
+html[data-skin] .son-row.pinned { box-shadow: inset 5px 0 0 var(--ok), inset 0 0 0 var(--bw) var(--rim); }
+html[data-skin] .w .lbl { color: var(--label); } html[data-skin] .grp-name { color: var(--soft); }
+html[data-skin] .heading { padding: 4px 26px; border-left: 0; border-radius: var(--title-r); clip-path: var(--title-shape); background: var(--head, var(--title)); color: var(--on-head, var(--on-title)); }
+html[data-skin] :is(.mfd-name, .dbg-group, .grp-title), html[data-skin] #page[data-page="cockpit"] > .w > .lbl:first-child { border-color: transparent; background: var(--head, var(--title)); color: var(--on-head, var(--on-title)); box-shadow: none; text-indent: 8px; }
+html[data-skin] .mfd-name { text-indent: 0; }
+html[data-skin] .bar, html[data-skin] .son-track::before { background: var(--track-paint); } html[data-skin] .bar:not(.mid):not(.low) > i { background: var(--gauge-paint); }
+html[data-skin] .bar.low > i { background: var(--bad-gauge, var(--bad)); }
+html[data-skin] .w .val.bad, html[data-skin] .grp-row.bad .grp-val { width: fit-content; padding: 0 .2em; border-radius: 3px; background: var(--bad); color: var(--on-state); } html[data-skin] .grp-row.bad .grp-val small, html[data-skin] .w .val.bad small { color: inherit; }
+html[data-skin] :is(.ann span, .pp-pill) { color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+html[data-skin] :is(.ann, .pp-strip) .NOMINAL, html[data-skin] .pp-pill.ON { background: var(--lamp-fill); color: var(--lamp-ink); }
+html[data-skin] :is(.ann, .pp-strip) :is(.MINOR_ON, .MINOR_FLASHING) { background: var(--minor-fill); color: var(--minor-ink); }
+html[data-skin] :is(.ann, .pp-strip) :is(.MAJOR_ON, .MAJOR_FLASHING) { background: var(--major-fill); color: var(--major-ink); }
+
+/* ---------- Commandes ---------- */
+html[data-skin] .btn { border-radius: var(--panel-r); clip-path: var(--shape); background: var(--btn-corners), var(--bfill), var(--raised); box-shadow: inset 0 0 0 var(--bw) var(--brim); font-weight: 600; }
+html[data-skin] .btn.on { box-shadow: inset 0 0 0 var(--bw) var(--brim), inset 0 -6px 0 var(--on); } html[data-skin] .btn.check.on { box-shadow: inset 0 0 0 var(--bw) var(--brim); }
+html[data-skin] .btn.check.on .sw { border-color: var(--on); background: var(--on); } html[data-skin] .btn.check.on .sw::after { background: var(--on-ink); }
+html[data-skin] .btn.protected { background: var(--risk-corners, linear-gradient(transparent, transparent)), var(--risk-fill); box-shadow: inset 0 0 0 max(2px, var(--bw)) var(--risk); color: #ffffff; text-shadow: 0 0 3px var(--risk-dark), 0 0 3px var(--risk-dark), 0 0 4px var(--risk-dark), 0 0 6px var(--risk-dark); } html[data-skin] .btn.protected::after { background: none; }
+html[data-skin] .btn.protected::before { background: var(--risk-ink); -webkit-mask: var(--sign) center / contain no-repeat; mask: var(--sign) center / contain no-repeat; } html[data-skin] .btn.protected { font-size: calc(13px * var(--scale)); letter-spacing: 0; }
+html[data-skin] .btn.auto { background: linear-gradient(#5c3406, #3a2004); color: #ffc27a; }
+html[data-skin] .btn.flash-ok { box-shadow: inset 0 0 0 4px var(--ok); } html[data-skin] .btn.flash-warn { box-shadow: inset 0 0 0 4px var(--warn); } html[data-skin] .btn.flash-bad { box-shadow: inset 0 0 0 4px var(--bad); }
+html[data-skin] .btn.na, html[data-skin] .mfd .btn.pl-tower { clip-path: none; background: none; }
+html[data-skin] .son-pct { font-size: calc(21px * var(--scale)); white-space: nowrap; }
+html[data-skin] .son-row.muted .btn.son-mute { background: var(--bad); color: var(--on-state); }
+html[data-skin] .chip.son-out.on, html[data-skin] .theme-pick[aria-pressed="true"] { background: var(--sel); }
+html[data-skin] .theme-pick[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ok); } html[data-skin] .theme-pick, html[data-skin] .theme-star { font-size: calc(15px * min(1, var(--scale))); }
+
+/* ---------- Onglets et bandeaux ---------- */
+html[data-skin] #bar { background: var(--rail-bg); } html[data-skin][data-nav="rail"] #bar { border-right: 1px solid var(--rim); } html[data-skin][data-nav="bar"] #bar { border-top: 1px solid var(--rim); }
+html[data-skin] #bar #tabs button { border-radius: var(--panel-r); clip-path: var(--tabshape); font-weight: 600; }
+html[data-skin] #bar #tabs:not(.tabs-compact):not(.tabs-paired) button { font-size: calc(var(--tab-font, 9.5px) * var(--tab-scale)); }
+html[data-skin] #bar #tabs button[aria-current="page"]:not(.tab-test) { background: var(--sel); box-shadow: none; }
+/* Onglets de test : rubans rouges, nom blanc cerné de noir, sur tous les fonds. */
+html[data-skin] #bar #tabs button.tab-test { background: repeating-linear-gradient(135deg, #c0202c 0 7px, transparent 7px 17px) var(--rail-bg); color: #ffffff; text-shadow: 0 0 2px #0b0b0d, 0 0 2px #0b0b0d, 0 0 3px #0b0b0d, 0 0 3px #0b0b0d, 0 0 5px #0b0b0d, 0 0 5px #0b0b0d; }
+html[data-skin] #bar #tabs button.tab-test svg { filter: drop-shadow(0 0 1px #0b0b0d) drop-shadow(0 0 1px #0b0b0d) drop-shadow(0 0 2px #0b0b0d); }
+html[data-skin] #bar #tabs button.tab-test[aria-current="page"] { box-shadow: inset 0 0 0 3px var(--ok); }
+html[data-skin] #band { padding: 3px 4px; gap: 4px; border-bottom: 0; background: none; } html[data-skin] .band-part { border-radius: var(--band-r, var(--panel-r)); background: var(--band-bg); box-shadow: var(--band-line); }
+html[data-skin] #foot { border-top-color: var(--rim); background: var(--band-bg); }
+html[data-skin].tiny #foot { background: none; }

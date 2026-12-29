@@ -13,14 +13,15 @@ function makeInstruments() {
     cell.title = f.long;
     cell.append(name, v);
     node.append(cell);
-    return { f, bare: { ...f, unit: "" }, v }; // l'unité est à côté du nom
+    return { id, f, bare: { ...f, unit: "" }, v }; // l'unité est à côté du nom
   });
   return { node, needs: ["vehicle.flight.instruments"], update(rc) {
-    for (const { f, bare, v } of cells) {
+    for (const { id, f, bare, v } of cells) {
       const raw = DeckCore.read(f, rc);
       let text = DeckCore.format(bare, raw, "touch");
       if (text.length > 6) text = DeckCore.format(bare, raw, "key"); // moins de décimales
-      setText(v, text);
+      const look = deckLook(), lead = look && look.zeros ? SkinCore.leadingZeros(id, text) : ""; // décor, ignoré par les lecteurs d'écran
+      if (lead && v.textContent !== lead + text) { const z = el("span", "dk-zeros", lead); setAttr(z, "aria-hidden", "true"); v.replaceChildren(z, text); } else if (!lead) setText(v, text);
       v.classList.toggle("long", text.length > 6);
     }
   } };
