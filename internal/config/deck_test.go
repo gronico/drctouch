@@ -118,7 +118,7 @@ func loadDeck(t testing.TB) deckFile {
 var deckKinds = map[string]bool{
 	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
 	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
-	"annunciators": true, "gauge-pair": true, "gauge-list": true, "operator-mode": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
+	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
 }
 
 // Molettes que deck.js sait dessiner.
@@ -329,6 +329,12 @@ func TestDeckMobile(t *testing.T) {
 			}
 			for _, k := range p.all() {
 				id := k.id()
+				if k.Kind == "flight-core" { // Mobile garde les touches de ce bloc
+					for _, part := range []string{k.Field, "boost", strings.Join(k.gauges()[:2], "+"), strings.Join(k.gauges()[2:], "+")} {
+						keys[m.ID][part] = true
+					}
+					continue
+				}
 				keys[m.ID][id] = true
 				if m.ID == "mobile" && p.Name == "Settings" {
 					settings[id] = true
@@ -438,15 +444,15 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, AMARRAGE, PORTS et PORTES au bout. BORD : trois places vides, sous ÉNERGIE et celles du limiteur, qui est sur PILOTE ; RÉGUL a celle de PRÉCISION.
+		// PILOTE : touches serrées à gauche, AMARRAGE, PORTS et PORTES au bout. BORD : deux places vides, sous ÉNERGIE et à gauche de PRÉCISION.
 		for _, p := range m.Pages {
 			want := map[string]string{"Flight": "gear vtol transformation lights light_amp v_toggle_docking_request v_toggle_all_portlocks doors_open"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 29 || len(places) != 29 || places[[2]int{0, 2}] || !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.X == 2 && k.Y == 3 && k.id() == "ifcs_cruise" }) || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 29 attendues avec RÉGUL en 2,3, sans G-MÈTRE, MODE OP, PRÉCISION ni limiteur", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 30 || len(places) != 30 || places[[2]int{0, 2}] || places[[2]int{4, 2}] || !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.X == 2 && k.Y == 3 && k.id() == "ifcs_cruise" }) || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 30 attendues avec RÉGUL en 2,3, sans G-MÈTRE, MODE OP ni limiteur", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
 				if id == "." { // place laissée vide
@@ -484,7 +490,7 @@ func TestDeckHold(t *testing.T) {
 					continue
 				}
 				got = append(got, p.Name+" "+k.Field+" "+k.Hold)
-				if (k.Kind != "gauge" && k.Kind != "state-toggle") || k.Long != "" || d.Fields[k.Hold].Toggle == "" {
+				if !slices.Contains([]string{"gauge", "flight-core", "state-toggle"}, k.Kind) || k.Long != "" || d.Fields[k.Hold].Toggle == "" {
 					t.Errorf("%s/%s %s : appui long %q impossible", m.ID, p.Name, k.id(), k.Hold)
 				}
 			}
@@ -596,7 +602,7 @@ func TestDeckLampBlock(t *testing.T) {
 					shown[[2]int{k.X, k.Y}] = k.id() // la touche du mode remplace celle de PILOTE
 					cells += max(k.W, 1)
 				}
-				free := map[string]int{"tablette": 6, "mobile": 5}[m.ID] // JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette), RÉGUL (sur BORD), ATC CARGO (sur ATC)
+				free := map[string]int{"tablette": 7, "mobile": 5}[m.ID] // PRÉCISION (Tablette, sur BORD), JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette), RÉGUL (sur BORD), ATC CARGO (sur ATC)
 				if mode == "" && cells != m.Columns*m.Rows-free {
 					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows-free)
 				}
@@ -628,9 +634,9 @@ func TestDeckPilotEject(t *testing.T) {
 		if slices.Contains(where["ifcs_g_safe"], "Flight") || !slices.Contains(where["ifcs_g_safe"], "Ship") || !slices.Equal(where["v_eject"], []string{"Flight"}) || !slices.Equal(where["ifcs_cruise"], []string{"Ship"}) {
 			t.Errorf("%s : G-SAFE sur %v, ÉJECTION sur %v, RÉGUL sur %v", m.ID, where["ifcs_g_safe"], where["v_eject"], where["ifcs_cruise"])
 		}
-		for id, x := range map[string]int{"shields+hull": 2, "h2_fuel+qt_fuel": 3} { // deux jauges par touche
-			if m.ID == "mobile" {
-				x = map[int]int{2: 3, 3: 5}[x]
+		for id, x := range map[string]int{"shields+hull": 3, "h2_fuel+qt_fuel": 5} { // Mobile : deux jauges par touche ; Tablette : bloc de vol
+			if m.ID != "mobile" {
+				continue
 			}
 			if at["Flight"][[2]int{x, 0}] != id || !slices.Equal(where[id], []string{"Flight"}) {
 				t.Errorf("%s : %s attendu en %d,0 de PILOTE : %v", m.ID, id, x, at["Flight"])
@@ -642,7 +648,7 @@ func TestDeckPilotEject(t *testing.T) {
 			}
 			continue
 		}
-		for place, id := range map[[2]int]string{{7, 0}: "quantum-drive", {7, 1}: "v_emergency_exit", {6, 3}: "operator-mode", {4, 1}: "", {5, 1}: "ifcs_esp", {5, 3}: "v_target_hail", {6, 1}: "v_eject"} {
+		for place, id := range map[[2]int]string{{7, 0}: "quantum-drive", {7, 1}: "v_emergency_exit", {6, 3}: "operator-mode", {4, 1}: "", {5, 1}: "", {0, 0}: "shields+hull+h2_fuel+qt_fuel", {5, 3}: "v_target_hail", {6, 1}: "v_eject"} {
 			if got := at["Flight"][place]; got != id {
 				t.Errorf("PILOTE %v : %s, attendu %s", place, got, id)
 			}
@@ -777,8 +783,8 @@ func TestDeckIFCSInShip(t *testing.T) {
 			}
 		}
 		for _, k := range []string{"ifcs_coupled", "ifcs_cruise", "ifcs_esp"} {
-			if has["Flight"][k] == has["Ship"][k] {
-				t.Errorf("%s : %s doit être sur PILOTE ou sur BORD, pas les deux", m.ID, k)
+			if has["Flight"][k] || !has["Ship"][k] {
+				t.Errorf("%s : %s doit être sur BORD seulement", m.ID, k)
 			}
 		}
 	}
@@ -980,7 +986,7 @@ func TestDeckBoost(t *testing.T) {
 				}
 			}
 		}
-		if n != 1 {
+		if want := map[string]int{"tablette": 0, "mobile": 1}[m.ID]; n != want {
 			t.Errorf("%s : %d touches BOOST", m.ID, n)
 		}
 	}

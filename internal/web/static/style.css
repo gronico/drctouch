@@ -379,6 +379,12 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-svg[data-level="ok"] .dk-value { fill: var(--ok); }
 .dk-key[data-kind="gauge-list"] { grid-column: span var(--w, 1); width: auto; }
 /* Plusieurs jauges dans une touche : chacune a son niveau. */
+/* Bloc de vol : un cadre, les jauges de chaque côté, et au centre une seule zone à toucher, avec le fond d'une touche. */
+.dk-key[data-kind="flight-core"] { grid-column: span var(--w, 1); width: auto; }
+.dk-core { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); height: 100%; padding: var(--bw, 1px); }
+.dk-core .dk-core-touch.dk-key { width: 100%; height: 100%; border: 0 solid var(--sep, var(--line)); border-width: 0 1px; border-radius: 0; clip-path: none; box-shadow: none; }
+.dk-core .dk-core-touch.dk-key::before { inset: 0; border-radius: 0; clip-path: none; }
+.dk-core .dk-core-touch.dk-key.pressed, .dk-core .dk-core-touch.dk-key:active { transform: none; }
 .dk-pair-line { stroke: var(--line); stroke-width: 1; }
 .dk-half[data-level="warning"] .dk-value { fill: var(--warn); } .dk-half:is([data-level="danger"], [data-level="critical"]) .dk-value { fill: var(--bad); }
 .dk-half[data-level="critical"] { animation: dk-pulse 1s ease-in-out infinite; }

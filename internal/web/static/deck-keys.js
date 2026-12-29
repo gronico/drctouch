@@ -42,9 +42,9 @@ function longState(svg, label, mode) {
 }
 // Glisser vers le haut ou le bas (« slide » dans deck.json) : les deux actions, et la pastille du bas qui montre le sens et la force
 // (1 à 3 signes) pendant le geste, après word.
-function slideState(svg, slide, word) {
+function slideState(svg, slide, word, place) {
   for (const [way, sign] of [["up", "+"], ["down", "−"]]) {
-    const g = sv("g", { class: "dk-slide dk-slide-" + way }, svg);
+    const g = sv("g", { class: "dk-slide dk-slide-" + way, ...place }, svg);
     sv("rect", { x: 11, y: 54, width: 50, height: 14, rx: 7 }, g);
     const t = svText(g, 36, 64.5, 10.5, "");
     setText(sv("tspan", {}, t), word + sign);
@@ -54,11 +54,12 @@ function slideState(svg, slide, word) {
 }
 // Réglage du vaisseau basculé par un appui long sur une jauge ou un interrupteur (« hold » dans deck.json : un champ avec « toggle ») :
 // contour qui se remplit pendant l'appui, et pastille en bas quand le réglage est allumé, d'après le jeu ; sur un
-// interrupteur (icon), dont le bas est pris par le voyant, l'icône du réglage à droite ; always : elle reste, coupé aussi.
-function holdState(svg, title, id, icon, always) {
+// interrupteur (icon), dont le bas est pris par le voyant, l'icône du réglage à droite ; always : elle reste, coupé aussi. width, place : largeur du dessin
+// et déplacement de la pastille, dans une zone plus large qu'une touche.
+function holdState(svg, title, id, icon, always, { width = 72, place } = {}) {
   const f = fieldOf(id) || {};
-  sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
-  const pill = sv("g", { class: always ? "" : "dk-hold-pill" }, svg);
+  sv("rect", { x: 2, y: 2, width: width - 4, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
+  const pill = sv("g", { class: always ? "" : "dk-hold-pill", ...place }, svg);
   if (icon) svIcon(pill, icon, 53, 24, 13, "");
   else {
     sv("rect", { x: 22, y: 56.5, width: 28, height: 10, rx: 5 }, pill);
@@ -75,6 +76,15 @@ function holdState(svg, title, id, icon, always) {
 function keyDanger(name) {
   const act = (deck.data.actions || {})[name] || {}, def = ((app.hello && app.hello.buttons) || {})[sdkButton(name)] || {};
   return { danger: !!(act.danger || def.protect), held: !!def.protect };
+}
+
+// Boost : la réserve, ou la sortie quand il est engagé ; critique, le dessin clignote. rend { r, text, engaged, color }.
+function boostState(svg, rc) {
+  const field = (id) => fieldOf(id) || {}, is = (id) => (DeckCore.read(field(id), rc) || {}).v === true;
+  const engaged = is("boost_engaged"), crit = is("boost_critical"), f = field("boost_reserves"), raw = DeckCore.read(engaged ? field("boost_output") : f, rc);
+  const r = DeckCore.ratio(f, raw) ?? 0;
+  svg.classList.toggle("pulse", crit);
+  return { r, text: raw ? Math.round(r * 100) + "%" : DeckCore.NO_DATA, engaged, color: crit ? LEVEL_COLOR.critical : engaged ? LEVEL_COLOR.warning : LEVEL_COLOR[""] };
 }
 
 const KEY_KINDS = {
@@ -345,7 +355,6 @@ const KEY_KINDS = {
   },
 
   boost(k) {
-    const f = fieldOf("boost_reserves") || {}, fo = fieldOf("boost_output") || {}, fe = fieldOf("boost_engaged") || {}, fc = fieldOf("boost_critical") || {};
     const svg = keyFrame("dk-boost");
     keyLabel(svg, "BOOST", 29);
     const draw = svLevel(svg, 10, { x: 56, y: 6, w: 10, h: 60, up: true });
@@ -355,13 +364,62 @@ const KEY_KINDS = {
     return {
       svg, title: "Boost", press: k.button ? () => ({ button: k.button }) : undefined, // tenu avec le doigt
       update(rc) {
-        const engaged = (DeckCore.read(fe, rc) || {}).v === true, crit = (DeckCore.read(fc, rc) || {}).v === true;
-        const raw = DeckCore.read(engaged ? fo : f, rc);
-        const r = DeckCore.ratio(f, raw) ?? 0;
-        fitText(val, raw ? Math.round(r * 100) + "%" : DeckCore.NO_DATA, 24, 50);
-        setText(sub, engaged ? "SORTIE" : "RÉSERVE");
-        draw(r, crit ? LEVEL_COLOR.critical : engaged ? LEVEL_COLOR.warning : LEVEL_COLOR[""]);
-        svg.classList.toggle("pulse", crit);
+        const b = boostState(svg, rc);
+        fitText(val, b.text, 24, 50);
+        setText(sub, b.engaged ? "SORTIE" : "RÉSERVE");
+        draw(b.r, b.color);
+      },
+    };
+  },
+
+  // Bloc de vol (PILOTE, Tablette), quatre cases dans un seul cadre : deux jauges de chaque côté, à regarder ; au centre, une seule
+  // zone à toucher, la vitesse et le limiteur (appui long et glissé), avec le boost dessous, à regarder seulement.
+  "flight-core"(k) {
+    const box = el("div", "dk-core"), long = [];
+    const text = (parent, x, y, size, cls, anchor) => { const t = svText(parent, x, y, size, cls); setAttr(t, "text-anchor", anchor); t.min = 6.4; return t; };
+    const side = (gauges) => {
+      const svg = keyFrame("dk-gauge dk-core-side");
+      setAttr(svg, "viewBox", "0 0 78 72");
+      return { svg, rows: gauges.map((g, i) => {
+        const f = fieldOf(g.field) || {}, st = g.settings || {}, y = 1 + 34 * i, half = sv("g", { class: "dk-half" }, svg);
+        fitText(text(half, 7.5, y + 17, 9, "dk-label", "start"), g.label || f.label || g.field, 9, 35);
+        const val = text(half, 74, y + 18, 14, "dk-value", "end"), draw = svLevel(half, st.progress_style === "segments" ? 10 : 1, { x: 6, y: y + 23, w: 66, h: 6 });
+        long.push(f.long || f.label || g.field);
+        return (rc) => {
+          const raw = DeckCore.read(f, rc), lv = DeckCore.level(f, raw, st);
+          fitText(val, DeckCore.format(f, raw, "key"), 14, 26);
+          half.dataset.level = lv;
+          draw(DeckCore.ratio(f, raw, st), LEVEL_COLOR[lv]);
+        };
+      }) };
+    };
+    const left = side((k.gauges || []).slice(0, 2)), right = side((k.gauges || []).slice(2, 4));
+    const f = fieldOf(k.field) || {}, title = f.long || f.label, node = el("button", "dk-key dk-core-touch"), svg = keyFrame("dk-gauge");
+    setAttr(svg, "viewBox", "0 0 156 72"); setAttr(node, "aria-label", title);
+    node.title = title;
+    node.append(svg);
+    const speed = sv("g", { class: "dk-half" }, svg), boost = sv("g", { class: "dk-half dk-core-boost" }, svg);
+    fitText(text(speed, 10, 22, 9.5, "dk-label", "start"), f.label || k.field, 9.5, 34);
+    fitText(text(speed, 10, 34, 8, "dk-sub", "start"), f.unit || "", 8, 33);
+    const val = svText(speed, 80, 37, 36, "dk-value");
+    val.field = k.field;
+    sv("path", { d: "M10 47.5H146", class: "dk-pair-line" }, svg);
+    fitText(text(boost, 10, 63, 10, "dk-label", "start"), "BOOST", 10, 34);
+    const draw = svLevel(boost, 10, { x: 50, y: 55, w: 60, h: 9 }), pct = text(boost, 148, 64.5, 14, "dk-value", "end");
+    pct.field = "boost_reserves";
+    box.append(left.svg, node, right.svg);
+    // Pastilles du limiteur, à droite de la vitesse.
+    const hold = holdState(svg, title, k.hold, null, false, { width: 156, place: { transform: "translate(98 -37.5)" } });
+    const slide = slideState(svg, k.slide, "LIM ", { transform: "translate(106.2 -21.9) scale(.77)" });
+    return {
+      svg: box, title: [title, "boost", ...long].join(", "), zone: { node, long: hold.long, slide },
+      update(rc) {
+        for (const row of [...left.rows, ...right.rows]) row(rc);
+        const raw = DeckCore.read(f, rc), b = boostState(boost, rc);
+        fitText(val, DeckCore.format(f, raw, "key"), 36, 66);
+        fitText(pct, b.text, 14, 34);
+        draw(b.r, b.color);
+        hold.update(rc);
       },
     };
   },
@@ -527,6 +585,7 @@ function keyNeeds(k) {
     case "gauge-pair": case "gauge-list": return (k.gauges || []).flatMap((g) => f(g.field));
     case "annunciator": return f(k.field);
     case "annunciators": return (k.fields || []).flatMap(f);
+    case "flight-core": return [...f(k.field), ...f(k.hold), ...(k.gauges || []).flatMap((g) => f(g.field)), "vehicle.flight.instruments.boost"];
     case "boost": return ["vehicle.flight.instruments.boost"];
     case "flight-instrument": return ["vehicle.flight.instruments"];
     case "master-mode": return ["vehicle.master_mode"];

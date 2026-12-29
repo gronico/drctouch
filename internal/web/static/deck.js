@@ -280,8 +280,8 @@ function deckNoPower() {
 
 // Une touche de la grille ; live : ce qui se redessine, { r, k, needs, clock }, null pour une place vide.
 function deckKey(k, x, y, ctx) {
-  const lamps = !!k && k.kind === "annunciators"; // se lit seulement, voyant par voyant : pas un bouton
-  const b = el(lamps ? "div" : "button", "dk-key");
+  const group = !!k && ["annunciators", "flight-core"].includes(k.kind); // pas un bouton : des voyants, ou un bloc dont seul le centre se touche
+  const b = el(group ? "div" : "button", "dk-key");
   b.dataset.x = x; b.dataset.y = y;
   const make = k && KEY_KINDS[k.kind];
   if (!make) { b.classList.add("empty"); b.disabled = true; b.setAttribute("aria-label", "Touche vide"); return { b, k, live: null }; }
@@ -292,7 +292,8 @@ function deckKey(k, x, y, ctx) {
   b.append(r.svg);
   b.title = r.title || "";
   b.setAttribute("aria-label", r.title || k.kind);
-  if (lamps) b.setAttribute("role", "group");
+  if (group) b.setAttribute("role", "group");
+  if (r.zone) bindPress(r.zone.node, null, r.zone.long, r.zone.slide);
   if (r.press || r.long || r.slide) bindPress(b, r.press, r.long || k.long, r.slide);
   if (!r.press && k.kind !== "trigger") b.classList.add("passive"); // se lit ; seuls un appui long ou un glissé peuvent agir
   return { b, k, live: { r, k, needs: keyNeeds(k), clock: keyRunsOnClock(k) } };

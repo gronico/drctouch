@@ -417,6 +417,18 @@ test("touche VITESSE du Deck : l'appui long bascule le limiteur une fois, le cou
   }
 });
 
+test("bloc de vol : appui, appui long et glissé, partis de VITESSE ou de la ligne BOOST, ne lancent jamais le boost", () => {
+  const p = open(), { speed } = p.keys(); // relié comme le centre du bloc : ni appui court, ni bouton boost
+  for (const y of [25, 85]) {
+    const down = () => speed.fire("pointerdown", { clientX: 50, clientY: y, pointerId: 1 }), all = [];
+    down(); p.wait(200); speed.up(); all.push(result(p));
+    down(); p.wait(3000); speed.up(); all.push(result(p));
+    for (const to of [y - 40, y + 40]) { down(); speed.fire("pointermove", { clientX: 50, clientY: to, pointerId: 1 }); p.wait(500); speed.up(); all.push(result(p)); }
+    assert.equal(all[0], ""); assert.equal(all[1], "fait sdk:limiter"); assert.match(all[2], /sdk:up/); assert.match(all[3], /sdk:down/);
+    assert.doesNotMatch(all.join(" "), /boost/);
+  }
+});
+
 test("touche PORTES du Deck : court pour les portes, long pour les verrous, jamais les deux", () => {
   const p = open(), { doors } = p.keys();
   doors.down(); p.wait(300); doors.up();

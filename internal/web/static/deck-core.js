@@ -451,9 +451,9 @@
 
   // Texte d'une touche : la police baisse jusqu'à 8 pour tenir dans la largeur ; plus long encore,
   // le texte est coupé avec « … » au lieu de déborder. Un caractère gras fait 0,62 fois la police.
-  // look : la police d'un habillage (deck-svg.js) ; scale règle la taille, em(texte) donne la vraie largeur, police 1.
-  function fitText(t, base, width, look) {
-    const text = String(t === null || t === undefined ? "" : t), chars = [...text], CHAR = 0.62, MIN = 8;
+  // min : une autre limite que 8, pour un nom à lire en entier dans peu de place. look : la police d'un habillage (deck-svg.js) ; scale règle la taille, em(texte) donne la vraie largeur, police 1.
+  function fitText(t, base, width, look, min) {
+    const text = String(t === null || t === undefined ? "" : t), chars = [...text], CHAR = 0.62, MIN = min || 8;
     if (look) {
       const big = base * look.scale, size = Math.round(Math.min(big, Math.max(Math.min(MIN - 1, big), width / Math.max(look.em(text), 0.01))) * 10) / 10;
       let cut = chars.length, shown = text;
@@ -508,7 +508,7 @@
   const TURRET = { pages: ["Ship", "Settings"], actions: ["v_self_destruct", "v_emergency_exit", "v_enter_remote_turret_1", "v_enter_remote_turret_2", "v_enter_remote_turret_3"], kinds: ["gauge", "annunciators", "operator-mode", "folder", "back"] };
   const turretKeeps = (k) => Object.prototype.hasOwnProperty.call(ONLY_IN, k.field) || TURRET.actions.includes(k.game_action) || TURRET.kinds.includes(k.kind);
   // Énergie du vaisseau coupée : ces touches de PILOTE ne font rien, leur place reste vide.
-  const NO_POWER = { page: "Flight", fields: ["gear", "vtol", "transformation", "lights", "light_amp", "ifcs_esp"], actions: ["v_target_hail", "v_invoke_ping", "v_toggle_docking_request"], kinds: ["master-mode", "quantum-drive", "operator-mode"] };
+  const NO_POWER = { page: "Flight", fields: ["gear", "vtol", "transformation", "lights", "light_amp"], actions: ["v_target_hail", "v_invoke_ping", "v_toggle_docking_request"], kinds: ["master-mode", "quantum-drive", "operator-mode"] };
   const needsPower = (k) => NO_POWER.fields.includes(k.field) || NO_POWER.actions.includes(k.game_action) || NO_POWER.kinds.includes(k.kind);
   // Vrai seulement si le jeu dit les centrales éteintes ; faux s'il ne dit rien (à pied, pas connecté).
   const powerOff = (ctx) => { const r = read({ path: "vehicle.power.powerplants", kind: "Bool" }, ctx); return !!r && r.v === false; };

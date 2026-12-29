@@ -127,18 +127,18 @@ MODE_PAGES = {"MINING": "Mining", "SALVAGE": "Salvage", "SCANNING": "Scanning"}
 # QUANTIQUE est au-dessus de MODE OP et ÉJECTION quitte BORD.
 LAMPS = ["ann_pwr", "ann_wpn", "ann_thr", "ann_shld", "ann_cool", "ann_qdrv", "ann_radr", "ann_prox", "ann_hit", "ann_misl"]
 LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
-LAMPS_BESIDE = ["v_eject", "ifcs_esp"]
+LAMPS_BESIDE = ["v_eject"]
 
 # BORD sur la Tablette (arrange_ship), 8×4 : armes, énergie, vol et tourelles, puis IFCS. SHIP_TO_FLIGHT : ses touches qui passent
 # sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO, JEU et VERROUS
 # (sans effet dans le jeu).
-SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock", "pwr_all", "ifcs_esp",
+SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock", "pwr_all",
                 "v_ifcs_speed_limiter_down", "v_ifcs_speed_limiter_up"}
 SHIP_TO_FLIGHT = [".", "v_toggle_all_portlocks", "doors_open"]  # « . » : place d'AMARRAGE (place_modes)
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified v_flight_advanced_hud_toggle",
     "v_flightready pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_wind_comp ifcs_g_safe_boost_off v_self_destruct",
-    ". v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 . . ifcs_spacebrake_boost v_emergency_exit",
+    ". v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 . ifcs_esp ifcs_spacebrake_boost v_emergency_exit",
     "ifcs_coupled ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
 
@@ -654,6 +654,18 @@ def group_gauges(decks: list) -> None:
             p["keys"] = sorted(keys, key=lambda k: (k["y"], k["x"])) if groups else p["keys"]
 
 
+def flight_core(decks: list) -> None:
+    """Tablette : BOOST, VITESSE et les deux touches de jauges en un bloc de quatre cases ; le boost ne s'y touche plus."""
+    flight = next(p for d in decks if d["id"] == "tablette" for p in d["pages"] if p["name"] == "Flight")
+    row = {k["x"]: k for k in flight["keys"] if k["y"] == 0 and k["x"] < 4}
+    if [row[x]["kind"] for x in range(4)] != ["boost", "gauge", "gauge-pair", "gauge-pair"]:
+        raise SystemExit("PILOTE : BOOST, VITESSE et deux touches de jauges attendues en haut à gauche")
+    speed = row[1]
+    core = {"x": 0, "y": 0, "kind": "flight-core", "w": 4, "field": speed["field"], "hold": speed["hold"], "slide": speed["slide"],
+            "gauges": row[2]["gauges"] + row[3]["gauges"]}
+    flight["keys"] = [core, *(k for k in flight["keys"] if k not in row.values())]
+
+
 def all_keys(p: dict) -> list:
     """Touches d'une page, avec celles de tous les modes de sa zone Mode OP."""
     return p["keys"] + [k for keys in p.get("modes", {}).values() for k in keys]
@@ -802,6 +814,7 @@ def main() -> int:
                 k["button"] = BOOST_BUTTON
             if k.get("field") in SLIDE_PRESS:
                 k["slide"] = SLIDE_PRESS[k["field"]]
+    flight_core(decks)
     n_icons = copy_icons(src)
     lost = missing_icons(acts, decks)
     apply_overrides(fields)

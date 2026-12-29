@@ -528,8 +528,10 @@ test("bloc de voyants : noms du cockpit, touche large coupée au bord et ses pla
     const block = p.keys.find((k) => k.kind === "annunciators"), columns = m.fold && p.columns === 3 ? 3 : m.columns;
     assert.equal(block.fields.map((f) => D.lampName(fields[f])).join(" "), "PWR WPN THR SHLD COOL QTM RADR PROX HIT MISL");
     const { span, covered } = D.wideKeys(p.keys, columns, D.zonePlaces(p));
-    assert.deepEqual([...span], [[block.x + "," + block.y, block.w]], m.id);
-    assert.equal(covered.size, block.w - 1);
+    const wides = p.keys.filter((k) => k.w > 1); // sur Tablette, le bloc de vol aussi
+    assert.deepEqual(wides.map((k) => k.kind), m.id === "tablette" ? ["flight-core", "annunciators"] : ["annunciators"]);
+    assert.deepEqual([...span], wides.map((k) => [k.x + "," + k.y, k.w]), m.id);
+    assert.equal(covered.size, wides.reduce((n, k) => n + k.w - 1, 0));
     assert.ok(!p.keys.some((k) => covered.has(k.x + "," + k.y)), "aucune touche sous le bloc");
   }
   const wide = (k, zone = new Set()) => [...D.wideKeys([k], 8, zone).covered].join(" ");
@@ -571,7 +573,7 @@ test("police d'un habillage : taille d'après la vraie largeur, coupée en derni
 
 test("logo d'un habillage : deux cases vides voisines en haut de PILOTE, sinon aucun", () => {
   const { decks } = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
-  const at = (m, page, more = []) => { const used = new Set([...page.keys.filter((k) => k.y === 0).map((k) => k.x), ...more]); return D.logoPlace(page, page.columns || m.columns, (x) => !used.has(x)); };
+  const at = (m, page, more = []) => { const used = new Set([...page.keys.filter((k) => k.y === 0).flatMap((k) => Array.from({ length: k.w || 1 }, (_, i) => k.x + i)), ...more]); return D.logoPlace(page, page.columns || m.columns, (x) => !used.has(x)); };
   const [tablet] = decks, flight = tablet.pages.find((p) => p.name === "Flight");
   assert.equal(at(tablet, flight), 4);
   assert.equal(at(tablet, flight, [5]), null, "une touche prend la place : plus de logo");

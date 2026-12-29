@@ -310,7 +310,7 @@ test("PING automatique : touche orange tant que le PC le dit, contour relancé �
 });
 
 test("VITESSE : appui long pour le limiteur, pastille LIM quand le jeu le dit allumé", () => {
-  const { k, ctx } = allKeys.find((x) => x.k.hold), r = KEY_KINDS[k.kind](k, ctx), key = new Node("button"), path = "vehicle.flight.settings.ifcs_speed_limiter";
+  const { k, ctx } = allKeys.find((x) => x.k.hold && x.k.kind === "gauge"), r = KEY_KINDS[k.kind](k, ctx), key = new Node("button"), path = "vehicle.flight.settings.ifcs_speed_limiter";
   key.append(r.svg);
   assert.equal(r.press, null, "appui court : rien"); assert.equal(r.long().button, "sdk:v_ifcs_speed_limiter_toggle");
   assert.ok(keyNeeds(k).some((n) => under(path, n)), "redessinée quand le limiteur change");
@@ -319,6 +319,38 @@ test("VITESSE : appui long pour le limiteur, pastille LIM quand le jeu le dit al
   assert.deepEqual(show({ [path + ".enabled"]: true, [path + ".active"]: true }), ["on", "120"], "la vitesse reste lisible"); assert.match(key.title, /appui long pour couper/);
   assert.deepEqual(show({ [path + ".enabled"]: true }), ["off", "120"]);
   assert.deepEqual(show({ "vehicle.flight.settings.ifcs_core.enabled": true }), ["na", "120"]); assert.match(key.title, /non disponible/);
+});
+
+test("bloc de vol (Tablette) : jauges à regarder, un centre qui règle le limiteur, jamais le boost", () => {
+  const all = allKeys.filter((x) => x.k.kind === "flight-core");
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Flight", 4]], "Mobile garde ses touches");
+  const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), I = "vehicle.flight.instruments.", L = "vehicle.flight.settings.ifcs_speed_limiter";
+  const { zone } = r, svg = zone.node.childNodes[0], halves = r.svg.all("dk-half");
+  assert.deepEqual([r.press, r.long, r.slide, zone.press], [undefined, undefined, undefined, undefined], "le cadre et les côtés ne se touchent pas");
+  assert.deepEqual([zone.long().button, zone.slide.button(1).button, zone.slide.button(-1).button], ["sdk:v_ifcs_speed_limiter_toggle", "sdk:v_ifcs_speed_limiter_up", "sdk:v_ifcs_speed_limiter_down"]);
+  assert.equal(k.button, undefined); assert.ok(!JSON.stringify(k).includes("boost"));
+  const show = (v) => { r.update(reader(v).rc); return halves.map((h) => `${h.one("dk-label").textContent} ${h.one("dk-value").textContent} ${h.dataset.level || "-"}`); };
+  const full = { "vehicle.shields.level": 1, "vehicle.health": 0.97, [I + "speed"]: 1148, [I + "boost.reserves"]: 0.9, [I + "hydrogen_fuel"]: 0.4, [I + "quantum_fuel"]: 0.15, [L + ".enabled"]: true, [L + ".active"]: true };
+  assert.deepEqual(show(full), ["BOUCLIER 100% -", "COQUE 97% -", "VITESSE 1148 -", "BOOST 90% -", "CARB H2 40% warning", "CARB QT 15% danger"]);
+  assert.equal(svg.dataset.hold, "on", "pastille LIM");
+  const boost = r.svg.one("dk-core-boost"), before = writes.n;
+  r.update(reader(full).rc); assert.equal(writes.n, before, "mêmes valeurs, rien à réécrire");
+  assert.equal(show({ ...full, [I + "boost.engaged"]: true, [I + "boost.output"]: 0.5, [I + "boost.critical"]: true })[3], "BOOST 50% -", "engagé : la sortie");
+  assert.ok(boost.classList.contains("pulse"), "critique : la ligne BOOST clignote"); assert.ok(!svg.classList.contains("pulse"), "pas la vitesse");
+  const none = show({}); assert.ok(none.every((t) => !/ \d/.test(t)), "sans données : " + none);
+});
+
+test("bloc de vol : seul son centre est relié aux gestes, sans appui court", () => {
+  const bound = [], { k, ctx } = allKeys.find((x) => x.k.kind === "flight-core");
+  const { cell } = run(["dom.js"], { KEY_KINDS, keyNeeds, keyRunsOnClock, k, ctx, bound }, `
+const bindPress = (b, ...rest) => bound.push([b, ...rest]);
+${jsFn("deckKey")}
+({ cell: deckKey(k, 0, 0, ctx) });`);
+  assert.equal(bound.length, 1, "une seule zone, VITESSE et la ligne BOOST ensemble");
+  const [node, press, long, slide] = bound[0];
+  assert.ok(node.classList.contains("dk-core-touch")); assert.notEqual(node, cell.b); assert.equal(node.all("dk-core-boost").length, 1);
+  assert.equal(press, null, "un appui court ne fait rien"); assert.match(long().button, /limiter_toggle$/); assert.match(slide.button(1).button, /limiter_up$/);
+  assert.ok(cell.b.classList.contains("passive")); assert.equal(cell.b.tagName, "div");
 });
 
 test("BOOST : tenu avec le doigt, à lire seulement sans bouton", () => {
@@ -397,7 +429,7 @@ test("PORTES : appui court pour ouvrir ou fermer, appui long pour verrouiller ou
 
 test("deux jauges dans une touche : chacune sa valeur, sa barre et son niveau, rien à toucher", () => {
   const I = "vehicle.flight.instruments.", pairs = allKeys.filter((x) => x.k.kind === "gauge-pair");
-  assert.equal(pairs.length, 10, "boucliers et coque, H2 et quantique, température et intoxication, faim et soif, gravité et radiations, sur chaque modèle");
+  assert.equal(pairs.length, 8, "boucliers et coque, H2 et quantique (Mobile), température et intoxication, faim et soif, gravité et radiations, sur chaque modèle");
   const { k, ctx } = pairs.find((x) => x.k.gauges[0].field === "h2_fuel"), r = KEY_KINDS[k.kind](k, ctx), halves = r.svg.all("dk-half");
   const show = (v) => { r.update(reader(v).rc); return halves.map((h) => h.one("dk-value").textContent + " " + (h.dataset.level || "-")); };
   assert.deepEqual(halves.map((h) => h.one("dk-label").textContent), ["CARB H2", "CARB QT"]);
