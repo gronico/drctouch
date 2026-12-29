@@ -42,6 +42,7 @@ var contentTypes = map[string]string{
 	".svg":         "image/svg+xml",
 	".txt":         "text/plain; charset=utf-8",
 	".webmanifest": "application/manifest+json",
+	".woff2":       "font/woff2", // polices des thèmes (polices.css)
 }
 
 func contentType(name string, body []byte) string {

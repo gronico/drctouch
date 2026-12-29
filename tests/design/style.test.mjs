@@ -214,8 +214,10 @@ test("onglets de test : rayures sous le nom, qui reste lisible, onglet ouvert co
   assert.ok(at("#bar #tabs button.tab-test {") > at('#bar #tabs button[aria-current="page"] {'), "après la règle de l'onglet ouvert, qui effacerait les rayures");
 });
 
-test("aucune ressource distante, aucune police téléchargée", () => {
-  assert.ok(!/@import|@font-face/.test(css));
+test("aucune ressource distante : les polices des thèmes viennent de DRCTouch", () => {
+  const fonts = file("polices.css");
+  assert.ok(!/@import|@font-face/.test(css) && !/@import|https?:/.test(fonts));
+  for (const [, url] of fonts.matchAll(/url\("?([^")]+)/g)) assert.match(url, /^\/polices\/[\w-]+\.woff2$/);
   for (const [, url] of css.matchAll(/url\("?([^")]+)/g)) assert.match(url, /^(data:image\/svg\+xml,|\/)/);
 });
 

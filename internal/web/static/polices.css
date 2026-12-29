@@ -1,0 +1,21 @@
+/* DRCTouch : polices des thèmes de constructeurs, une par marque (style.css les choisit avec --font-num).
+   Fichiers dans polices/, intégrés à l'exe : aucune requête vers Internet. Le navigateur ne charge que la police
+   du thème affiché ; pour un caractère absent, il prend la police suivante de la liste.
+   Paquets @fontsource 6.0, caractères latins, licence SIL OFL 1.1 : polices/<nom>-LICENSE.txt. */
+@font-face { font-family: "DRC Quantico"; src: url("/polices/quantico-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Saira Semi Condensed"; src: url("/polices/saira-semi-condensed-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Barlow Condensed"; src: url("/polices/barlow-condensed-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Barlow Condensed"; src: url("/polices/barlow-condensed-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Barlow Condensed"; src: url("/polices/barlow-condensed-600-italic.woff2") format("woff2"); font-weight: 600; font-style: italic; font-display: swap; }
+@font-face { font-family: "DRC Chakra Petch"; src: url("/polices/chakra-petch-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Share Tech Mono"; src: url("/polices/share-tech-mono-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Aldrich"; src: url("/polices/aldrich-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Bai Jamjuree"; src: url("/polices/bai-jamjuree-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Goldman"; src: url("/polices/goldman-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Tektur"; src: url("/polices/tektur-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Montserrat"; src: url("/polices/montserrat-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Rajdhani"; src: url("/polices/rajdhani-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Orbitron"; src: url("/polices/orbitron-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Electrolize"; src: url("/polices/electrolize-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Jura"; src: url("/polices/jura-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "DRC Iceberg"; src: url("/polices/iceberg-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
