@@ -120,12 +120,12 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
   // Bandeau du haut : lieu et mission.
   await waitFor(async () => /Crusader.*Zone libre.*UEE.*Stanton.*Livraison vers Area18.*\d\/5/.test(await page.textContent("#band")), "bandeau : lieu, zone, juridiction et mission", 25000);
-  await settle(() => page.textContent("#foot"), (t) => /^CrimeStat0Auto ·DRCTouchSolde1\s284\s355 aUEC$/.test(t), "bandeau du bas : CrimeStat, thème et solde");
+  await settle(() => page.textContent("#foot"), (t) => /^CrimeStat0Auto ·DRCTouchJeuEN JEU\d+ (ms|FPS)Solde1\s284\s355 aUEC$/.test(t), "bandeau du bas : CrimeStat, thème, jeu et solde");
   // La vitesse affiche « — » tant que la première télémétrie n'est pas arrivée :
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
   await waitFor(async () => (await keyText(page, 1, 0)) !== speed, "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+%/], [3, 0, /COQUE \| 97%/], [4, 0, /H2 \| 82%/], [6, 0, /MODE \| SCM/], [4, 1, /ÉJECTION/], [5, 1, /ESP/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /RÉGUL/], [7, 1, /SORTIE URG/], [6, 3, /MODE OP \| VOL/], [7, 3, /JEU \| EN JEU/]]) {
+  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+%/], [3, 0, /COQUE \| 97%/], [4, 0, /H2 \| 82%/], [6, 0, /MODE \| SCM/], [4, 1, /ÉJECTION/], [5, 1, /ESP/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /RÉGUL/], [7, 1, /SORTIE URG/], [6, 3, /MODE OP \| VOL/]]) {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   // Bloc de voyants : les dix, allumés, rien de coupé, sur la place prévue, et rien au toucher.
@@ -203,7 +203,7 @@ try {
   if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page BORD : aucune touche ne doit doubler un onglet");
   if (!/CARDAN/.test(await keyText(page, 0, 0))) fail("Tablette, page BORD : commandes d'armes en haut, " + (await keyText(page, 0, 0)));
-  if ((await page.locator(".dk-key").count()) !== 40 || !/G-SAFE/.test(await keyText(page, 1, 3))) fail("Tablette, page BORD : grille 8×5, IFCS en bas, " + (await keyText(page, 1, 3)));
+  if ((await page.locator(".dk-key").count()) !== 32 || !/G-SAFE/.test(await keyText(page, 1, 3))) fail("Tablette, page BORD : grille 8×4, IFCS en bas, " + (await keyText(page, 1, 3)));
   if (await page.locator(".dk-info").count()) fail("la ligne d'état du Deck doit avoir disparu");
   // Mode minage dans le jeu : le Deck passe sur PILOTE (après le délai de 1 s), sa zone Mode OP sur le minage.
   const setMode = (p, name) => p.evaluate((n) => send({ t: "press", button: "sdk:v_set_" + n + "_mode", id: ++app.reqId }), name);
@@ -286,7 +286,7 @@ try {
   await page.click('#tabs button[data-deck="Flight"]');
   await page.waitForSelector(".dk-dial[data-dial]");
   await page.click('#tabs button[data-deck="Ship"]');
-  await waitFor(async () => (await page.locator(".dk-key").count()) === 40, "Tablette, page BORD : grille 8×5");
+  await waitFor(async () => (await page.locator(".dk-key").count()) === 32, "Tablette, page BORD : grille 8×4");
   if (await page.locator(".dk-dials").count()) fail("Tablette, page BORD : les bandes tactiles doivent avoir disparu");
   await settle(() => page.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.bottom > window.innerHeight + 1; }), (spill) => !spill, "Tablette, page BORD : la façade déborde de l'écran");
   await page.screenshot({ path: join(shots, "deck-bord-tablette.png") });

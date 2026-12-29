@@ -16,7 +16,7 @@ const page = {
   DeckCore: require("../../internal/web/static/deck-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
   app: { link: { state: "connected" }, hello: { device: {}, buttons: {} }, modes: {} }, LINK_TEXT: {}, deckData: data,
 };
-const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs } = run(["dom.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], page, `const deck = { data: deckData, dialTabs: {}, history: new Map() };
+const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], page, `const deck = { data: deckData, dialTabs: {}, history: new Map() };
 const { ENUM_FR } = WidgetsCore;
 function onPointerEnd() {} // buttons.js : les appuis ne sont pas testés ici
 const modeOn = (name) => !!(app.modes[name] && app.modes[name].on);
@@ -82,7 +82,8 @@ function reader(values = VALUES) {
 const allKeys = data.decks.flatMap((model) => model.pages.flatMap((page) => [...page.keys, ...Object.values(page.modes || {}).flat()].map((k) => ({ k, ctx: { model, page } }))));
 // Touche de page : plus aucune dans le deck.json livré (les onglets suffisent), mais permise dans un deck.json personnalisé.
 allKeys.push({ k: { x: 0, y: 0, kind: "page", target: "Ship", also: ["Ship IFCS"], settings: { nav_arrow: true } }, ctx: { model: data.decks[0], page: data.decks[0].pages[0] } });
-// Instrument de vol : de même, permis dans un deck.json personnalisé (ATMO a quitté BORD).
+// Touche JEU et instrument de vol : de même (JEU est dans le bandeau du bas, ATMO a quitté BORD).
+allKeys.push({ k: { x: 0, y: 0, kind: "status" }, ctx: { model: data.decks[0], page: data.decks[0].pages[0] } });
 allKeys.push({ k: { x: 0, y: 0, kind: "flight-instrument", settings: { fi_metric: "density", fi_display: "graphic" } }, ctx: { model: data.decks[0], page: data.decks[0].pages[0] } });
 
 test("touches de deck.json : aucun chemin lu sans être annoncé", () => {

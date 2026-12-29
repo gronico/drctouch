@@ -246,6 +246,7 @@ const KEY_KINDS = {
     return { svg, title: "Retour", press: () => ({ local: () => deckOpenPage(ctx.page.parent, true) }), update() {} };
   },
 
+  // Touche JEU : dans un deck.json personnalisé ; les pages livrées ont le bandeau du bas (band.js).
   status() {
     const svg = keyFrame("dk-status");
     // Emblème de StarDeck en filigrane (touche Game de StarDeck), de la couleur de l'état.
@@ -256,18 +257,10 @@ const KEY_KINDS = {
     return {
       svg, title: "Liaison et état du jeu",
       update(rc) {
-        const link = (app.link && app.link.state) || "";
-        let text = "HORS LIGNE", cls = "bad";
-        if (link === "connected") {
-          const gs = rc.values["game.state"];
-          text = { IN_GAME: "EN JEU", LOADING: "CHARGEMENT", FRONT_END: "MENU" }[gs] || "EN LIGNE";
-          cls = gs === "IN_GAME" ? "ok" : "warn";
-        } else if (link === "connecting") { text = "ATTENTE"; cls = "warn"; }
-        if (deckStale()) { text = "FIGÉ"; cls = "warn"; }
-        fitText(val, text, 20, 66);
-        svg.dataset.level = cls;
-        const fps = rc.values["game.debug.fps"];
-        setText(sub, typeof fps === "number" ? `${Math.round(fps)} FPS` : ($("#latency").textContent || ""));
+        const g = BandCore.game((p) => rc.values[p], app.link && app.link.state, deckStale(), $("#latency").textContent);
+        fitText(val, g.text, 20, 66);
+        svg.dataset.level = g.level;
+        setText(sub, g.more);
       },
     };
   },

@@ -88,32 +88,32 @@ MOBILE_PAGES = {
     "Flight": [
         "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode v_flightready",
         "gear vtol lights annunciators . . v_eject v_target_hail v_invoke_ping",
-        "transformation ifcs_cruise boost v_toggle_docking_request status v_atc_loading_area_request v_emergency_exit light_amp v_atc_request",
+        "transformation ifcs_cruise boost v_toggle_docking_request . v_atc_loading_area_request v_emergency_exit light_amp v_atc_request",
     ],
     "Ship": [
         "pwr_shields pwr_engines pwr_weapons Settings . wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
         "pwr_all doors_open doors_lock v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
-        "v_toggle_all_portlocks ifcs_coupled . v_emergency_exit status v_self_destruct ifcs_gravity_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up",
+        "v_toggle_all_portlocks ifcs_coupled . v_emergency_exit . v_self_destruct ifcs_gravity_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up",
     ],
     "On Foot": [
         "mobiglas v_starmap toggle_flashlight health heart_rate oxygen operator-mode foip_pushtotalk foip_pushtotalk_proximity",
         "pc_pit_inventory toggleEquipHelmet visor_wipe hunger thirst body_temp intoxication foip_cyclechannel foip_viewownplayer",
-        "Emotes VR ambient_radiation gravity breathable pressure ext_temp status v_emergency_exit",
+        "Emotes VR ambient_radiation gravity breathable pressure ext_temp . v_emergency_exit",
     ],
     "Emotes": [
         ". Signal Happy Hostile Mood . . . .",
         ". . . . . . . . .",
-        ". . . . status . . . .",
+        ". . . . . . . . .",
     ],
     "VR": [
         ". headtrack_enabled headtrack_recenter_device hmd_toggle hmd_theater_mode_toggle hmd_recenter . . .",
         ". . . . . . . . .",
-        ". . . . status . . . .",
+        ". . . . . . . . .",
     ],
     "Settings": [
         ". wpn_prec_lines wpn_lag_pip wpn_pip_fade ifcs_core ifcs_command_behaviour ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle",
         "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_set_refuel_mode v_target_hail v_toggle_docking_request v_atc_request v_atc_loading_area_request . .",
-        ". . . . status . . . .",
+        ". . . . . . . . .",
     ],
 }
 
@@ -127,16 +127,15 @@ LAMPS = ["ann_pwr", "ann_wpn", "ann_thr", "ann_shld", "ann_cool", "ann_qdrv", "a
 LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
 LAMPS_BESIDE = ["v_eject", "ifcs_esp"]
 
-# BORD sur la Tablette (arrange_ship), 8×5 : armes, énergie, vol et tourelles, puis IFCS. SHIP_TO_FLIGHT : ses touches qui passent
-# sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT et ATMO.
-SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument"}
+# BORD sur la Tablette (arrange_ship), 8×4 : armes, énergie, vol et tourelles, puis IFCS. SHIP_TO_FLIGHT : ses touches qui passent
+# sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO et JEU.
+SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status"}
 SHIP_TO_FLIGHT = ["doors_open", "doors_lock", "v_toggle_all_portlocks"]
 SHIP_ROWS = [
-    "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified status",
-    "pwr_all pwr_shields pwr_engines pwr_weapons v_flight_advanced_hud_toggle v_set_refuel_mode ifcs_g_safe_boost_off v_self_destruct",
+    "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified v_flight_advanced_hud_toggle",
+    "pwr_all pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_wind_comp ifcs_g_safe_boost_off v_self_destruct",
     "v_flightready v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up ifcs_spacebrake_boost v_emergency_exit",
     "ifcs_coupled ifcs_g_safe ifcs_esp ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
-    "ifcs_wind_comp",
 ]
 
 # Zone Mode OP de PILOTE sur Mobile : ses places (colonne, rangée), puis leurs touches pour chaque mode.
@@ -403,7 +402,7 @@ def drop_dials(decks: list) -> None:
     """Retire les bandes tactiles qui répètent le reste de l'écran ; les deux INSTRUMENTS deviennent une zone d'affichage.
 
     MISSION : le bandeau du haut la montre. VAISSEAU : ses valeurs sont dans les touches du haut.
-    JEU : une touche et la page Diagnostic les montrent. NAVIGATION : le bandeau du haut montre le lieu, la
+    JEU : le bandeau du bas et la page Diagnostic les montrent. NAVIGATION : le bandeau du haut montre le lieu, la
     touche QUANTIQUE et l'onglet Cockpit le voyage. PILOTE : lieu, juridiction et zone sont dans le bandeau du
     haut, CrimeStat et solde dans celui du bas. Page vidée : sans « dials ». « encoders » devient le plus grand nombre de bandes d'une page.
     """
@@ -493,7 +492,7 @@ def arrange_ship(decks: list) -> None:
         lost = set(found) - {n for row in rows for n in row} - SHIP_DROPPED - set(SHIP_TO_FLIGHT)
         if lost:
             raise SystemExit(f"BORD : touches sans place dans SHIP_ROWS : {sorted(lost)}")
-        ship["rows"] = len(rows)
+        del ship["columns"], ship["rows"]  # la grille du modèle suffit
         ship["keys"] = [{**found[n], "x": x, "y": y} for y, row in enumerate(rows) for x, n in enumerate(row)]
 
 
@@ -510,6 +509,12 @@ def swap_exit(decks: list) -> None:
         out["x"], out["y"], op["x"], op["y"] = op["x"], op["y"], *old
         for keys in [flight["keys"], *flight["modes"].values()]:
             keys.sort(key=lambda k: (k["y"], k["x"]))
+
+
+def drop_status(decks: list) -> None:
+    """Retire la touche JEU de toutes les pages : le bandeau du bas montre l'état du jeu (band.js)."""
+    for p in [p for d in decks for p in d["pages"]]:
+        p["keys"] = [k for k in p["keys"] if k["kind"] != "status"]
 
 
 def all_keys(p: dict) -> list:
@@ -543,7 +548,6 @@ def build_mobile(decks: list) -> None:
             keys = sorted((k for k in p["keys"] if k["kind"] != "status"), key=lambda k: (k["y"], k["x"]))
             names = [".", *map(name, keys)]
             names += ["."] * (27 - len(names))
-            names[22] = "status"
         real = [n for n in names if n != "."]
         lost = [n for n in real if n not in pool]
         if len(names) != 27 or len(set(real)) != len(real) or lost:
@@ -633,6 +637,7 @@ def main() -> int:
     group_lamps(decks)
     arrange_ship(decks)
     swap_exit(decks)
+    drop_status(decks)
     build_mobile(decks)
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
         if k.get("game_action") in LONG_PRESS:

@@ -253,7 +253,7 @@ func TestDeckNoTabKeys(t *testing.T) {
 }
 
 // Bandes tactiles : ni PILOTE (les bandeaux du haut et du bas), ni MISSION (le bandeau du haut la montre), ni VAISSEAU (déjà dans les
-// touches du haut), ni JEU (sa touche et Diagnostic),
+// touches du haut), ni JEU (bandeau du bas et Diagnostic),
 // ni NAVIGATION (le bandeau et la touche QUANTIQUE) ; celles qui restent se suivent sans trou.
 func TestDeckDialsNotRepeated(t *testing.T) {
 	want := map[string]string{
@@ -318,14 +318,14 @@ func TestDeckMobile(t *testing.T) {
 	}
 	for _, id := range []string{"wpn_prec_lines", "wpn_lag_pip", "wpn_pip_fade", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability",
 		"ifcs_wind_comp", "v_flight_advanced_hud_toggle", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost",
-		"v_set_refuel_mode", "v_target_hail", "v_toggle_docking_request", "v_atc_request", "v_atc_loading_area_request", "status"} {
+		"v_set_refuel_mode", "v_target_hail", "v_toggle_docking_request", "v_atc_request", "v_atc_loading_area_request"} {
 		if !settings[id] {
 			t.Errorf("RÉGLAGES : %s absent", id)
 		}
 	}
 	for id := range keys {
-		if keys[id]["ifcs_prox_assist_landing"] || keys[id]["flight-instrument"] {
-			t.Errorf("%s : PROX ATT ou ATMO, retirées du Deck, encore là", id)
+		if keys[id]["ifcs_prox_assist_landing"] || keys[id]["flight-instrument"] || keys[id]["status"] {
+			t.Errorf("%s : PROX ATT, ATMO ou JEU, retirées du Deck, encore là", id)
 		}
 	}
 	for id := range keys["tablette"] {
@@ -374,15 +374,15 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, portes au bout. BORD : les sept places vides à la fin.
+		// PILOTE : touches serrées à gauche, portes au bout. BORD : aucune place vide.
 		for _, p := range m.Pages {
 			want := map[string]string{"Flight": "gear vtol transformation lights light_amp doors_open doors_lock v_toggle_all_portlocks"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 33 || len(places) != 33 || places[[2]int{1, 4}] || places[[2]int{2, 4}] || places[[2]int{3, 4}] || places[[2]int{4, 4}] || places[[2]int{5, 4}] || places[[2]int{6, 4}] || places[[2]int{7, 4}] || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 33 attendues sans G-MÈTRE ni MODE OP", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 32 || len(places) != 32 || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 32 attendues sans G-MÈTRE ni MODE OP", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
 				if !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.Y == 2 && k.X == x && k.id() == id }) {
@@ -420,7 +420,7 @@ func TestDeckHold(t *testing.T) {
 }
 
 // Zone Mode OP de PILOTE : à chaque mode ses touches, toujours aux mêmes places, avec ATC partout ; les
-// pages MINAGE, RÉCUP et SCAN ont disparu. Le reste de la page (JEU, MODE OP) n'en fait pas partie.
+// pages MINAGE, RÉCUP et SCAN ont disparu. Le reste de la page (MODE OP) n'en fait pas partie.
 func TestDeckModeZone(t *testing.T) {
 	want := map[string]map[string]string{
 		"tablette": {
@@ -519,8 +519,8 @@ func TestDeckLampBlock(t *testing.T) {
 					shown[[2]int{k.X, k.Y}] = k.id() // la touche du mode remplace celle de PILOTE
 					cells += max(k.W, 1)
 				}
-				if mode == "" && cells != m.Columns*m.Rows {
-					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows)
+				if mode == "" && cells != m.Columns*m.Rows-1 { // place de JEU, dans le bandeau du bas
+					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows-1)
 				}
 				seen := map[string]bool{}
 				for _, id := range shown {
@@ -534,7 +534,7 @@ func TestDeckLampBlock(t *testing.T) {
 	}
 }
 
-// PILOTE sur Tablette : QUANTIQUE en haut à droite, SORTIE URG dessous, RÉGUL sous MODE, MODE OP en bas à côté de JEU, et ÉJECTION, protégée, à côté des
+// PILOTE sur Tablette : QUANTIQUE en haut à droite, SORTIE URG dessous, RÉGUL sous MODE, MODE OP en bas, et ÉJECTION, protégée, à côté des
 // voyants et seulement là. G-SAFE n'est que sur BORD. Sur Mobile, ÉJECTION est hors de la zone Mode OP : elle reste en minage.
 func TestDeckPilotEject(t *testing.T) {
 	for _, m := range loadDeck(t).Decks {
@@ -574,7 +574,7 @@ func TestDeckPilotEject(t *testing.T) {
 // commandes de SOCIAL restent : sur la page, ou dans ses dossiers (ÉMOTES et VR sur Mobile) ; celles de
 // vaisseau, sur une autre page de Mobile.
 func TestDeckOnFootWithSocial(t *testing.T) {
-	foot := strings.Fields("mobiglas v_starmap toggle_flashlight visor_wipe toggleEquipHelmet pc_pit_inventory v_emergency_exit operator-mode status " +
+	foot := strings.Fields("mobiglas v_starmap toggle_flashlight visor_wipe toggleEquipHelmet pc_pit_inventory v_emergency_exit operator-mode " +
 		"health heart_rate oxygen body_temp intoxication hunger thirst gravity ambient_radiation breathable ext_temp pressure " +
 		"foip_pushtotalk foip_pushtotalk_proximity foip_cyclechannel foip_viewownplayer")
 	emotes := strings.Fields("Signal Happy Hostile Mood")
@@ -582,7 +582,7 @@ func TestDeckOnFootWithSocial(t *testing.T) {
 	ship := strings.Fields("v_invoke_ping v_atc_request v_atc_loading_area_request v_target_hail v_toggle_docking_request")
 	want := map[string]map[string][]string{
 		"tablette": {"On Foot": slices.Concat(foot, emotes, vr, ship)},
-		"mobile":   {"On Foot": append([]string{"Emotes", "VR"}, foot...), "Emotes": append([]string{"status"}, emotes...), "VR": append([]string{"status"}, vr...)},
+		"mobile":   {"On Foot": append([]string{"Emotes", "VR"}, foot...), "Emotes": emotes, "VR": vr},
 	}
 	for _, m := range loadDeck(t).Decks {
 		has, parent := map[string][]string{}, map[string]string{}
@@ -649,7 +649,7 @@ func TestDeckWeaponsInShip(t *testing.T) {
 	}
 }
 
-// Page IFCS réunie avec BORD (Tablette) : grille de 8×5 propre à la page, sans bandes
+// Page IFCS réunie avec BORD (Tablette) : grille du modèle, 8×4, sans bandes
 // tactiles ; chaque bande reste sur une autre page, sauf PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION, retirées partout.
 func TestDeckIFCSInShip(t *testing.T) {
 	want := []string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down",
@@ -673,8 +673,8 @@ func TestDeckIFCSInShip(t *testing.T) {
 				}
 				continue
 			}
-			if p.Name == "Ship" && (p.Columns != 8 || p.Rows != 5 || len(p.Dials) != 0) {
-				t.Errorf("%s/BORD : %d×%d, %d bandes ; 8×5 sans bande attendu", m.ID, p.Columns, p.Rows, len(p.Dials))
+			if p.Name == "Ship" && (p.Columns != 0 || p.Rows != 0 || len(p.Dials) != 0) {
+				t.Errorf("%s/BORD : %d×%d, %d bandes ; grille du modèle (8×4) sans bande attendue", m.ID, p.Columns, p.Rows, len(p.Dials))
 			}
 			for _, dl := range p.Dials {
 				strips[dl.Dial] = true

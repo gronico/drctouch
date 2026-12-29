@@ -1,12 +1,12 @@
 // DRCTouch : bandeaux du haut et du bas, sans DOM (testé sous Node : tests/bandeau). En haut, lieu du
-// joueur d'un côté, mission suivie de l'autre ; en bas, CrimeStat et solde ; band.js dessine.
+// joueur d'un côté, mission suivie de l'autre ; en bas, CrimeStat, état du jeu et solde ; band.js dessine.
 "use strict";
 
 (function (root) {
   const LOC = "actor.state.location", MISSION = "actor.state.tracked_contract", D = MISSION + ".details.";
-  const CRIME = "actor.state.crime_stat", UEC = "actor.state.uec_balance";
+  const CRIME = "actor.state.crime_stat", UEC = "actor.state.uec_balance", GAME = "game.state", FPS = "game.debug.fps";
   // Ajoutés à l'abonnement de chaque page : les bandeaux sont affichés partout.
-  const PATHS = [LOC, MISSION, CRIME, UEC];
+  const PATHS = [LOC, MISSION, CRIME, UEC, GAME, FPS];
 
   // Le lieu précis en grand ; en petit, la zone (armistice ou libre), la juridiction et le chemin qui mène au
   // lieu : « Orison », « Armistice · UEE · Stanton > Crusader ». Juridiction déjà dans le lieu : pas répétée.
@@ -26,6 +26,16 @@
       uec: uec == null ? "—" : Math.round(Number(uec)).toLocaleString("fr-FR") + " aUEC" };
   }
 
+  // Jeu : liaison et état en un mot, avec sa couleur, puis les FPS si le jeu les envoie, sinon la latence.
+  // Aussi pour la touche JEU d'un deck.json personnalisé (deck-keys.js).
+  function game(get, link, stale, latency) {
+    const state = get(GAME), fps = get(FPS), more = typeof fps === "number" ? `${Math.round(fps)} FPS` : latency || "";
+    if (stale) return { text: "FIGÉ", level: "warn", more };
+    if (link === "connecting") return { text: "ATTENTE", level: "warn", more: "" };
+    if (link !== "connected") return { text: "HORS LIGNE", level: "bad", more: "" };
+    return { text: { IN_GAME: "EN JEU", LOADING: "CHARGEMENT", FRONT_END: "MENU" }[state] || "EN LIGNE", level: state === "IN_GAME" ? "ok" : "warn", more };
+  }
+
   // Temps restant : « 12:05 », « 1 h 02 » ; vide sans échéance ou une fois passée.
   function left(end, now) {
     const s = end ? Math.floor((end - now) / 1000) : 0, two = (n) => String(n).padStart(2, "0");
@@ -42,7 +52,7 @@
       steps: total ? `${get(D + "objectives_completed") || 0}/${total}` : "", left: left(get(D + "ends_at_unix_ms"), now) };
   }
 
-  const api = { PATHS, place, mission, pilot, left };
+  const api = { PATHS, place, mission, pilot, game, left };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.BandCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

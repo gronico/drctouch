@@ -1,5 +1,5 @@
 // DRCTouch : bandeaux de toutes les pages (calculs dans band-core.js). En haut, où est le joueur et sa
-// mission suivie ; en bas, son CrimeStat et son solde. Pendant un saut quantique, la carte de saut prend la place du haut (jump.js).
+// mission suivie ; en bas, son CrimeStat, l'état du jeu et son solde. Pendant un saut quantique, la carte de saut prend la place du haut (jump.js).
 "use strict";
 
 const drawBand = (() => {
@@ -34,11 +34,14 @@ const drawBand = (() => {
 
 const drawFoot = (() => {
   const node = $("#foot");
-  const item = (label) => { const box = el("div", "foot-item"), v = el("strong"); box.append(el("span", "", label), v); node.append(box); return v; };
-  const crime = item("CrimeStat"), uec = item("Solde");
-  return (p, live) => {
+  const right = el("div", "foot-right"); // jeu et solde : le thème reste au milieu (theme.js)
+  const item = (label, into, cls = "") => { const box = el("div", "foot-item " + cls), v = el("strong"); box.append(el("span", "", label), v); into.append(box); return v; };
+  const crime = item("CrimeStat", node), state = item("Jeu", right, "foot-game"), uec = item("Solde", right, "foot-uec"), more = el("small");
+  state.parentNode.append(more); node.append(right);
+  return (p, g, live) => {
     node.classList.toggle("off", !live);
-    setText(crime, p.crime); setText(uec, p.uec);
+    setText(crime, p.crime); setText(uec, p.uec); setText(state, g.text); setText(more, g.more);
+    for (const l of ["ok", "warn", "bad"]) state.classList.toggle(l, g.level === l);
     crime.classList.toggle("warn", p.level === "warn"); crime.classList.toggle("bad", p.level === "bad");
   };
 })();
@@ -46,5 +49,5 @@ const drawFoot = (() => {
 app.always.push({ update() {
   const live = !!app.link && app.link.state === "connected";
   drawBand(BandCore.place(get), BandCore.mission(get, Date.now()), live);
-  drawFoot(BandCore.pilot(get), live);
+  drawFoot(BandCore.pilot(get), BandCore.game(get, app.link && app.link.state, typeof deckStale !== "undefined" && deckStale(), $("#latency").textContent), live);
 } });

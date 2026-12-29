@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { runPage } from "../aide/faux-dom.mjs";
 
-const { place, mission, pilot, left, PATHS } = createRequire(import.meta.url)("../../internal/web/static/band-core.js");
+const { place, mission, pilot, game, left, PATHS } = createRequire(import.meta.url)("../../internal/web/static/band-core.js");
 const LOC = "actor.state.location.", D = "actor.state.tracked_contract.details.";
 const from = (values) => (k) => values[k];
 const at = (names, armistice, law) => from({ [LOC + "hierarchy"]: names, [LOC + "armistice_zone"]: armistice, [LOC + "jurisdiction.display_name"]: law });
@@ -24,6 +24,15 @@ test("bas : CrimeStat coloré comme sur sa touche, solde en français, rien d'in
   assert.equal(p(2, "1284355").uec.replace(/\s/g, " "), "1 284 355 aUEC");
   assert.deepEqual(p(undefined, 0), { crime: "0", level: "", uec: "0 aUEC" });
   assert.deepEqual(p(), { crime: "—", level: "", uec: "—" });
+});
+
+test("jeu : liaison et état en un mot, avec leur couleur, puis FPS ou latence", () => {
+  const g = (state, link = "connected", stale = false, fps) => Object.values(game(from({ "game.state": state, "game.debug.fps": fps }), link, stale, "12 ms")).join(" | ");
+  assert.deepEqual(["IN_GAME", "LOADING", "FRONT_END", undefined].map((s) => g(s)), ["EN JEU | ok | 12 ms", "CHARGEMENT | warn | 12 ms", "MENU | warn | 12 ms", "EN LIGNE | warn | 12 ms"]);
+  assert.equal(g("IN_GAME", "connected", false, 59.6), "EN JEU | ok | 60 FPS", "les FPS passent avant la latence");
+  assert.equal(g("IN_GAME", "stalled", true), "FIGÉ | warn | 12 ms");
+  assert.equal(g(undefined, "connecting"), "ATTENTE | warn | ");
+  for (const link of ["", "retrying"]) assert.equal(g("IN_GAME", link), "HORS LIGNE | bad | ", "coupé : pas d'ancienne mesure");
 });
 
 test("lieu inconnu : dit, sans armistice supposée", () => {
@@ -48,12 +57,13 @@ test("page : lieu et mission écrits, étiquettes vides cachées, atténué hors
   const p = runPage(["jump-core.js", "band-core.js", "jump.js", "band.js"], { device: {}, buttons: {} }, "drawBand");
   const node = p.document.querySelector("#band"), foot = p.document.querySelector("#foot"), tag = (c) => node.all("band-tag").find((t) => t.className.split(" ").includes(c));
   const show = (o, link = "connected") => { p.app.link = { state: link }; p.app.state.replace(o); p.render(); p.frame(); };
-  show({ [LOC + "hierarchy"]: [{ display_name: "Stanton" }, { display_name: "Orison" }], [LOC + "armistice_zone"]: true, [D + "title"]: "Livraison", "actor.state.crime_stat": 3, "actor.state.uec_balance": 50 });
+  show({ [LOC + "hierarchy"]: [{ display_name: "Stanton" }, { display_name: "Orison" }], [LOC + "armistice_zone"]: true, [D + "title"]: "Livraison", "actor.state.crime_stat": 3, "actor.state.uec_balance": 50, "game.state": "IN_GAME", "game.debug.fps": 60 });
   assert.match(node.textContent, /Orison.*Armistice.*Stanton.*Livraison/);
   assert.equal(node.one("band-zone").classList.contains("safe"), true);
   assert.equal(node.one("band-law").hidden, true, "juridiction absente : rien");
-  assert.match(foot.textContent, /CrimeStat3Solde50 aUEC/);
+  assert.match(foot.textContent, /CrimeStat3JeuEN JEU60 FPSSolde50 aUEC/);
   assert.equal(foot.one("bad").textContent, "3");
+  assert.equal(foot.one("ok").textContent, "EN JEU");
   assert.equal(tag("time").hidden, true);
   assert.equal(node.classList.contains("off"), false);
   show({}, "retrying");
@@ -62,6 +72,7 @@ test("page : lieu et mission écrits, étiquettes vides cachées, atténué hors
   assert.equal(node.one("band-sub").hidden, true, "ni zone, ni juridiction, ni chemin : pas de ligne");
   assert.equal(node.classList.contains("off"), true);
   assert.equal(foot.classList.contains("off"), true);
-  assert.match(foot.textContent, /CrimeStat—Solde—/);
-  assert.deepEqual(PATHS, ["actor.state.location", "actor.state.tracked_contract", "actor.state.crime_stat", "actor.state.uec_balance"]);
+  assert.match(foot.textContent, /CrimeStat—JeuHORS LIGNESolde—/);
+  assert.equal(foot.one("bad").textContent, "HORS LIGNE");
+  assert.deepEqual(PATHS, ["actor.state.location", "actor.state.tracked_contract", "actor.state.crime_stat", "actor.state.uec_balance", "game.state", "game.debug.fps"]);
 });

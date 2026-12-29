@@ -15,8 +15,8 @@
   const button = el("button", "theme-button"), dot = el("span", "theme-dot"), mode = el("span", "theme-mode", "Auto ·"), name = el("span", "theme-name");
   button.append(dot, mode, name);
   setAttr(button, "aria-haspopup", "dialog"); setAttr(button, "aria-expanded", "false");
-  const foot = $("#foot"), [crime, uec] = foot.childNodes;
-  foot.replaceChildren(crime, button, uec);
+  const foot = $("#foot"), [crime, right] = foot.childNodes;
+  foot.replaceChildren(crime, button, right);
 
   // Panneau : une ligne par thème, à gauche le choix, à droite le thème par défaut.
   const panel = $("#themes"), box = el("div", "theme-box"), list = el("div", "theme-list"), rows = [];
