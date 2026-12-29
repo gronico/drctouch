@@ -257,6 +257,7 @@ var previousDefaults = map[string][]string{
 		"fdfc5b25d361c8f436d10297ac4ce30a5515241a176c19e15e801928419244cb", // develop 6cb472e (ÉNERGIE et PRÊT VOL séparées)
 		"a802b8838ac4267aa5666e43371050efd003ea2494e58a6d3f3e72d2c50d79cb", // develop 684148c (PORTES et TRAIN en ON et OFF)
 		"79eecaaf4c15765cc2992858b516a23e79063c5be9d40add714d675c8aac099f", // develop 38b2169 (PRÉCISION sous le nom ESP)
+		"8afe52d31cb127118f5b62a5984f302a04bfbedad32fae00b9fdf777b1691d5f", // develop 88eb601 (PRÉCISION aussi sur BORD de la Tablette)
 	},
 }
 

@@ -390,15 +390,15 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, portes au bout. BORD : une seule place vide, celle d'ÉNERGIE.
+		// PILOTE : touches serrées à gauche, portes au bout. BORD : deux places vides, celles d'ÉNERGIE et de PRÉCISION, qui est sur PILOTE.
 		for _, p := range m.Pages {
 			want := map[string]string{"Flight": "gear vtol transformation lights light_amp doors_open . v_toggle_all_portlocks"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 31 || len(places) != 31 || places[[2]int{0, 1}] || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 31 attendues sans G-MÈTRE, MODE OP ni ÉNERGIE", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 30 || len(places) != 30 || places[[2]int{0, 1}] || places[[2]int{2, 3}] || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 30 attendues sans G-MÈTRE, MODE OP, ÉNERGIE ni PRÉCISION", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
 				if id == "." { // place laissée vide par VERROUS
@@ -685,7 +685,7 @@ func TestDeckWeaponsInShip(t *testing.T) {
 // tactiles ; chaque bande reste sur une autre page, sauf PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION, retirées partout.
 func TestDeckIFCSInShip(t *testing.T) {
 	want := []string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down",
-		"ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe", "ifcs_esp",
+		"ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe",
 		"ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp"}
 	for _, m := range loadDeck(t).Decks {
 		has := map[string]map[string]bool{"Flight": {}, "Ship": {}}
@@ -723,7 +723,7 @@ func TestDeckIFCSInShip(t *testing.T) {
 				t.Errorf("%s : %s absent de BORD", m.ID, k)
 			}
 		}
-		for _, k := range []string{"ifcs_coupled", "ifcs_cruise"} {
+		for _, k := range []string{"ifcs_coupled", "ifcs_cruise", "ifcs_esp"} {
 			if has["Flight"][k] == has["Ship"][k] {
 				t.Errorf("%s : %s doit être sur PILOTE ou sur BORD, pas les deux", m.ID, k)
 			}

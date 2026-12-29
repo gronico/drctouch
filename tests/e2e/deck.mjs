@@ -203,7 +203,7 @@ try {
   if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page BORD : aucune touche ne doit doubler un onglet");
   // Le faux jeu est en mode vol : les touches de visée, utiles en mode CANONS seulement, laissent leurs places vides.
-  await waitFor(async () => (await page.locator(".dk-key.empty").count()) === 8 && !/CARDAN/.test(await page.textContent(".dk-grid")) && /BCL/.test(await keyText(page, 1, 1)), "Tablette, page BORD : touches de visée masquées hors du mode CANONS", 5000);
+  await waitFor(async () => (await page.locator(".dk-key.empty").count()) === 9 && !/CARDAN/.test(await page.textContent(".dk-grid")) && /BCL/.test(await keyText(page, 1, 1)), "Tablette, page BORD : touches de visée masquées hors du mode CANONS", 5000);
   if ((await page.locator(".dk-key").count()) !== 32 || !/G-SAFE/.test(await keyText(page, 1, 3))) fail("Tablette, page BORD : grille 8×4, IFCS en bas, " + (await keyText(page, 1, 3)));
   if (await page.locator(".dk-info").count()) fail("la ligne d'état du Deck doit avoir disparu");
   // Mode minage dans le jeu : le Deck passe sur PILOTE (après le délai de 1 s), sa zone Mode OP sur le minage.
