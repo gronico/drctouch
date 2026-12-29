@@ -134,7 +134,7 @@ const made = deckKeys(model, open);
 });
 
 test("PILOTE sans énergie : douze touches masquées, le reste et ÉNERGIE en place, même en minage", () => {
-  const HIDDEN = ["gear", "vtol", "transformation", "lights", "light_amp", "ifcs_esp", "ifcs_cruise", "v_target_hail", "v_invoke_ping", "master-mode", "quantum-drive", "operator-mode"].sort();
+  const HIDDEN = ["gear", "vtol", "transformation", "lights", "light_amp", "ifcs_esp", "v_target_hail", "v_invoke_ping", "v_toggle_docking_request", "master-mode", "quantum-drive", "operator-mode"].sort();
   const id = (k) => k.game_action || k.field || k.kind;
   for (const model of data.decks) for (const open of model.pages) {
     const touch = { down: false }, app = { values: {}, state: null };
@@ -196,8 +196,8 @@ const made = deckKeys(model, flight);
       assert.equal(b === before[i], !zone.has(place(b)), `${model.id} ${place(b)}`);
       assert.equal(b.dataset.zone, zone.has(place(b)) ? "MINING" : undefined);
     }
-    assert.equal(g.keys.length, size, "les anciennes touches ne sont plus redessinées");
-    assert.ok(g.keys.some((x) => x.k.game_action === "v_mining_use_consumable1") && !g.keys.some((x) => x.k.tap === "v_flightready"));
+    assert.equal(g.keys.length, size + 1, "les anciennes touches ne sont plus redessinées");
+    assert.ok(g.keys.some((x) => x.k.game_action === "v_mining_use_consumable1") && g.keys.some((x) => x.k.tap === "v_flightready") === (model.id === "tablette"), "ÉNERGIE : hors de la zone sur Tablette");
     assert.equal(g.step(seat("MINING"), 6000), false, "même mode : rien");
     // Sorti du siège : plus de mode, la ligne de PILOTE revient.
     g.step({ "actor.state.locomotion": "ON_FOOT" }, 7000);

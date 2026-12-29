@@ -238,7 +238,7 @@ test("zone Mode OP : les touches du mode, sinon celles de PILOTE", () => {
       const keys = D.modeKeys(p, op), pos = (k) => k.x + "," + k.y;
       assert.equal(D.zoneMode(p, op), op);
       assert.equal(new Set(keys.map(pos)).size, keys.length, `${where}, ${op} : deux touches à la même place`);
-      assert.equal(keys.length, p.keys.length, `${where}, ${op} : aucune place vide`);
+      assert.equal(keys.length, p.keys.length + 1, `${where}, ${op} : toutes les places de la zone, dont celle que PILOTE laisse vide`);
       for (const k of p.keys) if (!zone.has(pos(k))) assert.ok(keys.includes(k), `${where}, ${op} : ${id(k)} ne bouge pas`);
       for (const k of keys) assert.ok(k.x < m.columns && k.y < m.rows, `${where}, ${op}`);
       assert.ok(keys.some((k) => k.game_action === "v_atc_request"), `${where}, ${op} : ATC`);

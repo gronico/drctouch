@@ -261,6 +261,7 @@ var previousDefaults = map[string][]string{
 		"8afe52d31cb127118f5b62a5984f302a04bfbedad32fae00b9fdf777b1691d5f", // develop 88eb601 (PRÉCISION aussi sur BORD de la Tablette)
 		"62d51da667ac25157a2277a463726ffc37d8364b1c19602c285823f22f2f3d24", // develop af86d0b (TRAIN en SORTI et RENTRÉ)
 		"83508dc21f9aea75efb0c03a0481faacf75ee753414a718dbbd2e8d0f208a052", // develop 2b34994 (LIM − et LIM + sur BORD)
+		"17458d7c62718526793a047fb49dcd5f748ca438e125ac097c433a70a11548ca", // develop e69b925 (avant ÉNERGIE en bas à droite de PILOTE)
 	},
 }
 

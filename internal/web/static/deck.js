@@ -306,7 +306,7 @@ function deckKeys(m, page) {
   const back = { x: 0, y: 0, kind: "back" };
   let mode = null, hidden = "";
   const setMode = (operator, seat, noPower) => {
-    // Sans énergie, la zone revient aux touches de PILOTE, dont ÉNERGIE, qui la rallume.
+    // Sans énergie, la zone revient aux touches de PILOTE, dont ÉNERGIE sur Mobile, qui la rallume.
     const next = noPower ? "" : DeckCore.zoneMode(page, operator);
     const all = DeckCore.modeKeys(page, next), shown = all.filter((k) => DeckCore.keyShown(k, operator, seat, page, noPower));
     const without = all.filter((k) => !shown.includes(k)).map((k) => k.x + "," + k.y).join(" ");

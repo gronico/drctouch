@@ -125,7 +125,7 @@ try {
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
   await waitFor(async () => (await keyText(page, 1, 0)) !== speed, "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+% \| COQUE \| 97%/], [3, 0, /CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /MODE \| SCM/], [4, 1, /ÉJECTION/], [5, 1, /PRÉCISION/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /RÉGUL/], [7, 1, /SORTIE/], [6, 3, /MODE OP \| VOL/]]) {
+  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+% \| COQUE \| 97%/], [3, 0, /CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /MODE \| SCM/], [5, 1, /PRÉCISION/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /ÉJECTION/], [7, 1, /SORTIE/], [6, 3, /MODE OP \| VOL/]]) {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   // Bloc de voyants : les dix, allumés, rien de coupé, sur la place prévue, et rien au toucher.
@@ -203,7 +203,7 @@ try {
   if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page BORD : aucune touche ne doit doubler un onglet");
   // Le faux jeu est en mode vol : les touches de visée, utiles en mode CANONS seulement, laissent leurs places vides.
-  await waitFor(async () => (await page.locator(".dk-key.empty").count()) === 11 && !/CARDAN/.test(await page.textContent(".dk-grid")) && /BCL/.test(await keyText(page, 1, 1)), "Tablette, page BORD : touches de visée masquées hors du mode CANONS", 5000);
+  await waitFor(async () => (await page.locator(".dk-key.empty").count()) === 10 && !/CARDAN/.test(await page.textContent(".dk-grid")) && /BCL/.test(await keyText(page, 1, 1)), "Tablette, page BORD : touches de visée masquées hors du mode CANONS", 5000);
   if ((await page.locator(".dk-key").count()) !== 32 || !/G-SAFE/.test(await keyText(page, 1, 3))) fail("Tablette, page BORD : grille 8×4, IFCS en bas, " + (await keyText(page, 1, 3)));
   if (await page.locator(".dk-info").count()) fail("la ligne d'état du Deck doit avoir disparu");
   // Mode minage dans le jeu : BORD reste ouvert ; sur PILOTE, la zone Mode OP passe sur le minage (après le délai de 1 s).
@@ -243,7 +243,7 @@ try {
   if (off.chip !== "off" || !off.shown || off.saved !== "0") fail("pastille d'état : auto coupé attendu, " + JSON.stringify(off));
   // Auto coupé : la zone Mode OP suit toujours le jeu, mais la page ne change plus.
   await setMode(page, "flight");
-  await waitFor(async () => (await zoneMode(page)) === "defaut" && /ÉNERGIE/.test(await keyText(page, 0, 3)), "auto coupé : zone Mode OP de retour sur PILOTE", 5000);
+  await waitFor(async () => (await zoneMode(page)) === "defaut" && /PING/.test(await keyText(page, 1, 3)), "auto coupé : zone Mode OP de retour sur PILOTE", 5000);
   await page.click('#tabs button[data-deck="Ship"]');
   await setMode(page, "mining");
   await page.waitForTimeout(1800);
@@ -291,8 +291,8 @@ try {
   if (await keyAt(page, 5, 4).evaluate((b) => b.classList.contains("holding"))) fail("SORTIE : aucun appui long attendu");
   // Commande protégée (ÉJECTION, sur PILOTE) : appui long (barre qui se remplit), relâcher annule.
   await page.click('#tabs button[data-deck="Flight"]');
-  const exit = keyAt(page, 4, 1);
-  await settle(() => keyText(page, 4, 1), (t) => /ÉJECTION/.test(t) && /MAINTENIR/.test(t), "touche ÉJECTION");
+  const exit = keyAt(page, 6, 1);
+  await settle(() => keyText(page, 6, 1), (t) => /ÉJECTION/.test(t) && /MAINTENIR/.test(t), "touche ÉJECTION");
   const box = await exit.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();

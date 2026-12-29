@@ -88,14 +88,14 @@ IFCS_ORDER = [
 # droite, jauges, voyants et statut au centre. Dans les dossiers, 0,0 reste à RETOUR (deck.js).
 MOBILE_PAGES = {
     "Flight": [
-        "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode v_flightready",
+        "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode v_atc_request",
         "gear vtol lights annunciators . . v_eject v_target_hail v_invoke_ping",
-        "transformation ifcs_cruise boost v_toggle_docking_request . v_atc_loading_area_request v_emergency_exit light_amp v_atc_request",
+        "transformation . boost v_toggle_docking_request . v_atc_loading_area_request v_emergency_exit light_amp v_flightready",
     ],
     "Ship": [
         "pwr_shields pwr_engines pwr_weapons Settings . wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
         ". doors_open . v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
-        "v_toggle_all_portlocks ifcs_coupled . v_emergency_exit . v_self_destruct ifcs_gravity_comp . .",
+        "v_toggle_all_portlocks ifcs_coupled ifcs_cruise v_emergency_exit . v_self_destruct ifcs_gravity_comp . .",
     ],
     "On Foot": [
         "mobiglas v_starmap toggle_flashlight health heart_rate oxygen operator-mode foip_pushtotalk foip_pushtotalk_proximity",
@@ -134,23 +134,23 @@ LAMPS_BESIDE = ["v_eject", "ifcs_esp"]
 # (sans effet dans le jeu).
 SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock", "pwr_all", "ifcs_esp",
                 "v_ifcs_speed_limiter_down", "v_ifcs_speed_limiter_up"}
-SHIP_TO_FLIGHT = ["doors_open", ".", "v_toggle_all_portlocks"]  # « . » : place vide
+SHIP_TO_FLIGHT = [".", "doors_open", "v_toggle_all_portlocks"]  # « . » : place vide
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified v_flight_advanced_hud_toggle",
     "v_flightready pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_wind_comp ifcs_g_safe_boost_off v_self_destruct",
     ". v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 . . ifcs_spacebrake_boost v_emergency_exit",
-    "ifcs_coupled ifcs_g_safe . ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
+    "ifcs_coupled ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
 
 # Zone Mode OP de PILOTE sur Mobile : ses places (colonne, rangée), puis leurs touches pour chaque mode.
 MOBILE_ZONE = [(1, 0), (8, 0), (1, 1), (7, 1), (8, 1), (1, 2), (6, 2), (7, 2), (8, 2)]
 MOBILE_MODES = {
-    "MINING": "v_toggle_mining_laser_type v_scanning_trigger_scan v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping "
-              "v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_atc_request",
-    "SALVAGE": "v_salvage_toggle_gimbal_mode v_salvage_focus_fracture v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate "
-               "v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_atc_request",
-    "SCANNING": "v_scanning_trigger_scan v_flightready v_inc_scan_focus_level v_target_hail v_invoke_ping "
-                "v_dec_scan_focus_level v_emergency_exit light_amp v_atc_request",
+    "MINING": "v_toggle_mining_laser_type v_atc_request v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping "
+              "v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_scanning_trigger_scan",
+    "SALVAGE": "v_salvage_toggle_gimbal_mode v_atc_request v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate "
+               "v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_salvage_focus_fracture",
+    "SCANNING": "v_scanning_trigger_scan v_atc_request v_inc_scan_focus_level v_target_hail v_invoke_ping "
+                "v_dec_scan_focus_level v_emergency_exit light_amp v_flightready",
 }
 
 # Dossiers de Mobile que la Tablette n'a pas : page d'où ils s'ouvrent et icône.
@@ -483,7 +483,7 @@ def group_lamps(decks: list) -> None:
 
 
 def arrange_ship(decks: list) -> None:
-    """DÉCOUPLÉ passe de PILOTE à BORD, rangée selon SHIP_ROWS ; RÉGUL va sous MODE sur PILOTE. Une touche de BORD
+    """DÉCOUPLÉ et RÉGUL passent de PILOTE à BORD, rangée selon SHIP_ROWS ; ÉJECTION va sous MODE sur PILOTE. Une touche de BORD
     absente de SHIP_ROWS et de SHIP_DROPPED arrête l'import : rien ne disparaît sans le dire."""
     for d in decks:
         pages = {p["name"]: p for p in d["pages"]}
@@ -491,11 +491,13 @@ def arrange_ship(decks: list) -> None:
         key = next(k for k in flight["keys"] if k.get("field") == "ifcs_coupled")
         flight["keys"].remove(key)
         cruise = next(k for k in flight["keys"] if k.get("field") == "ifcs_cruise")
-        cruise["x"], cruise["y"] = 6, 1
+        flight["keys"].remove(cruise)
+        eject = next(k for k in flight["keys"] if k.get("game_action") == "v_eject")
+        eject["x"], eject["y"] = 6, 1
         flight["keys"] += [{**k, "x": 5 + i, "y": 2} for i, n in enumerate(SHIP_TO_FLIGHT) for k in ship["keys"]
                            if n in (k.get("field"), k.get("game_action"))]
         flight["keys"].sort(key=lambda k: (k["y"], k["x"]))
-        found = {k.get("field") or k.get("game_action") or k["kind"]: k for k in [*ship["keys"], key]}
+        found = {k.get("field") or k.get("game_action") or k["kind"]: k for k in [*ship["keys"], key, cruise]}
         rows = [row.split() for row in SHIP_ROWS]
         lost = set(found) - {n for row in rows for n in row} - SHIP_DROPPED - set(SHIP_TO_FLIGHT)
         if lost:
@@ -523,6 +525,15 @@ def drop_status(decks: list) -> None:
     """Retire la touche JEU de toutes les pages : le bandeau du bas montre l'état du jeu (band.js)."""
     for p in [p for d in decks for p in d["pages"]]:
         p["keys"] = [k for k in p["keys"] if k["kind"] != "status"]
+
+
+def place_power(decks: list) -> None:
+    """ÉNERGIE au bout de la dernière rangée de PILOTE, la place de JEU (drop_status), hors de la zone Mode OP."""
+    for d in decks:
+        flight = next(p for p in d["pages"] if p["name"] == "Flight")
+        key = next(k for k in flight["keys"] if k.get("game_action") == "v_flightready")
+        key["x"], key["y"] = 7, 3
+        flight["keys"].sort(key=lambda k: (k["y"], k["x"]))
 
 
 # Jauges réunies dans une touche (group_gauges), par page : le type, ses jauges, puis sa place sur la Tablette et sur Mobile.
@@ -679,6 +690,7 @@ def main() -> int:
     arrange_ship(decks)
     swap_exit(decks)
     drop_status(decks)
+    place_power(decks)
     build_mobile(decks)
     group_gauges(decks)
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
