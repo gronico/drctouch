@@ -96,6 +96,7 @@ function makeDeckPage() {
   for (const name of ["eject", "brake", "gear"]) { const k = new Node(); bindPress(k, () => ({ button: "sdk:" + name })); node.keys[name] = k; }
   node.keys.ping = new Node(); bindPress(node.keys.ping, () => ({ button: "sdk:ping" }), "autoping");
   node.keys.speed = new Node(); bindPress(node.keys.speed, null, () => ({ button: "sdk:limiter" }), { button: (s) => ({ button: s > 0 ? "sdk:up" : "sdk:down" }) });
+  node.keys.focus = new Node(); bindPress(node.keys.focus, null, undefined, { button: (s) => ({ button: s > 0 ? "sdk:up" : "sdk:down" }) });
   node.keys.steady = new Node(); bindPress(node.keys.steady, null, () => ({ button: "sdk:limiter" }), { button: (s) => ({ button: s > 0 ? "sdk:up" : "sdk:down" }), steady: true });
   node.keys.doors = new Node(); bindPress(node.keys.doors, () => ({ button: "sdk:doors" }), () => ({ button: "sdk:locks" }));
   return { widgets: [{ node, update() {} }], paths: [] };
@@ -509,6 +510,17 @@ test("VITESSE, glisser : toujours relâché, quelle que soit la fin", () => {
   const p = open(), { speed } = p.keys();
   speed.down(); speed.slide(150); p.run(100); p.cut(); p.pc.lost();
   const n = p.pc.got.length; p.run(500); p.connected(); p.run(8000); assert.equal(p.pc.got.length, n, "liaison perdue : plus rien au retour");
+});
+
+test("touche FOCUS : seul le glissé agit, comme sur VITESSE ; ni appui court ni appui long", () => {
+  const p = open(), { focus } = p.keys();
+  focus.down(); p.wait(300); focus.up(); assert.equal(result(p), "", "appui court");
+  focus.down(); p.wait(3000); assert.equal(focus.classList.contains("holding"), false); assert.equal(result(p), "", "appui long");
+  focus.slide(150); p.run(1500); focus.up();
+  const ups = count(p, "press sdk:up");
+  assert.ok(ups > 2, "continue tant que le doigt reste, même après un long appui"); assert.equal(count(p, "release sdk:up"), ups);
+  p.run(2000); assert.equal(count(p, "press sdk:up"), ups, "doigt levé : arrêté");
+  focus.down(); focus.slide(-30); p.run(900); focus.up(); assert.ok(count(p, "press sdk:down") >= 1); assert.equal(count(p, "press sdk:up"), ups);
 });
 
 test("VITESSE : l'appui long reste, et glisser après lui ne fait rien", () => {

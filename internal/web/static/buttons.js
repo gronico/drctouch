@@ -35,20 +35,20 @@ const LONG_MS = 700; // appui long des boutons à automatisme
 // Appui court : short(), au relâchement. Appui long, sans appui court : long est un automatisme du PC à allumer
 // ou éteindre (ex. « autoping », ping radar toutes les 3 s), ou une fonction à appeler une fois. Doigt qui sort
 // du bouton, ou geste interrompu : rien. slide, facultatif, { press(sens), steady } : glisser vers le haut (1) ou le bas
-// (-1) appuie tant que le doigt reste (PressCore.Slide), même hors du bouton, et remplace les deux autres appuis.
+// (-1) appuie tant que le doigt reste (PressCore.Slide), même hors du bouton, et remplace les deux autres appuis ; long peut alors manquer.
 function bindLong(node, long, short, slide) {
   let end = null, from = null, slid = false; // end : appui en cours, la fonction qui le termine
   const sliding = slide && new PressCore.Slide(slide.press, { set: (f, ms) => setTimeout(f, ms), clear: (id) => clearTimeout(id), now: () => performance.now() }, slide.steady);
   if (slide) node.classList.add("has-slide");
-  node.classList.add("has-long");
+  if (long) node.classList.add("has-long");
   node.style.setProperty("--hold", LONG_MS + "ms");
   node.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
     try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }
     if (end) return;
-    node.classList.add("pressed", "holding");
+    node.classList.add("pressed"); if (long) node.classList.add("holding");
     from = { y: ev.clientY, id: ev.pointerId, size: slide ? node.getBoundingClientRect().height : 1 }; slid = false;
-    const timer = setTimeout(() => {
+    const timer = long && setTimeout(() => {
       end();
       if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
       if (typeof long === "function") long(); else toast(toggleMode(long) ? "Automatique : activé" : "Automatique : arrêté");

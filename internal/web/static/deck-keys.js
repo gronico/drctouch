@@ -40,6 +40,18 @@ function longState(svg, label, mode) {
     setAttr(svg, "data-beat", beat);
   } };
 }
+// Glisser vers le haut ou le bas (« slide » dans deck.json) : les deux actions, et la pastille du bas qui montre le sens et la force
+// (1 à 3 signes) pendant le geste, après word.
+function slideState(svg, slide, word) {
+  for (const [way, sign] of [["up", "+"], ["down", "−"]]) {
+    const g = sv("g", { class: "dk-slide dk-slide-" + way }, svg);
+    sv("rect", { x: 11, y: 54, width: 50, height: 14, rx: 7 }, g);
+    const t = svText(g, 36, 64.5, 10.5, "");
+    setText(sv("tspan", {}, t), word + sign);
+    for (const n of [2, 3]) setText(sv("tspan", { class: "dk-slide-" + n }, t), sign);
+  }
+  return { button: (sense) => ({ button: sdkButton(sense > 0 ? slide.up : slide.down) }), steady: !!slide.steady };
+}
 // Réglage du vaisseau basculé par un appui long sur une jauge ou un interrupteur (« hold » dans deck.json : un champ avec « toggle ») :
 // contour qui se remplit pendant l'appui, et pastille en bas quand le réglage est allumé, d'après le jeu ; sur un
 // interrupteur (icon), dont le bas est pris par le voyant, l'icône du réglage à droite ; always : elle reste, coupé aussi.
@@ -67,11 +79,12 @@ function keyDanger(name) {
 
 const KEY_KINDS = {
   // Déclencher : une icône et le nom de l'action. long_action (ATC) : une autre action par un appui long, écrite sous le nom.
+  // slide sans game_action (FOCUS) : deux actions en glissant, un simple appui ne fait rien.
   trigger(k) {
     const frame = keyFrame("dk-trigger"), svg = k.long ? sv("g", { class: "dk-long-body" }, frame) : frame;
-    const name = k.game_action;
+    const name = k.game_action || (k.slide && k.slide.up);
     const label = k.label || actionLabel(name);
-    const { danger, held } = keyDanger(name), low = danger && !held ? 5 : 0, two = !!k.long_action; // sans « MAINTENIR », tout descend un peu
+    const { danger, held } = keyDanger(name), low = danger && !held ? 5 : 0, two = !!(k.long_action || k.slide); // sans « MAINTENIR », tout descend un peu
     // Icône de l'action (assets.toml de StarDeck), en rouge pour les dangereuses ;
     // sans icône, un rond.
     const glyph = DeckCore.actionGlyph(deck.data.actions, name);
@@ -84,7 +97,11 @@ const KEY_KINDS = {
     fitText(svText(svg, 36, danger || two ? 49 + low * 1.6 : 60, 13, "dk-name"), label, 13, 63);
     if (danger) svSign(svg, 54, 4, 14);
     if (held) fitText(svText(svg, 36, 61, 9, "dk-sub"), "MAINTENIR", 9, 64);
-    if (two) {
+    if (k.slide) {
+      fitText(svText(svg, 36, 62, 9, "dk-sub dk-other"), "SLIDE", 9, 64);
+      return { svg: frame, title: `${label} (glisser vers le haut : +, vers le bas : −)`, danger, press: null, slide: slideState(frame, k.slide, ""), update() {} };
+    }
+    if (k.long_action) {
       const other = actionLabel(k.long_action);
       fitText(svText(svg, 36, 62, 9, "dk-sub dk-other"), "LONG : " + (k.long_label || other), 9, 64);
       sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
@@ -170,17 +187,10 @@ const KEY_KINDS = {
     const val = svText(svg, x, round ? 50 : 47, size, "dk-value");
     val.field = k.field; // zéros de tête d'un habillage (RSI)
     const hold = k.hold ? holdState(svg, f.long || f.label, k.hold) : null;
-    // Glisser vers le haut ou le bas (« slide » dans deck.json) : le sens et la force (1 à 3 signes) s'affichent en bas pendant le geste.
-    if (k.slide) for (const [way, sign] of [["up", "+"], ["down", "−"]]) {
-      const g = sv("g", { class: "dk-slide dk-slide-" + way }, svg);
-      sv("rect", { x: 11, y: 54, width: 50, height: 14, rx: 7 }, g);
-      const t = svText(g, 36, 64.5, 10.5, "");
-      setText(sv("tspan", {}, t), "LIM " + sign);
-      for (const n of [2, 3]) setText(sv("tspan", { class: "dk-slide-" + n }, t), sign);
-    }
+    const slide = k.slide && slideState(svg, k.slide, "LIM ");
     return {
       svg, title: f.long || f.label, long: hold && hold.long,
-      slide: k.slide && { button: (sense) => ({ button: sdkButton(sense > 0 ? k.slide.up : k.slide.down) }), steady: !!k.slide.steady },
+      slide,
       press: st.press_kind === "game" && st.press_action ? () => ({ button: sdkButton(st.press_action) }) : null, // sans action, la touche se lit seulement
       update(rc) {
         const raw = DeckCore.read(f, rc);

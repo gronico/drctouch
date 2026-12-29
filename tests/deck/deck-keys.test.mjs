@@ -180,8 +180,11 @@ ${deckSource.match(/^const deckOperator = .*\nconst deckSeat = .*$/m)[0]}
 ${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
 const made = deckKeys(model, flight);
 ({ ...made, step(values, now) { app.values = values; deckAutoSwitch(now); return made.setMode(deckOperator(), deckSeat()); } });`);
+    const place = (b) => b.dataset.x + "," + b.dataset.y;
+    const logos = () => g.grid.childNodes.filter((b) => b.classList.contains("has-logo")).map(place).join(" ");
     const cells = () => g.grid.childNodes.slice(), before = cells(), zone = page.DeckCore.zonePlaces(flight);
-    const place = (b) => b.dataset.x + "," + b.dataset.y, size = g.keys.length;
+    const size = g.keys.length, logo = model.id === "tablette" ? "4,0" : "";
+    assert.equal(logos(), logo, "logo de l'habillage dans les places vides");
     assert.equal(g.step(seat("FLIGHT"), 0), false, "mode vol : rien à refaire");
     assert.equal(g.step(seat("MINING"), 100), false, "délai d'une seconde");
     touch.down = true;
@@ -190,18 +193,20 @@ const made = deckKeys(model, flight);
     touch.down = false;
     assert.equal(g.step(seat("MINING"), 5100), true, "doigt levé, changement automatique coupé : la zone suit quand même");
     const mining = cells();
-    assert.equal(mining.length, before.length);
+    assert.equal(mining.length, before.length); assert.equal(logos(), "", "le minage prend sa place");
     for (const [i, b] of mining.entries()) {
       assert.equal(place(b), place(before[i]), "chaque touche à sa place");
-      assert.equal(b === before[i], !zone.has(place(b)), `${model.id} ${place(b)}`);
+      assert.equal(b === before[i], !flight.modes.MINING.some((k) => k.x + "," + k.y === place(b)), `${model.id} ${place(b)}`);
       assert.equal(b.dataset.zone, zone.has(place(b)) ? "MINING" : undefined);
+      assert.equal(b.classList.contains("of-mode"), b !== before[i], "seules les touches du mode sont signalées");
     }
-    assert.equal(g.keys.length, size + (model.id === "tablette" ? 2 : 1), "les anciennes touches ne sont plus redessinées");
-    assert.ok(g.keys.some((x) => x.k.game_action === "v_mining_use_consumable1") && g.keys.some((x) => x.k.tap === "v_flightready") === (model.id === "tablette"), "ÉNERGIE : hors de la zone sur Tablette");
+    assert.equal(g.keys.length, size + (model.id === "tablette" ? 6 : 5), "les anciennes touches ne sont plus redessinées");
+    assert.ok(g.keys.some((x) => x.k.game_action === "v_mining_use_consumable1") && g.keys.some((x) => x.k.tap === "v_flightready"), "ÉNERGIE : hors de la zone");
     assert.equal(g.step(seat("MINING"), 6000), false, "même mode : rien");
     // Sorti du siège : plus de mode, la ligne de PILOTE revient.
     g.step({ "actor.state.locomotion": "ON_FOOT" }, 7000);
     assert.equal(g.step({ "actor.state.locomotion": "ON_FOOT" }, 8100), true);
+    assert.equal(logos(), logo, "le logo revient");
     assert.ok(g.keys.some((x) => x.k.tap === "v_flightready"));
     assert.ok(bound.includes("autoping"), "PING garde son appui long");
   }
@@ -347,6 +352,17 @@ test("ATC : appui court ATC, appui long ATC CARGO, écrit sur la touche, même s
     assert.equal(r.svg.all("dk-long-ring").length, 1, "contour de l'appui long");
     assert.equal(r.title, "v_atc_request (appui long : v_atc_loading_area_request)");
     assert.equal(page.DeckCore.keyShown(k, "COMBAT", "pilot", { name: "Flight" }, true), true, "énergie coupée");
+  }
+});
+
+test("FOCUS : glisser vers le haut ou le bas, « SLIDE » écrit en bas, un appui ne fait rien", () => {
+  const all = allKeys.filter((x) => x.k.slide && x.k.kind === "trigger");
+  assert.equal(all.length, 2, "mode scan, sur chaque modèle");
+  for (const { k, ctx } of all) {
+    const r = KEY_KINDS[k.kind](k, ctx);
+    assert.equal(r.press, null); assert.equal(r.long, undefined);
+    assert.equal(r.slide.button(1).button, "sdk:v_inc_scan_focus_level"); assert.equal(r.slide.button(-1).button, "sdk:v_dec_scan_focus_level");
+    assert.equal(r.svg.one("dk-name").textContent, "FOCUS"); assert.equal(r.svg.one("dk-sub").textContent, "SLIDE");
   }
 });
 

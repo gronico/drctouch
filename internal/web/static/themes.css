@@ -19,7 +19,7 @@ html[data-skin] .dk-key.passive::before { background: var(--fill); }
 html[data-skin] .dk-key.empty { background: none; clip-path: none; }
 html[data-skin] .dk-key.empty::before { content: none; }
 html[data-skin] .dk-key[data-zone]:not(.empty) { outline: none; }
-html[data-skin] .dk-key[data-zone]:not([data-zone="defaut"]):not(.empty):not(.danger) { background: var(--ok); }
+html[data-skin] .dk-key.of-mode:not(.danger) { background: var(--ok); }
 /* Danger : hachures, jaunes chez Banu, Esperia et Vanduul dont le décor est déjà rouge ; noms détourés pour rester lisibles. */
 html[data-skin] { --risk: #ff4a3d; --risk-fill: repeating-linear-gradient(135deg, #5d1512 0 9px, #1c0a09 9px 20px); --risk-ink: #ff7466; --risk-note: #ffc4bd; --risk-dark: #1c0a09; }
 html:is([data-skin="banu"], [data-skin="esperia"], [data-skin="vanduul"]) { --risk: #ffd84a; --risk-fill: repeating-linear-gradient(135deg, #6b5206 0 9px, #141004 9px 20px); --risk-ink: #ffe27a; --risk-note: #ffe9a0; --risk-dark: #141004; }

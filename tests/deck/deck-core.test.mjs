@@ -229,7 +229,7 @@ test("zone Mode OP : les touches du mode, sinon celles de PILOTE", () => {
   const id = (k) => k.game_action || k.field || k.kind, at = (keys, x, y) => id(keys.find((k) => k.x === x && k.y === y));
   for (const m of [...deck.decks, D.fold(deck.decks[1], true)]) {
     const p = m.pages.find((x) => x.name === "Flight"), zone = D.zonePlaces(p), where = `${m.id} ${m.columns}×${m.rows}`;
-    assert.equal(zone.size, m.id === "tablette" ? 6 : 8, where);
+    assert.equal(zone.size, m.id === "tablette" ? 6 : 8, where + " : places");
     for (const op of [null, undefined, "", "FLIGHT", "COMBAT", "TURRET", "MISSILE", "QUANTUM_NAVIGATION", "REFUEL", "INACTIVE", "INCONNU", "constructor"]) {
       assert.equal(D.zoneMode(p, op), "", `${where}, ${op}`);
       assert.equal(D.modeKeys(p, op), p.keys, `${where}, ${op} : touches de PILOTE`);
@@ -238,7 +238,13 @@ test("zone Mode OP : les touches du mode, sinon celles de PILOTE", () => {
       const keys = D.modeKeys(p, op), pos = (k) => k.x + "," + k.y;
       assert.equal(D.zoneMode(p, op), op);
       assert.equal(new Set(keys.map(pos)).size, keys.length, `${where}, ${op} : deux touches à la même place`);
-      assert.equal(keys.length, p.keys.length + (m.id === "tablette" ? 2 : 1), `${where}, ${op} : toutes les places de la zone, dont celles que PILOTE laisse vides`);
+      const hidden = m.id === "tablette" ? 0 : { MINING: 2, SALVAGE: 3, SCANNING: 0 }[op];
+      assert.equal(keys.length, p.keys.length + p.modes[op].length - hidden, `${where}, ${op} : touches de PILOTE recouvertes`);
+      for (const a of ["v_invoke_ping", "v_toggle_docking_request"]) {
+        const k = keys.find((x) => x.game_action === a);
+        assert.ok(k, `${where}, ${op} : ${a} reste`);
+        for (const [off, want] of [[false, true], [true, false]]) assert.equal(D.keyShown(k, op, "pilot", p, off), want, `${where}, ${op}, ${a}, énergie coupée ${off}`);
+      }
       for (const k of p.keys) if (!zone.has(pos(k))) assert.ok(keys.includes(k), `${where}, ${op} : ${id(k)} ne bouge pas`);
       for (const k of keys) assert.ok(k.x < m.columns && k.y < m.rows, `${where}, ${op}`);
       assert.equal(keys.filter((k) => k.game_action === "v_atc_request").length, 1, `${where}, ${op} : ATC`);

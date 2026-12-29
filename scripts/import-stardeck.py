@@ -89,8 +89,8 @@ IFCS_ORDER = [
 MOBILE_PAGES = {
     "Flight": [
         "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode transformation",
-        "gear vtol lights annunciators . . v_eject v_target_hail v_invoke_ping",
-        "v_atc_request . boost v_toggle_docking_request . . v_emergency_exit light_amp v_flightready",
+        "gear vtol lights annunciators . . v_eject v_target_hail .",
+        "v_atc_request v_invoke_ping boost v_toggle_docking_request . . v_emergency_exit light_amp v_flightready",
     ],
     "Ship": [
         "pwr_shields pwr_engines pwr_weapons Settings . wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
@@ -134,7 +134,7 @@ LAMPS_BESIDE = ["v_eject", "ifcs_esp"]
 # (sans effet dans le jeu).
 SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock", "pwr_all", "ifcs_esp",
                 "v_ifcs_speed_limiter_down", "v_ifcs_speed_limiter_up"}
-SHIP_TO_FLIGHT = [".", "doors_open", "v_toggle_all_portlocks"]  # « . » : place vide
+SHIP_TO_FLIGHT = [".", "v_toggle_all_portlocks", "doors_open"]  # « . » : place d'AMARRAGE (place_modes)
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified v_flight_advanced_hud_toggle",
     "v_flightready pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_wind_comp ifcs_g_safe_boost_off v_self_destruct",
@@ -142,16 +142,61 @@ SHIP_ROWS = [
     "ifcs_coupled ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
 
-# Zone Mode OP de PILOTE sur Mobile : ses places (colonne, rangée), puis leurs touches pour chaque mode.
-MOBILE_ZONE = [(1, 0), (1, 1), (7, 1), (8, 1), (1, 2), (6, 2), (7, 2), (8, 2)]
-MOBILE_MODES = {
-    "MINING": "v_toggle_mining_laser_type v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping "
-              "v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_scanning_trigger_scan",
-    "SALVAGE": "v_salvage_toggle_gimbal_mode v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate "
-               "v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_salvage_focus_fracture",
-    "SCANNING": "v_scanning_trigger_scan v_inc_scan_focus_level v_target_hail v_invoke_ping "
-                "v_dec_scan_focus_level v_emergency_exit light_amp v_flightready",
+# Touches de chaque mode opérateur sur PILOTE (place_modes, build_mobile) : colonne, rangée. Des places vides, sauf sur Mobile, où le minage
+# recouvre TRANSFO et HÉLER, et la récupération TRANSFO, HÉLER et VTOL.
+MODE_PLACES = {
+    "tablette": {
+        "MINING": {
+            "v_mining_use_consumable1": (2, 3),
+            "v_mining_use_consumable2": (3, 3),
+            "v_mining_use_consumable3": (4, 3),
+            "v_mining_use_permanent_modifier": (4, 1),
+            "v_jettison_volatile_cargo": (4, 0),
+            "v_toggle_mining_laser_type": (5, 0),
+        },
+        "SALVAGE": {
+            "v_salvage_cycle_modifiers_left": (2, 3),
+            "v_salvage_cycle_modifiers_right": (3, 3),
+            "v_salvage_cycle_modifiers_structural": (4, 3),
+            "v_salvage_toggle_gimbal_mode": (4, 1),
+            "v_salvage_focus_fracture": (4, 0),
+            "v_salvage_focus_disintegrate": (5, 0),
+        },
+        "SCANNING": {
+            "v_scanning_trigger_scan": (2, 3),
+            "FOCUS": (3, 3),
+        },
+    },
+    "mobile": {
+        "MINING": {
+            "v_mining_use_consumable1": (4, 2),
+            "v_mining_use_consumable2": (5, 2),
+            "v_mining_use_consumable3": (7, 1),
+            "v_mining_use_permanent_modifier": (8, 0),
+            "v_jettison_volatile_cargo": (6, 0),
+            "v_toggle_mining_laser_type": (4, 0),
+            "v_scanning_trigger_scan": (8, 1),
+        },
+        "SALVAGE": {
+            "v_salvage_cycle_modifiers_left": (4, 2),
+            "v_salvage_cycle_modifiers_right": (5, 2),
+            "v_salvage_cycle_modifiers_structural": (1, 1),
+            "v_salvage_toggle_gimbal_mode": (8, 0),
+            "v_salvage_focus_fracture": (7, 1),
+            "v_salvage_focus_disintegrate": (8, 1),
+            "v_salvage_decrease_beam_spacing": (4, 0),
+            "v_salvage_increase_beam_spacing": (6, 0),
+        },
+        "SCANNING": {
+            "v_scanning_trigger_scan": (8, 1),
+            "FOCUS": (4, 2),
+        },
+    },
 }
+# FOCUS + et FOCUS − en une touche : glisser vers le haut ou le bas.
+FOCUS = {"kind": "trigger", "label": "FOCUS", "slide": {"up": "v_inc_scan_focus_level", "down": "v_dec_scan_focus_level"}}
+# Touches de PILOTE déplacées sur la Tablette : AMARRAGE à gauche de PORTS et PORTES, HÉLER au bout des places libres.
+FLIGHT_PLACES = {"v_toggle_docking_request": (5, 2), "v_target_hail": (5, 3)}
 
 # Dossiers de Mobile que la Tablette n'a pas : page d'où ils s'ouvrent et icône.
 MOBILE_FOLDERS = {
@@ -557,6 +602,29 @@ def place_atc(decks: list) -> None:
             keys.sort(key=lambda k: (k["y"], k["x"]))
 
 
+def placed(places: dict, pool: dict) -> list:
+    """Touches de places (nom : colonne, rangée), prises dans pool, dans l'ordre de la grille."""
+    return sorted(({**pool[n], "x": x, "y": y} for n, (x, y) in places.items()), key=lambda k: (k["y"], k["x"]))
+
+
+def place_modes(decks: list) -> None:
+    """Met les touches de chaque mode dans des places vides de PILOTE (MODE_PLACES), FOCUS + et FOCUS − en une touche, et
+    range AMARRAGE et HÉLER. Une touche du mode qui n'est ni dans MODE_PLACES ni sur PILOTE arrête l'import."""
+    for d in decks:
+        flight = next(p for p in d["pages"] if p["name"] == "Flight")
+        for k in flight["keys"]:
+            if k.get("game_action") in FLIGHT_PLACES:
+                k["x"], k["y"] = FLIGHT_PLACES[k["game_action"]]
+        flight["keys"].sort(key=lambda k: (k["y"], k["x"]))
+        always = {k.get("game_action") for k in flight["keys"]}
+        for mode, places in MODE_PLACES[d["id"]].items():
+            pool = {k["game_action"]: k for k in flight["modes"][mode]} | {"FOCUS": FOCUS}
+            lost = set(pool) - set(places) - always - set(FOCUS["slide"].values()) - {"FOCUS"}
+            if lost:
+                raise SystemExit(f"{d['id']}, mode {mode} : touches sans place dans MODE_PLACES : {sorted(lost)}")
+            flight["modes"][mode] = placed(places, pool)
+
+
 # Jauges réunies dans une touche (group_gauges), par page : le type, ses jauges, puis sa place sur la Tablette et sur Mobile.
 # « gauge-list » : des lignes, sur deux cases.
 GAUGE_GROUPS = {
@@ -600,7 +668,7 @@ def build_mobile(decks: list) -> None:
     dossier d'émotes garde ses touches dans l'ordre, après RETOUR, avec le statut en bas au centre.
     """
     def name(k: dict) -> str:
-        return k.get("field") or k.get("game_action") or k.get("target") or k["kind"]
+        return k.get("field") or k.get("game_action") or k.get("target") or (k["label"] if "slide" in k else k["kind"])
 
     tablette = next(d for d in decks if d["id"] == "tablette")
     pool: dict[str, dict] = {}
@@ -629,8 +697,7 @@ def build_mobile(decks: list) -> None:
             if k["kind"] == "annunciators":
                 k["w"] = LAMPS_WIDTH["mobile"]
         if p["name"] == "Flight":
-            page["modes"] = {mode: [{**pool[n], "x": x, "y": y} for n, (x, y) in zip(row.split(), MOBILE_ZONE, strict=True)]
-                             for mode, row in MOBILE_MODES.items()}
+            page["modes"] = {mode: placed(places, pool) for mode, places in MODE_PLACES["mobile"].items()}
         pages.append(page)
     decks.append({"id": "mobile", "label": "Mobile", "columns": 9, "rows": 3, "fold": 3, "pages": pages})
 
@@ -713,6 +780,7 @@ def main() -> int:
     drop_status(decks)
     place_power(decks)
     place_atc(decks)
+    place_modes(decks)
     build_mobile(decks)
     group_gauges(decks)
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:

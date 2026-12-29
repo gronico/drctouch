@@ -336,18 +336,20 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place. Changer de mode opérateur, au clavier ou avec la touche MODE OP, ne change jamais la page : sur BORD, tu restes sur BORD. L'atmosphère, un siège ou une place vide un instant ne la changent pas non plus. Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule ; la zone Mode OP, elle, suit toujours le jeu.
 
-**La zone Mode OP** (page PILOTE). Une partie des touches change avec le mode opérateur du jeu, celui de la touche MODE OP ; tout le reste de la page ne bouge pas. Sur Tablette, ce sont les touches de la 4ᵉ ligne, de la deuxième à la sixième, et la dernière de la 3ᵉ :
+**La zone Mode OP** (page PILOTE). Le mode opérateur du jeu, celui de la touche MODE OP, ajoute ses touches dans les places vides de la page : sur Tablette, trois en haut au milieu (deux sur la 1ʳᵉ ligne, à la place du logo, une sur la 2ᵉ) et trois sur la 4ᵉ ligne, entre PING et HÉLER. Elles ne recouvrent aucune touche, et tout le reste de la page ne bouge pas :
 
 | Mode opérateur | Touches de la zone Mode OP (Tablette) |
 | --- | --- |
-| Tous les autres (vol, canons, quantique…), ou aucun | PING, deux places vides, HÉLER, AMARRAGE, PORTS |
-| Minage | MODULE 1 à 3, MOD PERM, LARGUER, FRAC/EXT (type de laser) |
-| Récupération | MOD G, MOD D, MOD STR (modificateurs), RÉC FRAC (fracture), RÉC DÉS (désintégration), RÉC CARD (cardan) |
-| Scan | SCAN, FOCUS +, FOCUS −, PING, HÉLER, AMARRAGE |
+| Tous les autres (vol, canons, quantique…), ou aucun | Aucune : les places restent vides |
+| Minage | MODULE 1 à 3 en bas ; LARGUER, FRAC/EXT (type de laser) et MOD PERM en haut |
+| Récupération | MOD G, MOD D, MOD STR (modificateurs) en bas ; RÉC FRAC (fracture), RÉC DÉS (désintégration) et RÉC CARD (cardan) en haut |
+| Scan | SCAN et FOCUS en bas |
 
-**ATC** n'est pas dans la zone : elle est tout en bas à gauche de PILOTE dans tous les modes, et reste là sans énergie. Un appui court demande l'atterrissage ou le décollage ; garde le doigt 0,7 s pour la zone de chargement (ATC CARGO). La touche l'écrit : LONG : CARGO. ATC marche de la même façon sur À PIED (Tablette) et dans RÉGLAGES (Mobile).
+**FOCUS** se règle en glissant le doigt, comme le limiteur sur VITESSE : vers le haut pour augmenter, vers le bas pour diminuer. Le réglage continue tant que tu gardes le doigt, d'autant plus vite qu'il est loin, et s'arrête quand tu le lèves. Un simple appui ne fait rien. La touche l'écrit : SLIDE.
 
-Sur Mobile, la zone occupe huit places, à gauche et à droite sous les pouces : le moteur quantique, ÉNERGIE, VTOL, HÉLER, PING, une place vide, SORTIE et AMPL LUM y laissent la place aux touches du mode, avec le faisceau de récupération en plus. En bas à droite, ÉNERGIE laisse la place au scan en minage et à la fracture en récupération. Un trait entoure les touches de la zone quand un mode les a changées. Elle change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui. Le ping automatique continue même quand la touche PING n'est pas affichée (minage et récupération sur Tablette, récupération sur Mobile) ; pour l'arrêter, reviens à un mode qui la montre, ou va sur À PIED (Tablette).
+**ATC** n'est pas dans la zone : elle est tout en bas à gauche de PILOTE dans tous les modes, et reste là sans énergie. Un appui court demande l'atterrissage ou le décollage ; garde le doigt 0,7 s pour la zone de chargement (ATC CARGO). La touche l'écrit : LONG : CARGO. **PING** est toujours juste à sa droite. **AMARRAGE** reste visible dans tous les modes ; seule l'énergie coupée la masque. ATC marche de la même façon sur À PIED (Tablette) et dans RÉGLAGES (Mobile).
+
+Sur Mobile, la page n'a que cinq places vides : le scan y tient, mais le minage (sept touches) recouvre TRANSFO et HÉLER, et la récupération (huit touches) TRANSFO, HÉLER et VTOL. HÉLER est aussi dans RÉGLAGES. Un trait entoure les touches du mode. La zone change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui.
 
 ![Zone Mode OP en mode minage](captures/deck-mode-minage.png)
 
@@ -396,7 +398,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 
 **Prêt au vol et énergie.** Une seule touche, **ÉNERGIE** (tout en bas à droite de PILOTE, et BORD sur Tablette). Un appui court prépare le vaisseau au vol. Garde le doigt 0,7 s : l'énergie du vaisseau se coupe ou se rallume. Le voyant ON/OFF, avec le petit symbole d'alimentation à droite, montre l'énergie : il suit les centrales électriques du vaisseau, comme « Vaisseau on/off » sur la page Vaisseau.
 
-**Sans énergie.** Quand l'énergie du vaisseau est coupée, PILOTE masque les touches qui ne font rien : TRAIN, VTOL, TRANSFO, FEUX, AMPL LUM, HÉLER, PING, AMARRAGE, PRÉCISION, MODE, QUANTIQUE et MODE OP. Leurs places restent vides, rien d'autre ne bouge. La zone Mode OP montre alors ses touches habituelles, sans celles du minage, de la récupération ou du scan. ÉNERGIE reste toujours affichée, pour rallumer. Tout revient avec l'énergie, ou quand le jeu ne dit rien d'elle.
+**Sans énergie.** Quand l'énergie du vaisseau est coupée, PILOTE masque les touches qui ne font rien : TRAIN, VTOL, TRANSFO, FEUX, AMPL LUM, HÉLER, PING, AMARRAGE, PRÉCISION, MODE, QUANTIQUE et MODE OP. Leurs places restent vides, rien d'autre ne bouge. Les touches du minage, de la récupération et du scan s'effacent aussi. ÉNERGIE reste toujours affichée, pour rallumer. Tout revient avec l'énergie, ou quand le jeu ne dit rien d'elle.
 
 **Les verrous des portes.** Un appui court sur **PORTES** les ouvre ou les ferme ; son voyant dit OUVERT ou FERMÉ. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC demande au jeu de les verrouiller, ou de les déverrouiller si elles l'étaient, sans les ouvrir ni les fermer. Quand le jeu les dit verrouillées, un petit cadenas s'affiche à droite de l'icône. Essai du 29 décembre 2026 : la demande ne change pas l'état du verrouillage dans le jeu ; la fonction est gardée au cas où elle remarcherait.
 

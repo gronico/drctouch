@@ -125,7 +125,7 @@ try {
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
   await waitFor(async () => (await keyText(page, 1, 0)) !== speed, "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+% \| COQUE \| 97%/], [3, 0, /CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /MODE \| SCM/], [5, 1, /PRÉCISION/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /ÉJECTION/], [7, 1, /SORTIE/], [0, 3, /ATC \| LONG : CARGO/], [6, 3, /MODE OP \| VOL/]]) {
+  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+% \| COQUE \| 97%/], [3, 0, /CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /MODE \| SCM/], [5, 1, /PRÉCISION/], [5, 2, /AMARRAGE/], [5, 3, /HÉLER/], [6, 2, /PORTS/], [7, 2, /PORTES/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /ÉJECTION/], [7, 1, /SORTIE/], [0, 3, /ATC \| LONG : CARGO/], [6, 3, /MODE OP \| VOL/]]) {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   // Bloc de voyants : les dix, allumés, rien de coupé, sur la place prévue, et rien au toucher.
@@ -230,6 +230,9 @@ try {
   for (const [name, op, shot] of [["salvage", "SALVAGE", "recup"], ["scan", "SCANNING", "scan"]]) {
     await setMode(page, name);
     await waitFor(async () => (await zoneMode(page)) === op, "zone Mode OP : " + op, 5000);
+    if (!/AMARRAGE/.test(await keyText(page, 5, 2))) fail(name + " : AMARRAGE doit rester");
+    if (!/PING/.test(await keyText(page, 1, 3))) fail(name + " : PING attendu à droite d'ATC");
+    if (op === "SCANNING" && !/FOCUS \| SLIDE/.test(await keyText(page, 3, 3))) fail("scan : FOCUS attendu, " + (await keyText(page, 3, 3)));
     if (!/ATC \| LONG : CARGO/.test(await keyText(page, 0, 3))) fail(name + " : ATC attendu en bas à gauche, " + (await zoneText(page)));
     await page.waitForTimeout(300);
     await page.screenshot({ path: join(shots, `deck-mode-${shot}.png`) });

@@ -288,13 +288,13 @@ function deckKey(k, x, y, ctx) {
   const r = make(k, ctx);
   b.dataset.kind = k.kind;
   if (r.danger) b.classList.add("danger");
-  if (k.long_action) b.classList.add("two"); // deux textes : pas d'hexagone sur Gatac
+  if (k.long_action || (k.slide && k.kind === "trigger")) b.classList.add("two"); // deux textes : pas d'hexagone sur Gatac
   b.append(r.svg);
   b.title = r.title || "";
   b.setAttribute("aria-label", r.title || k.kind);
   if (lamps) b.setAttribute("role", "group");
-  if (r.press || r.long) bindPress(b, r.press, r.long || k.long, r.slide);
-  if (!r.press) b.classList.add("passive"); // se lit ; seul un appui long peut agir (« hold »)
+  if (r.press || r.long || r.slide) bindPress(b, r.press, r.long || k.long, r.slide);
+  if (!r.press && k.kind !== "trigger") b.classList.add("passive"); // se lit ; seuls un appui long ou un glissé peuvent agir
   return { b, k, live: { r, k, needs: keyNeeds(k), clock: keyRunsOnClock(k) } };
 }
 
@@ -307,7 +307,7 @@ function deckKeys(m, page) {
   const back = { x: 0, y: 0, kind: "back" };
   let mode = null, hidden = "";
   const setMode = (operator, seat, noPower) => {
-    // Sans énergie, la zone revient aux touches de PILOTE, dont ÉNERGIE sur Mobile, qui la rallume.
+    // Sans énergie, la zone revient aux touches de PILOTE, sans celles du mode.
     const next = noPower ? "" : DeckCore.zoneMode(page, operator);
     const all = DeckCore.modeKeys(page, next), shown = all.filter((k) => DeckCore.keyShown(k, operator, seat, page, noPower));
     const without = all.filter((k) => !shown.includes(k)).map((k) => k.x + "," + k.y).join(" ");
@@ -318,22 +318,29 @@ function deckKeys(m, page) {
     for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) {
       const at = x + "," + y, old = cells.get(at);
       if (covered.has(at)) continue; // sous une touche large
-      if (old && old.k === byPos.get(at)) continue;
+      if (old && old.k === byPos.get(at)) { if (zone.has(at)) old.b.dataset.zone = mode || "defaut"; continue; }
       const cell = deckKey(byPos.get(at), x, y, ctx);
       if (span.has(at)) cell.b.style.setProperty("--w", span.get(at));
       if (zone.has(at)) cell.b.dataset.zone = mode || "defaut";
+      if (mode && page.modes[mode].includes(byPos.get(at))) cell.b.classList.add("of-mode"); // touche du mode : signalée
       if (old) old.b.replaceWith(cell.b); else grid.append(cell.b);
       cells.set(at, cell);
     }
     keys.splice(0, keys.length, ...[...cells.values()].map((c) => c.live).filter(Boolean));
+    drawLogo();
     return true;
   };
+  // Décor des habillages (themes.css), à regarder, jamais à toucher : il s'efface quand un mode met ses touches à sa place.
+  const place = DeckCore.logoPlace(page, columns, (x) => !covered.has(x + ",0") && !page.keys.some((k) => k.x === x && k.y === 0));
+  const logo = place === null ? null : el("span", "dk-logo");
+  if (logo) setAttr(logo, "aria-hidden", "true");
+  const drawLogo = () => {
+    if (!logo) return;
+    const b = cells.get(place + ",0"), show = !b.k && !cells.get(place + 1 + ",0").k;
+    b.b.classList.toggle("has-logo", show);
+    if (show) b.b.append(logo); else logo.remove();
+  };
   setMode(deckOperator(), deckSeat(), deck.noPower);
-  const place = DeckCore.logoPlace(page, columns, (x) => { const c = cells.get(x + ",0"); return !!c && !zone.has(x + ",0") && !page.keys.some((k) => k.x === x && k.y === 0); });
-  if (place !== null) { // décor des habillages (themes.css) : à regarder, jamais à toucher
-    const b = cells.get(place + ",0").b, logo = el("span", "dk-logo");
-    setAttr(logo, "aria-hidden", "true"); b.classList.add("has-logo"); b.append(logo);
-  }
   return { grid, keys, setMode };
 }
 

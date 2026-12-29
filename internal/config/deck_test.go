@@ -74,6 +74,9 @@ func (k deckKey) id() string {
 	if len(k.Gauges) > 0 {
 		return strings.Join(k.gauges(), "+")
 	}
+	if k.Kind == "trigger" && k.Slide != nil { // deux actions en glissant (FOCUS)
+		return k.Slide.Up + "/" + k.Slide.Down
+	}
 	return cmp.Or(k.Field, k.GameAction, k.Target, k.Kind)
 }
 
@@ -194,7 +197,10 @@ func TestDeckProfiles(t *testing.T) {
 						t.Errorf("%s %s : page associée %q absente", where, at, a)
 					}
 				}
-				if k.Kind == "trigger" && !official[k.GameAction] {
+				if k.Slide != nil && (!official[k.Slide.Up] || !official[k.Slide.Down]) {
+					t.Errorf("%s %s : glissé %+v absent de la liste officielle", where, at, k.Slide)
+				}
+				if k.Kind == "trigger" && k.Slide == nil && !official[k.GameAction] {
 					t.Errorf("%s %s : action %q absente de la liste officielle", where, at, k.GameAction)
 				}
 				for _, f := range append(append(slices.Clone(k.Fields), k.gauges()...), k.Field) {
@@ -432,9 +438,9 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, PORTES et PORTS au bout. BORD : trois places vides, sous ÉNERGIE et celles du limiteur, qui est sur PILOTE ; RÉGUL a celle de PRÉCISION.
+		// PILOTE : touches serrées à gauche, AMARRAGE, PORTS et PORTES au bout. BORD : trois places vides, sous ÉNERGIE et celles du limiteur, qui est sur PILOTE ; RÉGUL a celle de PRÉCISION.
 		for _, p := range m.Pages {
-			want := map[string]string{"Flight": "gear vtol transformation lights light_amp . doors_open v_toggle_all_portlocks"}[p.Name]
+			want := map[string]string{"Flight": "gear vtol transformation lights light_amp v_toggle_docking_request v_toggle_all_portlocks doors_open"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
@@ -471,7 +477,7 @@ func TestDeckHold(t *testing.T) {
 				if slices.Contains([]string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down"}, k.GameAction) {
 					t.Errorf("%s/%s : touche %s encore là", m.ID, p.Name, k.GameAction)
 				}
-				if (k.Slide != nil) != (k.Field == "speed") || k.Slide != nil && (k.Slide.Up != "v_ifcs_speed_limiter_up" || k.Slide.Down != "v_ifcs_speed_limiter_down") {
+				if k.Kind != "trigger" && (k.Slide != nil) != (k.Field == "speed") || k.Field == "speed" && (k.Slide.Up != "v_ifcs_speed_limiter_up" || k.Slide.Down != "v_ifcs_speed_limiter_down") {
 					t.Errorf("%s/%s %s : glissé %+v", m.ID, p.Name, k.id(), k.Slide)
 				}
 				if k.Hold == "" {
@@ -490,37 +496,23 @@ func TestDeckHold(t *testing.T) {
 	}
 }
 
-// Zone Mode OP de PILOTE : à chaque mode ses touches, toujours aux mêmes places ; ATC est dehors ; les
-// pages MINAGE, RÉCUP et SCAN ont disparu. Le reste de la page (MODE OP) n'en fait pas partie.
+// Zone Mode OP de PILOTE : les touches d'un mode vont dans des places vides, sans recouvrir une touche de PILOTE. Sur Mobile, trop
+// petit, le minage et la récupération en recouvrent quelques-unes : HÉLER, aussi dans RÉGLAGES, TRANSFO et VTOL. PING est
+// toujours à droite d'ATC. Les pages MINAGE, RÉCUP et SCAN ont disparu.
 func TestDeckModeZone(t *testing.T) {
 	want := map[string]map[string]string{
 		"tablette": {
-			"":         "v_toggle_all_portlocks v_invoke_ping v_target_hail v_toggle_docking_request",
-			"MINING":   "v_toggle_mining_laser_type v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_jettison_volatile_cargo",
-			"SALVAGE":  "v_salvage_toggle_gimbal_mode v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right v_salvage_cycle_modifiers_structural v_salvage_focus_fracture v_salvage_focus_disintegrate",
-			"SCANNING": "v_toggle_docking_request v_scanning_trigger_scan v_inc_scan_focus_level v_dec_scan_focus_level v_invoke_ping v_target_hail",
+			"MINING":   "4,0 v_jettison_volatile_cargo | 5,0 v_toggle_mining_laser_type | 4,1 v_mining_use_permanent_modifier | 2,3 v_mining_use_consumable1 | 3,3 v_mining_use_consumable2 | 4,3 v_mining_use_consumable3",
+			"SALVAGE":  "4,0 v_salvage_focus_fracture | 5,0 v_salvage_focus_disintegrate | 4,1 v_salvage_toggle_gimbal_mode | 2,3 v_salvage_cycle_modifiers_left | 3,3 v_salvage_cycle_modifiers_right | 4,3 v_salvage_cycle_modifiers_structural",
+			"SCANNING": "2,3 v_scanning_trigger_scan | 3,3 v_inc_scan_focus_level/v_dec_scan_focus_level",
 		},
 		"mobile": {
-			"":         "quantum-drive vtol v_target_hail v_invoke_ping v_emergency_exit light_amp pwr_all",
-			"MINING":   "v_toggle_mining_laser_type v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_scanning_trigger_scan",
-			"SALVAGE":  "v_salvage_toggle_gimbal_mode v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_salvage_focus_fracture",
-			"SCANNING": "v_scanning_trigger_scan v_inc_scan_focus_level v_target_hail v_invoke_ping v_dec_scan_focus_level v_emergency_exit light_amp pwr_all",
+			"MINING":   "4,0 v_toggle_mining_laser_type | 6,0 v_jettison_volatile_cargo | 8,0 v_mining_use_permanent_modifier | 7,1 v_mining_use_consumable3 | 8,1 v_scanning_trigger_scan | 4,2 v_mining_use_consumable1 | 5,2 v_mining_use_consumable2",
+			"SALVAGE":  "4,0 v_salvage_decrease_beam_spacing | 6,0 v_salvage_increase_beam_spacing | 8,0 v_salvage_toggle_gimbal_mode | 1,1 v_salvage_cycle_modifiers_structural | 7,1 v_salvage_focus_fracture | 8,1 v_salvage_focus_disintegrate | 4,2 v_salvage_cycle_modifiers_left | 5,2 v_salvage_cycle_modifiers_right",
+			"SCANNING": "8,1 v_scanning_trigger_scan | 4,2 v_inc_scan_focus_level/v_dec_scan_focus_level",
 		},
 	}
-	line := func(keys []deckKey, places map[[2]int]bool) string {
-		kept := []deckKey{}
-		for _, k := range keys {
-			if places[[2]int{k.X, k.Y}] {
-				kept = append(kept, k)
-			}
-		}
-		slices.SortFunc(kept, func(a, b deckKey) int { return cmp.Or(cmp.Compare(a.Y, b.Y), cmp.Compare(a.X, b.X)) })
-		ids := []string{}
-		for _, k := range kept {
-			ids = append(ids, k.id())
-		}
-		return strings.Join(ids, " ")
-	}
+	over := map[string]string{"mobile MINING": "transformation v_target_hail", "mobile SALVAGE": "transformation vtol v_target_hail"}
 	for _, m := range loadDeck(t).Decks {
 		for _, p := range m.Pages {
 			if slices.Contains([]string{"Mining", "Salvage", "Scanning"}, p.Name) {
@@ -532,23 +524,37 @@ func TestDeckModeZone(t *testing.T) {
 				}
 				continue
 			}
-			places := map[[2]int]bool{}
-			for _, k := range p.Modes["MINING"] {
-				places[[2]int{k.X, k.Y}] = true
+			taken, seen := map[[2]int]string{}, map[string]bool{}
+			for _, k := range p.Keys {
+				seen[k.id()] = true
+				for x := k.X; x < k.X+max(k.W, 1); x++ {
+					taken[[2]int{x, k.Y}] = k.id()
+				}
+			}
+			if at := [2]int{1, m.Rows - 1}; taken[at] != "v_invoke_ping" {
+				t.Errorf("%s : %q à droite d'ATC, PING attendu", m.ID, taken[at])
 			}
 			if len(p.Modes) != 3 {
 				t.Errorf("%s : %d modes, 3 attendus", m.ID, len(p.Modes))
 			}
 			for mode, w := range want[m.ID] {
-				keys := p.Keys
-				if mode != "" {
-					keys = p.Modes[mode]
-					if len(keys) != len(places) {
-						t.Errorf("%s, mode %s : %d touches pour %d places", m.ID, mode, len(keys), len(places))
+				got, hidden, places := []string{}, []string{}, map[[2]int]bool{}
+				for _, k := range p.Modes[mode] {
+					at := [2]int{k.X, k.Y}
+					got = append(got, fmt.Sprintf("%d,%d %s", k.X, k.Y, k.id()))
+					if taken[at] != "" {
+						hidden = append(hidden, taken[at])
 					}
+					if places[at] || seen[k.id()] {
+						t.Errorf("%s, mode %s : %s en double en %v", m.ID, mode, k.id(), at)
+					}
+					places[at] = true
 				}
-				if got := line(keys, places); got != w {
-					t.Errorf("%s, zone Mode OP, mode %q : %s\nattendu : %s", m.ID, mode, got, w)
+				if s := strings.Join(got, " | "); s != w {
+					t.Errorf("%s, mode %s : %s\nattendu : %s", m.ID, mode, s, w)
+				}
+				if s := strings.Join(hidden, " "); s != over[m.ID+" "+mode] {
+					t.Errorf("%s, mode %s : touches de PILOTE recouvertes %q, attendu %q", m.ID, mode, s, over[m.ID+" "+mode])
 				}
 			}
 		}
@@ -636,7 +642,7 @@ func TestDeckPilotEject(t *testing.T) {
 			}
 			continue
 		}
-		for place, id := range map[[2]int]string{{7, 0}: "quantum-drive", {7, 1}: "v_emergency_exit", {6, 3}: "operator-mode", {4, 1}: "", {5, 1}: "ifcs_esp", {6, 1}: "v_eject"} {
+		for place, id := range map[[2]int]string{{7, 0}: "quantum-drive", {7, 1}: "v_emergency_exit", {6, 3}: "operator-mode", {4, 1}: "", {5, 1}: "ifcs_esp", {5, 3}: "v_target_hail", {6, 1}: "v_eject"} {
 			if got := at["Flight"][place]; got != id {
 				t.Errorf("PILOTE %v : %s, attendu %s", place, got, id)
 			}
@@ -931,7 +937,7 @@ func TestDoorLocksRemoved(t *testing.T) {
 			}
 		}
 		for place, id := range map[string]map[string]string{
-			"tablette": {"Flight 5,2": "", "Flight 6,2": "doors_open", "Flight 7,2": "v_toggle_all_portlocks"},
+			"tablette": {"Flight 5,2": "v_toggle_docking_request", "Flight 6,2": "v_toggle_all_portlocks", "Flight 7,2": "doors_open"},
 			"mobile":   {"Ship 1,1": "doors_open", "Ship 2,1": "", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
 		}[m.ID] {
 			if at[place] != id {
