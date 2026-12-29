@@ -34,7 +34,7 @@ test("touche MODE OP : le mode change, pas la page ; s'asseoir ou se lever la ch
     const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, open, clock, bound, rules: data.switch, app: { values: {}, state: { hasUnder: (n) => n === "actor" } } }, `
 const held = { any: () => false }, bindPress = (b, press) => bound.push({ kind: b.dataset.kind, press }), deck = { auto: true, manual: null, page: "", data: { switch: rules }, tracker: new DeckCore.Tracker(rules) };
 const Date = { now: () => clock.now }, deckModel = () => model, deckOpenPage = (name) => { deck.page = name; };
-${deckSource.match(/^const deckOperator = .*$/m)[0]}
+${deckSource.match(/^const deckOperator = .*\nconst deckSeat = .*$/m)[0]}
 ${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
 deckKeys(model, open);
 ({ deck, step(values, now) { app.values = values; for (const t of [now, now + 1000]) { clock.now = t; deckAutoSwitch(t); } return deck.page; }, byHand(name) { deck.manual = { name, since: clock.now, resolved: deckResolved() }; deck.page = name; } });`);
@@ -66,10 +66,10 @@ test("BORD : touches de visée en mode CANONS seulement, places vides ailleurs, 
     const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, open, touch, bound, rules: data.switch, app: { values: {}, state: { hasUnder: (n) => n === "actor" } } }, `
 const held = { any: () => touch.down }, bindPress = (b) => bound.push(b), deck = { auto: false, manual: null, page: open.name, data: { switch: rules }, tracker: new DeckCore.Tracker(rules) };
 const deckModel = () => model, deckOpenPage = () => { throw new Error("la page ne doit pas changer"); };
-${deckSource.match(/^const deckOperator = .*$/m)[0]}
+${deckSource.match(/^const deckOperator = .*\nconst deckSeat = .*$/m)[0]}
 ${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
 const made = deckKeys(model, open);
-({ ...made, step(values, now) { app.values = values; deckAutoSwitch(now); return made.setMode(deckOperator()); } });`);
+({ ...made, step(values, now) { app.values = values; deckAutoSwitch(now); return made.setMode(deckOperator(), deckSeat()); } });`);
     const where = `${model.id} ${model.columns}×${model.rows}, ${name}`, place = (b) => b.dataset.x + "," + b.dataset.y;
     const cells = () => g.grid.childNodes.slice(), at = new Set(open.keys.filter((k) => aim.includes(k.field)).map((k) => k.x + "," + k.y));
     const shown = () => g.keys.filter((x) => aim.includes(x.k.field)).length, all = cells();
@@ -93,12 +93,42 @@ const made = deckKeys(model, open);
     g.step(seat("FLIGHT"), 5100); assert.equal(g.step(seat("FLIGHT"), 6200), true, where + " : doigt levé, elles s'effacent");
     check("vol", false);
     let now = 10000;
-    for (const [op, role, visible] of [["MISSILE", "PILOT", false], ["COMBAT", "PILOT", true], ["TURRET", "GUNNER", false], ["COMBAT", "GUNNER", true], ["QUANTUM_NAVIGATION", "PILOT", false]]) {
+    for (const [op, role, visible] of [["MISSILE", "PILOT", false], ["COMBAT", "PILOT", true], ["COMBAT", "CREW", true], ["QUANTUM_NAVIGATION", "PILOT", false]]) {
       g.step(seat(op, role), now); g.step(seat(op, role), now + 1100); check(op + " " + role, visible);
       now += 10000;
     }
     g.step({ "actor.state.locomotion": "ON_FOOT" }, now); g.step({ "actor.state.locomotion": "ON_FOOT" }, now + 1100); check("à pied", true);
   }
+});
+
+test("BORD en tourelle habitée : la visée, TOURELLE 1 à 3, AUTODESTR, SORTIE URG et ce qui se lit ; tout revient au siège suivant", () => {
+  const seat = (operator_mode, crew_role) => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": crew_role, "actor.state.operator_mode": operator_mode, "vehicle.type": "SPACESHIP" });
+  const aim = Object.keys(page.DeckCore.ONLY_IN), id = (k) => k.game_action || k.field || k.kind, seen = {};
+  for (const model of data.decks) for (const open of model.pages) {
+    const touch = { down: false };
+    const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, open, touch, rules: data.switch, app: { values: {}, state: { hasUnder: (n) => n === "actor" } } }, `
+const held = { any: () => touch.down }, bindPress = () => {}, deck = { auto: false, manual: null, page: open.name, data: { switch: rules }, tracker: new DeckCore.Tracker(rules) };
+const deckModel = () => model, deckOpenPage = () => { throw new Error("la page ne doit pas changer"); };
+${deckSource.match(/^const deckOperator = .*\nconst deckSeat = .*$/m)[0]}
+${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
+const made = deckKeys(model, open);
+({ ...made, step(values, now) { app.values = values; deckAutoSwitch(now); return made.setMode(deckOperator(), deckSeat()); } });`);
+    const where = model.id + ", " + open.name, keys = () => g.keys.map((x) => id(x.k)).sort(), places = () => g.grid.childNodes.map((b) => b.dataset.x + "," + b.dataset.y).join(" ");
+    g.step(seat("COMBAT", "PILOT"), 0);
+    const pilot = keys(), at = places();
+    touch.down = true; g.step(seat("COMBAT", "GUNNER"), 5000); g.step(seat("COMBAT", "GUNNER"), 6100); assert.deepEqual(keys(), pilot, where + " : pas sous un doigt");
+    touch.down = false; g.step(seat("COMBAT", "GUNNER"), 6200); g.step(seat("COMBAT", "GUNNER"), 7300);
+    const guns = keys();
+    assert.equal(places(), at, where + " : rien ne bouge");
+    g.step(seat("TURRET", "GUNNER"), 10000); g.step(seat("TURRET", "GUNNER"), 11100);
+    if (["Ship", "Settings"].includes(open.name)) {
+      seen[where] = guns.filter((k) => !aim.includes(k)).join(" ");
+      assert.deepEqual(guns.filter((k) => aim.includes(k)), pilot.filter((k) => aim.includes(k)), where + " : visée en mode CANONS");
+      assert.deepEqual(keys(), guns.filter((k) => !aim.includes(k)), where + " : sans visée hors du mode CANONS");
+    } else assert.deepEqual(guns, pilot, where + " : autre page, rien ne change");
+    for (const role of ["CREW", "PILOT"]) { g.step(seat("COMBAT", role), 20000); g.step(seat("COMBAT", role), 21100); assert.deepEqual(keys(), pilot, where + ", " + role); }
+  }
+  assert.deepEqual(seen, { "tablette, Ship": "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Ship": "folder v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back ifcs_g_safe_boost_off ifcs_spacebrake_boost" });
 });
 
 test("zone Mode OP : seules ses touches changent, et pas sous un doigt", () => {
@@ -108,10 +138,10 @@ test("zone Mode OP : seules ses touches changent, et pas sous un doigt", () => {
     const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, flight, touch, bound, rules: data.switch, app: { values: {}, state: { hasUnder: (n) => n === "actor" } } }, `
 const held = { any: () => touch.down }, bindPress = (b, press, long) => bound.push(long), deck = { auto: false, manual: null, page: "Flight", data: { switch: rules }, tracker: new DeckCore.Tracker(rules) };
 const deckModel = () => model, deckOpenPage = () => { throw new Error("auto coupé : la page ne doit pas changer"); };
-${deckSource.match(/^const deckOperator = .*$/m)[0]}
+${deckSource.match(/^const deckOperator = .*\nconst deckSeat = .*$/m)[0]}
 ${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
 const made = deckKeys(model, flight);
-({ ...made, step(values, now) { app.values = values; deckAutoSwitch(now); return made.setMode(deckOperator()); } });`);
+({ ...made, step(values, now) { app.values = values; deckAutoSwitch(now); return made.setMode(deckOperator(), deckSeat()); } });`);
     const cells = () => g.grid.childNodes.slice(), before = cells(), zone = page.DeckCore.zonePlaces(flight);
     const place = (b) => b.dataset.x + "," + b.dataset.y, size = g.keys.length;
     assert.equal(g.step(seat("FLIGHT"), 0), false, "mode vol : rien à refaire");

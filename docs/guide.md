@@ -323,6 +323,8 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 **Touches de visée** (page BORD ; sur Mobile, page BORD et dossier RÉGLAGES). CARDANS, DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE ne servent qu'en mode CANONS, aux commandes comme dans une tourelle. Dans tous les autres modes, elles sont masquées et leurs places restent vides : les autres touches ne bougent pas. Elles suivent le mode 1 seconde après lui, et jamais sous un doigt. Sans mode connu (à pied, jeu pas connecté), elles sont affichées.
 
+**En tourelle habitée**, le jeu refuse les commandes du vaisseau : la page BORD ne garde que ces touches de visée (en mode CANONS), TOURELLE 1 à 3, AUTODESTR, SORTIE URG et les deux jauges GSF BST et FREIN, qui se lisent seulement. Sur Mobile, RÉGLAGES reste aussi, avec les siennes. Tout revient dès que tu quittes la tourelle. Une tourelle télécommandée est un autre poste pour le jeu : rien n'y est masqué, sauf la visée hors du mode CANONS.
+
 ![Dossier SIGNES de la page À PIED](captures/deck-dossier-tablette.png)
 
 **Le changement de page automatique** (allumé par défaut, coupé ou rallumé en touchant la pastille **Jeu connecté**) suit la place du personnage, avec les règles de StarDeck (sauf l'artilleur, envoyé sur BORD) :
