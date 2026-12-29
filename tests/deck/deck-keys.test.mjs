@@ -287,6 +287,22 @@ test("VITESSE : appui long pour le limiteur, pastille LIM quand le jeu le dit al
   assert.deepEqual(show({ "vehicle.flight.settings.ifcs_core.enabled": true }), ["na", "120"]); assert.match(key.title, /non disponible/);
 });
 
+test("PORTES : appui court pour ouvrir ou fermer, appui long pour verrouiller ou déverrouiller", () => {
+  const all = allKeys.filter((x) => x.k.field === "doors_open");
+  assert.equal(all.length, 2, "PILOTE sur Tablette, BORD sur Mobile");
+  for (const { k, ctx } of all) {
+    const r = KEY_KINDS[k.kind](k, ctx), key = new Node("button"), D = "vehicle.doors.";
+    key.append(r.svg);
+    assert.ok(keyNeeds(k).some((n) => under(D + "lock_state", n)), "redessinée quand le verrouillage change");
+    const show = (open_state, lock_state) => { r.update(reader({ [D + "open_state"]: open_state, [D + "lock_state"]: lock_state }).rc); return [r.svg.dataset.state, r.svg.dataset.hold]; };
+    for (const [open, lock, want] of [["CLOSED", "LOCKED", ["off", "on"]], ["OPENED", "UNLOCKED", ["on", "off"]]]) {
+      assert.deepEqual(show(open, lock), want);
+      assert.equal(r.press().button, "sdk:v_toggle_all_doors");
+      assert.equal(r.long().button, "sdk:v_toggle_all_doorlocks", "dans les deux sens");
+    }
+  }
+});
+
 test("deux jauges dans une touche : chacune sa valeur, sa barre et son niveau, rien à toucher", () => {
   const I = "vehicle.flight.instruments.", pairs = allKeys.filter((x) => x.k.kind === "gauge-pair");
   assert.equal(pairs.length, 10, "boucliers et coque, H2 et quantique, température et intoxication, faim et soif, gravité et radiations, sur chaque modèle");

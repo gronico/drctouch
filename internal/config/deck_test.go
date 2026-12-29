@@ -414,8 +414,8 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 	}
 }
 
-// Limiteur de vitesse : un appui long sur VITESSE de PILOTE, sur les deux modèles ; plus de touche LIM VIT. Le
-// réglage d'un appui long existe et se bascule.
+// Limiteur de vitesse : un appui long sur VITESSE de PILOTE, sur les deux modèles ; plus de touche LIM VIT.
+// Verrous des portes : un appui long sur PORTES, sur PILOTE (Tablette) et BORD (Mobile). Le réglage d'un appui long existe et se bascule.
 func TestDeckHold(t *testing.T) {
 	d := loadDeck(t)
 	for _, m := range d.Decks {
@@ -429,12 +429,13 @@ func TestDeckHold(t *testing.T) {
 					continue
 				}
 				got = append(got, p.Name+" "+k.Field+" "+k.Hold)
-				if k.Kind != "gauge" || k.Long != "" || d.Fields[k.Hold].Toggle == "" {
+				if (k.Kind != "gauge" && k.Kind != "state-toggle") || k.Long != "" || d.Fields[k.Hold].Toggle == "" {
 					t.Errorf("%s/%s %s : appui long %q impossible", m.ID, p.Name, k.id(), k.Hold)
 				}
 			}
 		}
-		if !slices.Equal(got, []string{"Flight speed ifcs_speed_limiter"}) {
+		doors := map[string]string{"tablette": "Flight", "mobile": "Ship"}[m.ID] + " doors_open doors_lock"
+		if !slices.Equal(got, []string{"Flight speed ifcs_speed_limiter", doors}) {
 			t.Errorf("%s : appuis longs %q", m.ID, got)
 		}
 	}
@@ -849,7 +850,11 @@ func TestDeckDirectKeys(t *testing.T) {
 	if b := buttons["emergency_exit"]; b == nil || b.Protect != actions.ProtectNone || !b.Danger || b.Label != "Sortie" {
 		t.Errorf("Sortie de l'onglet Vaisseau : %+v", b)
 	}
-	for _, name := range []string{"v_eject", "v_self_destruct", "v_toggle_all_doorlocks", "v_toggle_all_portlocks"} {
+	// L'appui long de PORTES suffit : pas de second maintien demandé par le PC.
+	if b := all[actions.DebugButtonID("v_toggle_all_doorlocks")]; b == nil || b.Protect != actions.ProtectNone || b.Mode == actions.ModeHold {
+		t.Errorf("verrous des portes : %+v", b)
+	}
+	for _, name := range []string{"v_eject", "v_self_destruct", "v_toggle_all_portlocks"} {
 		if b := all[actions.DebugButtonID(name)]; b == nil || b.Protect == actions.ProtectNone {
 			t.Errorf("%s : protection attendue, %+v", name, b)
 		}

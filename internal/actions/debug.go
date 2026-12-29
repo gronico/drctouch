@@ -26,7 +26,6 @@ var riskyActions = map[string]string{
 	"v_open_all_doors":          ProtectHold,
 	"v_unlock_all_doors":        ProtectHold,
 	"v_unlock_all_ports":        ProtectHold,
-	"v_toggle_all_doorlocks":    ProtectHold,
 	"v_toggle_all_portlocks":    ProtectHold,
 }
 

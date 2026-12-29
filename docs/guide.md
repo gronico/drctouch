@@ -369,7 +369,7 @@ Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moi
 - ce qui se **lit** est à plat, sur fond noir, la valeur en grand ;
 - ce qui se **bascule** est en relief, avec un voyant en bas : plein et vert (ON), creux (OFF) ;
 - ce qui se **déclenche** est en relief, avec une icône ;
-- ce qui est **dangereux** porte en plus des hachures et le panneau ⚠, avec le mot MAINTENIR quand il faut garder le doigt. SORTIE (sortie du siège) et PORTES sont rouges aussi, mais agissent d'un simple appui.
+- ce qui est **dangereux** porte en plus des hachures et le panneau ⚠, avec le mot MAINTENIR quand il faut garder le doigt. SORTIE (sortie du siège) et PORTES sont rouges aussi, mais agissent d'un simple appui (PORTES : au relâchement).
 
 Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touches reprennent les types de StarDeck, avec les mêmes icônes, celles de l'interface du jeu que CIG fournit avec StarDeck (dossier `tools` de son dépôt). Tous les libellés (pages, actions, valeurs, états) sont en français ; ils viennent de `scripts/stardeck-fr.json`, appliqué à chaque import. Restent tels quels les sigles d'usage (ON, OFF, SCM, NAV, IFCS, ESP, G-SAFE, VTOL, HUD, QT, FPS, PING) :
 
@@ -391,6 +391,8 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | Dossier, retour | Le nom du dossier, son icône (celle de StarDeck ; un simple dossier pour RÉGLAGES) et l’étiquette DOSSIER | Change de page sur cet appareil |
 
 **Le limiteur de vitesse.** Sur PILOTE, garde le doigt 0,7 s sur **VITESSE**, le temps que le contour se remplisse : le limiteur s'allume ou se coupe. Allumé, la touche porte la pastille **LIM** sous la vitesse. Un appui court ne fait rien ; glisser le doigt hors de la touche annule. Le régler (LIM − et LIM +) se fait sur BORD.
+
+**Les verrous des portes.** Un appui court sur **PORTES** les ouvre ou les ferme. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC demande au jeu de les verrouiller, ou de les déverrouiller si elles l'étaient, sans les ouvrir ni les fermer. Quand le jeu les dit verrouillées, un petit cadenas s'affiche à droite de l'icône. Essai du 29 décembre 2026 : la demande ne change pas l'état du verrouillage dans le jeu ; la fonction est gardée au cas où elle remarcherait.
 
 **Le ping automatique.** Un appui court sur **PING** envoie un ping, au relâchement. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC envoie alors un ping toutes les 3 secondes. La touche passe à l'orange avec la pastille **AUTO**, sur toutes les pages et tous les appareils, et son contour se vide jusqu'au ping suivant. Un nouvel appui long l'arrête ; un appui court envoie toujours un ping en plus. Glisser le doigt hors de la touche annule. Si le jeu refuse un ping (à pied, par exemple), l'automatique reste allumé et réessaie 3 secondes plus tard, sans message ; le dernier résultat est dans **Diagnostic**.
 
@@ -490,7 +492,7 @@ En dessous, la page montre en vrac tout ce que DRCTouch sait afficher ou déclen
 
 Sous le journal, le champ **Filtrer** garde seulement ce qui contient le texte tapé (nom, chemin, valeur, page…), et **Seulement les valeurs reçues** cache les valeurs que le jeu n'envoie pas. Les cartes du haut, elles, restent affichées.
 
-Les boutons de la page Diagnostic agissent vraiment dans le jeu. Les commandes dangereuses (autodestruction, éjection, larguer la cargaison, tout éteindre, déverrouiller les portes…) gardent leur appui long ou leur confirmation. Les actions du jeu de cette page passent seulement par le jeu, jamais par le clavier.
+Les boutons de la page Diagnostic agissent vraiment dans le jeu. Les commandes dangereuses (autodestruction, éjection, larguer la cargaison, tout éteindre…) gardent leur appui long ou leur confirmation. Les actions du jeu de cette page passent seulement par le jeu, jamais par le clavier.
 
 Quand un patch ajoute des actions, elles apparaissent dans la page Diagnostic au démarrage suivant de DRCTouch (il garde la dernière liste du jeu dans `actions-du-jeu.json`).
 

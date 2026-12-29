@@ -40,14 +40,18 @@ function longState(svg, label, mode) {
     setAttr(svg, "data-beat", beat);
   } };
 }
-// Réglage du vaisseau basculé par un appui long sur une jauge (« hold » dans deck.json : un champ avec « toggle ») :
-// contour qui se remplit pendant l'appui, et pastille en bas quand le réglage est allumé, d'après le jeu.
-function holdState(svg, title, id) {
+// Réglage du vaisseau basculé par un appui long sur une jauge ou un interrupteur (« hold » dans deck.json : un champ avec « toggle ») :
+// contour qui se remplit pendant l'appui, et pastille en bas quand le réglage est allumé, d'après le jeu ; sur un
+// interrupteur (icon), dont le bas est pris par le voyant, l'icône du réglage à droite.
+function holdState(svg, title, id, icon) {
   const f = fieldOf(id) || {};
   sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
   const pill = sv("g", { class: "dk-hold-pill" }, svg);
-  sv("rect", { x: 22, y: 56.5, width: 28, height: 10, rx: 5 }, pill);
-  setText(svText(pill, 36, 64.3, 8, ""), String(f.label || id).split(" ")[0]);
+  if (icon) svIcon(pill, icon, 53, 24, 13, "");
+  else {
+    sv("rect", { x: 22, y: 56.5, width: 28, height: 10, rx: 5 }, pill);
+    setText(svText(pill, 36, 64.3, 8, ""), String(f.label || id).split(" ")[0]);
+  }
   return { long: () => ({ button: sdkButton(f.toggle) }), update(rc) {
     const s = DeckCore.toggleState(f, DeckCore.read(f, rc)), key = svg.parentNode;
     svg.dataset.hold = s;
@@ -98,15 +102,17 @@ const KEY_KINDS = {
     if (danger) svSign(svg, 4, 22, 13);
     sv("rect", { x: 7, y: 48, width: 58, height: 17, rx: 3, class: "dk-lamp-box" }, svg);
     const st = svText(svg, 36, 61, 13, "dk-state");
+    const hold = k.hold ? holdState(svg, f.long || f.label, k.hold, DeckCore.toggleGlyph(fieldOf(k.hold) || {}, deck.data.actions)) : null;
     let state = "unknown";
     return {
-      svg, title: f.long || f.label, danger,
+      svg, title: f.long || f.label, danger, long: hold && hold.long,
       // Bascule : une seule action. Cycle (transformation) : sortir si rentré, rentrer sinon.
       press: () => (f.toggle ? { button: sdkButton(f.toggle) }
         : f.cycle ? { button: sdkButton(state === "on" || state === "deploying" ? f.cycle.back : f.cycle.forward) } : null),
       update(rc) {
         const s = DeckCore.toggleState(f, DeckCore.read(f, rc));
         state = s;
+        if (hold) hold.update(rc);
         svg.dataset.state = s;
         if (knob) setAttr(knob, "cx", s === "on" ? 46 : s === "deploying" || s === "retracting" ? 36 : 26);
         fitText(st, { on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---" }[s], 13, 56);
@@ -490,9 +496,9 @@ KEY_KINDS.game = KEY_KINDS.status;
 function keyNeeds(k) {
   const f = (id) => DeckCore.needs(fieldOf(id));
   switch (k.kind) {
-    case "gauge": return k.hold ? [...f(k.field), ...f(k.hold)] : f(k.field);
+    case "gauge": case "state-toggle": return k.hold ? [...f(k.field), ...f(k.hold)] : f(k.field);
     case "gauge-pair": case "gauge-list": return (k.gauges || []).flatMap((g) => f(g.field));
-    case "state-toggle": case "annunciator": return f(k.field);
+    case "annunciator": return f(k.field);
     case "annunciators": return (k.fields || []).flatMap(f);
     case "boost": return ["vehicle.flight.instruments.boost"];
     case "flight-instrument": return ["vehicle.flight.instruments"];

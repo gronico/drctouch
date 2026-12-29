@@ -677,6 +677,8 @@ def main() -> int:
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
         if k.get("game_action") in LONG_PRESS:
             k["long"] = LONG_PRESS[k["game_action"]]
+        if k.get("field") == "doors_open":
+            k["hold"] = "doors_lock"  # PORTES : un appui long verrouille ou déverrouille
     for flight in [p for d in decks for p in d["pages"] if p["name"] == "Flight"]:
         flight["keys"] = [k for k in flight["keys"] if k.get("field") not in HOLD_PRESS.values()]
         for k in flight["keys"]:

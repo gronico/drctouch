@@ -23,6 +23,7 @@ assert.ok(presses.includes("function startPress("), "startPress introuvable");
 const BUTTONS = {
   "sdk:eject": { label: "Éjection", protect: "hold", hold_ms: 1500 }, "sdk:brake": { label: "Freins", mode: "hold" }, "sdk:gear": { label: "Train" },
   eject: { label: "Éjection", protect: "hold", hold_ms: 1500 }, ping: { label: "Ping" }, "sdk:ping": { label: "Ping" }, "sdk:limiter": { label: "Limiteur" },
+  "sdk:doors": { label: "Portes" }, "sdk:locks": { label: "Verrous" },
 };
 
 // Faux PC : appuis en cours, et ce qui arrive vraiment dans le jeu (done).
@@ -94,6 +95,7 @@ function makeDeckPage() {
   for (const name of ["eject", "brake", "gear"]) { const k = new Node(); bindPress(k, () => ({ button: "sdk:" + name })); node.keys[name] = k; }
   node.keys.ping = new Node(); bindPress(node.keys.ping, () => ({ button: "sdk:ping" }), "autoping");
   node.keys.speed = new Node(); bindPress(node.keys.speed, null, () => ({ button: "sdk:limiter" }));
+  node.keys.doors = new Node(); bindPress(node.keys.doors, () => ({ button: "sdk:doors" }), () => ({ button: "sdk:locks" }));
   return { widgets: [{ node, update() {} }], paths: [] };
 }
 ${presses}
@@ -408,6 +410,20 @@ test("touche VITESSE du Deck : l'appui long bascule le limiteur une fois, le cou
     speed.down(); p.wait(300); stop(); p.wait(2000); speed.up();
     assert.equal(result(p), "");
   }
+});
+
+test("touche PORTES du Deck : court pour les portes, long pour les verrous, jamais les deux", () => {
+  const p = open(), { doors } = p.keys();
+  doors.down(); p.wait(300); doors.up();
+  assert.equal(result(p), "fait sdk:doors");
+  for (let i = 0; i < 2; i++) { // verrouiller, puis déverrouiller
+    doors.down(); p.wait(700);
+    assert.equal(result(p), "fait sdk:locks");
+    p.wait(3000); doors.up();
+    assert.equal(result(p), "", "une seule fois, sans toucher aux portes");
+  }
+  doors.down(); p.wait(300); doors.fire("pointermove", { clientX: 101, clientY: 50 }); p.wait(2000); doors.up();
+  assert.equal(result(p), "", "doigt sorti : rien");
 });
 
 test("touche PING du Deck : court, long, doigt sorti, geste interrompu", () => {

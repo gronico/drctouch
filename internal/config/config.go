@@ -249,6 +249,7 @@ var previousDefaults = map[string][]string{
 		"86dc6f214d2da1b4c238c41e8cacb3df5e97a4ab43c57bd2d247d8698f7fbccd", // develop 8a1c3d7 (jauges d'À PIED séparées)
 		"b085fd2a9791833bc6bab64839a6d96d64372bce2ede383191c3fd4283a69b07", // develop e3e82f9 à faea7c1 (SORTIE URG à appui long)
 		"f61841b77d1a0f480c3f70346d9069e8a323dafe28ee26dc144ed85c05a0c873", // develop 1b0cab5 (touche VERROUS)
+		"0651066c7b11a8aa5256eb5a381df316ae35644d0618acbf89b0eb8b089f416e", // develop 808e958 (PORTES sans appui long)
 	},
 }
 
