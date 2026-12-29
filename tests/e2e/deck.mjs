@@ -203,7 +203,7 @@ try {
   if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page BORD : aucune touche ne doit doubler un onglet");
   if (!/CARDAN/.test(await keyText(page, 0, 0))) fail("Tablette, page BORD : commandes d'armes en haut, " + (await keyText(page, 0, 0)));
-  if ((await page.locator(".dk-key").count()) !== 48 || !/G-SAFE/.test(await keyText(page, 2, 4))) fail("Tablette, page BORD : grille 8×6, IFCS en bas, " + (await keyText(page, 2, 4)));
+  if ((await page.locator(".dk-key").count()) !== 40 || !/G-SAFE/.test(await keyText(page, 1, 3))) fail("Tablette, page BORD : grille 8×5, IFCS en bas, " + (await keyText(page, 1, 3)));
   if (await page.locator(".dk-info").count()) fail("la ligne d'état du Deck doit avoir disparu");
   // Mode minage dans le jeu : le Deck passe sur PILOTE (après le délai de 1 s), sa zone Mode OP sur le minage.
   const setMode = (p, name) => p.evaluate((n) => send({ t: "press", button: "sdk:v_set_" + n + "_mode", id: ++app.reqId }), name);
@@ -286,7 +286,7 @@ try {
   await page.click('#tabs button[data-deck="Flight"]');
   await page.waitForSelector(".dk-dial[data-dial]");
   await page.click('#tabs button[data-deck="Ship"]');
-  await waitFor(async () => (await page.locator(".dk-key").count()) === 48, "Tablette, page BORD : grille 8×6");
+  await waitFor(async () => (await page.locator(".dk-key").count()) === 40, "Tablette, page BORD : grille 8×5");
   if (await page.locator(".dk-dials").count()) fail("Tablette, page BORD : les bandes tactiles doivent avoir disparu");
   await settle(() => page.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.bottom > window.innerHeight + 1; }), (spill) => !spill, "Tablette, page BORD : la façade déborde de l'écran");
   await page.screenshot({ path: join(shots, "deck-bord-tablette.png") });

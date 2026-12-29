@@ -369,9 +369,16 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// Rangée allégée : touches serrées à gauche, places vides ensemble.
+		// PILOTE : touches serrées à gauche, places vides ensemble. BORD : aucune place vide.
 		for _, p := range m.Pages {
-			want := map[string]string{"Flight": "gear vtol transformation lights light_amp ifcs_cruise", "Ship": "ifcs_coupled lights v_flight_advanced_hud_toggle v_set_refuel_mode"}[p.Name]
+			want := map[string]string{"Flight": "gear vtol transformation lights light_amp ifcs_cruise"}[p.Name]
+			places := map[[2]int]bool{}
+			for _, k := range p.Keys {
+				places[[2]int{k.X, k.Y}] = true
+			}
+			if p.Name == "Ship" && (len(p.Keys) != 40 || len(places) != 40 || slices.Contains(where["g_current"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 40 attendues sans G-MÈTRE", len(p.Keys), len(places))
+			}
 			for x, id := range strings.Fields(want) {
 				if !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.Y == 2 && k.X == x && k.id() == id }) {
 					t.Errorf("%s : %s attendu en %d,2", p.Name, id, x)
@@ -641,10 +648,10 @@ func TestDeckWeaponsInShip(t *testing.T) {
 	}
 }
 
-// Page IFCS réunie avec BORD (Tablette) : grille de 8×6 propre à la page, sans bandes
+// Page IFCS réunie avec BORD (Tablette) : grille de 8×5 propre à la page, sans bandes
 // tactiles ; chaque bande reste sur une autre page, sauf PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION, retirées partout.
 func TestDeckIFCSInShip(t *testing.T) {
-	want := []string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down", "g_current", "flight-instrument",
+	want := []string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down", "flight-instrument",
 		"ifcs_prox_assist_landing", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe", "ifcs_esp",
 		"ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp"}
 	for _, m := range loadDeck(t).Decks {
@@ -665,8 +672,8 @@ func TestDeckIFCSInShip(t *testing.T) {
 				}
 				continue
 			}
-			if p.Name == "Ship" && (p.Columns != 8 || p.Rows != 6 || len(p.Dials) != 0) {
-				t.Errorf("%s/BORD : %d×%d, %d bandes ; 8×6 sans bande attendu", m.ID, p.Columns, p.Rows, len(p.Dials))
+			if p.Name == "Ship" && (p.Columns != 8 || p.Rows != 5 || len(p.Dials) != 0) {
+				t.Errorf("%s/BORD : %d×%d, %d bandes ; 8×5 sans bande attendu", m.ID, p.Columns, p.Rows, len(p.Dials))
 			}
 			for _, dl := range p.Dials {
 				strips[dl.Dial] = true

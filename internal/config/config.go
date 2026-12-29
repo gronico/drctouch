@@ -238,6 +238,7 @@ var previousDefaults = map[string][]string{
 		"2e10f8254ea0d6017664307ad87a6ae072c9dafa7ffddb92941bbb3adae27a2d", // develop b556e88 (G-SAFE sur PILOTE, ÉJECTION sur BORD)
 		"cb06b928fb0070e1fe29199b0408283adf92dcbfdd7efda973c7aab482f6d2a0", // develop 490e2fb (LIM VIT sur PILOTE)
 		"945f9c254d8a078f7c4c88561c8e561cbb48d888d83ee1dad9052204e2f29a96", // develop, limiteur sur VITESSE (DÉCOUPLÉ sur PILOTE ; TRAIN, VTOL, TRANSFO et AMPL LUM sur BORD)
+		"9726ec8781f11ed22abadfb5e5d261a0f826f826a4d98ea82e664285bf46ac28", // develop 981a1f7 (G-MÈTRE sur BORD, en 8×6)
 	},
 }
 

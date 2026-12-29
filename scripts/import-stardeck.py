@@ -91,7 +91,7 @@ MOBILE_PAGES = {
         "transformation ifcs_cruise boost v_toggle_docking_request status v_atc_loading_area_request v_emergency_exit light_amp v_atc_request",
     ],
     "Ship": [
-        "pwr_shields pwr_engines pwr_weapons Settings g_current wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
+        "pwr_shields pwr_engines pwr_weapons Settings . wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
         "pwr_all doors_open doors_lock v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
         "v_toggle_all_portlocks ifcs_coupled . v_emergency_exit status v_self_destruct ifcs_gravity_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up",
     ],
@@ -127,8 +127,16 @@ LAMPS = ["ann_pwr", "ann_wpn", "ann_thr", "ann_shld", "ann_cool", "ann_qdrv", "a
 LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
 LAMPS_BESIDE = ["v_eject", "ifcs_esp", "wpn_gimbal"]
 
-# Touches de PILOTE retirées de BORD (move_decoupled).
-SHIP_DROPPED = {"gear", "vtol", "transformation", "light_amp"}
+# BORD sur la Tablette (arrange_ship), 8×5 : armes, énergie et portes, vol et tourelles, puis IFCS. SHIP_DROPPED : ses touches
+# retirées, celles de PILOTE et G-MÈTRE.
+SHIP_DROPPED = {"gear", "vtol", "transformation", "light_amp", "g_current"}
+SHIP_ROWS = [
+    "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified operator-mode",
+    "pwr_all pwr_shields pwr_engines pwr_weapons doors_open doors_lock v_toggle_all_portlocks v_self_destruct",
+    "v_flightready v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 lights v_flight_advanced_hud_toggle v_set_refuel_mode v_emergency_exit",
+    "ifcs_coupled ifcs_g_safe ifcs_esp ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
+    "ifcs_wind_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up flight-instrument ifcs_prox_assist_landing ifcs_g_safe_boost_off ifcs_spacebrake_boost status",
+]
 
 # Zone Mode OP de PILOTE sur Mobile : ses places (colonne, rangée), puis leurs touches pour chaque mode.
 MOBILE_ZONE = [(1, 0), (8, 0), (1, 1), (7, 1), (8, 1), (1, 2), (6, 2), (7, 2), (8, 2)]
@@ -466,22 +474,23 @@ def group_lamps(decks: list) -> None:
         flight["keys"] = sorted(keys, key=lambda k: (k["y"], k["x"]))
 
 
-def move_decoupled(decks: list) -> None:
-    """DÉCOUPLÉ passe de PILOTE à BORD, à la place de TRAIN ; les touches de SHIP_DROPPED quittent BORD.
-
-    Sur leur rangée, les autres touches se serrent à gauche ; AUTODESTR garde le bord droit."""
+def arrange_ship(decks: list) -> None:
+    """DÉCOUPLÉ passe de PILOTE à BORD, rangée selon SHIP_ROWS ; RÉGUL glisse à sa place sur PILOTE. Une touche de BORD
+    absente de SHIP_ROWS et de SHIP_DROPPED arrête l'import : rien ne disparaît sans le dire."""
     for d in decks:
         pages = {p["name"]: p for p in d["pages"]}
         flight, ship = pages["Flight"], pages["Ship"]
         key = next(k for k in flight["keys"] if k.get("field") == "ifcs_coupled")
-        gear = next(k for k in ship["keys"] if k.get("field") == "gear")
         flight["keys"].remove(key)
-        ship["keys"] = [{**key, "x": k["x"], "y": k["y"]} if k is gear else k for k in ship["keys"] if k is gear or k.get("field") not in SHIP_DROPPED]
-        for page in (flight, ship):
-            row = sorted((k for k in page["keys"] if k["y"] == key["y"] and k.get("game_action") != "v_self_destruct"), key=lambda k: k["x"])
-            for x, k in enumerate(row):
-                k["x"] = x
-            page["keys"].sort(key=lambda k: (k["y"], k["x"]))
+        next(k for k in flight["keys"] if k.get("field") == "ifcs_cruise")["x"] = key["x"]
+        flight["keys"].sort(key=lambda k: (k["y"], k["x"]))
+        found = {k.get("field") or k.get("game_action") or k["kind"]: k for k in [*ship["keys"], key]}
+        rows = [row.split() for row in SHIP_ROWS]
+        lost = set(found) - {n for row in rows for n in row} - SHIP_DROPPED
+        if lost:
+            raise SystemExit(f"BORD : touches sans place dans SHIP_ROWS : {sorted(lost)}")
+        ship["rows"] = len(rows)
+        ship["keys"] = [{**found[n], "x": x, "y": y} for y, row in enumerate(rows) for x, n in enumerate(row)]
 
 
 def all_keys(p: dict) -> list:
@@ -603,7 +612,7 @@ def main() -> int:
     merge_social(decks)
     merge_modes(decks)
     group_lamps(decks)
-    move_decoupled(decks)
+    arrange_ship(decks)
     build_mobile(decks)
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
         if k.get("game_action") in LONG_PRESS:
