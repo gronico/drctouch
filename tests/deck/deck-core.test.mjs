@@ -533,3 +533,22 @@ test("bloc de voyants : noms du cockpit, touche large coupée au bord et ses pla
   assert.equal(wide({ x: 0, y: 3, w: 3 }, new Set(["0,3"])), "", "zone Mode OP : toujours une case");
   assert.equal(D.lampName(undefined), "");
 });
+
+test("police d'un habillage : taille d'après la vraie largeur, coupée en dernier recours, jamais plus large que la touche", () => {
+  const look = { scale: 0.9, em: (s) => [...s].length * 0.75 };
+  assert.deepEqual(D.fitText("SCM", 20, 66, look), { text: "SCM", size: 18 }, "échelle de la police");
+  const f = D.fitText("QUANTIQUE", 13, 56, look);
+  assert.equal(f.text, "QUANTIQUE"); assert.ok(look.em(f.text) * f.size <= 56.5);
+  assert.match(D.fitText("Livraison vers Area18", 10, 60, look).text, /…$/);
+  for (const t of ["", null, undefined]) assert.equal(D.fitText(t, 12, 66, look).text, "");
+});
+
+test("logo d'un habillage : deux cases vides voisines en haut de PILOTE, sinon aucun", () => {
+  const { decks } = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
+  const at = (m, page, more = []) => { const used = new Set([...page.keys.filter((k) => k.y === 0).map((k) => k.x), ...more]); return D.logoPlace(page, page.columns || m.columns, (x) => !used.has(x)); };
+  const [tablet] = decks, flight = tablet.pages.find((p) => p.name === "Flight");
+  assert.equal(at(tablet, flight), 4);
+  assert.equal(at(tablet, flight, [5]), null, "une touche prend la place : plus de logo");
+  assert.equal(at(tablet, tablet.pages.find((p) => p.name === "Ship")), null, "PILOTE seulement");
+  assert.equal(D.logoPlace(flight, 3, () => true), null, "téléphone debout");
+});

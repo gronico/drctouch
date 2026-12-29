@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { runPage } from "../aide/faux-dom.mjs";
 
-const { PATHS, SKINS, BASE, AUTO, THEMES, settings, shownTheme, HOLD_MS, Skin } = createRequire(import.meta.url)("../../internal/web/static/skin-core.js");
+const { PATHS, SKINS, LOOKS, leadingZeros, BASE, AUTO, THEMES, settings, shownTheme, HOLD_MS, Skin } = createRequire(import.meta.url)("../../internal/web/static/skin-core.js");
 const from = (values) => (k) => values[k];
 const ship = (name, manufacturer, cls) => from({ "vehicle.name": name, "vehicle.manufacturer": manufacturer, "vehicle.class_name": cls });
 const shown = (get, live = true) => new Skin().next(get, live, 0);
@@ -23,7 +23,7 @@ test("Aegis reconnu, et passage d'un habillage à l'autre sans repasser par les 
 
 test("Argo reconnu, et chaque habillage de la table a son bloc de couleurs", () => {
   for (const get of [ship("Argo MOLE", "Argo Astronautics", "ARGO_MOLE"), ship("MOLE", "Argo Astronautics"), ship("", "", "ARGO_RAFT")]) assert.equal(shown(get), "argo");
-  const css = readFileSync(new URL("../../internal/web/static/style.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../internal/web/static/themes.css", import.meta.url), "utf8");
   for (const skin of Object.values(SKINS)) assert.ok(css.includes(`html[data-skin="${skin}"] {`), skin);
 });
 
@@ -108,9 +108,42 @@ test("valeur absente un instant : aucun clignotement ; absente pour de bon : ret
   assert.equal(s.next(NONE, true, 99999), "");
 });
 
-test("chaque habillage de la table a ses couleurs dans style.css, et l'inverse", () => {
-  const css = readFileSync(new URL("../../internal/web/static/style.css", import.meta.url), "utf8");
+test("chaque habillage de la table a ses couleurs dans themes.css, et l'inverse", () => {
+  const css = readFileSync(new URL("../../internal/web/static/themes.css", import.meta.url), "utf8");
   assert.deepEqual([...new Set([...css.matchAll(/data-skin="([a-z]+)"/g)].map((m) => m[1]))].sort(), Object.values(SKINS).sort());
+});
+
+test("police de chaque marque : la même dans la table, la feuille des thèmes et polices.css ; celle de DRCTouch en secours", () => {
+  const read = (n) => readFileSync(new URL("../../internal/web/static/" + n, import.meta.url), "utf8"), themes = read("themes.css"), fonts = read("polices.css"), page = read("index.html");
+  assert.deepEqual(Object.keys(LOOKS).sort(), Object.values(SKINS).sort());
+  for (const [skin, { font }] of Object.entries(LOOKS)) {
+    const block = themes.slice(themes.indexOf(`html[data-skin="${skin}"] {`)), [, first, second] = block.match(/--font-num: "([^"]+)", "([^"]+)"/);
+    assert.deepEqual([first, second], ["DRC " + font, "Bahnschrift"], skin);
+    assert.ok(fonts.includes(`font-family: "DRC ${font}"`), font);
+  }
+  const used = new Set(Object.values(LOOKS).map((l) => "DRC " + l.font));
+  for (const [, family] of fonts.matchAll(/font-family: "([^"]+)"/g)) assert.ok(used.has(family), "police sans thème : " + family);
+  assert.ok(!read("style.css").includes("DRC "), "thème DRCTouch : police du système, rien à charger");
+  assert.ok(page.indexOf("/style.css") < page.indexOf("/themes.css") && page.indexOf("/themes.css") < page.indexOf("/theme-debut.js"));
+});
+
+test("RSI : zéros de tête selon la mesure, jamais sur un texte, un signe ou une valeur absente", () => {
+  assert.deepEqual([["speed", "68"], ["speed", "1234"], ["speed", "25k"], ["boost_reserves", "90%"], ["boost_reserves", "100%"], ["alt", "133"], ["heading", "—"], ["heading", "-5"], ["inconnu", "5"]].map(([f, t]) => leadingZeros(f, t)), ["00", "", "", "0", "", "00", "", "", ""]);
+});
+
+test("textes du Deck : habillés au changement de thème, puis comme avant avec DRCTouch", () => {
+  const p = runPage(["jump-core.js", "band-core.js", "deck-core.js", "skin-core.js", "jump.js", "band.js", "deck-svg.js", "skin.js"], { device: {}, buttons: {} }, "theme, setTheme, sv, svText, fitText");
+  const svg = p.sv("svg", { class: "dk-svg" }), name = p.svText(svg, 36, 14, 11, "dk-label"), speed = p.svText(svg, 36, 47, 30, "dk-value");
+  speed.field = "speed"; p.document.querySelectorAll = () => [name, speed];
+  p.fitText(name, "VITESSE", 11, 62); p.fitText(speed, "68", 30, 66);
+  assert.equal(svg.childNodes.length, 2, "DRCTouch : aucun dessin en plus");
+  p.setTheme({ choice: "rsi" });
+  assert.equal(speed.textContent, "0068"); assert.equal(speed.one("dk-zeros").textContent, "00");
+  assert.ok(svg.one("dk-tag").getAttribute("d") && svg.one("dk-plate").getAttribute("d"), "plaques");
+  p.setTheme({ choice: "aegis" });
+  assert.equal(speed.textContent, "68"); assert.equal(name.getAttribute("text-anchor"), "start", "languette : nom à gauche");
+  p.setTheme({ choice: "drctouch" });
+  assert.deepEqual([name.getAttribute("x"), name.getAttribute("text-anchor"), name.getAttribute("font-size"), speed.getAttribute("font-size"), svg.one("dk-tag").getAttribute("d")], ["36", "middle", "11", "30", ""]);
 });
 
 test("la page : attribut posé puis retiré sans recharger, chemins demandés sur toutes les pages", () => {

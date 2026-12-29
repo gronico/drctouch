@@ -72,6 +72,7 @@ export class Node {
   }
   append(...nodes) { this.insert(nodes, this.childNodes.length); }
   prepend(...nodes) { this.insert(nodes, 0); }
+  insertBefore(n, ref) { this.insert([n], this.childNodes.indexOf(ref)); return n; }
   appendChild(n) { this.append(n); return n; }
   replaceChildren(...nodes) { for (const n of this.childNodes) n.parentNode = null; this.childNodes = []; this.insert(nodes, 0); }
   replaceWith(n) { const p = this.parentNode, at = p.childNodes.indexOf(this); this.remove(); p.insert([n], at); }

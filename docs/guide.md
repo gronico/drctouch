@@ -110,43 +110,47 @@ Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent t
 
 ### Couleurs de ton vaisseau
 
-À bord d'un **Anvil**, toute la page prend les couleurs de son cockpit : vert d'eau lumineux sur fond presque noir, cadres clairs, titres et onglet ouvert en bandeau clair. Les voyants d'alerte s'allument comme dans le jeu, avec un **cadre jaune** à surveiller ([bloc de voyants](#onglet-deck)).
+Toute la page prend l'allure du cockpit de ton vaisseau : couleurs, formes, **police**, et le logo de la marque en haut de PILOTE sur une tablette (sauf Vanduul, qui n'en a pas). Dans chaque thème, ce qui **se lit** (écrans) et ce qui **se touche** (commandes) ont deux allures différentes.
 
-À bord d'un **Aegis** : bleu nuit, cadres bleu acier aux coins coupés, titres et onglet ouvert bleu canard finement hachurés, jauges blanc glacé, et un filet rose au bord des onglets. Un voyant allumé est un rectangle sombre à cadre clair.
+À bord d'un **Anvil** : écrans et touches vert d'eau, valeurs sombres sur une plaque claire, onglet ouvert et titres en bandeau clair, cadre lumineux autour de la page. À surveiller, un voyant passe au **jaune sur fond sombre**.
 
-À bord d'un **Argo** : gris anthracite, crochets clairs aux angles, titres blanc cassé à texte orange foncé, onglet ouvert orange brûlé, jauges et touches actives jaune pâle. Un voyant allumé est un rectangle sombre à cadre jaune ; comme le jaune y est normal, un voyant à surveiller devient un **carré orange plein**.
+À bord d'un **Aegis** : bleu nuit finement ligné, un coin coupé, noms des touches dans une languette bleu canard, valeurs et jauges blanches. À surveiller, un voyant devient **crème à cadre jaune**.
 
-À bord d'un **Consolidated Outland** : gris bleuté, épais cadres de métal clair aux coins coupés, titres gris entre deux filets blancs, touches à cadre turquoise, jauges cyan et valeurs vert-jaune. Un voyant allumé est un carré sombre à cadre blanc ; à surveiller, il devient **clair à cadre jaune épais**.
+À bord d'un **Argo** : panneaux gris-vert à trame fine, touches sombres à trait jaune et coin coupé, valeurs, jauges et onglet ouvert jaunes, filets orange. Le jaune y est normal : à surveiller, un voyant devient **orange plein**.
 
-À bord d'un **Drake** : vieil écran ambré, brun chaud à fines lignes de balayage, titres ambre entre deux filets, onglet ouvert crème, jauges crème et touches actives pêche. Un voyant allumé est un rectangle brun à cadre clair ; à surveiller, il devient un **carré orange plein**.
+À bord d'un **Consolidated Outland** : gris bleuté dans un cadre de métal clair, touches sombres à trait turquoise, valeurs vert-jaune, jauges et onglet ouvert turquoise. À surveiller, un voyant devient **blanc à cadre clair**.
 
-À bord d'un **Kruger** : noir épuré, fins cadres ivoire très arrondis, valeurs et touches actives turquoise pâle, titres et onglet ouvert vert sombre à cadre turquoise, jauges ivoire. Un voyant allumé est une gélule noire à cadre ivoire ; à surveiller, elle devient **jaune pleine**.
+À bord d'un **Drake** : vieil écran ambré à lignes de balayage, police de terminal, touches qui rougeoient, état quantique entre chevrons. À surveiller, un voyant devient **crème plein** ; le ping automatique est un **aplat orange**.
 
-À bord d'un **Mirai** : indigo profond, écrans aux coins en biais bordés d'un trait magenta à gauche et à droite, titres indigo à cadre bleu, valeurs bleu ciel, jauges, touches actives et onglet ouvert cyan clair. Un voyant allumé est un parallélogramme cyan clair à nom foncé ; à surveiller, il devient **jaune plein**. Le magenta n'est qu'un décor.
+À bord d'un **Kruger** : noir épuré, traits ivoire arrondis, valeurs turquoise, icônes dans un médaillon et voyants **ronds**. À surveiller, un voyant devient **jaune plein**.
 
-À bord d'un **Origin** : verre teinté bordeaux très sombre, textes blanc pur, titres et onglet ouvert bleu ardoise, fins cadres bleu glacé, jauges blanc bleuté et touches actives bleu acier, avec un filet corail en bas des cadres. Un voyant allumé est un rectangle sombre à cadre bleu glacé ; à surveiller, il devient un **carré clair à cadre jaune**.
+À bord d'un **Mirai** : indigo profond, coins coupés, noms roses, valeurs bleu ciel, onglet ouvert magenta, jauges et voyants penchés. À surveiller, un voyant devient **jaune plein**.
 
-À bord d'un **RSI** : châssis noir mat, écrans gris ardoise aux coins coupés, touches et titres gris violacé, filets, textes et jauges blancs, onglet ouvert en étiquette blanche. Ce qui est actif a un trait et un texte dorés, sans fond plein. Un voyant allumé est un rectangle noir à cadre blanc ; à surveiller, il devient un **carré orange plein** à cadre jaune.
+À bord d'un **Origin** : bordeaux très sombre, touches bleu ardoise à trait bleu glacé, textes et jauges blancs. À surveiller, un voyant devient **crème à cadre jaune**.
 
-À bord d'un **Banu** : fond noir à peine brun-rouge, écrans aux coins largement coupés, contour fin du rose saumon à l'orange, titres et onglet ouvert brun-rouge, valeurs, jauges et touches actives jaune citron. Un voyant allumé est un hexagone sombre à cadre jaune citron ; à surveiller, il devient **orange plein**.
+À bord d'un **RSI** : écrans gris ardoise, touches gris violacé aux quatre coins coupés, noms sombres sur une étiquette blanche, jauges et états allumés dorés. Les mesures ont des **zéros de tête** grisés (« 0068 »), pour le décor. À surveiller, un voyant devient **orange foncé à cadre jaune**.
 
-À bord d'un **Gatac** : hologrammes violets sur noir violacé, coins à traits obliques, valeurs lavande, jauges violettes, titres soulignés de deux traits, onglet ouvert violet et touches actives cyan clair. Un voyant allumé est un parallélogramme à cadre violet ; à surveiller, son cadre et son nom passent au **jaune-orange sur fond brun**.
+À bord d'un **Banu** : brun-rouge, touches rouges à trait jaune citron, valeurs, jauges et onglet ouvert jaune citron, voyants en **hexagones**. À surveiller, un voyant devient **rouge orangé** ; grave, il est **rose vif**.
 
-À bord d'un **Crusader** : châssis anthracite, écrans gris ardoise arrondis, touches cernées d'un anneau clair, titres et onglet ouvert en bandeau clair, valeurs bleu vif, jauges cyan et touches actives bleu ciel. Un voyant allumé est un rectangle bleu nuit à cadre et nom bleus ; à surveiller, il devient **jaune plein**.
+À bord d'un **Gatac** : violets et lavande, touches à action en hexagone, états allumés cyan clair, voyants penchés à bout clair. À surveiller, un voyant passe au **jaune-orange sur fond brun**.
 
-À bord d'un **MISC** : panneaux gris-brun entre deux filets or, titres blancs sur bandeau brun-rouge, valeurs, jauges et touches actives turquoise, onglet ouvert brun doré. Un voyant allumé est brun à cadre et nom or, éteint il garde un fin cadre gris ; à surveiller, il devient **jaune plein**.
+À bord d'un **Crusader** : écrans ardoise, touches bleu vif, noms en italique, valeurs et jauges bleu très clair, titre en bandeau blanc. À surveiller, un voyant devient **jaune plein**.
 
-À bord d'un **Esperia** : tout en rouge sur noir comme un cockpit vanduul, écrans quadrillés à coins vifs, griffes rouges, valeurs, jauges et touches actives rose très pâle. Un voyant allumé est rouge sombre à fin cadre rouge ; à surveiller, il devient **jaune plein** ; grave, il est **rouge vif cerné de blanc**. Les commandes dangereuses ont aussi un cadre clair.
+À bord d'un **MISC** : gris-brun, touches brun doré avec une barre crème à gauche, valeurs, jauges et états allumés turquoise. À surveiller, un voyant devient **jaune plein**.
 
-Au volant d'un **Greycat** : noir et kaki d'engin de chantier, liseré orange brûlé, un seul angle coupé, valeurs blanches, jauges et touches actives kaki clair, onglet ouvert à cadre jaune-orangé. Un voyant allumé est un carré kaki plein ; à surveiller, il devient **jaune-orangé cerné de blanc**.
+À bord d'un **Esperia** : rouge sur noir quadrillé, coins vifs, valeurs blanches. À surveiller, un voyant devient **jaune plein** ; grave, il est **blanc cerné de rouge**.
 
-À bord d'un **Aopoa** : hologramme xi'an sobre, noir bleuté, traits blancs fins à marques d'angle, petites facettes turquoise dans un coin, titres au-dessus d'une lueur turquoise, valeurs blanches, jauges et touches actives turquoise. Un voyant allumé est sombre à cadre turquoise ; à surveiller, il devient **jaune plein**.
+Au volant d'un **Greycat** : noir et kaki, touches à trait jaune-orangé et coins coupés, valeurs blanches, jauges crantées jaune pâle, voyants gris acier. À surveiller, un voyant devient **jaune-orangé plein**.
 
-À bord d'un **Vanduul** : comme un Esperia, en rouge plus profond, avec des nervures courbes à la place du quadrillage et des coins en griffes recourbées. Voyants et commandes dangereuses : les mêmes qu'à bord d'un Esperia. Une réplique construite par Esperia garde le thème Esperia.
+À bord d'un **Aopoa** : noir bleuté, traits blancs fins à coins coupés, valeurs blanches, jauges, états allumés et voyants turquoise. À surveiller, un voyant devient **jaune plein**.
 
-Au volant d'un **Tumbril** : véhicule militaire, châssis vert olive, écrans bronze doré à coins coupés courts, titres entre crochets, valeurs blanches, jauges et touches actives ivoire doré, onglet ouvert olive à cadre ivoire. Un voyant allumé est olive à cadre ivoire ; à surveiller, il devient **orange vif plein**.
+À bord d'un **Vanduul** : rouge profond, touches en griffe (deux coins très arrondis), nervures sur les côtés, valeurs blanc chaud, jauges orange. Voyants à surveiller et graves : comme un Esperia. Une réplique construite par Esperia garde le thème Esperia.
 
-Rien ne change de place ni de nom ; l'orange, le rouge, les commandes dangereuses et les rayures des onglets de test restent les mêmes.
+Au volant d'un **Tumbril** : touches vert olive, écrans bronze doré, valeurs ivoire, jauges et états allumés ivoire doré. À surveiller, un voyant devient **ocre plein**.
+
+Rien ne change de place, de taille ni de nom. Un voyant grave est rouge vif (sauf exceptions ci-dessus), une valeur grave est sur une plaque rouge et le ping automatique est orange. Les commandes dangereuses sont hachurées de rouge, ou de **jaune** chez Banu, Esperia et Vanduul, dont le décor est déjà rouge. Les onglets de test gardent leurs rubans rouges.
+
+Les polices sont intégrées à DRCTouch : rien n'est téléchargé d'Internet. Ce ne sont pas celles du jeu, mais des polices libres qui leur ressemblent.
 
 **Choisir le thème.** Au milieu du bandeau du bas, un bouton montre le thème : « Auto · Drake » en automatique, « Drake » si tu l'as choisi (une pastille de couleur sur un petit téléphone debout). Touche-le pour ouvrir la liste :
 
