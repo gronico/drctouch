@@ -163,7 +163,7 @@ test("danger reconnaissable sans la couleur : hachures et panneau ⚠", () => {
   }
   assert.match(file("deck-keys.js"), /if \(sign\) svSign\(svg, 54/, "panneau sur les touches qui déclenchent");
   assert.match(file("deck-keys.js"), /if \(sign\) svSign\(svg, 4,/, "panneau sur les touches qui basculent");
-  // Sans panneau (ÉJECTION, SORTIE, PORTS, PORTES, AUTODESTR) : hachures gardées, lettrage du thème.
+  // Sans panneau (ÉJECTION, SORTIE, PORTS, PORTES, AUTODESTR, LARGUER) : hachures gardées, lettrage du thème.
   for (const part of [".dk-svg .dk-name", ".dk-svg .dk-sub", ".dk-icon-ink"]) {
     assert.ok(file("themes.css").includes(`.dk-key.danger:not(.unsigned) ${part}`), part); assert.ok(!file("themes.css").includes(`.dk-key.danger ${part}`), part);
   }

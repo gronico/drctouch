@@ -66,7 +66,7 @@ Page web (tablette, téléphone, PC)  ──press──►  internal/actions  �
 **Design.** La page est un poste de pilotage aux couleurs du blason Dark Red Crew, fait pour être lu de loin et touché sans regarder. Six principes, que `style.css` applique partout :
 
 - **La couleur dit l'état, et rien d'autre.** Fonds noirs et gris neutres, valeurs en blanc cassé ; vert, orange et rouge vif sont réservés aux états. Le rouge sombre du blason est l'identité : page ouverte, titres, filets.
-- **Rien ne repose sur la couleur seule.** Danger : hachures, et ⚠ sauf sur cinq touches du Deck (`UNSIGNED`, `deck-keys.js`). Interrupteur : curseur à droite ou à gauche ; voyant plein ou creux. Liaison : rond, carré ou losange.
+- **Rien ne repose sur la couleur seule.** Danger : hachures, et ⚠ sauf sur six touches du Deck (`UNSIGNED`, `deck-keys.js`). Interrupteur : curseur à droite ou à gauche ; voyant plein ou creux. Liaison : rond, carré ou losange.
 - **Lire, basculer, déclencher.** Ce qui se lit est à plat ; ce qui se touche est en relief ; un bouton à état porte un voyant.
 - **Les valeurs d'abord.** Chiffres grands et de largeur fixe, noms petits, pas de cadre autour de chaque chose.
 - **Sous le doigt.** Cibles d'au moins 44 px pour les onglets, les commandes et les réglages (seule exception, les petits onglets des bandes du Deck : ◀ ▶ ou un glissement sur la bande font pareil) ; onglets, état du jeu et plein écran toujours à la même place.

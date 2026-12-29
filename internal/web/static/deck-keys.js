@@ -73,8 +73,8 @@ function holdState(svg, title, id, icon, bare, { width = 72, place } = {}) {
   } };
 }
 // Action dangereuse pour le jeu (deck.json), ou protégée par un appui long ou une confirmation
-// (actions.json) : hachures. sign : panneau ⚠ et lettrage d'alerte, sauf sur ÉJECTION, SORTIE, PORTS, PORTES et AUTODESTR (UNSIGNED), au lettrage du thème. held : il faut tenir ; sinon un simple appui suffit (SORTIE, PORTES).
-const UNSIGNED = ["v_eject", "v_emergency_exit", "v_toggle_all_portlocks", "v_toggle_all_doors", "v_self_destruct"];
+// (actions.json) : hachures. sign : panneau ⚠ et lettrage d'alerte, sauf sur ÉJECTION, SORTIE, PORTS, PORTES, AUTODESTR et LARGUER (UNSIGNED), au lettrage du thème. held : il faut tenir ; sinon un simple appui suffit (SORTIE, PORTES).
+const UNSIGNED = ["v_eject", "v_emergency_exit", "v_toggle_all_portlocks", "v_toggle_all_doors", "v_self_destruct", "v_jettison_volatile_cargo"];
 function keyDanger(name) {
   const act = (deck.data.actions || {})[name] || {}, def = ((app.hello && app.hello.buttons) || {})[sdkButton(name)] || {};
   const danger = !!(act.danger || def.protect);

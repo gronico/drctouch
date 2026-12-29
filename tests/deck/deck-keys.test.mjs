@@ -400,16 +400,17 @@ test("FOCUS : glisser vers le haut ou le bas, « SLIDE » écrit en bas, un appu
   }
 });
 
-test("ÉJECTION, SORTIE, PORTS, PORTES et AUTODESTR : hachures sans panneau ⚠ ; les autres touches dangereuses le gardent", () => {
-  const names = ["v_eject", "v_emergency_exit", "v_toggle_all_portlocks", "v_toggle_all_doors", "v_self_destruct"], seen = new Set();
-  page.app.hello.buttons = Object.fromEntries(["v_eject", "v_toggle_all_portlocks", "v_self_destruct", "v_jettison_volatile_cargo"].map((n) => ["sdk:" + n, { protect: "hold" }]));
+test("ÉJECTION, SORTIE, PORTS, PORTES, AUTODESTR et LARGUER : hachures sans panneau ⚠ ; une autre action protégée le garde", () => {
+  const names = ["v_eject", "v_emergency_exit", "v_toggle_all_portlocks", "v_toggle_all_doors", "v_self_destruct", "v_jettison_volatile_cargo"], seen = new Set();
+  page.app.hello.buttons = Object.fromEntries(["v_eject", "v_toggle_all_portlocks", "v_self_destruct", "v_jettison_volatile_cargo", "v_power_set_off"].map((n) => ["sdk:" + n, { protect: "hold" }]));
   for (const { k, ctx } of allKeys.filter((x) => ["trigger", "state-toggle"].includes(x.k.kind))) {
     const name = k.game_action || (data.fields[k.field] || {}).toggle, r = KEY_KINDS[k.kind](k, ctx), signs = r.svg.all("dk-sign").length;
     if (names.includes(name)) { seen.add(name); assert.deepEqual([r.danger, r.sign, signs], [true, false, 0], name); }
-    else if (name === "v_jettison_volatile_cargo") assert.deepEqual([r.danger, r.sign, signs], [true, true, 1], "LARGUER");
     else assert.equal(signs, 0, name);
   }
   assert.equal(seen.size, names.length);
+  const other = KEY_KINDS.trigger({ kind: "trigger", game_action: "v_power_set_off" }, {});
+  assert.deepEqual([other.danger, other.sign, other.svg.all("dk-sign").length], [true, true, 1], "touche ajoutée dans deck.json");
   page.app.hello.buttons = {};
 });
 
