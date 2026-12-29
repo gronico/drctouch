@@ -179,6 +179,7 @@ var previousDefaults = map[string][]string{
 		"f701d37fc7b425b16765baaf8618f053b41b4de85ab9e3338370bb48d75aa250", // 0.10.0 à 0.12.0, puis develop jusqu'à 761b2c3 (avant game_action)
 		"7145085fbb56ff180da46a08cbf9ba2cac77a0a6a9086d9a54ac33845309f60d", // develop (boutons ON et OFF un par un)
 		"0534050cb56d17e1839c3172d2168ef38d6aec29a7858568ae4fe4a9b92f2713", // develop 6a51633 à faea7c1 (Sortie d'urgence à appui long)
+		"9e803ffebc581fffe32da9588cbafb531af19c0f39d45a7c6aa13d615991f179", // develop 1b0cab5 à cbffe19 (sans la touche PORTS)
 	},
 	"layout.json": {
 		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1
@@ -250,6 +251,7 @@ var previousDefaults = map[string][]string{
 		"b085fd2a9791833bc6bab64839a6d96d64372bce2ede383191c3fd4283a69b07", // develop e3e82f9 à faea7c1 (SORTIE URG à appui long)
 		"f61841b77d1a0f480c3f70346d9069e8a323dafe28ee26dc144ed85c05a0c873", // develop 1b0cab5 (touche VERROUS)
 		"0651066c7b11a8aa5256eb5a381df316ae35644d0618acbf89b0eb8b089f416e", // develop 808e958 (PORTES sans appui long)
+		"45b9561e24e6098398bfa4df81a3695a4b7a3132d89dd8f30d859b838c0a6a7c", // develop cbffe19 (sans la touche PORTS)
 	},
 }
 

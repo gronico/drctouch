@@ -294,7 +294,7 @@ function deckKey(k, x, y, ctx) {
     return a;
   });
   if (press || r.long) bindPress(b, press, r.long || k.long);
-  if (!r.press) b.classList.add("passive"); // se lit ; seul un appui long peut agir (« hold »)
+  if (!r.press && !r.acts) b.classList.add("passive"); // se lit ; seul un appui long peut agir (« hold »)
   return { b, k, live: { r, k, needs: keyNeeds(k), clock: keyRunsOnClock(k) } };
 }
 

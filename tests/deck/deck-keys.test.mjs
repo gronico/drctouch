@@ -287,6 +287,19 @@ test("VITESSE : appui long pour le limiteur, pastille LIM quand le jeu le dit al
   assert.deepEqual(show({ "vehicle.flight.settings.ifcs_core.enabled": true }), ["na", "120"]); assert.match(key.title, /non disponible/);
 });
 
+test("PORTS : appui long seulement, en relief, au nom donné par actions.json", () => {
+  const all = allKeys.filter((x) => x.k.kind === "shortcut");
+  assert.equal(all.length, 2, "PILOTE, sur chaque modèle");
+  const old = page.app.hello;
+  page.app.hello = { ...old, buttons: { ...(old && old.buttons), ports_key: { label: "ESSAI" } } };
+  const r = KEY_KINDS.shortcut(all[0].k, all[0].ctx);
+  page.app.hello = old;
+  assert.equal(r.press, null, "appui court : rien"); assert.equal(r.acts, true);
+  assert.equal(r.long().button, "ports_key");
+  assert.equal(r.svg.one("dk-name").textContent, "ESSAI"); assert.equal(r.svg.one("dk-sub").textContent, "MAINTENIR");
+  assert.match(all[0].k.icon, /lock_action/); assert.equal(r.svg.all("dk-state").length, 0, "un cadenas dessiné, aucun état : le jeu ne le donne pas");
+});
+
 test("PORTES : appui court pour ouvrir ou fermer, appui long pour verrouiller ou déverrouiller", () => {
   const all = allKeys.filter((x) => x.k.field === "doors_open");
   assert.equal(all.length, 2, "PILOTE sur Tablette, BORD sur Mobile");
