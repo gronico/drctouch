@@ -136,7 +136,21 @@ test("aucune ressource distante : les polices des thèmes viennent de DRCTouch",
   const fonts = file("polices.css");
   assert.ok(!/@import|@font-face/.test(css) && !/@import|https?:/.test(fonts));
   for (const [, url] of fonts.matchAll(/url\("?([^")]+)/g)) assert.match(url, /^\/polices\/[\w-]+\.woff2$/);
-  for (const sheet of [css, themes]) for (const [, url] of sheet.matchAll(/url\("?([^")]+)/g)) assert.match(url, /^(data:image\/svg\+xml,|\/)/);
+  let inner = 0;
+  for (const sheet of [css, themes]) for (const [, quoted, bare] of sheet.matchAll(/url\((?:"([^"]*)"|([^")]*))\)/g)) {
+    const url = quoted ?? bare;
+    if (!url.startsWith("data:")) { assert.match(url, /^\/[^/]/, "fichier de DRCTouch"); continue; }
+    // Dessin SVG écrit dans la feuille : il ne montre que ses propres dégradés et motifs, et chacun existe.
+    assert.match(url, /^data:image\/svg\+xml,/);
+    const svg = decodeURIComponent(url.slice(url.indexOf(",") + 1));
+    for (const [, ref] of [...svg.matchAll(/url\(\s*['"]?([^'")]*)/g), ...svg.matchAll(/href\s*=\s*['"]?([^'"\s>]*)/g)]) {
+      assert.match(ref, /^#[\w-]+$/, "référence interne seulement");
+      assert.ok(svg.includes(`id='${ref.slice(1)}'`), "dégradé absent du dessin : " + ref);
+      inner++;
+    }
+    assert.ok(!/\/\//.test(svg.replaceAll("http://www.w3.org/2000/svg", "")), "aucune adresse cachée dans un dessin");
+  }
+  assert.ok(inner > 0, "les dégradés internes sont bien relus");
   assert.ok(!/@import|@font-face/.test(themes));
   for (const [url] of themes.matchAll(/https?:[^' ")]+/g)) assert.equal(url, "http://www.w3.org/2000/svg", "seul nom d'espace SVG, jamais demandé");
 });
