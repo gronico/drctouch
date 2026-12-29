@@ -3,7 +3,7 @@
 
 // Zone INSTRUMENTS (« instruments ») : toutes les mesures côte à côte, à regarder seulement. Aucun geste : style.css
 // la rend transparente au doigt (pointer-events). Une mesure sans valeur garde sa place, avec un tiret.
-const INSTRUMENTS = ["heading", "speed", "vsi", "alt", "radar_alt", "atmo_density", "g_current", "g_max"];
+const INSTRUMENTS = ["heading", "vsi", "alt", "radar_alt", "atmo_density", "g_current", "g_max"];
 function makeInstruments() {
   const node = el("div", "dk-dial dk-instruments");
   node.dataset.dial = "instruments";

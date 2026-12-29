@@ -464,7 +464,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-strip-push { align-self: flex-start; max-width: 100%; margin: -2px 0 0 -4px; padding: 2px 8px; border-radius: 4px; background: var(--raised); cursor: pointer; }
 .dk-strip-push.pressed, .dk-strip-push.flash-ok { background: var(--ok); color: var(--on-state); }
 
-/* Zone INSTRUMENTS : à regarder seulement, transparente au doigt (la page défile dessous). Une mesure par colonne de touches. */
+/* Zone INSTRUMENTS : à regarder seulement, transparente au doigt (la page défile dessous). Les mesures se partagent la largeur. */
 .dk-instruments { flex-direction: row; align-items: stretch; height: calc(var(--k) * var(--strip)); border-radius: 8px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--font-num);
   pointer-events: none; cursor: default; user-select: none; -webkit-user-select: none; }
 .dk-instr { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: calc(var(--k) * .05); white-space: nowrap; }

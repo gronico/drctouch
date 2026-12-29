@@ -82,6 +82,8 @@ function reader(values = VALUES) {
 const allKeys = data.decks.flatMap((model) => model.pages.flatMap((page) => [...page.keys, ...Object.values(page.modes || {}).flat()].map((k) => ({ k, ctx: { model, page } }))));
 // Touche de page : plus aucune dans le deck.json livré (les onglets suffisent), mais permise dans un deck.json personnalisé.
 allKeys.push({ k: { x: 0, y: 0, kind: "page", target: "Ship", also: ["Ship IFCS"], settings: { nav_arrow: true } }, ctx: { model: data.decks[0], page: data.decks[0].pages[0] } });
+// Instrument de vol : de même, permis dans un deck.json personnalisé (ATMO a quitté BORD).
+allKeys.push({ k: { x: 0, y: 0, kind: "flight-instrument", settings: { fi_metric: "density", fi_display: "graphic" } }, ctx: { model: data.decks[0], page: data.decks[0].pages[0] } });
 
 test("touches de deck.json : aucun chemin lu sans être annoncé", () => {
   const kinds = new Set();
@@ -173,12 +175,12 @@ test("zone INSTRUMENTS : toutes les mesures, un tiret pour celle qui manque, auc
   const I = "vehicle.flight.instruments.", d = makeDial({ dial: "instruments" }, "x", false), cells = d.node.all("dk-instr");
   const shown = (values) => { const { rc, read } = reader(values); d.update(rc); for (const p of read) assert.ok(d.needs.some((n) => under(p, n)), p + " lu sans être annoncé"); return d.node.all("dk-instr-v").map((v) => v.textContent).join(" | "); };
   const flying = { [I + "heading"]: 45.62, [I + "speed"]: 212.4, [I + "vertical_speed_indicator"]: -12.34, [I + "altitude"]: 12345, [I + "radar_altitude"]: 30123.4, [I + "atmospheric_density"]: 1.225, [I + "g_meter.current"]: 1.24, [I + "g_meter.max"]: 6.1 };
-  assert.deepEqual(d.node.all("dk-instr-l").map((l) => l.textContent), ["CAP °", "VITESSE m/s", "VIT VERT m/s", "ALT m", "ALT RAD m", "ATMO kg/m³", "G", "G MAX"]);
-  assert.equal(shown({}), "— | — | — | — | — | — | — | —");
-  assert.equal(shown(flying), "45.6 | 212 | -12.3 | 12.3k | 30123 | 1.225 | 1.2 | 6.1");
-  assert.equal(shown({ ...flying, [I + "altitude"]: 1e9, [I + "radar_altitude"]: 1e9 }), "45.6 | 212 | -12.3 | — | — | 1.225 | 1.2 | 6.1", "dans l'espace : la place reste");
+  assert.deepEqual(d.node.all("dk-instr-l").map((l) => l.textContent), ["CAP °", "VIT VERT m/s", "ALT m", "ALT RAD m", "ATMO kg/m³", "G", "G MAX"], "sans la vitesse, déjà sur la touche VITESSE");
+  assert.equal(shown({}), "— | — | — | — | — | — | —");
+  assert.equal(shown(flying), "45.6 | -12.3 | 12.3k | 30123 | 1.225 | 1.2 | 6.1");
+  assert.equal(shown({ ...flying, [I + "altitude"]: 1e9, [I + "radar_altitude"]: 1e9 }), "45.6 | -12.3 | — | — | 1.225 | 1.2 | 6.1", "dans l'espace : la place reste");
   shown({ ...flying, [I + "vertical_speed_indicator"]: -1234.5 });
-  assert.equal(d.node.all("dk-instr-v")[2].classList.contains("long"), true, "nombre long : plus petit, pas coupé");
+  assert.equal(d.node.all("dk-instr-v")[1].classList.contains("long"), true, "nombre long : plus petit, pas coupé");
   assert.deepEqual(d.node.all("dk-instr"), cells, "les cases ne changent pas");
   const before = writes.n;
   shown({ ...flying, [I + "vertical_speed_indicator"]: -1234.5 });

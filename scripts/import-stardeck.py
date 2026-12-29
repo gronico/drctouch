@@ -112,7 +112,7 @@ MOBILE_PAGES = {
     ],
     "Settings": [
         ". wpn_prec_lines wpn_lag_pip wpn_pip_fade ifcs_core ifcs_command_behaviour ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle",
-        "ifcs_prox_assist_landing ifcs_g_safe_boost_off ifcs_spacebrake_boost flight-instrument v_set_refuel_mode v_target_hail v_toggle_docking_request v_atc_request v_atc_loading_area_request",
+        "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_set_refuel_mode v_target_hail v_toggle_docking_request v_atc_request v_atc_loading_area_request . .",
         ". . . . status . . . .",
     ],
 }
@@ -128,16 +128,15 @@ LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
 LAMPS_BESIDE = ["v_eject", "ifcs_esp"]
 
 # BORD sur la Tablette (arrange_ship), 8×5 : armes, énergie, vol et tourelles, puis IFCS. SHIP_TO_FLIGHT : ses touches qui passent
-# sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches
-# retirées, celles de PILOTE et G-MÈTRE.
-SHIP_DROPPED = {"gear", "vtol", "transformation", "light_amp", "g_current"}
+# sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT et ATMO.
+SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument"}
 SHIP_TO_FLIGHT = ["doors_open", "doors_lock", "v_toggle_all_portlocks"]
 SHIP_ROWS = [
-    "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified operator-mode",
-    "pwr_all pwr_shields pwr_engines pwr_weapons lights v_flight_advanced_hud_toggle v_set_refuel_mode v_self_destruct",
-    "v_flightready v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up flight-instrument v_emergency_exit",
+    "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified status",
+    "pwr_all pwr_shields pwr_engines pwr_weapons v_flight_advanced_hud_toggle v_set_refuel_mode ifcs_g_safe_boost_off v_self_destruct",
+    "v_flightready v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up ifcs_spacebrake_boost v_emergency_exit",
     "ifcs_coupled ifcs_g_safe ifcs_esp ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
-    "ifcs_wind_comp ifcs_prox_assist_landing ifcs_g_safe_boost_off ifcs_spacebrake_boost status",
+    "ifcs_wind_comp",
 ]
 
 # Zone Mode OP de PILOTE sur Mobile : ses places (colonne, rangée), puis leurs touches pour chaque mode.

@@ -317,10 +317,15 @@ func TestDeckMobile(t *testing.T) {
 		t.Errorf("RÉGLAGES : ouvert depuis BORD %v, page parente %q", opened, parent)
 	}
 	for _, id := range []string{"wpn_prec_lines", "wpn_lag_pip", "wpn_pip_fade", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability",
-		"ifcs_wind_comp", "v_flight_advanced_hud_toggle", "ifcs_prox_assist_landing", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost",
-		"flight-instrument", "v_set_refuel_mode", "v_target_hail", "v_toggle_docking_request", "v_atc_request", "v_atc_loading_area_request", "status"} {
+		"ifcs_wind_comp", "v_flight_advanced_hud_toggle", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost",
+		"v_set_refuel_mode", "v_target_hail", "v_toggle_docking_request", "v_atc_request", "v_atc_loading_area_request", "status"} {
 		if !settings[id] {
 			t.Errorf("RÉGLAGES : %s absent", id)
+		}
+	}
+	for id := range keys {
+		if keys[id]["ifcs_prox_assist_landing"] || keys[id]["flight-instrument"] {
+			t.Errorf("%s : PROX ATT ou ATMO, retirées du Deck, encore là", id)
 		}
 	}
 	for id := range keys["tablette"] {
@@ -352,7 +357,7 @@ func TestDeckPingLong(t *testing.T) {
 	}
 }
 
-// Train, VTOL, transformation et amplification de lumière : sur PILOTE, plus sur BORD. DÉCOUPLÉ : l'inverse.
+// Train, VTOL, transformation, feux et amplification de lumière : sur PILOTE, plus sur BORD. DÉCOUPLÉ : l'inverse.
 func TestDeckShipWithoutPilotKeys(t *testing.T) {
 	for _, m := range loadDeck(t).Decks {
 		where := map[string][]string{}
@@ -361,7 +366,7 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 				where[k.id()] = append(where[k.id()], p.Name)
 			}
 		}
-		for id, want := range map[string]string{"gear": "Flight", "vtol": "Flight", "transformation": "Flight", "light_amp": "Flight", "ifcs_coupled": "Ship"} {
+		for id, want := range map[string]string{"gear": "Flight", "vtol": "Flight", "transformation": "Flight", "lights": "Flight", "light_amp": "Flight", "ifcs_coupled": "Ship"} {
 			if !slices.Equal(where[id], []string{want}) {
 				t.Errorf("%s : %s sur %v, attendu %s", m.ID, id, where[id], want)
 			}
@@ -369,15 +374,15 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, portes au bout. BORD : les trois places vides à la fin.
+		// PILOTE : touches serrées à gauche, portes au bout. BORD : les sept places vides à la fin.
 		for _, p := range m.Pages {
 			want := map[string]string{"Flight": "gear vtol transformation lights light_amp doors_open doors_lock v_toggle_all_portlocks"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 37 || len(places) != 37 || places[[2]int{5, 4}] || places[[2]int{6, 4}] || places[[2]int{7, 4}] || slices.Contains(where["g_current"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 37 attendues sans G-MÈTRE", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 33 || len(places) != 33 || places[[2]int{1, 4}] || places[[2]int{2, 4}] || places[[2]int{3, 4}] || places[[2]int{4, 4}] || places[[2]int{5, 4}] || places[[2]int{6, 4}] || places[[2]int{7, 4}] || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 33 attendues sans G-MÈTRE ni MODE OP", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
 				if !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.Y == 2 && k.X == x && k.id() == id }) {
@@ -647,8 +652,8 @@ func TestDeckWeaponsInShip(t *testing.T) {
 // Page IFCS réunie avec BORD (Tablette) : grille de 8×5 propre à la page, sans bandes
 // tactiles ; chaque bande reste sur une autre page, sauf PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION, retirées partout.
 func TestDeckIFCSInShip(t *testing.T) {
-	want := []string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down", "flight-instrument",
-		"ifcs_prox_assist_landing", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe", "ifcs_esp",
+	want := []string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down",
+		"ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe", "ifcs_esp",
 		"ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp"}
 	for _, m := range loadDeck(t).Decks {
 		has := map[string]map[string]bool{"Flight": {}, "Ship": {}}

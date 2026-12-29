@@ -240,6 +240,7 @@ var previousDefaults = map[string][]string{
 		"945f9c254d8a078f7c4c88561c8e561cbb48d888d83ee1dad9052204e2f29a96", // develop, limiteur sur VITESSE (DÉCOUPLÉ sur PILOTE ; TRAIN, VTOL, TRANSFO et AMPL LUM sur BORD)
 		"9726ec8781f11ed22abadfb5e5d261a0f826f826a4d98ea82e664285bf46ac28", // develop 981a1f7 (G-MÈTRE sur BORD, en 8×6)
 		"841fef13080c9ac534f8ecd0cd34c6119fd27a75966d079f4e95015c62b747df", // develop, BORD en 8×5 (CARDANS sur PILOTE)
+		"a95bba40af6b7622f2085057f9fe8e190e7b8914f72c434a5c0dc9ecab77052d", // develop f63fb7e (MODE OP, PROX ATT, ATMO et FEUX sur BORD)
 	},
 }
 

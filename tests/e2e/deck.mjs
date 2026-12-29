@@ -134,11 +134,11 @@ try {
       wide: (r.width / k - 1) / 1.12 + 1, high: r.height / k, through: !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; }),
   (d) => d.names === "PWR WPN THR SHLD COOL QTM RADR PROX HIT MISL" && d.lit === 10 && !d.cut && Math.abs(d.wide - cells) < 0.05 && Math.abs(d.high - 1) < 0.05 && d.through, where + " : bloc de voyants");
   await lampBlock(page, 4, "tablette");
-  // Zone INSTRUMENTS : huit mesures sur toute la largeur des touches, rien de coupé, et rien au toucher.
+  // Zone INSTRUMENTS : sept mesures sur toute la largeur des touches, rien de coupé, et rien au toucher.
   const instruments = (where) => settle(() => page.evaluate(() => { const r = (x) => x.getBoundingClientRect(), z = document.querySelector(".dk-instruments"), g = r(document.querySelector(".dk-grid")), f = r(document.querySelector(".dk-face")), b = r(z);
     return { n: document.querySelectorAll(".dk-dial").length, values: [...z.querySelectorAll(".dk-instr-v")].map((v) => v.textContent), wide: Math.abs(b.left - g.left) < 2 && Math.abs(b.right - g.right) < 2, inside: f.bottom <= innerHeight + 1,
       cut: [...z.querySelectorAll(".dk-instr")].some((c) => [...c.children].some((x) => r(x).width > r(c).width + 1)), buttons: z.querySelectorAll("button, [role=button]").length, through: !z.contains(document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2)) }; }),
-  (z) => z.n === 1 && z.values.length === 8 && /\d/.test(z.values[1]) && z.wide && z.inside && !z.cut && !z.buttons && z.through, "zone INSTRUMENTS, " + where);
+  (z) => z.n === 1 && z.values.length === 7 && /\d/.test(z.values[1]) && z.wide && z.inside && !z.cut && !z.buttons && z.through, "zone INSTRUMENTS, " + where);
   await instruments("tablette couchée");
   const still = () => page.$eval(".dk-instruments", (z) => z.outerHTML.replace(/>[^<]*</g, "><").replace(/ long/g, "")), zone = await page.locator(".dk-instruments").boundingBox(), quiet = await still();
   await page.evaluate(() => { window.__out = []; const s = app.ws.send.bind(app.ws); app.ws.send = (m) => { window.__out.push(JSON.parse(m).t); s(m); }; });
