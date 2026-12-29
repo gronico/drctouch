@@ -62,7 +62,60 @@
     flush(button) { if (this.late.has(button) && this.send({ t: "release", button })) this.late.delete(button); }
   }
 
-  const api = { needsRelease, Held };
+  // Glisser et garder le doigt (limiteur de vitesse) : l'action continue tant que le doigt reste, d'autant plus vite
+  // qu'il est loin du départ. Par niveau : from, distance où il commence, en hauteurs de touche ; hold et pause, durée
+  // de chaque appui et attente avant le suivant, en ms. Une action native tenue ne part qu'au
+  // relâchement, avec sa durée (press.go) : au dernier niveau, des appuis de 280 ms s'enchaînent donc presque sans trou,
+  // et le jeu s'arrête au plus 280 ms après le doigt. Deux appuis à moins de 200 ms : refusés par le jeu.
+  const SLIDE = [{ from: 0.22, hold: 80, pause: 620 }, { from: 0.55, hold: 80, pause: 270 }, { from: 1, hold: 280, pause: 60 }];
+  const GAP = 220;
+  const KEEP = 0.8; // un niveau reste jusqu'à 80 % de sa distance : un doigt qui tremble n'en change pas
+
+  class Slide {
+    // press(sense) appuie dans un sens (1 : haut, -1 : bas) et renvoie la fonction qui relâche ; clock : set, clear, now.
+    // steady : cadence du dernier niveau dès le départ, quelle que soit la distance.
+    constructor(press, clock, steady) {
+      const last = SLIDE[SLIDE.length - 1];
+      this.levels = steady ? [{ ...last, from: SLIDE[0].from }] : SLIDE;
+      Object.assign(this, { press, clock, sense: 0, level: 0, timer: 0, end: null, started: -Infinity, released: 0, busy: 0 });
+    }
+
+    // up : distance vers le haut depuis le départ, en hauteurs de touche. Fixe sense, et level (1 à 3, 0 près du départ).
+    move(up) {
+      const sense = Math.sign(up), far = Math.abs(up), before = sense === this.sense ? this.level : 0;
+      const level = this.levels.filter((l, i) => far >= l.from * (i < before ? KEEP : 1)).length;
+      if (level === before && (sense === this.sense || !level)) { if (!level) this.stop(); return; }
+      if (!before || !level) { this.stop(); if (level) { this.sense = sense; this.level = level; this.next(this.busy - this.clock.now()); } return; }
+      this.level = level;
+      const now = this.levels[level - 1];
+      this.clock.clear(this.timer);
+      if (!this.end) this.next(now.pause - (this.clock.now() - this.released)); // entre deux appuis : le suivant à la nouvelle cadence
+      else this.timer = this.clock.set(() => this.pause(), now.hold); // appui en cours : il prend la durée du niveau
+    }
+
+    step() {
+      this.started = this.clock.now();
+      this.end = this.press(this.sense);
+      this.timer = this.clock.set(() => this.pause(), this.levels[this.level - 1].hold);
+    }
+    pause() { this.release(); this.next(this.levels[this.level - 1].pause); }
+    next(ms) {
+      const wait = Math.max(ms, GAP - (this.clock.now() - this.started));
+      if (wait > 0) this.timer = this.clock.set(() => this.step(), wait); else this.step();
+    }
+
+    // busy : le jeu joue l'appui après le relâchement, pendant sa durée ; l'autre sens attend qu'il ait fini.
+    release() {
+      const end = this.end, now = this.clock.now();
+      Object.assign(this, { end: null, released: now, busy: now + now - this.started });
+      if (end) end();
+    }
+
+    // Toujours relâché avant de changer de sens : jamais les deux ensemble.
+    stop() { this.clock.clear(this.timer); this.sense = this.level = 0; if (this.end) this.release(); }
+  }
+
+  const api = { needsRelease, Held, SLIDE, Slide };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.PressCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -85,6 +85,7 @@ var DefaultActions = []ActionDef{
 	{"v_ifcs_gravity_compensation_toggle", "spaceship_movement", false},
 	{"v_ifcs_speed_limiter_toggle", "spaceship_movement", false},
 	{"v_ifcs_speed_limiter_up", "spaceship_movement", true},
+	{"v_ifcs_speed_limiter_down", "spaceship_movement", true},
 	{"v_toggle_qdrive_engagement", "spaceship_quantum", false},
 	{"v_invoke_ping", "spaceship_radar", true},
 	{"v_power_toggle", "spaceship_power", false},

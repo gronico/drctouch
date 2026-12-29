@@ -56,9 +56,11 @@ type deckKey struct {
 	X, Y                int
 	Kind, Field, Target string
 	Long                string
-	Hold                string // réglage basculé par un appui long
-	Tap                 string // action d'un appui court, l'état affiché passant sur l'appui long
-	GameAction          string `json:"game_action"`
+	Button              string                     // bouton d'actions.json (BOOST)
+	Hold                string                     // réglage basculé par un appui long
+	Tap                 string                     // action d'un appui court, l'état affiché passant sur l'appui long
+	GameAction          string                     `json:"game_action"`
+	Slide               *struct{ Up, Down string } // actions tenues en glissant vers le haut ou le bas
 	Also                []string
 	W                   int                      // largeur en cases ; 0 : une
 	Fields              []string                 // bloc de voyants
@@ -390,15 +392,15 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, portes au bout. BORD : deux places vides, sous ÉNERGIE, et celle de PRÉCISION, qui est sur PILOTE.
+		// PILOTE : touches serrées à gauche, portes au bout. BORD : quatre places vides, sous ÉNERGIE, et celles de PRÉCISION et du limiteur, qui sont sur PILOTE.
 		for _, p := range m.Pages {
 			want := map[string]string{"Flight": "gear vtol transformation lights light_amp doors_open . v_toggle_all_portlocks"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 30 || len(places) != 30 || places[[2]int{0, 2}] || places[[2]int{2, 3}] || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 30 attendues sans G-MÈTRE, MODE OP ni PRÉCISION", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 28 || len(places) != 28 || places[[2]int{0, 2}] || places[[2]int{2, 3}] || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 28 attendues sans G-MÈTRE, MODE OP, PRÉCISION ni limiteur", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
 				if id == "." { // place laissée vide par VERROUS
@@ -415,7 +417,7 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 	}
 }
 
-// Limiteur de vitesse : un appui long sur VITESSE de PILOTE, sur les deux modèles ; plus de touche LIM VIT.
+// Limiteur de vitesse : un appui long sur VITESSE de PILOTE, sur les deux modèles, et glisser pour le régler ; plus de touche LIM.
 // Verrous des portes : un appui long sur PORTES, sur PILOTE (Tablette) et BORD (Mobile). Le réglage d'un appui long existe et se bascule.
 func TestDeckHold(t *testing.T) {
 	d := loadDeck(t)
@@ -425,6 +427,12 @@ func TestDeckHold(t *testing.T) {
 			for _, k := range p.all() {
 				if k.Field == "ifcs_speed_limiter" {
 					t.Errorf("%s/%s : touche LIM VIT encore là", m.ID, p.Name)
+				}
+				if slices.Contains([]string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down"}, k.GameAction) {
+					t.Errorf("%s/%s : touche %s encore là", m.ID, p.Name, k.GameAction)
+				}
+				if (k.Slide != nil) != (k.Field == "speed") || k.Slide != nil && (k.Slide.Up != "v_ifcs_speed_limiter_up" || k.Slide.Down != "v_ifcs_speed_limiter_down") {
+					t.Errorf("%s/%s %s : glissé %+v", m.ID, p.Name, k.id(), k.Slide)
 				}
 				if k.Hold == "" {
 					continue
@@ -684,8 +692,7 @@ func TestDeckWeaponsInShip(t *testing.T) {
 // Page IFCS réunie avec BORD (Tablette) : grille du modèle, 8×4, sans bandes
 // tactiles ; chaque bande reste sur une autre page, sauf PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION, retirées partout.
 func TestDeckIFCSInShip(t *testing.T) {
-	want := []string{"v_ifcs_speed_limiter_up", "v_ifcs_speed_limiter_down",
-		"ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe",
+	want := []string{"ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe",
 		"ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp"}
 	for _, m := range loadDeck(t).Decks {
 		has := map[string]map[string]bool{"Flight": {}, "Ship": {}}
@@ -898,6 +905,38 @@ func TestDoorLocksRemoved(t *testing.T) {
 	}
 	if s := string(layout); strings.Contains(s, "locks_toggle") || !strings.Contains(s, "doors_toggle") {
 		t.Error("Vaisseau : Portes attendu, sans Verrous")
+	}
+}
+
+// BOOST : une touche par modèle, tenue avec le doigt ; au clavier, le jeu n'ayant pas d'action native.
+func TestDeckBoost(t *testing.T) {
+	b, err := defaults.ReadFile("defaults/actions.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Buttons map[string]struct{ Native, Keys, Mode string }
+	}
+	if err := json.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if x := doc.Buttons["boost"]; x.Keys != "LShift" || x.Mode != "hold" || x.Native != "" {
+		t.Errorf("bouton boost : %+v", x)
+	}
+	for _, m := range loadDeck(t).Decks {
+		n := 0
+		for _, p := range m.Pages {
+			for _, k := range p.all() {
+				if k.Kind == "boost" && p.Name == "Flight" && k.Button == "boost" {
+					n++
+				} else if k.Kind == "boost" || k.Button != "" {
+					t.Errorf("%s/%s : %+v", m.ID, p.Name, k)
+				}
+			}
+		}
+		if n != 1 {
+			t.Errorf("%s : %d touches BOOST", m.ID, n)
+		}
 	}
 }
 

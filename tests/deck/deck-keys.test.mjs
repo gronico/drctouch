@@ -307,10 +307,16 @@ test("VITESSE : appui long pour le limiteur, pastille LIM quand le jeu le dit al
   key.append(r.svg);
   assert.equal(r.press, null, "appui court : rien"); assert.equal(r.long().button, "sdk:v_ifcs_speed_limiter_toggle");
   assert.ok(keyNeeds(k).some((n) => under(path, n)), "redessinée quand le limiteur change");
+  assert.equal(r.slide.button(1).button, "sdk:v_ifcs_speed_limiter_up"); assert.equal(r.slide.button(-1).button, "sdk:v_ifcs_speed_limiter_down");
   const show = (v) => { r.update(reader({ "vehicle.flight.instruments.speed": 120, ...v }).rc); return [r.svg.dataset.hold, r.svg.all("dk-value")[0].textContent]; };
   assert.deepEqual(show({ [path + ".enabled"]: true, [path + ".active"]: true }), ["on", "120"], "la vitesse reste lisible"); assert.match(key.title, /appui long pour couper/);
   assert.deepEqual(show({ [path + ".enabled"]: true }), ["off", "120"]);
   assert.deepEqual(show({ "vehicle.flight.settings.ifcs_core.enabled": true }), ["na", "120"]); assert.match(key.title, /non disponible/);
+});
+
+test("BOOST : tenu avec le doigt, à lire seulement sans bouton", () => {
+  for (const { k, ctx } of allKeys.filter((x) => x.k.kind === "boost")) assert.equal(KEY_KINDS.boost(k, ctx).press().button, "boost");
+  assert.equal(KEY_KINDS.boost({ kind: "boost" }, {}).press, undefined);
 });
 
 test("ÉNERGIE : appui court prêt au vol, appui long énergie, dont le voyant dit l'état", () => {

@@ -119,6 +119,7 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 | `speed_limiter` | Limiteur de vitesse | `v_ifcs_speed_limiter_toggle` | natif |  |
 | `limiter_up` | Limiteur + | `v_ifcs_speed_limiter_up` | natif | maintenir le doigt |
 | `limiter_down` | Limiteur − | `v_ifcs_speed_limiter_down` | natif | maintenir le doigt |
+| `boost` | Boost | — | touches `LShift` | maintenir le doigt |
 | `gravity_comp` | Compens. gravité | `v_ifcs_gravity_compensation_toggle` | natif |  |
 | `cruise` | Régulateur | `v_ifcs_throttle_swap_mode` | natif |  |
 | `stability` | Stabilité | `v_ifcs_stability_toggle` | natif |  |

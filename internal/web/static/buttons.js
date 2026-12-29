@@ -34,9 +34,12 @@ const LONG_MS = 700; // appui long des boutons à automatisme
 
 // Appui court : short(), au relâchement. Appui long, sans appui court : long est un automatisme du PC à allumer
 // ou éteindre (ex. « autoping », ping radar toutes les 3 s), ou une fonction à appeler une fois. Doigt qui sort
-// du bouton, ou geste interrompu : rien.
-function bindLong(node, long, short) {
-  let end = null; // appui en cours : la fonction qui le termine
+// du bouton, ou geste interrompu : rien. slide, facultatif, { press(sens), steady } : glisser vers le haut (1) ou le bas
+// (-1) appuie tant que le doigt reste (PressCore.Slide), même hors du bouton, et remplace les deux autres appuis.
+function bindLong(node, long, short, slide) {
+  let end = null, from = null, slid = false; // end : appui en cours, la fonction qui le termine
+  const sliding = slide && new PressCore.Slide(slide.press, { set: (f, ms) => setTimeout(f, ms), clear: (id) => clearTimeout(id), now: () => performance.now() }, slide.steady);
+  if (slide) node.classList.add("has-slide");
   node.classList.add("has-long");
   node.style.setProperty("--hold", LONG_MS + "ms");
   node.addEventListener("pointerdown", (ev) => {
@@ -44,22 +47,33 @@ function bindLong(node, long, short) {
     try { node.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur synthétique */ }
     if (end) return;
     node.classList.add("pressed", "holding");
+    from = { y: ev.clientY, id: ev.pointerId, size: slide ? node.getBoundingClientRect().height : 1 }; slid = false;
     const timer = setTimeout(() => {
       end();
       if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
       if (typeof long === "function") long(); else toast(toggleMode(long) ? "Automatique : activé" : "Automatique : arrêté");
     }, LONG_MS);
-    end = held.begin(() => { clearTimeout(timer); end = null; node.classList.remove("pressed", "holding"); });
+    from.cancel = () => { clearTimeout(timer); node.classList.remove("holding"); };
+    end = held.begin(() => {
+      from.cancel(); end = null; node.classList.remove("pressed");
+      if (slid) { sliding.stop(); delete node.dataset.slide; delete node.dataset.level; }
+    });
   });
   node.addEventListener("pointermove", (ev) => {
     if (!end) return;
+    if (slide && ev.pointerId === from.id) {
+      sliding.move((from.y - ev.clientY) / from.size);
+      if (!slid && sliding.level) { slid = true; from.cancel(); }
+      if (slid) { node.dataset.slide = { 1: "up", "-1": "down" }[sliding.sense] || ""; node.dataset.level = sliding.level; }
+    }
+    if (slid) return;
     const r = node.getBoundingClientRect();
     if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) end();
   });
   onPointerEnd(node, (ev) => {
     if (!end) return; // appui long déjà traité, doigt sorti, ou rien en cours
     end();
-    if (ev.type !== "pointerup") return;
+    if (ev.type !== "pointerup" || slid) return;
     ev.preventDefault();
     short();
   });
@@ -141,6 +155,8 @@ function onResult(m) {
   if (m.id) pending.delete(m.id);
   if (m.status === "CONFIRM_REQUIRED") return askConfirm(m);
   if (m.status === "HOLDING" || m.status === "DEBOUNCED") return;
+  // Doigt levé en plein glissé : le dernier coup arrive pendant que le jeu joue encore le précédent. Rien à signaler.
+  if (m.status === "RATE_LIMITED" && node && node.classList.contains("has-slide")) return;
   const ok = ["OK", "KEYS_SENT", "RELEASED"].includes(m.status);
   const info = ok ? null : RESULT_TEXT[m.status] || [m.status, "bad"];
   if (ok && typeof mfdPressed === "function") mfdPressed(m.button); // niveaux d'énergie estimés (mfd.js)

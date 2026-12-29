@@ -181,6 +181,7 @@ var previousDefaults = map[string][]string{
 		"0534050cb56d17e1839c3172d2168ef38d6aec29a7858568ae4fe4a9b92f2713", // develop 6a51633 à faea7c1 (Sortie d'urgence à appui long)
 		"7368497812a12b75b06bd9438b0111928d5d8c6cc3efa4e873be39d26133bfd4", // develop 6acb1f4 (raccourci Alt droit + K)
 		"9e803ffebc581fffe32da9588cbafb531af19c0f39d45a7c6aa13d615991f179", // develop 38b2169 (Précision sous le nom ESP)
+		"fcd75f5e52c864a914e855b7449cca86838fc4c3f442da085677041acae1fcb6", // develop 2b34994 (avant Boost)
 	},
 	"layout.json": {
 		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1
@@ -259,6 +260,7 @@ var previousDefaults = map[string][]string{
 		"79eecaaf4c15765cc2992858b516a23e79063c5be9d40add714d675c8aac099f", // develop 38b2169 (PRÉCISION sous le nom ESP)
 		"8afe52d31cb127118f5b62a5984f302a04bfbedad32fae00b9fdf777b1691d5f", // develop 88eb601 (PRÉCISION aussi sur BORD de la Tablette)
 		"62d51da667ac25157a2277a463726ffc37d8364b1c19602c285823f22f2f3d24", // develop af86d0b (TRAIN en SORTI et RENTRÉ)
+		"83508dc21f9aea75efb0c03a0481faacf75ee753414a718dbbd2e8d0f208a052", // develop 2b34994 (LIM − et LIM + sur BORD)
 	},
 }
 

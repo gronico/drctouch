@@ -22,7 +22,7 @@ assert.ok(presses.includes("function startPress("), "startPress introuvable");
 
 const BUTTONS = {
   "sdk:eject": { label: "Éjection", protect: "hold", hold_ms: 1500 }, "sdk:brake": { label: "Freins", mode: "hold" }, "sdk:gear": { label: "Train" },
-  eject: { label: "Éjection", protect: "hold", hold_ms: 1500 }, ping: { label: "Ping" }, "sdk:ping": { label: "Ping" }, "sdk:limiter": { label: "Limiteur" },
+  eject: { label: "Éjection", protect: "hold", hold_ms: 1500 }, ping: { label: "Ping" }, "sdk:ping": { label: "Ping" }, "sdk:limiter": { label: "Limiteur" }, "sdk:up": { label: "+", mode: "hold" }, "sdk:down": { label: "−", mode: "hold" },
   "sdk:doors": { label: "Portes" }, "sdk:locks": { label: "Verrous" },
 };
 
@@ -59,16 +59,17 @@ class Node {
   append(...n) { for (const x of n) { this.kids.push(x); x.isConnected = true; } }
   replaceChildren() { for (const x of this.kids) x.isConnected = false; this.kids = []; }
   // Retiré de la page : plus aucun événement.
-  getBoundingClientRect() { return { left: 0, top: 0, right: 100, bottom: 100 }; }
+  getBoundingClientRect() { return { left: 0, top: 0, right: 100, bottom: 100, height: 100 }; }
   fire(type, at = {}) { if (this.isConnected) for (const f of this.on[type] || []) f({ type, pointerId: 1, preventDefault() {}, ...at }); }
-  down() { this.fire("pointerdown"); }
-  up() { this.fire("pointerup"); this.fire("lostpointercapture"); }
+  down(id = 1) { this.fire("pointerdown", { clientX: 50, clientY: 50, pointerId: id }); }
+  slide(up, id = 1) { this.fire("pointermove", { clientX: 50, clientY: 50 - up, pointerId: id }); }
+  up(id = 1) { this.fire("pointerup", { pointerId: id }); this.fire("lostpointercapture", { pointerId: id }); }
 }
 
 // Page ouverte sur la page « Flight » du Deck, liaison établie.
 function open() {
   const pc = makePC(), sockets = [], timers = new Map(), docEvents = {}, root = new Node();
-  let timerId = 0;
+  let timerId = 0, clock = 0;
   class WebSocket {
     static OPEN = 1;
     constructor() { this.readyState = 0; sockets.push(this); }
@@ -94,7 +95,8 @@ function makeDeckPage() {
   node.keys = {};
   for (const name of ["eject", "brake", "gear"]) { const k = new Node(); bindPress(k, () => ({ button: "sdk:" + name })); node.keys[name] = k; }
   node.keys.ping = new Node(); bindPress(node.keys.ping, () => ({ button: "sdk:ping" }), "autoping");
-  node.keys.speed = new Node(); bindPress(node.keys.speed, null, () => ({ button: "sdk:limiter" }));
+  node.keys.speed = new Node(); bindPress(node.keys.speed, null, () => ({ button: "sdk:limiter" }), { button: (s) => ({ button: s > 0 ? "sdk:up" : "sdk:down" }) });
+  node.keys.steady = new Node(); bindPress(node.keys.steady, null, () => ({ button: "sdk:limiter" }), { button: (s) => ({ button: s > 0 ? "sdk:up" : "sdk:down" }), steady: true });
   node.keys.doors = new Node(); bindPress(node.keys.doors, () => ({ button: "sdk:doors" }), () => ({ button: "sdk:locks" }));
   return { widgets: [{ node, update() {} }], paths: [] };
 }
@@ -104,7 +106,7 @@ ${["everywhere", "showPage", "maybeFollow"].map((n) => fn("nav.js", n)).join("")
 ${fn("buttons.js", "bindLong")}${fn("buttons.js", "makeButton")}${fn("deck-svg.js", "bindPress")}
 ${["deckOpenPage", "deckAutoSwitch"].map((n) => fn("deck.js", n)).join("")}
 ({ app, deck, place, held, connect, showPage, makeButton, deckOpenPage, deckAutoSwitch });`, vm.createContext({
-    PressCore: core("press-core.js"), LayoutCore: core("layout-core.js"), WidgetsCore: core("widgets-core.js"), WebSocket, Node, root, document, navigator: {}, location: { host: "pc" }, localStorage: { getItem: () => "jeton", setItem() {}, removeItem() {} },
+    PressCore: core("press-core.js"), LayoutCore: core("layout-core.js"), WidgetsCore: core("widgets-core.js"), WebSocket, Node, root, document, navigator: {}, performance: { now: () => clock }, location: { host: "pc" }, localStorage: { getItem: () => "jeton", setItem() {}, removeItem() {} },
     setTimeout: (f, ms) => { timers.set(++timerId, { f, left: ms }); return timerId; }, clearTimeout: (id) => timers.delete(id), setInterval: () => 0, clearInterval() {},
   }));
   const opened = () => { const ws = sockets.at(-1); ws.readyState = 1; ws.onopen(); };
@@ -120,7 +122,9 @@ ${["deckOpenPage", "deckAutoSwitch"].map((n) => fn("deck.js", n)).join("")}
     // Touches affichées en ce moment. Comme dans la page : les touches sont sur la page tant que leur façade y est.
     keys() { const n = page.app.widgets[0].node; for (const k of Object.values(n.keys)) Object.defineProperty(k, "isConnected", { get: () => n.isConnected, configurable: true }); return n.keys; },
     button(w) { const { node } = page.makeButton(w); node.isConnected = true; return node; },
-    wait(ms) { for (const [id, t] of [...timers]) if ((t.left -= ms) <= 0) { timers.delete(id); t.f(); } pc.wait(ms); },
+    // Petits pas : un minuteur posé par un autre pendant l'attente part aussi à son heure.
+    run(ms) { for (let t = 0; t < ms; t += 20) this.wait(20); },
+    wait(ms) { clock += ms; for (const [id, t] of [...timers]) if ((t.left -= ms) <= 0) { timers.delete(id); t.f(); } pc.wait(ms); },
     // Horloge de la page : les règles de page sont relues à chaque dessin.
     tick() { page.deckAutoSwitch(Date.now()); },
     delta(values) { sockets.at(-1).onmessage({ data: JSON.stringify({ t: "delta", values }) }); },
@@ -454,4 +458,70 @@ test("touche PING du Deck : court, long, doigt sorti, geste interrompu", () => {
     ping.up();
     assert.equal(result(p), "");
   }
+});
+
+// Moments (ms) où un bouton est pressé, au pas de 20 ms.
+function presses_(p, button, ms) { const at = [], n0 = count(p, "press sdk:" + button); for (let t = 0; t <= ms; t += 20) { while (n0 + at.length < count(p, "press sdk:" + button)) at.push(t); p.wait(20); } return at; }
+
+test("VITESSE, glisser : continue tant que le doigt reste, plus vite s'il est plus loin, jamais avec le temps", () => {
+  for (const [way, button] of [[1, "up"], [-1, "down"]]) {
+    const p = open(), { speed } = p.keys();
+    speed.down(); speed.slide(18 * way); p.run(100);
+    assert.equal(p.pc.got.length, 0, "petit tremblement : rien");
+    speed.slide(30 * way); assert.equal(speed.dataset.level, 1);
+    assert.deepEqual(presses_(p, button, 3000), [700, 1400, 2100, 2800], "près : coups espacés, cadence fixe");
+    speed.slide(70 * way); assert.equal(speed.dataset.level, 2);
+    const mid = presses_(p, button, 3000); assert.ok(mid.slice(1).every((t, i) => t - mid[i] === 360 || t - mid[i] === 340), "plus loin : plus rapprochés, " + mid);
+    speed.slide(400 * way); assert.equal(speed.dataset.level, 3, "hors de la touche aussi"); assert.equal(speed.dataset.slide, button);
+    p.run(600); const far = presses_(p, button, 3000); assert.ok(far.length >= 8 && far.slice(1).every((t, i) => [340, 360].includes(t - far[i])), "au bout : enchaînés, " + far);
+    const held = p.pc.got.slice(-20); assert.ok(held.every((m, i) => m.startsWith(held[i % 2].split(" ")[0])), "un appui, un relâchement");
+    speed.slide(30 * way); p.run(300); assert.equal(p.pc.got.at(-1), "release sdk:" + button, "revenu près : relâché, puis des coups espacés");
+    speed.up(); assert.equal(count(p, "press sdk:" + button), count(p, "release sdk:" + button)); assert.equal(speed.dataset.slide, undefined);
+    const end = p.pc.got.length; p.run(8000); assert.equal(p.pc.got.length, end, "plus rien ensuite");
+    assert.equal(p.pc.got.some((m) => m.includes("limiter")), false, "ni appui long ni appui court");
+  }
+});
+
+test("VITESSE, glisser : revenir au départ arrête, passer de l'autre côté inverse, jamais les deux ensemble", () => {
+  const p = open(), { speed } = p.keys();
+  speed.down(); speed.slide(150); p.run(200); assert.equal(p.pc.got.join(), "press sdk:up");
+  speed.slide(85); assert.equal(speed.dataset.level, 3, "un doigt qui tremble ne change pas de niveau"); assert.equal(p.pc.got.length, 1);
+  speed.slide(5); assert.equal(p.pc.got.at(-1), "release sdk:up"); assert.equal(speed.dataset.slide, ""); assert.equal(p.held.any(), true, "le doigt est encore là");
+  p.run(2000); assert.equal(p.pc.got.length, 2);
+  speed.slide(-150); p.run(200); speed.slide(150); assert.equal(p.pc.got.at(-1), "release sdk:down", "le jeu joue encore l'appui du bas : le haut attend");
+  p.run(300); assert.deepEqual(p.pc.got.slice(-3), ["press sdk:down", "release sdk:down", "press sdk:up"]);
+  speed.slide(-150, 2); assert.equal(p.pc.got.at(-1), "press sdk:up", "un second doigt ne compte pas");
+  speed.up(); assert.equal(p.pc.got.at(-1), "release sdk:up"); assert.equal(p.held.any(), false);
+});
+
+test("VITESSE, glisser : réglage « steady », la cadence du bout dès le départ", () => {
+  const p = open(), { steady } = p.keys();
+  steady.down(); steady.slide(30); const at = presses_(p, "up", 1500);
+  assert.ok(at.length >= 4 && at[1] - at[0] <= 360, at.join()); steady.up(); assert.equal(count(p, "press sdk:up"), count(p, "release sdk:up"));
+});
+
+test("VITESSE, glisser : toujours relâché, quelle que soit la fin", () => {
+  for (const at of [30, 150]) for (const [name, stop] of [["geste repris par le système", (p, k) => k.fire("pointercancel")], ["page masquée", (p) => p.hide()], ["autre onglet", (p) => p.showPage("diag")]]) {
+    const p = open(), { speed } = p.keys();
+    speed.down(); speed.slide(at); stop(p, speed);
+    assert.equal(p.pc.got.join(), "press sdk:up,release sdk:up", name); p.run(8000); assert.equal(p.pc.got.length, 2, name); assert.equal(p.held.any(), false, name);
+  }
+  const p = open(), { speed } = p.keys();
+  speed.down(); speed.slide(150); p.run(100); p.cut(); p.pc.lost();
+  const n = p.pc.got.length; p.run(500); p.connected(); p.run(8000); assert.equal(p.pc.got.length, n, "liaison perdue : plus rien au retour");
+});
+
+test("VITESSE : l'appui long reste, et glisser après lui ne fait rien", () => {
+  const p = open(), { speed } = p.keys();
+  speed.down(); speed.slide(12); p.run(700); assert.equal(count(p, "press sdk:limiter"), 1);
+  speed.slide(150); p.run(2000); speed.up(); assert.equal(p.pc.got.some((m) => /up|down/.test(m)), false);
+});
+
+test("un doigt tient une touche pendant qu'un autre glisse sur VITESSE", () => {
+  const p = open(), { speed, brake } = p.keys();
+  brake.down(1); speed.down(2); speed.slide(150, 2); p.run(1000);
+  assert.ok(count(p, "press sdk:up") >= 2); assert.equal(count(p, "release sdk:brake"), 0, "l'autre touche reste tenue");
+  brake.up(1); assert.equal(count(p, "release sdk:brake"), 1);
+  const n = count(p, "press sdk:up"); p.run(1000); assert.ok(count(p, "press sdk:up") > n, "le glissé continue");
+  speed.up(2); assert.equal(p.held.any(), false);
 });

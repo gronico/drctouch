@@ -299,7 +299,7 @@ function deckKey(k, x, y, ctx) {
     if (deck.tracker && a && DeckCore.isModeButton(a.button)) deck.tracker.modeKey(Date.now());
     return a;
   });
-  if (press || r.long) bindPress(b, press, r.long || k.long);
+  if (press || r.long) bindPress(b, press, r.long || k.long, r.slide);
   if (!r.press) b.classList.add("passive"); // se lit ; seul un appui long peut agir (« hold »)
   return { b, k, live: { r, k, needs: keyNeeds(k), clock: keyRunsOnClock(k) } };
 }

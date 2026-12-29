@@ -164,8 +164,17 @@ const KEY_KINDS = {
     const val = svText(svg, x, round ? 50 : 47, size, "dk-value");
     val.field = k.field; // zéros de tête d'un habillage (RSI)
     const hold = k.hold ? holdState(svg, f.long || f.label, k.hold) : null;
+    // Glisser vers le haut ou le bas (« slide » dans deck.json) : le sens et la force (1 à 3 signes) s'affichent en bas pendant le geste.
+    if (k.slide) for (const [way, sign] of [["up", "+"], ["down", "−"]]) {
+      const g = sv("g", { class: "dk-slide dk-slide-" + way }, svg);
+      sv("rect", { x: 11, y: 54, width: 50, height: 14, rx: 7 }, g);
+      const t = svText(g, 36, 64.5, 10.5, "");
+      setText(sv("tspan", {}, t), "LIM " + sign);
+      for (const n of [2, 3]) setText(sv("tspan", { class: "dk-slide-" + n }, t), sign);
+    }
     return {
       svg, title: f.long || f.label, long: hold && hold.long,
+      slide: k.slide && { button: (sense) => ({ button: sdkButton(sense > 0 ? k.slide.up : k.slide.down) }), steady: !!k.slide.steady },
       press: st.press_kind === "game" && st.press_action ? () => ({ button: sdkButton(st.press_action) }) : null, // sans action, la touche se lit seulement
       update(rc) {
         const raw = DeckCore.read(f, rc);
@@ -328,7 +337,7 @@ const KEY_KINDS = {
     val.field = "boost_reserves";
     const sub = svText(svg, 29, 63, 9, "dk-sub");
     return {
-      svg, title: "Boost",
+      svg, title: "Boost", press: k.button ? () => ({ button: k.button }) : undefined, // tenu avec le doigt
       update(rc) {
         const engaged = (DeckCore.read(fe, rc) || {}).v === true, crit = (DeckCore.read(fc, rc) || {}).v === true;
         const raw = DeckCore.read(engaged ? fo : f, rc);
