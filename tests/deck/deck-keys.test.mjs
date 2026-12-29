@@ -365,6 +365,8 @@ test("ÉNERGIE : appui court prêt au vol, appui long énergie, dont le voyant d
     const r = KEY_KINDS[k.kind](k, ctx), key = new Node("button");
     key.append(r.svg);
     assert.ok(r.svg.textContent.includes("ÉNERGIE"), "nom de la touche");
+    const icons = []; (function find(n) { if (n.tagName === "image") icons.push(n.getAttribute("href")); n.childNodes.forEach(find); })(r.svg);
+    assert.deepEqual(icons, ["/sc-icons/7-power/v_power_toggle__icon_common_power_status.svg"], "le symbole d'alimentation, seul");
     const show = (on) => { r.update(reader({ "vehicle.power.powerplants": on, "vehicle.power.gravity_generators": false }).rc); return r.svg.one("dk-state").textContent; };
     for (const [on, want] of [[true, "ON"], [false, "OFF"]]) {
       assert.equal(show(on), want);

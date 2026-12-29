@@ -54,13 +54,14 @@ function slideState(svg, slide, word, place) {
 }
 // Réglage du vaisseau basculé par un appui long sur une jauge ou un interrupteur (« hold » dans deck.json : un champ avec « toggle ») :
 // contour qui se remplit pendant l'appui, et pastille en bas quand le réglage est allumé, d'après le jeu ; sur un
-// interrupteur (icon), dont le bas est pris par le voyant, l'icône du réglage à droite ; always : elle reste, coupé aussi. width, place : largeur du dessin
+// interrupteur (icon), dont le bas est pris par le voyant, l'icône du réglage à droite ; bare : pas de pastille, le voyant de la touche dit déjà l'état. width, place : largeur du dessin
 // et déplacement de la pastille, dans une zone plus large qu'une touche.
-function holdState(svg, title, id, icon, always, { width = 72, place } = {}) {
+function holdState(svg, title, id, icon, bare, { width = 72, place } = {}) {
   const f = fieldOf(id) || {};
   sv("rect", { x: 2, y: 2, width: width - 4, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
-  const pill = sv("g", { class: always ? "" : "dk-hold-pill", ...place }, svg);
-  if (icon) svIcon(pill, icon, 53, 24, 13, "");
+  const pill = sv("g", { class: "dk-hold-pill", ...place }, svg);
+  if (bare) pill.remove();
+  else if (icon) svIcon(pill, icon, 53, 24, 13, "");
   else {
     sv("rect", { x: 22, y: 56.5, width: 28, height: 10, rx: 5 }, pill);
     setText(svText(pill, 36, 64.3, 8, ""), String(f.label || id).split(" ")[0]);
@@ -120,8 +121,8 @@ const KEY_KINDS = {
     return { svg: frame, title: label, danger, press: () => ({ button: sdkButton(name) }), update() {}, ...(k.long ? longState(frame, label, k.long) : {}) };
   },
 
-  // Basculer : le nom, l'icône, et en bas un voyant qui dit l'état. Avec tap (ÉNERGIE), l'appui court lance cette action, qui
-  // donne aussi l'icône ; l'état affiché, dont l'icône est à droite, se bascule par un appui long.
+  // Basculer : le nom, l'icône, et en bas un voyant qui dit l'état. Avec tap (ÉNERGIE), l'appui court lance cette action ;
+  // l'état affiché, qui donne l'icône, se bascule par un appui long.
   "state-toggle"(k) {
     const f = fieldOf(k.field) || {};
     const svg = keyFrame("dk-toggle");
@@ -129,14 +130,14 @@ const KEY_KINDS = {
     const { danger } = keyDanger(f.toggle || (f.cycle && f.cycle.forward));
     // Icône de l'action liée (comme les images d'état de StarDeck), teinte selon
     // l'état ; sans icône, l'interrupteur à glissière.
-    const glyph = k.tap ? DeckCore.actionGlyph(deck.data.actions, k.tap) : DeckCore.toggleGlyph(f, deck.data.actions);
+    const glyph = DeckCore.toggleGlyph(f, deck.data.actions);
     if (!glyph) sv("rect", { x: 16, y: 22, width: 40, height: 20, rx: 10, class: "dk-track" }, svg);
     const knob = glyph ? null : sv("circle", { cx: 26, cy: 32, r: 7, class: "dk-knob" }, svg);
     if (glyph) svIcon(svg, glyph, 23, 18, 27, "dk-toggle-icon");
     if (danger) svSign(svg, 4, 22, 13);
     sv("rect", { x: 7, y: 48, width: 58, height: 17, rx: 3, class: "dk-lamp-box" }, svg);
     const st = svText(svg, 36, 61, 13, "dk-state");
-    const hold = k.tap ? holdState(svg, actionLabel(k.tap), k.field, DeckCore.toggleGlyph(f, deck.data.actions), true) : k.hold ? holdState(svg, f.long || f.label, k.hold, DeckCore.toggleGlyph(fieldOf(k.hold) || {}, deck.data.actions)) : null;
+    const hold = k.tap ? holdState(svg, actionLabel(k.tap), k.field, null, true) : k.hold ? holdState(svg, f.long || f.label, k.hold, DeckCore.toggleGlyph(fieldOf(k.hold) || {}, deck.data.actions)) : null;
     let state = "unknown";
     return {
       svg, title: f.long || f.label, danger, long: hold && hold.long,
