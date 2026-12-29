@@ -328,16 +328,16 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place. Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule ; la zone Mode OP, elle, suit toujours le jeu.
 
-**La zone Mode OP** (page PILOTE). Une partie des touches change avec le mode opérateur du jeu, celui de la touche MODE OP ; tout le reste de la page ne bouge pas. Sur Tablette, c'est la 4ᵉ ligne, sauf JEU :
+**La zone Mode OP** (page PILOTE). Une partie des touches change avec le mode opérateur du jeu, celui de la touche MODE OP ; tout le reste de la page ne bouge pas. Sur Tablette, ce sont les six premières touches de la 4ᵉ ligne, et la dernière de la 3ᵉ :
 
 | Mode opérateur | Touches de la zone Mode OP (Tablette) |
 | --- | --- |
-| Tous les autres (vol, canons, quantique…), ou aucun | PRÊT VOL, PING, ATC, ATC CARGO, HÉLER, AMARRAGE, SORTIE URG |
+| Tous les autres (vol, canons, quantique…), ou aucun | PRÊT VOL, PING, ATC, ATC CARGO, HÉLER, AMARRAGE, SAS VERR |
 | Minage | FRAC/EXT (type de laser), MODULE 1 à 3, MOD PERM, LARGUER, ATC |
 | Récupération | RÉC CARD (cardan), MOD G, MOD D, MOD STR (modificateurs), RÉC FRAC (fracture), RÉC DÉS (désintégration), ATC |
 | Scan | PING, SCAN, FOCUS +, FOCUS −, ATC, HÉLER, AMARRAGE |
 
-Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces : le moteur quantique, PRÊT VOL, VTOL, HÉLER, PING, le régulateur, SORTIE URG, le limiteur et ATC y laissent la place aux touches du mode, avec le faisceau de récupération en plus. ATC reste toujours en bas à droite. Un trait entoure les touches de la zone quand un mode les a changées. Elle change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui. Le ping automatique continue même quand la touche PING n'est pas affichée (minage et récupération sur Tablette, récupération sur Mobile) ; pour l'arrêter, reviens à un mode qui la montre, ou va sur À PIED (Tablette).
+Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces : le moteur quantique, PRÊT VOL, VTOL, HÉLER, PING, le régulateur, SORTIE URG, AMPL LUM et ATC y laissent la place aux touches du mode, avec le faisceau de récupération en plus. ATC reste toujours en bas à droite. Un trait entoure les touches de la zone quand un mode les a changées. Elle change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui. Le ping automatique continue même quand la touche PING n'est pas affichée (minage et récupération sur Tablette, récupération sur Mobile) ; pour l'arrêter, reviens à un mode qui la montre, ou va sur À PIED (Tablette).
 
 ![Zone Mode OP en mode minage](captures/deck-mode-minage.png)
 
@@ -354,7 +354,7 @@ Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces :
 | Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis, carré orange plein à bord d'un Argo, d'un Drake, d'un RSI ou d'un Banu, brun à cadre jaune-orange à bord d'un Gatac, carré clair à cadre jaune à bord d'un Consolidated Outland ou d'un Origin, jaune plein à bord d'un Kruger, d'un Mirai, d'un Crusader, d'un MISC, d'un Esperia, d'un Aopoa ou d'un Vanduul) | À surveiller |
 | Carré rouge plein | Grave |
 
-Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi d'ÉJECTION (appui long de 1,5 s), d'ESP et de CARDANS, qui sont aussi sur BORD, puis de MODE OP, sous QUANTIQUE ; sur Mobile, le milieu de la page, avec ÉJECTION à sa droite.
+Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi d'ÉJECTION (appui long de 1,5 s), d'ESP, qui est aussi sur BORD, puis de RÉGUL, sous MODE, et de SORTIE URG, sous QUANTIQUE ; sur Mobile, le milieu de la page, avec ÉJECTION à sa droite.
 
 **Les touches.** On les reconnaît sans les lire :
 

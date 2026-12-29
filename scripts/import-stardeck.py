@@ -125,17 +125,19 @@ MODE_PAGES = {"MINING": "Mining", "SALVAGE": "Salvage", "SCANNING": "Scanning"}
 # QUANTIQUE est au-dessus de MODE OP et ÉJECTION quitte BORD.
 LAMPS = ["ann_pwr", "ann_wpn", "ann_thr", "ann_shld", "ann_cool", "ann_qdrv", "ann_radr", "ann_prox", "ann_hit", "ann_misl"]
 LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
-LAMPS_BESIDE = ["v_eject", "ifcs_esp", "wpn_gimbal"]
+LAMPS_BESIDE = ["v_eject", "ifcs_esp"]
 
-# BORD sur la Tablette (arrange_ship), 8×5 : armes, énergie et portes, vol et tourelles, puis IFCS. SHIP_DROPPED : ses touches
+# BORD sur la Tablette (arrange_ship), 8×5 : armes, énergie, vol et tourelles, puis IFCS. SHIP_TO_FLIGHT : ses touches qui passent
+# sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches
 # retirées, celles de PILOTE et G-MÈTRE.
 SHIP_DROPPED = {"gear", "vtol", "transformation", "light_amp", "g_current"}
+SHIP_TO_FLIGHT = ["doors_open", "doors_lock", "v_toggle_all_portlocks"]
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified operator-mode",
-    "pwr_all pwr_shields pwr_engines pwr_weapons doors_open doors_lock v_toggle_all_portlocks v_self_destruct",
-    "v_flightready v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 lights v_flight_advanced_hud_toggle v_set_refuel_mode v_emergency_exit",
+    "pwr_all pwr_shields pwr_engines pwr_weapons lights v_flight_advanced_hud_toggle v_set_refuel_mode v_self_destruct",
+    "v_flightready v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up flight-instrument v_emergency_exit",
     "ifcs_coupled ifcs_g_safe ifcs_esp ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
-    "ifcs_wind_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up flight-instrument ifcs_prox_assist_landing ifcs_g_safe_boost_off ifcs_spacebrake_boost status",
+    "ifcs_wind_comp ifcs_prox_assist_landing ifcs_g_safe_boost_off ifcs_spacebrake_boost status",
 ]
 
 # Zone Mode OP de PILOTE sur Mobile : ses places (colonne, rangée), puis leurs touches pour chaque mode.
@@ -475,22 +477,40 @@ def group_lamps(decks: list) -> None:
 
 
 def arrange_ship(decks: list) -> None:
-    """DÉCOUPLÉ passe de PILOTE à BORD, rangée selon SHIP_ROWS ; RÉGUL glisse à sa place sur PILOTE. Une touche de BORD
+    """DÉCOUPLÉ passe de PILOTE à BORD, rangée selon SHIP_ROWS ; RÉGUL va sous MODE sur PILOTE. Une touche de BORD
     absente de SHIP_ROWS et de SHIP_DROPPED arrête l'import : rien ne disparaît sans le dire."""
     for d in decks:
         pages = {p["name"]: p for p in d["pages"]}
         flight, ship = pages["Flight"], pages["Ship"]
         key = next(k for k in flight["keys"] if k.get("field") == "ifcs_coupled")
         flight["keys"].remove(key)
-        next(k for k in flight["keys"] if k.get("field") == "ifcs_cruise")["x"] = key["x"]
+        cruise = next(k for k in flight["keys"] if k.get("field") == "ifcs_cruise")
+        cruise["x"], cruise["y"] = 6, 1
+        moved = [k for n in SHIP_TO_FLIGHT for k in ship["keys"] if n in (k.get("field"), k.get("game_action"))]
+        flight["keys"] += [{**k, "x": 5 + i, "y": 2} for i, k in enumerate(moved)]
         flight["keys"].sort(key=lambda k: (k["y"], k["x"]))
         found = {k.get("field") or k.get("game_action") or k["kind"]: k for k in [*ship["keys"], key]}
         rows = [row.split() for row in SHIP_ROWS]
-        lost = set(found) - {n for row in rows for n in row} - SHIP_DROPPED
+        lost = set(found) - {n for row in rows for n in row} - SHIP_DROPPED - set(SHIP_TO_FLIGHT)
         if lost:
             raise SystemExit(f"BORD : touches sans place dans SHIP_ROWS : {sorted(lost)}")
         ship["rows"] = len(rows)
         ship["keys"] = [{**found[n], "x": x, "y": y} for y, row in enumerate(rows) for x, n in enumerate(row)]
+
+
+def swap_exit(decks: list) -> None:
+    """Échange MODE OP et SORTIE URG sur PILOTE. La place de SORTIE URG était dans la zone Mode OP, où MODE OP disparaîtrait
+    en minage : la touche que chaque mode y mettait monte d'une rangée, à la place de SAS VERR."""
+    for d in decks:
+        flight = next(p for p in d["pages"] if p["name"] == "Flight")
+        op = next(k for k in flight["keys"] if k["kind"] == "operator-mode")
+        out = next(k for k in flight["keys"] if k.get("game_action") == "v_emergency_exit")
+        old = (out["x"], out["y"])
+        for k in [k for keys in flight["modes"].values() for k in keys if (k["x"], k["y"]) == old]:
+            k["x"], k["y"] = op["x"], old[1] - 1
+        out["x"], out["y"], op["x"], op["y"] = op["x"], op["y"], *old
+        for keys in [flight["keys"], *flight["modes"].values()]:
+            keys.sort(key=lambda k: (k["y"], k["x"]))
 
 
 def all_keys(p: dict) -> list:
@@ -613,6 +633,7 @@ def main() -> int:
     merge_modes(decks)
     group_lamps(decks)
     arrange_ship(decks)
+    swap_exit(decks)
     build_mobile(decks)
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
         if k.get("game_action") in LONG_PRESS:

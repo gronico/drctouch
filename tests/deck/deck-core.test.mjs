@@ -245,7 +245,8 @@ test("zone Mode OP : les touches du mode, sinon celles de PILOTE", () => {
     }
   }
   const flight = deck.decks[0].pages.find((x) => x.name === "Flight");
-  assert.equal(at(D.modeKeys(flight, "SALVAGE"), 6, 3), "v_atc_request", "RÉCUP : ATC à la place vide");
+  assert.equal(at(D.modeKeys(flight, "SALVAGE"), 7, 2), "v_atc_request", "RÉCUP : ATC à la place de SAS VERR");
+  for (const op of ["", "MINING", "SALVAGE", "SCANNING"]) assert.deepEqual([at(D.modeKeys(flight, op), 6, 3), at(D.modeKeys(flight, op), 7, 1)], ["operator-mode", "v_emergency_exit"], `${op} : MODE OP et SORTIE URG restent`);
   assert.equal(at(D.modeKeys(flight, "MINING"), 7, 3), "status", "JEU reste");
   // Page sans zone, et mode qui ne remplit pas toutes les places : la touche de la page reste.
   const keys = [{ x: 0, y: 0, n: 1 }, { x: 1, y: 0, n: 2 }];
