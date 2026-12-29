@@ -546,6 +546,15 @@ test("touches de visée : montrées en mode CANONS ou sans mode connu, masquées
   for (const m of deck.decks) for (const field of aim) assert.ok(m.pages.some((p) => ["Ship", "Settings"].includes(p.name) && p.keys.some((k) => k.field === field)), m.id + ", " + field);
 });
 
+test("énergie coupée : lue sur les centrales, et seulement si le jeu en parle", () => {
+  assert.equal(D.powerOff(ctxOf({})), false); assert.equal(D.powerOff(ctxOf({ "vehicle.type": "SPACESHIP" })), false);
+  assert.equal(D.powerOff(ctxOf({ "vehicle.power.powerplants": true })), false); assert.equal(D.powerOff(ctxOf({ "vehicle.power.powerplants": false })), true);
+  assert.equal(D.powerOff(ctxOf({ "vehicle.power.life_support": true })), true, "le jeu omet une valeur fausse"); assert.equal(D.powerOff(ctxOf({ "vehicle.power": {} })), true, "tout est éteint");
+  // Abonnement : un booléen demande son groupe, sans quoi « faux » ne se verrait pas.
+  assert.deepEqual(D.needs(F.pwr_all), ["vehicle.power"]); assert.deepEqual(D.needs(F.wpn_gimbal), ["weapons.settings"]);
+  assert.deepEqual(D.needs(F.lights), ["vehicle.lights_enabled"], "groupe de premier niveau : toujours là");
+});
+
 test("police d'un habillage : taille d'après la vraie largeur, coupée en dernier recours, jamais plus large que la touche", () => {
   const look = { scale: 0.9, em: (s) => [...s].length * 0.75 };
   assert.deepEqual(D.fitText("SCM", 20, 66, look), { text: "SCM", size: 18 }, "échelle de la police");

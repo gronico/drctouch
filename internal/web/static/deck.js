@@ -206,6 +206,7 @@ function makeDeckPage() {
   const size = DeckCore.pageGrid(m, page);
   face.style.setProperty("--cols", size.columns);
   face.style.setProperty("--rows", size.rows);
+  deckNoPower();
   const { grid, keys, setMode } = deckKeys(m, page), { row, dials } = deckDials(m, page);
   face.append(grid);
   if (row) face.append(row);
@@ -226,7 +227,7 @@ function makeDeckPage() {
       if (app.page !== "deck" || deck.page !== page.name) return; // page remplacée
       // Zone Mode OP : elle suit le jeu même quand le changement de page automatique est coupé. Un doigt
       // tient une touche : la place du joueur n'est pas relue (deckAutoSwitch), la zone attend donc aussi.
-      if (setMode(deckOperator(), deckSeat())) changes = null; // touches neuves : tout redessiner
+      if (setMode(deckOperator(), deckSeat(), deckNoPower())) changes = null; // touches neuves : tout redessiner
       const rc = readCtx();
       history(now, rc);
       const due = (x) => !changes || x.clock || ValuesCore.touches(changes, x.needs);
@@ -238,7 +239,7 @@ function makeDeckPage() {
       face.classList.toggle("dead", deckLife(now));
     },
   });
-  const needs = new Set(["actor.state", "actor.vitals.health", "vehicle.type", "vehicle.flight.instruments.altitude", "game"]);
+  const needs = new Set(["actor.state", "actor.vitals.health", "vehicle.type", "vehicle.power", "vehicle.flight.instruments.altitude", "game"]);
   for (const d of dials) for (const p of d.needs || []) needs.add(p);
   // Toutes les touches de la zone Mode OP, affichées ou non : changer de mode ne change pas l'abonnement.
   for (const k of [...page.keys, ...Object.values(page.modes || {}).flat()]) for (const p of keyNeeds(k)) needs.add(p);
@@ -273,6 +274,11 @@ function deckModelSelect() {
 // Mode opérateur et siège retenus pour la place du joueur, avec les délais du changement de page (DeckCore.Tracker).
 const deckOperator = () => (deck.tracker ? deck.tracker.published.operator : null);
 const deckSeat = () => (deck.tracker ? deck.tracker.published.seat : null);
+// Énergie du vaisseau coupée, relue seulement quand aucun doigt ne tient une touche : elle reste sous lui.
+function deckNoPower() {
+  if (!held.any()) deck.noPower = DeckCore.powerOff(readCtx());
+  return deck.noPower;
+}
 
 // Une touche de la grille ; live : ce qui se redessine, { r, k, needs, clock }, null pour une place vide.
 function deckKey(k, x, y, ctx) {
@@ -306,9 +312,10 @@ function deckKeys(m, page) {
   const { columns, rows } = DeckCore.pageGrid(m, page), zone = DeckCore.zonePlaces(page), { span, covered } = DeckCore.wideKeys(page.keys, columns, zone);
   const back = { x: 0, y: 0, kind: "back" };
   let mode = null, hidden = "";
-  const setMode = (operator, seat) => {
-    const next = DeckCore.zoneMode(page, operator);
-    const all = DeckCore.modeKeys(page, next), shown = all.filter((k) => DeckCore.keyShown(k, operator, seat, page));
+  const setMode = (operator, seat, noPower) => {
+    // Sans énergie, la zone revient aux touches de PILOTE, dont PRÊT VOL, qui la rallume.
+    const next = noPower ? "" : DeckCore.zoneMode(page, operator);
+    const all = DeckCore.modeKeys(page, next), shown = all.filter((k) => DeckCore.keyShown(k, operator, seat, page, noPower));
     const without = all.filter((k) => !shown.includes(k)).map((k) => k.x + "," + k.y).join(" ");
     if (next === mode && without === hidden) return false;
     mode = next; hidden = without;
@@ -327,8 +334,8 @@ function deckKeys(m, page) {
     keys.splice(0, keys.length, ...[...cells.values()].map((c) => c.live).filter(Boolean));
     return true;
   };
-  setMode(deckOperator(), deckSeat());
-  const place = DeckCore.logoPlace(page, columns, (x) => { const c = cells.get(x + ",0"); return !!c && !c.live && !zone.has(x + ",0"); });
+  setMode(deckOperator(), deckSeat(), deck.noPower);
+  const place = DeckCore.logoPlace(page, columns, (x) => { const c = cells.get(x + ",0"); return !!c && !zone.has(x + ",0") && !page.keys.some((k) => k.x === x && k.y === 0); });
   if (place !== null) { // décor des habillages (themes.css) : à regarder, jamais à toucher
     const b = cells.get(place + ",0").b, logo = el("span", "dk-logo");
     setAttr(logo, "aria-hidden", "true"); b.classList.add("has-logo"); b.append(logo);

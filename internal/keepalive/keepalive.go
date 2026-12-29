@@ -47,6 +47,8 @@ type Runner struct {
 	// Fixed, s'il est donné, remplace les gestes : ces boutons, dans cet
 	// ordre, à chaque cycle (ping radar automatique).
 	Fixed []string
+	// Hold, s'il renvoie vrai, saute le cycle : l'automatisme reste allumé et reprend au suivant.
+	Hold func() bool
 	// Rand renvoie un nombre dans [0, 1) ; math/rand par défaut (tests).
 	Rand func() float64
 	// Press appuie sur un bouton de actions.json et renvoie son statut.
@@ -202,6 +204,14 @@ func (r *Runner) loop(ctx context.Context, ended chan struct{}) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+		}
+		if r.Hold != nil && r.Hold() {
+			wait := r.period()
+			r.mu.Lock()
+			r.st.Next = time.Now().Add(wait)
+			r.mu.Unlock()
+			t.Reset(wait)
+			continue
 		}
 		// Geste resté à moitié fait : on le termine, sans en tirer un autre.
 		plan := r.Fixed

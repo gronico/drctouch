@@ -394,6 +394,8 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 
 **Prêt au vol et énergie.** Une seule touche, **PRÊT VOL** (PILOTE, et BORD sur Tablette). Un appui court prépare le vaisseau au vol. Garde le doigt 0,7 s : l'énergie du vaisseau se coupe ou se rallume. Le voyant ON/OFF, avec le petit symbole d'alimentation à droite, montre l'énergie : il suit les centrales électriques du vaisseau, comme « Vaisseau on/off » sur la page Vaisseau.
 
+**Sans énergie.** Quand l'énergie du vaisseau est coupée, PILOTE masque les touches qui ne font rien : TRAIN, VTOL, TRANSFO, FEUX, AMPL LUM, HÉLER, PING, PRÉCISION, RÉGUL, MODE, QUANTIQUE et MODE OP. Leurs places restent vides, rien d'autre ne bouge. La zone Mode OP montre alors ses touches habituelles, sans celles du minage, de la récupération ou du scan : PRÊT VOL y reste toujours, pour rallumer. Tout revient avec l'énergie, ou quand le jeu ne dit rien d'elle.
+
 **Les verrous des portes.** Un appui court sur **PORTES** les ouvre ou les ferme ; son voyant dit OUVERT ou FERMÉ. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC demande au jeu de les verrouiller, ou de les déverrouiller si elles l'étaient, sans les ouvrir ni les fermer. Quand le jeu les dit verrouillées, un petit cadenas s'affiche à droite de l'icône. Essai du 29 décembre 2026 : la demande ne change pas l'état du verrouillage dans le jeu ; la fonction est gardée au cas où elle remarcherait.
 
 **Le ping automatique.** Un appui court sur **PING** envoie un ping, au relâchement. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC envoie alors un ping toutes les 3 secondes. La touche passe à l'orange avec la pastille **AUTO**, sur toutes les pages et tous les appareils, et son contour se vide jusqu'au ping suivant. Un nouvel appui long l'arrête ; un appui court envoie toujours un ping en plus. Glisser le doigt hors de la touche annule. Si le jeu refuse un ping (à pied, par exemple), l'automatique reste allumé et réessaie 3 secondes plus tard, sans message ; le dernier résultat est dans **Diagnostic**.
@@ -506,7 +508,7 @@ Le mode est éteint par défaut et ne concerne que l'appareil où tu l'allumes. 
 
 ## Ping radar automatique
 
-Dans la zone **Automatismes du PC** de la page Diagnostic, le bouton **Ping radar automatique** fait envoyer un ping radar par le PC toutes les 3 secondes, pour toutes les tablettes. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand DRCTouch s'arrête. Dans le Deck, un **appui long** (0,7 s) sur une touche **PING** fait la même chose.
+Dans la zone **Automatismes du PC** de la page Diagnostic, le bouton **Ping radar automatique** fait envoyer un ping radar par le PC toutes les 3 secondes, pour toutes les tablettes. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand DRCTouch s'arrête. Tant que l'énergie du vaisseau est coupée, il attend sans rien envoyer, puis reprend. Dans le Deck, un **appui long** (0,7 s) sur une touche **PING** fait la même chose.
 
 ## Keep Alive
 

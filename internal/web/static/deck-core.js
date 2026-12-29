@@ -115,6 +115,8 @@
   // Préfixes d'abonnement nécessaires à un champ.
   function needs(field) {
     if (!field) return [];
+    // Le jeu omet un booléen faux : sans son groupe, « faux » se confondrait avec « pas de donnée ».
+    if (field.path && field.kind === "Bool" && parentOf(field.path).includes(".")) return [parentOf(field.path)];
     if (field.path) return [field.path];
     const x = field.extract || "";
     if (x.startsWith("ShieldFace")) return ["vehicle.shields.faces"];
@@ -498,8 +500,14 @@
   // que la visée, ces actions, et ce qui sert à lire ou à changer de page.
   const TURRET = { pages: ["Ship", "Settings"], actions: ["v_self_destruct", "v_emergency_exit", "v_enter_remote_turret_1", "v_enter_remote_turret_2", "v_enter_remote_turret_3"], kinds: ["gauge", "annunciators", "operator-mode", "folder", "back"] };
   const turretKeeps = (k) => Object.prototype.hasOwnProperty.call(ONLY_IN, k.field) || TURRET.actions.includes(k.game_action) || TURRET.kinds.includes(k.kind);
+  // Énergie du vaisseau coupée : ces touches de PILOTE ne font rien, leur place reste vide.
+  const NO_POWER = { page: "Flight", fields: ["gear", "vtol", "transformation", "lights", "light_amp", "ifcs_esp", "ifcs_cruise"], actions: ["v_target_hail", "v_invoke_ping"], kinds: ["master-mode", "quantum-drive", "operator-mode"] };
+  const needsPower = (k) => NO_POWER.fields.includes(k.field) || NO_POWER.actions.includes(k.game_action) || NO_POWER.kinds.includes(k.kind);
+  // Vrai seulement si le jeu dit les centrales éteintes ; faux s'il ne dit rien (à pied, pas connecté).
+  const powerOff = (ctx) => { const r = read({ path: "vehicle.power.powerplants", kind: "Bool" }, ctx); return !!r && r.v === false; };
   // Mode et siège inconnus (à pied, jeu pas connecté) : tout est montré.
-  function keyShown(k, operator, seat, page) {
+  function keyShown(k, operator, seat, page, noPower) {
+    if (noPower && page && page.name === NO_POWER.page && needsPower(k)) return false;
     if (seat === "gunner" && page && TURRET.pages.includes(page.name) && !turretKeeps(k)) return false;
     return !operator || operator === "UNSPECIFIED" || !Object.prototype.hasOwnProperty.call(ONLY_IN, k.field) || ONLY_IN[k.field].includes(operator);
   }
@@ -645,7 +653,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, isModeButton, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, ONLY_IN, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, isModeButton, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

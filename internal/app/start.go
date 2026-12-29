@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"drctouch/internal/actions"
@@ -172,16 +173,33 @@ func (a *App) openHub(context.Context) error {
 	return nil
 }
 
+// powerOff dit si le jeu annonce les centrales du vaisseau éteintes. Le jeu omet une valeur fausse :
+// elle manque alors que son groupe est là. Sans le groupe (à pied, pas connecté), on ne sait pas : faux.
+func (a *App) powerOff() bool {
+	const group = "vehicle.power"
+	v := a.Store.Current().Values
+	if on, ok := v[group+".powerplants"].(bool); ok {
+		return !on
+	}
+	for k := range v {
+		if k == group || strings.HasPrefix(k, group+".") {
+			return true
+		}
+	}
+	return false
+}
+
 // modes renvoie les automatismes pilotés depuis les tablettes. Leurs appuis
 // passent par le moteur comme les autres.
 //
 //	keepalive : lampe ou accroupi, tiré au hasard toutes les 2 à 3 minutes, plus tôt après un refus ;
-//	autoping  : ping radar toutes les 3 secondes (appui long sur Ping radar).
+//	autoping  : ping radar toutes les 3 secondes (appui long sur Ping radar),
+//	            en pause tant que l'énergie du vaisseau est coupée.
 func (a *App) modes() map[string]hub.Mode {
 	out := map[string]hub.Mode{}
 	for name, r := range map[string]*keepalive.Runner{
 		"keepalive": {},
-		"autoping":  {Min: 3 * time.Second, Max: 3 * time.Second, Fixed: []string{"ping"}},
+		"autoping":  {Min: 3 * time.Second, Max: 3 * time.Second, Fixed: []string{"ping"}, Hold: a.powerOff},
 	} {
 		r.Press = func(ctx context.Context, button string) string {
 			return string(a.Engine.Press(ctx, name, button, nil).Status)

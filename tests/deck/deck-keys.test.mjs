@@ -131,6 +131,32 @@ const made = deckKeys(model, open);
   assert.deepEqual(seen, { "tablette, Ship": "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Ship": "folder v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back ifcs_g_safe_boost_off ifcs_spacebrake_boost" });
 });
 
+test("PILOTE sans énergie : douze touches masquées, le reste et PRÊT VOL en place, même en minage", () => {
+  const HIDDEN = ["gear", "vtol", "transformation", "lights", "light_amp", "ifcs_esp", "ifcs_cruise", "v_target_hail", "v_invoke_ping", "master-mode", "quantum-drive", "operator-mode"].sort();
+  const id = (k) => k.game_action || k.field || k.kind;
+  for (const model of data.decks) for (const open of model.pages) {
+    const touch = { down: false }, app = { values: {}, state: null };
+    const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, open, touch, app }, `
+const held = { any: () => touch.down }, bindPress = () => {}, deck = {}, readCtx = () => ({ values: app.values, present: DeckCore.presence(app.values) });
+const deckOperator = () => null, deckSeat = () => null;
+${["deckKey", "deckKeys", "deckNoPower"].map(jsFn).join("")}
+const made = deckKeys(model, open);
+({ ...made, step(on, op) { app.values = on === null ? {} : { "vehicle.power.life_support": true, ...(on ? { "vehicle.power.powerplants": true } : {}) }; return made.setMode(op, "pilot", deckNoPower()); } });`);
+    const where = model.id + ", " + open.name, keys = () => g.keys.map((x) => id(x.k)).sort(), places = () => g.grid.childNodes.map((b) => b.dataset.x + "," + b.dataset.y).join(" ");
+    g.step(null, "COMBAT"); const all = keys(), at = places();
+    assert.equal(g.step(true, "COMBAT"), false, where + " : énergie allumée, comme sans donnée");
+    touch.down = true; assert.equal(g.step(false, "COMBAT"), false, where + " : pas sous un doigt"); touch.down = false;
+    g.step(false, "COMBAT");
+    assert.equal(places(), at, where + " : rien ne bouge");
+    if (open.name !== "Flight") { assert.deepEqual(keys(), all, where + " : rien ne change"); continue; }
+    const off = keys();
+    assert.equal(all.filter((k) => !off.includes(k)).join(" "), HIDDEN.filter((k) => all.includes(k)).join(" "), where);
+    assert.ok(all.filter((k) => HIDDEN.includes(k)).length >= 11 && g.keys.some((x) => x.k.tap === "v_flightready"), where + " : PRÊT VOL rallume");
+    g.step(false, "MINING"); assert.deepEqual(keys(), off, where + " : la zone Mode OP revient aux touches de PILOTE");
+    g.step(true, "MINING"); assert.ok(keys().includes("v_mining_use_consumable1") && keys().includes("operator-mode"), where + " : le minage revient avec l'énergie");
+  }
+});
+
 test("SORTIE et PORTES : rouges sans MAINTENIR ; les touches protégées le gardent", () => {
   const made = run(["dom.js", "deck-svg.js"], { DeckCore: page.DeckCore, deck: { data }, app: { values: {}, hello: { buttons: { "sdk:v_emergency_exit": {}, "sdk:v_toggle_all_doors": {}, "sdk:v_eject": { protect: "hold" }, "sdk:v_toggle_all_doorlocks": { protect: "hold" }, "sdk:v_lights": {} } } } }, `
 const sdkButton = (n) => (n ? "sdk:" + n : "");

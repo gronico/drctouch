@@ -319,6 +319,24 @@ func TestOwedPressEndsGesture(t *testing.T) {
 	}
 }
 
+// Énergie coupée : plus aucun appui, l'automatisme reste allumé et reprend ensuite.
+func TestHoldSkipsCycles(t *testing.T) {
+	rec := &recorder{}
+	var hold atomic.Bool
+	var asked atomic.Int32
+	hold.Store(true)
+	r := &Runner{Min: 5 * time.Millisecond, Max: 5 * time.Millisecond, Fixed: []string{"ping"}, Press: rec.press,
+		Hold: func() bool { asked.Add(1); return hold.Load() }}
+	r.Set(true)
+	defer r.Stop()
+	wait(t, func() bool { return asked.Load() >= 5 }, "cinq cycles sautés")
+	if g := rec.got(); len(g) != 0 || !r.Status().On {
+		t.Fatalf("appuis = %v, allumé = %v", g, r.Status().On)
+	}
+	hold.Store(false)
+	wait(t, func() bool { return len(rec.got()) >= 2 }, "reprise des pings")
+}
+
 // Ping radar automatique : le même bouton à intervalle fixe.
 func TestFixedPlan(t *testing.T) {
 	rec := &recorder{}
