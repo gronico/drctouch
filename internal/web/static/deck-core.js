@@ -504,18 +504,21 @@
   const GUNS = ["COMBAT"]; // MODE OP : CANONS, aux commandes comme en tourelle
   const ONLY_IN = { wpn_gimbal: GUNS, wpn_stagger: GUNS, wpn_prec_lines: GUNS, wpn_single_pip: GUNS, wpn_lag_pip: GUNS, wpn_pip_fade: GUNS, wpn_magnified: GUNS };
   // Dans une tourelle habitée (siège « gunner »), le jeu refuse les commandes du vaisseau : ces pages n'y gardent
-  // que la visée, ces actions, et ce qui sert à lire ou à changer de page.
+  // que la visée, les touches du mode opérateur, ces actions, et ce qui sert à lire ou à changer de page.
   const TURRET = { pages: ["Ship", "Settings"], actions: ["v_self_destruct", "v_emergency_exit", "v_enter_remote_turret_1", "v_enter_remote_turret_2", "v_enter_remote_turret_3"], kinds: ["gauge", "annunciators", "operator-mode", "folder", "back"] };
   const turretKeeps = (k) => Object.prototype.hasOwnProperty.call(ONLY_IN, k.field) || TURRET.actions.includes(k.game_action) || TURRET.kinds.includes(k.kind);
-  // Énergie du vaisseau coupée : ces touches de PILOTE ne font rien, leur place reste vide.
-  const NO_POWER = { page: "Flight", fields: ["gear", "vtol", "transformation", "lights", "light_amp"], actions: ["v_target_hail", "v_invoke_ping", "v_toggle_docking_request"], kinds: ["master-mode", "quantum-drive", "operator-mode"] };
-  const needsPower = (k) => NO_POWER.fields.includes(k.field) || NO_POWER.actions.includes(k.game_action) || NO_POWER.kinds.includes(k.kind);
+  // Énergie du vaisseau coupée : ces touches ne font rien, leur place reste vide. Sur BORD, seule la rangée Mode OP.
+  const NO_POWER = {
+    Flight: { fields: ["gear", "vtol", "transformation", "lights", "light_amp"], actions: ["v_target_hail", "v_invoke_ping", "v_toggle_docking_request"], kinds: ["master-mode", "quantum-drive", "operator-mode"] },
+    Ship: { fields: Object.keys(ONLY_IN), actions: [], kinds: ["operator-mode"] },
+  };
+  const needsPower = (k, n) => !!n && (n.fields.includes(k.field) || n.actions.includes(k.game_action) || n.kinds.includes(k.kind));
   // Vrai seulement si le jeu dit les centrales éteintes ; faux s'il ne dit rien (à pied, pas connecté).
   const powerOff = (ctx) => { const r = read({ path: "vehicle.power.powerplants", kind: "Bool" }, ctx); return !!r && r.v === false; };
   // Mode et siège inconnus (à pied, jeu pas connecté) : tout est montré.
   function keyShown(k, operator, seat, page, noPower) {
-    if (noPower && page && page.name === NO_POWER.page && needsPower(k)) return false;
-    if (seat === "gunner" && page && TURRET.pages.includes(page.name) && !turretKeeps(k)) return false;
+    if (noPower && page && needsPower(k, NO_POWER[page.name])) return false;
+    if (seat === "gunner" && page && TURRET.pages.includes(page.name) && !turretKeeps(k) && !Object.values(page.modes || {}).some((keys) => keys.includes(k))) return false;
     return !operator || operator === "UNSPECIFIED" || !Object.prototype.hasOwnProperty.call(ONLY_IN, k.field) || ONLY_IN[k.field].includes(operator);
   }
 
@@ -570,17 +573,19 @@
 
   // Page debout : un modèle qui a « fold » (nombre de colonnes) replie sa grille par blocs de cette
   // largeur, posés l'un sous l'autre dans l'ordre (gauche, centre, droite). Sans fold, ou page
-  // couchée : le modèle tel quel.
+  // couchée : le modèle tel quel. Les rangées qu'une page a de plus que le modèle (Mode OP sur BORD) se
+  // replient à part, tout en bas : leurs touches restent ensemble. Une page peut avoir son propre « fold ».
   function fold(m, portrait) {
-    const n = m && m.fold;
-    if (!portrait || !(n > 0)) return m;
-    const turned = (g) => ({ columns: Math.min(n, g.columns), rows: Math.ceil(g.columns / n) * g.rows });
+    if (!portrait || !m || !(m.fold > 0)) return m;
+    const turned = (g, n) => ({ columns: Math.min(n, g.columns), rows: Math.ceil(g.columns / n) * g.rows });
     return {
-      ...m, ...turned(m),
+      ...m, ...turned(m, m.fold),
       pages: m.pages.map((p) => {
-        const g = pageGrid(m, p), move = (keys) => keys.map((k) => ({ ...k, x: k.x % n, y: Math.floor(k.x / n) * g.rows + k.y }));
+        const n = p.fold > 0 ? p.fold : m.fold, g = pageGrid(m, p), base = Math.min(g.rows, m.rows), blocks = Math.ceil(g.columns / n);
+        const row = (k, part) => (k.y < base ? part * base + k.y : blocks * k.y + part);
+        const move = (keys) => keys.map((k) => ({ ...k, x: k.x % n, y: row(k, Math.floor(k.x / n)) }));
         const modes = p.modes && { modes: Object.fromEntries(Object.entries(p.modes).map(([mode, keys]) => [mode, move(keys)])) };
-        return { ...p, ...turned(g), keys: move(p.keys), ...modes };
+        return { ...p, ...turned(g, n), keys: move(p.keys), ...modes };
       }),
     };
   }
@@ -588,7 +593,7 @@
   // Page à montrer sur un modèle : celle qui porte ce nom, sinon la page d'où s'ouvre ce dossier
   // sur un autre modèle (RÉGLAGES n'existe que sur Mobile : BORD sur Tablette), sinon la page qui a repris une page
   // retirée (gardée par l'appareil), sinon la première.
-  const MERGED = { Social: "On Foot", Mining: "Flight", Salvage: "Flight", Scanning: "Flight" };
+  const MERGED = { Social: "On Foot", Mining: "Ship", Salvage: "Ship", Scanning: "Ship" };
   function pageOf(decks, m, name) {
     const has = (n) => m.pages.find((p) => p.name === n);
     const parents = decks.flatMap((d) => d.pages).filter((p) => p.name === name && p.parent).map((p) => p.parent);

@@ -210,9 +210,9 @@ test("règles de page (switching.rs) sur chaque modèle", () => {
   assert.equal(page(big, { "actor.state.locomotion": "ON_FOOT" }), "On Foot");
   assert.equal(page(big, { "actor.state.locomotion": "EVA" }), "On Foot");
   for (const m of deck.decks) {
-    assert.equal(page(m, seat("PILOT", "MINING")), "Flight", "PILOTE, et sa zone Mode OP");
-    assert.equal(page(m, seat("CREW", "SALVAGE")), "Flight", "sous-mode aussi depuis un siège d'équipage");
-    assert.equal(page(m, seat("PILOT", "SCANNING")), "Flight");
+    assert.equal(page(m, seat("PILOT", "MINING")), "Ship", "BORD, et sa rangée Mode OP");
+    assert.equal(page(m, seat("CREW", "SALVAGE")), "Ship", "sous-mode aussi depuis un siège d'équipage");
+    assert.equal(page(m, seat("PILOT", "SCANNING")), "Ship");
     assert.equal(page(m, { "actor.state.locomotion": "ON_FOOT", "actor.state.operator_mode": "MINING" }), "On Foot", "à pied : le mode ne compte pas");
   }
   const before = { ...R, mining: "Mining", salvage: "Salvage", scanning: "Scanning" };
@@ -225,34 +225,34 @@ test("règles de page (switching.rs) sur chaque modèle", () => {
   for (const m of deck.decks) assert.ok(page(m, seat("PILOT", "FLIGHT")), `${m.id} : page pilote`);
 });
 
-test("zone Mode OP : les touches du mode, sinon celles de PILOTE", () => {
-  const id = (k) => k.game_action || k.field || k.kind, at = (keys, x, y) => id(keys.find((k) => k.x === x && k.y === y));
-  for (const m of [...deck.decks, D.fold(deck.decks[1], true)]) {
-    const p = m.pages.find((x) => x.name === "Flight"), zone = D.zonePlaces(p), where = `${m.id} ${m.columns}×${m.rows}`;
-    assert.equal(zone.size, m.id === "tablette" ? 6 : 8, where + " : places");
-    for (const op of [null, undefined, "", "FLIGHT", "COMBAT", "TURRET", "MISSILE", "QUANTUM_NAVIGATION", "REFUEL", "INACTIVE", "INCONNU", "constructor"]) {
-      assert.equal(D.zoneMode(p, op), "", `${where}, ${op}`);
-      assert.equal(D.modeKeys(p, op), p.keys, `${where}, ${op} : touches de PILOTE`);
+test("rangée Mode OP de BORD : MODE OP, puis les touches du mode ; PILOTE ne change jamais", () => {
+  const id = (k) => k.game_action || k.field || k.label || k.kind, tall = D.fold(deck.decks[1], true);
+  const aim = Object.keys(D.ONLY_IN).join(" "), scan = "v_scanning_trigger_scan";
+  const mining = "v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_toggle_mining_laser_type v_jettison_volatile_cargo";
+  const salvage = "v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right v_salvage_cycle_modifiers_structural v_salvage_focus_fracture v_salvage_focus_disintegrate v_salvage_toggle_gimbal_mode";
+  for (const m of [...deck.decks, tall]) {
+    const p = m.pages.find((x) => x.name === "Ship"), flight = m.pages.find((x) => x.name === "Flight"), mobile = m.id === "mobile", folded = m === tall;
+    const { columns, rows } = D.pageGrid(m, p), where = `${m.id} ${columns}×${rows}`, first = folded ? 6 : m.rows;
+    assert.equal(where, folded ? "mobile 5×8" : mobile ? "mobile 9×4" : "tablette 8×5");
+    // Touches montrées de la rangée, dans l'ordre des places.
+    const row = (op, seat = "pilot", off = false) => D.modeKeys(p, off ? "" : op).filter((k) => k.y >= first && D.keyShown(k, op, seat, p, off)).sort((a, b) => a.y - b.y || a.x - b.x);
+    const want = { MINING: mining + (mobile ? " " + scan : ""), SALVAGE: salvage + (mobile ? " v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing" : ""), SCANNING: scan + " FOCUS", COMBAT: aim, "": aim, UNSPECIFIED: aim,
+      FLIGHT: "", TURRET: "", MISSILE: "", QUANTUM_NAVIGATION: "", REFUEL: "", INACTIVE: "", INCONNU: "", constructor: "" };
+    for (const [op, keys] of Object.entries(want)) {
+      const got = row(op), all = D.modeKeys(p, op);
+      assert.equal(got.map(id).join(" "), ("operator-mode " + keys).trim(), `${where}, ${op}`);
+      got.forEach((k, i) => assert.deepEqual([k.x, k.y], folded ? [i % 5, 6 + Math.floor(i / 5)] : [i, m.rows], `${where}, ${op} : ${id(k)} à la suite`));
+      assert.equal(new Set(all.map((k) => k.x + "," + k.y)).size, all.length, `${where}, ${op} : deux touches à la même place`);
+      for (const k of p.keys) if (k.y < first) assert.ok(all.includes(k), `${where}, ${op} : ${id(k)} ne bouge pas`);
+      assert.deepEqual(row(op, "pilot", true), [], `${where}, ${op} : rangée vide sans énergie`);
+      for (const k of p.keys) if (k.y < first) assert.equal(D.keyShown(k, op, "pilot", p, true), true, `${where} : ${id(k)} reste sans énergie`);
+      assert.deepEqual(row(op, "gunner"), got, `${where}, ${op} : même rangée en tourelle`);
+      assert.equal(D.modeKeys(flight, op), flight.keys, `${where}, ${op} : PILOTE ne change pas`);
+      for (const k of flight.keys) assert.equal(D.keyShown(k, op, "pilot", flight, false), true, `${where}, ${op} : ${id(k)} reste sur PILOTE`);
     }
-    for (const op of ["MINING", "SALVAGE", "SCANNING"]) {
-      const keys = D.modeKeys(p, op), pos = (k) => k.x + "," + k.y;
-      assert.equal(D.zoneMode(p, op), op);
-      assert.equal(new Set(keys.map(pos)).size, keys.length, `${where}, ${op} : deux touches à la même place`);
-      const hidden = m.id === "tablette" ? 0 : { MINING: 2, SALVAGE: 3, SCANNING: 0 }[op];
-      assert.equal(keys.length, p.keys.length + p.modes[op].length - hidden, `${where}, ${op} : touches de PILOTE recouvertes`);
-      for (const a of ["v_invoke_ping", "v_toggle_docking_request"]) {
-        const k = keys.find((x) => x.game_action === a);
-        assert.ok(k, `${where}, ${op} : ${a} reste`);
-        for (const [off, want] of [[false, true], [true, false]]) assert.equal(D.keyShown(k, op, "pilot", p, off), want, `${where}, ${op}, ${a}, énergie coupée ${off}`);
-      }
-      for (const k of p.keys) if (!zone.has(pos(k))) assert.ok(keys.includes(k), `${where}, ${op} : ${id(k)} ne bouge pas`);
-      for (const k of keys) assert.ok(k.x < m.columns && k.y < m.rows, `${where}, ${op}`);
-      assert.equal(keys.filter((k) => k.game_action === "v_atc_request").length, 1, `${where}, ${op} : ATC`);
-    }
+    assert.equal(D.zonePlaces(flight).size, 0);
+    assert.ok(!flight.keys.some((k) => k.kind === "operator-mode"), where + " : MODE OP n'est plus sur PILOTE");
   }
-  const flight = deck.decks[0].pages.find((x) => x.name === "Flight");
-  for (const m of deck.decks) for (const op of ["", "MINING", "SALVAGE", "SCANNING"]) assert.equal(at(D.modeKeys(m.pages.find((x) => x.name === "Flight"), op), 0, m.rows - 1), "v_atc_request", `${m.id}, ${op} : ATC en bas à gauche`);
-  for (const op of ["", "MINING", "SALVAGE", "SCANNING"]) assert.deepEqual([at(D.modeKeys(flight, op), 6, 3), at(D.modeKeys(flight, op), 7, 1)], ["operator-mode", "v_emergency_exit"], `${op} : MODE OP et SORTIE restent`);
   // Page sans zone, et mode qui ne remplit pas toutes les places : la touche de la page reste.
   const keys = [{ x: 0, y: 0, n: 1 }, { x: 1, y: 0, n: 2 }];
   assert.equal(D.modeKeys({ keys }, "MINING"), keys);
@@ -384,7 +384,7 @@ test("repli de Mobile page debout : 3×9, chaque bloc de trois colonnes sous le 
   for (const [i, p] of tall.pages.entries()) {
     const at = new Set(p.keys.map((k) => k.x + "," + k.y));
     assert.equal(at.size, mobile.pages[i].keys.length, p.name);
-    assert.deepEqual(D.pageGrid(tall, p), { columns: 3, rows: 9 });
+    assert.deepEqual(D.pageGrid(tall, p), p.name === "Ship" ? { columns: 5, rows: 8 } : { columns: 3, rows: 9 }, p.name); // BORD, avec sa rangée Mode OP : deux blocs de cinq colonnes
     if (p.folder) assert.ok(!at.has("0,0"), `${p.name} : RETOUR`);
   }
   // Sans le champ fold (deck.json d'avant) : comme avant ; page à grille propre : repliée aussi.
@@ -403,7 +403,7 @@ test("page gardée d'un modèle à l'autre : la même, sinon celle d'où vient l
   assert.equal(page("tablette", "Emotes"), "On Foot");
   for (const id of ["tablette", "mobile"]) {
     assert.equal(page(id, "Social"), "On Foot", "SOCIAL, retirée mais gardée par l'appareil");
-    for (const gone of ["Mining", "Salvage", "Scanning"]) assert.equal(page(id, gone), "Flight", gone + ", réunie avec PILOTE");
+    for (const gone of ["Mining", "Salvage", "Scanning"]) assert.equal(page(id, gone), "Ship", gone + ", réunie avec BORD");
   }
   assert.equal(D.pageOf([plus], plus, "Mining").name, "Mining", "deck.json personnalisé qui l'a encore");
   assert.equal(page("tablette", "Inconnue"), "Flight");

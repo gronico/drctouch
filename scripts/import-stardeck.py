@@ -48,14 +48,14 @@ OUT = ROOT / "internal" / "config" / "defaults" / "deck.json"
 FR = ROOT / "scripts" / "stardeck-fr.json"
 ICONS = ROOT / "internal" / "web" / "static" / "sc-icons"
 
-# Règles de changement de page de StarDeck, sauf minage, salvage et scan (PILOTE, merge_modes) et l'artilleur (« Ship Weapons » dans
+# Règles de changement de page de StarDeck, sauf minage, salvage et scan (BORD, place_modes) et l'artilleur (« Ship Weapons » dans
 # StarDeck, page réunie avec BORD : merge_weapons) (crates/sc-streamdeck/src/switching.rs,
 # SwitchRules::default, context.rs Delays::default, life.rs DEFAULT_TIMEOUT,
 # switching.rs DEFAULT_MANUAL_RETURN). « same » = même page que la règle de repli.
 SWITCH = {
     "pilot": "Flight", "space": "same", "crew": "Ship", "gunner": "Ship",
-    "on_foot": "On Foot", "eva": "same", "mining": "Flight", "salvage": "Flight",
-    "scanning": "Flight", "submodes_from_crew": True,
+    "on_foot": "On Foot", "eva": "same", "mining": "Ship", "salvage": "Ship",
+    "scanning": "Ship", "submodes_from_crew": True,
     "switch_ms": 1000, "altitude_ms": 3000, "manual": "stay", "return_s": 30,
     "dead_timeout_s": 30, "stale_s": 5,
 }
@@ -83,17 +83,17 @@ IFCS_ORDER = [
     "ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp",
 ]
 
-# Pages du modèle Mobile (build_mobile) : trois rangées de neuf touches, nommées par leur
+# Pages du modèle Mobile (build_mobile), sans la rangée Mode OP de BORD (mode_row) : trois rangées de neuf touches, nommées par leur
 # valeur, leur action, leur cible ou leur type ; « . » : place vide. Pouces à gauche et à
 # droite, jauges, voyants et statut au centre. Dans les dossiers, 0,0 reste à RETOUR (deck.js).
 MOBILE_PAGES = {
     "Flight": [
-        "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode transformation",
+        "master-mode quantum-drive speed shields hull h2_fuel qt_fuel . transformation",
         "gear vtol lights annunciators . . v_eject v_target_hail .",
         "v_atc_request v_invoke_ping boost v_toggle_docking_request . . v_emergency_exit light_amp v_flightready",
     ],
     "Ship": [
-        "pwr_shields pwr_engines pwr_weapons Settings . wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
+        "pwr_shields pwr_engines pwr_weapons Settings . . . . .",
         ". doors_open . v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
         "v_toggle_all_portlocks ifcs_coupled ifcs_cruise v_emergency_exit . v_self_destruct ifcs_gravity_comp . .",
     ],
@@ -113,13 +113,13 @@ MOBILE_PAGES = {
         ". . . . . . . . .",
     ],
     "Settings": [
-        ". wpn_prec_lines wpn_lag_pip wpn_pip_fade ifcs_core ifcs_command_behaviour ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle",
+        ". . . . ifcs_core ifcs_command_behaviour ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle",
         "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_set_refuel_mode v_target_hail v_toggle_docking_request v_atc_request . . .",
         ". . . . . . . . .",
     ],
 }
 
-# Pages de StarDeck réunies avec PILOTE (merge_modes), par mode opérateur du jeu.
+# Pages de StarDeck réunies avec PILOTE (merge_modes), puis BORD (place_modes), par mode opérateur du jeu.
 MODE_PAGES = {"MINING": "Mining", "SALVAGE": "Salvage", "SCANNING": "Scanning"}
 
 # Bloc de voyants de PILOTE (group_lamps) : ses voyants, dans l'ordre du cockpit, sa largeur en cases sur chaque
@@ -142,57 +142,19 @@ SHIP_ROWS = [
     "ifcs_coupled ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
 
-# Touches de chaque mode opérateur sur PILOTE (place_modes, build_mobile) : colonne, rangée. Des places vides, sauf sur Mobile, où le minage
-# recouvre TRANSFO et HÉLER, et la récupération TRANSFO, HÉLER et VTOL.
-MODE_PLACES = {
-    "tablette": {
-        "MINING": {
-            "v_mining_use_consumable1": (2, 3),
-            "v_mining_use_consumable2": (3, 3),
-            "v_mining_use_consumable3": (4, 3),
-            "v_mining_use_permanent_modifier": (4, 1),
-            "v_jettison_volatile_cargo": (4, 0),
-            "v_toggle_mining_laser_type": (5, 0),
-        },
-        "SALVAGE": {
-            "v_salvage_cycle_modifiers_left": (2, 3),
-            "v_salvage_cycle_modifiers_right": (3, 3),
-            "v_salvage_cycle_modifiers_structural": (4, 3),
-            "v_salvage_toggle_gimbal_mode": (4, 1),
-            "v_salvage_focus_fracture": (4, 0),
-            "v_salvage_focus_disintegrate": (5, 0),
-        },
-        "SCANNING": {
-            "v_scanning_trigger_scan": (2, 3),
-            "FOCUS": (3, 3),
-        },
-    },
-    "mobile": {
-        "MINING": {
-            "v_mining_use_consumable1": (4, 2),
-            "v_mining_use_consumable2": (5, 2),
-            "v_mining_use_consumable3": (7, 1),
-            "v_mining_use_permanent_modifier": (8, 0),
-            "v_jettison_volatile_cargo": (6, 0),
-            "v_toggle_mining_laser_type": (4, 0),
-            "v_scanning_trigger_scan": (8, 1),
-        },
-        "SALVAGE": {
-            "v_salvage_cycle_modifiers_left": (4, 2),
-            "v_salvage_cycle_modifiers_right": (5, 2),
-            "v_salvage_cycle_modifiers_structural": (1, 1),
-            "v_salvage_toggle_gimbal_mode": (8, 0),
-            "v_salvage_focus_fracture": (7, 1),
-            "v_salvage_focus_disintegrate": (8, 1),
-            "v_salvage_decrease_beam_spacing": (4, 0),
-            "v_salvage_increase_beam_spacing": (6, 0),
-        },
-        "SCANNING": {
-            "v_scanning_trigger_scan": (8, 1),
-            "FOCUS": (4, 2),
-        },
-    },
+# Rangée Mode OP, ajoutée en bas de BORD (place_modes) : MODE OP, puis à partir de la 2e colonne les touches de visée et, à leur
+# place, celles de chaque mode. Mobile a la place d'en montrer plus (MODE_MOBILE).
+MODE_ROW = "operator-mode wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified".split()
+MODE_KEYS = {
+    "MINING": ["v_mining_use_consumable1", "v_mining_use_consumable2", "v_mining_use_consumable3", "v_mining_use_permanent_modifier",
+               "v_toggle_mining_laser_type", "v_jettison_volatile_cargo"],
+    "SALVAGE": ["v_salvage_cycle_modifiers_left", "v_salvage_cycle_modifiers_right", "v_salvage_cycle_modifiers_structural",
+                "v_salvage_focus_fracture", "v_salvage_focus_disintegrate", "v_salvage_toggle_gimbal_mode"],
+    "SCANNING": ["v_scanning_trigger_scan", "FOCUS"],
 }
+MODE_MOBILE = {"MINING": ["v_scanning_trigger_scan"], "SALVAGE": ["v_salvage_decrease_beam_spacing", "v_salvage_increase_beam_spacing"]}
+# Page debout, BORD de Mobile se replie par blocs de cinq colonnes (5×8), pas de trois comme les autres pages.
+SHIP_FOLD = 5
 # FOCUS + et FOCUS − en une touche : glisser vers le haut ou le bas.
 FOCUS = {"kind": "trigger", "label": "FOCUS", "slide": {"up": "v_inc_scan_focus_level", "down": "v_dec_scan_focus_level"}}
 # Touches de PILOTE déplacées sur la Tablette : AMARRAGE à gauche de PORTS et PORTES, HÉLER au bout des places libres.
@@ -602,27 +564,32 @@ def place_atc(decks: list) -> None:
             keys.sort(key=lambda k: (k["y"], k["x"]))
 
 
-def placed(places: dict, pool: dict) -> list:
-    """Touches de places (nom : colonne, rangée), prises dans pool, dans l'ordre de la grille."""
-    return sorted(({**pool[n], "x": x, "y": y} for n, (x, y) in places.items()), key=lambda k: (k["y"], k["x"]))
+def mode_row(ship: dict, pool: dict, columns: int, y: int, more: dict) -> None:
+    """Ajoute la rangée Mode OP (MODE_ROW, MODE_KEYS) en bas de BORD ; more : touches de plus, par mode."""
+    ship["columns"], ship["rows"] = columns, y + 1
+    ship["keys"] += [{**pool[n], "x": x, "y": y} for x, n in enumerate(MODE_ROW)]
+    ship["modes"] = {mode: [{**pool[n], "x": x, "y": y} for x, n in enumerate(names + more.get(mode, []), 1)] for mode, names in MODE_KEYS.items()}
 
 
 def place_modes(decks: list) -> None:
-    """Met les touches de chaque mode dans des places vides de PILOTE (MODE_PLACES), FOCUS + et FOCUS − en une touche, et
-    range AMARRAGE et HÉLER. Une touche du mode qui n'est ni dans MODE_PLACES ni sur PILOTE arrête l'import."""
+    """MODE OP et les touches de chaque mode passent de PILOTE à la rangée Mode OP de BORD, avec les touches de visée ; FOCUS + et
+    FOCUS − en une touche. Range AMARRAGE et HÉLER. Une touche du mode qui n'est ni dans MODE_KEYS ni sur PILOTE arrête l'import."""
     for d in decks:
-        flight = next(p for p in d["pages"] if p["name"] == "Flight")
+        flight, ship = (next(p for p in d["pages"] if p["name"] == n) for n in ("Flight", "Ship"))
         for k in flight["keys"]:
             if k.get("game_action") in FLIGHT_PLACES:
                 k["x"], k["y"] = FLIGHT_PLACES[k["game_action"]]
-        flight["keys"].sort(key=lambda k: (k["y"], k["x"]))
         always = {k.get("game_action") for k in flight["keys"]}
-        for mode, places in MODE_PLACES[d["id"]].items():
-            pool = {k["game_action"]: k for k in flight["modes"][mode]} | {"FOCUS": FOCUS}
-            lost = set(pool) - set(places) - always - set(FOCUS["slide"].values()) - {"FOCUS"}
+        modes = flight.pop("modes")
+        for mode, keys in modes.items():
+            lost = {k["game_action"] for k in keys} - set(MODE_KEYS[mode]) - always - set(FOCUS["slide"].values())
             if lost:
-                raise SystemExit(f"{d['id']}, mode {mode} : touches sans place dans MODE_PLACES : {sorted(lost)}")
-            flight["modes"][mode] = placed(places, pool)
+                raise SystemExit(f"{d['id']}, mode {mode} : touches sans place dans MODE_KEYS : {sorted(lost)}")
+        pool = {k["game_action"]: k for keys in modes.values() for k in keys} | {"FOCUS": FOCUS}
+        pool |= {k.get("field") or k["kind"]: k for k in flight["keys"] + ship["keys"]}
+        flight["keys"] = sorted((k for k in flight["keys"] if k["kind"] != "operator-mode"), key=lambda k: (k["y"], k["x"]))
+        ship["keys"] = [k for k in ship["keys"] if k.get("field") not in MODE_ROW]
+        mode_row(ship, pool, d["columns"], d["rows"], {})
 
 
 # Jauges réunies dans une touche (group_gauges), par page : le type, ses jauges, puis sa place sur la Tablette et sur Mobile.
@@ -674,7 +641,7 @@ def all_keys(p: dict) -> list:
 def build_mobile(decks: list) -> None:
     """Ajoute le modèle Mobile de DRCTouch : 9×3, avec les touches de la Tablette.
 
-    Page debout, deck.js replie la grille par blocs de « fold » colonnes (DeckCore.fold) : 3×9.
+    Page debout, deck.js replie la grille par blocs de « fold » colonnes (DeckCore.fold) : 3×9 (BORD : 5×8).
     Mêmes pages que la Tablette, sans bandes tactiles, plus les dossiers de MOBILE_FOLDERS :
     RÉGLAGES, ouvert depuis BORD, ÉMOTES (qui ouvre les quatre dossiers d'émotes) et VR, depuis À PIED. Un
     dossier d'émotes garde ses touches dans l'ordre, après RETOUR, avec le statut en bas au centre.
@@ -708,8 +675,9 @@ def build_mobile(decks: list) -> None:
         for k in page["keys"]:
             if k["kind"] == "annunciators":
                 k["w"] = LAMPS_WIDTH["mobile"]
-        if p["name"] == "Flight":
-            page["modes"] = {mode: placed(places, pool) for mode, places in MODE_PLACES["mobile"].items()}
+        if p["name"] == "Ship":
+            mode_row(page, pool, 9, 3, MODE_MOBILE)
+            page["fold"] = SHIP_FOLD
         pages.append(page)
     decks.append({"id": "mobile", "label": "Mobile", "columns": 9, "rows": 3, "fold": 3, "pages": pages})
 
@@ -826,7 +794,7 @@ def main() -> int:
             "repo": "https://github.com/cig-oss/sc-stardeck-plugin",
             "version": version, "commit": commit,
             "licence": "Star Citizen Developer Terms and Licence (internal/schema/proto/LICENCE-RSI.txt)",
-            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION retirées, les deux bandes INSTRUMENTS réunies en une zone d'affichage, touches CRIMESTAT, MISSION, DÉPLAC, RÔLE et UEC retirées d'À PIED, SOCIAL réunie avec À PIED, MINAGE, RÉCUP et SCAN réunies avec PILOTE (zone Mode OP), voyants d'alerte de PILOTE réunis en un bloc, limiteur de vitesse sur un appui long de VITESSE",
+            "changes": "chemins renommés (vehicle.state → vehicle), appuis de touches libres retirés, icônes de CIG dans internal/web/static/sc-icons (licence : sc-icons/LICENSE.md), sans la police de CIG, libellés traduits en français (scripts/stardeck-fr.json), vitesse en m/s, touches de page en double avec les onglets retirées, bandes tactiles PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION retirées, les deux bandes INSTRUMENTS réunies en une zone d'affichage, touches CRIMESTAT, MISSION, DÉPLAC, RÔLE et UEC retirées d'À PIED, SOCIAL réunie avec À PIED, MINAGE, RÉCUP et SCAN réunies avec BORD (rangée Mode OP, avec les touches de visée), voyants d'alerte de PILOTE réunis en un bloc, limiteur de vitesse sur un appui long de VITESSE",
         },
         "switch": SWITCH,
         "fields": fields,

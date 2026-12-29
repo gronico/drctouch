@@ -342,7 +342,6 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-key.passive { cursor: default; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
 .dk-key.empty { cursor: default; background: none; box-shadow: inset 0 0 0 1px var(--hollow); }
 /* Zone Mode OP : un trait autour des touches du mode opérateur. */
-.dk-key.of-mode { outline: 1px solid var(--edge); }
 .dk-key.danger { background: var(--hazard-dim), linear-gradient(180deg, var(--raised-hi), var(--raised) 55%, var(--raised-lo)); }
 .dk-key.danger::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7%; background: var(--hazard); }
 .dk-key.pressed, .dk-key:active:not(.empty):not(.passive) { transform: scale(.96); filter: brightness(1.35); box-shadow: inset 0 2px 8px #000; }

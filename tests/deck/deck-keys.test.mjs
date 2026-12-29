@@ -55,16 +55,16 @@ deckKeys(model, open);
     assert.equal(g.step({ "actor.state.operator_mode": "MINING" }, now + 23000), from, where + " : place vide un instant");
     assert.equal(g.step(seat("MINING"), now + 26000), from, where + " : revenu au même siège");
     assert.equal(g.step(seat("TURRET", "GUNNER"), now + 30000), "Ship", "passé en tourelle : BORD");
-    assert.equal(g.step(seat("MINING"), now + 40000), "Flight", "revenu aux commandes : PILOTE");
+    assert.equal(g.step(seat("MINING"), now + 40000), "Ship", "revenu aux commandes en plein minage : BORD, qui a ses touches");
+    assert.equal(g.step(foot, now + 50000), "On Foot"); assert.equal(g.step(seat("FLIGHT"), now + 60000), "Flight", "revenu aux commandes en vol : PILOTE");
   }
 });
 
 test("BORD : touches de visée en mode CANONS seulement, places vides ailleurs, rien d'autre ne bouge", () => {
   const seat = (operator_mode, crew_role = "PILOT") => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": crew_role, "actor.state.operator_mode": operator_mode, "vehicle.type": "SPACESHIP" });
   const aim = Object.keys(page.DeckCore.ONLY_IN);
-  for (const deckModel of data.decks) for (const portrait of deckModel.fold ? [false, true] : [false]) for (const name of ["Ship", "Settings"]) {
+  for (const deckModel of data.decks) for (const portrait of deckModel.fold ? [false, true] : [false]) for (const name of ["Ship"]) {
     const model = page.DeckCore.fold(deckModel, portrait), open = model.pages.find((p) => p.name === name), touch = { down: false }, bound = [];
-    if (!open) continue; // RÉGLAGES : Mobile seulement
     const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, open, touch, bound, rules: data.switch, app: { values: {}, state: { hasUnder: (n) => n === "actor" } } }, `
 const held = { any: () => touch.down }, bindPress = (b) => bound.push(b), deck = { auto: false, manual: null, page: open.name, data: { switch: rules }, tracker: new DeckCore.Tracker(rules) };
 const deckModel = () => model, deckOpenPage = () => { throw new Error("la page ne doit pas changer"); };
@@ -75,7 +75,7 @@ const made = deckKeys(model, open);
     const where = `${model.id} ${model.columns}×${model.rows}, ${name}`, place = (b) => b.dataset.x + "," + b.dataset.y;
     const cells = () => g.grid.childNodes.slice(), at = new Set(open.keys.filter((k) => aim.includes(k.field)).map((k) => k.x + "," + k.y));
     const shown = () => g.keys.filter((x) => aim.includes(x.k.field)).length, all = cells();
-    assert.ok(at.size > 0, where); assert.equal(shown(), at.size, where + " : sans données, montrées");
+    assert.equal(at.size, 7, where); assert.equal(shown(), at.size, where + " : sans données, montrées");
     assert.equal(g.step(seat("COMBAT"), 0), false, where + " : CANONS, rien à refaire");
     const check = (now, visible) => {
       const next = cells();
@@ -130,11 +130,12 @@ const made = deckKeys(model, open);
     } else assert.deepEqual(guns, pilot, where + " : autre page, rien ne change");
     for (const role of ["CREW", "PILOT"]) { g.step(seat("COMBAT", role), 20000); g.step(seat("COMBAT", role), 21100); assert.deepEqual(keys(), pilot, where + ", " + role); }
   }
-  assert.deepEqual(seen, { "tablette, Ship": "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Ship": "folder v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back ifcs_g_safe_boost_off ifcs_spacebrake_boost" });
+  assert.deepEqual(seen, { "tablette, Ship": "ifcs_g_safe_boost_off ifcs_spacebrake_boost operator-mode v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Ship": "folder operator-mode v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back ifcs_g_safe_boost_off ifcs_spacebrake_boost" });
 });
 
-test("PILOTE sans énergie : douze touches masquées, le reste et ÉNERGIE en place, même en minage", () => {
-  const HIDDEN = ["gear", "vtol", "transformation", "lights", "light_amp", "ifcs_esp", "v_target_hail", "v_invoke_ping", "v_toggle_docking_request", "master-mode", "quantum-drive", "operator-mode"].sort();
+test("sans énergie : onze touches de PILOTE et la rangée Mode OP de BORD masquées, le reste et ÉNERGIE en place", () => {
+  const HIDDEN = ["gear", "vtol", "transformation", "lights", "light_amp", "ifcs_esp", "v_target_hail", "v_invoke_ping", "v_toggle_docking_request", "master-mode", "quantum-drive"].sort();
+  const ROW = ["operator-mode", ...Object.keys(page.DeckCore.ONLY_IN)].sort();
   const id = (k) => k.game_action || k.field || k.kind;
   for (const model of data.decks) for (const open of model.pages) {
     const touch = { down: false }, app = { values: {}, state: null };
@@ -150,12 +151,13 @@ const made = deckKeys(model, open);
     touch.down = true; assert.equal(g.step(false, "COMBAT"), false, where + " : pas sous un doigt"); touch.down = false;
     g.step(false, "COMBAT");
     assert.equal(places(), at, where + " : rien ne bouge");
-    if (open.name !== "Flight") { assert.deepEqual(keys(), all, where + " : rien ne change"); continue; }
+    if (!["Flight", "Ship"].includes(open.name)) { assert.deepEqual(keys(), all, where + " : rien ne change"); continue; }
+    const gone = open.name === "Ship" ? ROW : HIDDEN;
     const off = keys();
-    assert.equal(all.filter((k) => !off.includes(k)).join(" "), HIDDEN.filter((k) => all.includes(k)).join(" "), where);
-    assert.ok(all.filter((k) => HIDDEN.includes(k)).length >= 11 && g.keys.some((x) => x.k.tap === "v_flightready"), where + " : ÉNERGIE rallume");
-    g.step(false, "MINING"); assert.deepEqual(keys(), off, where + " : la zone Mode OP revient aux touches de PILOTE");
-    g.step(true, "MINING"); assert.ok(keys().includes("v_mining_use_consumable1") && keys().includes("operator-mode"), where + " : le minage revient avec l'énergie");
+    assert.equal(all.filter((k) => !off.includes(k)).join(" "), gone.filter((k) => all.includes(k)).join(" "), where);
+    assert.ok(open.name === "Ship" ? all.filter((k) => ROW.includes(k)).length === 8 : all.filter((k) => HIDDEN.includes(k)).length >= 10 && g.keys.some((x) => x.k.tap === "v_flightready"), where + " : ÉNERGIE rallume");
+    g.step(false, "MINING"); assert.deepEqual(keys(), off, where + " : pas de touche de minage sans énergie");
+    g.step(true, "MINING"); if (open.name === "Flight") assert.deepEqual(keys(), all, where + " : le mode n'y change rien"); else assert.ok(keys().includes("v_mining_use_consumable1") && keys().includes("operator-mode"), where + " : le minage revient avec l'énergie");
   }
 });
 
@@ -169,23 +171,24 @@ keyDanger;`);
   assert.equal(data.actions.v_emergency_exit.label, "SORTIE");
 });
 
-test("zone Mode OP : seules ses touches changent, et pas sous un doigt", () => {
+test("rangée Mode OP : seules ses touches changent, et pas sous un doigt", () => {
   for (const model of data.decks) {
-    const flight = model.pages.find((p) => p.name === "Flight"), touch = { down: false }, bound = [];
+    const flight = model.pages.find((p) => p.name === "Ship"), touch = { down: false }, bound = [];
     const seat = (operator_mode) => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": "PILOT", "actor.state.operator_mode": operator_mode, "vehicle.type": "SPACESHIP" });
     const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, flight, touch, bound, rules: data.switch, app: { values: {}, state: { hasUnder: (n) => n === "actor" } } }, `
-const held = { any: () => touch.down }, bindPress = (b, press, long) => bound.push(long), deck = { auto: false, manual: null, page: "Flight", data: { switch: rules }, tracker: new DeckCore.Tracker(rules) };
+const held = { any: () => touch.down }, bindPress = (b, press, long) => bound.push(long), deck = { auto: false, manual: null, page: "Ship", data: { switch: rules }, tracker: new DeckCore.Tracker(rules) };
 const deckModel = () => model, deckOpenPage = () => { throw new Error("auto coupé : la page ne doit pas changer"); };
 ${deckSource.match(/^const deckOperator = .*\nconst deckSeat = .*$/m)[0]}
 ${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
 const made = deckKeys(model, flight);
 ({ ...made, step(values, now) { app.values = values; deckAutoSwitch(now); return made.setMode(deckOperator(), deckSeat()); } });`);
     const place = (b) => b.dataset.x + "," + b.dataset.y;
-    const logos = () => g.grid.childNodes.filter((b) => b.classList.contains("has-logo")).map(place).join(" ");
     const cells = () => g.grid.childNodes.slice(), before = cells(), zone = page.DeckCore.zonePlaces(flight);
-    const size = g.keys.length, logo = model.id === "tablette" ? "4,0" : "";
-    assert.equal(logos(), logo, "logo de l'habillage dans les places vides");
-    assert.equal(g.step(seat("FLIGHT"), 0), false, "mode vol : rien à refaire");
+    const zero = g.keys.length;
+    assert.equal(g.step(seat("FLIGHT"), 0), true, "mode vol : les touches de visée s'en vont");
+    assert.equal(g.keys.length, zero - 7);
+    before.splice(0, before.length, ...cells());
+    const size = g.keys.length;
     assert.equal(g.step(seat("MINING"), 100), false, "délai d'une seconde");
     touch.down = true;
     assert.equal(g.step(seat("MINING"), 5000), false, "une touche est tenue : elle reste sous le doigt, son relâchement part au jeu");
@@ -193,22 +196,20 @@ const made = deckKeys(model, flight);
     touch.down = false;
     assert.equal(g.step(seat("MINING"), 5100), true, "doigt levé, changement automatique coupé : la zone suit quand même");
     const mining = cells();
-    assert.equal(mining.length, before.length); assert.equal(logos(), "", "le minage prend sa place");
+    assert.equal(mining.length, before.length);
     for (const [i, b] of mining.entries()) {
       assert.equal(place(b), place(before[i]), "chaque touche à sa place");
       assert.equal(b === before[i], !flight.modes.MINING.some((k) => k.x + "," + k.y === place(b)), `${model.id} ${place(b)}`);
       assert.equal(b.dataset.zone, zone.has(place(b)) ? "MINING" : undefined);
-      assert.equal(b.classList.contains("of-mode"), b !== before[i], "seules les touches du mode sont signalées");
+      if (b !== before[i]) assert.equal(+b.dataset.y, model.rows, "une seule rangée est refaite");
     }
-    assert.equal(g.keys.length, size + (model.id === "tablette" ? 6 : 5), "les anciennes touches ne sont plus redessinées");
-    assert.ok(g.keys.some((x) => x.k.game_action === "v_mining_use_consumable1") && g.keys.some((x) => x.k.tap === "v_flightready"), "ÉNERGIE : hors de la zone");
+    assert.equal(g.keys.length, size + (model.id === "tablette" ? 6 : 7), "les anciennes touches ne sont plus redessinées");
+    assert.ok(g.keys.some((x) => x.k.game_action === "v_mining_use_consumable1") && g.keys.some((x) => x.k.kind === "operator-mode"), "MODE OP reste");
     assert.equal(g.step(seat("MINING"), 6000), false, "même mode : rien");
-    // Sorti du siège : plus de mode, la ligne de PILOTE revient.
+    // Sorti du siège : plus de mode connu, les touches de visée reviennent.
     g.step({ "actor.state.locomotion": "ON_FOOT" }, 7000);
     assert.equal(g.step({ "actor.state.locomotion": "ON_FOOT" }, 8100), true);
-    assert.equal(logos(), logo, "le logo revient");
-    assert.ok(g.keys.some((x) => x.k.tap === "v_flightready"));
-    assert.ok(bound.includes("autoping"), "PING garde son appui long");
+    assert.ok(g.keys.some((x) => x.k.field === "wpn_gimbal") && !g.keys.some((x) => x.k.game_action === "v_mining_use_consumable1"));
   }
 });
 

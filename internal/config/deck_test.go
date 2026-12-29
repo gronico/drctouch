@@ -321,7 +321,7 @@ func TestDeckMobile(t *testing.T) {
 			t.Errorf("%s : repli par blocs de %d colonnes", m.ID, m.Fold)
 		}
 		for _, p := range m.Pages {
-			if m.ID == "mobile" && (p.Columns != 0 || p.Rows != 0 || len(p.Dials) != 0) {
+			if m.ID == "mobile" && p.Name != "Ship" && (p.Columns != 0 || p.Rows != 0 || len(p.Dials) != 0) {
 				t.Errorf("mobile/%s : ni grille propre ni bandes tactiles attendues", p.Name)
 			}
 			if m.ID == "mobile" && p.Name == "Settings" {
@@ -348,7 +348,7 @@ func TestDeckMobile(t *testing.T) {
 	if !opened || parent != "Ship" {
 		t.Errorf("RÉGLAGES : ouvert depuis BORD %v, page parente %q", opened, parent)
 	}
-	for _, id := range []string{"wpn_prec_lines", "wpn_lag_pip", "wpn_pip_fade", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability",
+	for _, id := range []string{"ifcs_core", "ifcs_command_behaviour", "ifcs_stability",
 		"ifcs_wind_comp", "v_flight_advanced_hud_toggle", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost",
 		"v_set_refuel_mode", "v_target_hail", "v_toggle_docking_request", "v_atc_request"} {
 		if !settings[id] {
@@ -367,7 +367,7 @@ func TestDeckMobile(t *testing.T) {
 	}
 }
 
-// ATC et ATC CARGO en une touche, partout. Sur PILOTE, tout en bas à gauche, hors de la zone Mode OP : elle y est dans tous les modes.
+// ATC et ATC CARGO en une touche, partout. Sur PILOTE, tout en bas à gauche, dans tous les modes.
 func TestDeckATC(t *testing.T) {
 	for _, m := range loadDeck(t).Decks {
 		pages := []string{}
@@ -444,15 +444,15 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, AMARRAGE, PORTS et PORTES au bout. BORD : deux places vides, sous ÉNERGIE et à gauche de PRÉCISION.
+		// PILOTE : touches serrées à gauche, AMARRAGE, PORTS et PORTES au bout. BORD : sept places vides en haut, une sous ÉNERGIE et une à gauche de PRÉCISION.
 		for _, p := range m.Pages {
 			want := map[string]string{"Flight": "gear vtol transformation lights light_amp v_toggle_docking_request v_toggle_all_portlocks doors_open"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 30 || len(places) != 30 || places[[2]int{0, 2}] || places[[2]int{4, 2}] || !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.X == 2 && k.Y == 3 && k.id() == "ifcs_cruise" }) || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 30 attendues avec RÉGUL en 2,3, sans G-MÈTRE, MODE OP ni limiteur", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 31 || len(places) != 31 || places[[2]int{0, 2}] || places[[2]int{4, 2}] || !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.X == 2 && k.Y == 3 && k.id() == "ifcs_cruise" }) || slices.Contains(where["g_current"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 31 attendues avec RÉGUL en 2,3, sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
 				if id == "." { // place laissée vide
@@ -502,65 +502,58 @@ func TestDeckHold(t *testing.T) {
 	}
 }
 
-// Zone Mode OP de PILOTE : les touches d'un mode vont dans des places vides, sans recouvrir une touche de PILOTE. Sur Mobile, trop
-// petit, le minage et la récupération en recouvrent quelques-unes : HÉLER, aussi dans RÉGLAGES, TRANSFO et VTOL. PING est
-// toujours à droite d'ATC. Les pages MINAGE, RÉCUP et SCAN ont disparu.
-func TestDeckModeZone(t *testing.T) {
+// Rangée Mode OP, la dernière de BORD : MODE OP, les touches de visée, et à leur place celles du minage, de la récupération ou du
+// scan. Elle ne recouvre rien d'autre ; PILOTE n'a plus ni MODE OP ni zone. PING y est toujours à droite d'ATC.
+func TestDeckModeRow(t *testing.T) {
+	aim := "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified"
+	mining := "v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_toggle_mining_laser_type v_jettison_volatile_cargo"
+	salvage := "v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right v_salvage_cycle_modifiers_structural v_salvage_focus_fracture v_salvage_focus_disintegrate v_salvage_toggle_gimbal_mode"
+	scan := "v_scanning_trigger_scan v_inc_scan_focus_level/v_dec_scan_focus_level"
 	want := map[string]map[string]string{
-		"tablette": {
-			"MINING":   "4,0 v_jettison_volatile_cargo | 5,0 v_toggle_mining_laser_type | 4,1 v_mining_use_permanent_modifier | 2,3 v_mining_use_consumable1 | 3,3 v_mining_use_consumable2 | 4,3 v_mining_use_consumable3",
-			"SALVAGE":  "4,0 v_salvage_focus_fracture | 5,0 v_salvage_focus_disintegrate | 4,1 v_salvage_toggle_gimbal_mode | 2,3 v_salvage_cycle_modifiers_left | 3,3 v_salvage_cycle_modifiers_right | 4,3 v_salvage_cycle_modifiers_structural",
-			"SCANNING": "2,3 v_scanning_trigger_scan | 3,3 v_inc_scan_focus_level/v_dec_scan_focus_level",
-		},
-		"mobile": {
-			"MINING":   "4,0 v_toggle_mining_laser_type | 6,0 v_jettison_volatile_cargo | 8,0 v_mining_use_permanent_modifier | 7,1 v_mining_use_consumable3 | 8,1 v_scanning_trigger_scan | 4,2 v_mining_use_consumable1 | 5,2 v_mining_use_consumable2",
-			"SALVAGE":  "4,0 v_salvage_decrease_beam_spacing | 6,0 v_salvage_increase_beam_spacing | 8,0 v_salvage_toggle_gimbal_mode | 1,1 v_salvage_cycle_modifiers_structural | 7,1 v_salvage_focus_fracture | 8,1 v_salvage_focus_disintegrate | 4,2 v_salvage_cycle_modifiers_left | 5,2 v_salvage_cycle_modifiers_right",
-			"SCANNING": "8,1 v_scanning_trigger_scan | 4,2 v_inc_scan_focus_level/v_dec_scan_focus_level",
-		},
+		"tablette": {"MINING": mining, "SALVAGE": salvage, "SCANNING": scan},
+		"mobile":   {"MINING": mining + " v_scanning_trigger_scan", "SALVAGE": salvage + " v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing", "SCANNING": scan},
 	}
-	over := map[string]string{"mobile MINING": "transformation v_target_hail", "mobile SALVAGE": "transformation vtol v_target_hail"}
 	for _, m := range loadDeck(t).Decks {
+		// ids : les touches d'une rangée, à la suite depuis la colonne from.
+		ids := func(keys []deckKey, y, from int) string {
+			got := []string{}
+			for _, k := range keys {
+				if k.Y != y {
+					continue
+				}
+				if k.X != from+len(got) {
+					t.Errorf("%s : %s en %d,%d, colonne %d attendue", m.ID, k.id(), k.X, k.Y, from+len(got))
+				}
+				got = append(got, k.id())
+			}
+			return strings.Join(got, " ")
+		}
 		for _, p := range m.Pages {
 			if slices.Contains([]string{"Mining", "Salvage", "Scanning"}, p.Name) {
 				t.Errorf("%s : la page %s doit avoir disparu", m.ID, p.Name)
 			}
-			if p.Name != "Flight" {
-				if len(p.Modes) != 0 {
-					t.Errorf("%s/%s : zone Mode OP inattendue", m.ID, p.Name)
+			if p.Name == "Flight" && !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.X == 1 && k.Y == m.Rows-1 && k.id() == "v_invoke_ping" }) {
+				t.Errorf("%s : PING attendu à droite d'ATC", m.ID)
+			}
+			if p.Name != "Ship" {
+				if len(p.Modes) != 0 || p.Name != "On Foot" && slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.Kind == "operator-mode" || strings.HasPrefix(k.Field, "wpn_") }) {
+					t.Errorf("%s/%s : touches de mode inattendues", m.ID, p.Name)
 				}
 				continue
 			}
-			taken, seen := map[[2]int]string{}, map[string]bool{}
-			for _, k := range p.Keys {
-				seen[k.id()] = true
-				for x := k.X; x < k.X+max(k.W, 1); x++ {
-					taken[[2]int{x, k.Y}] = k.id()
-				}
+			if p.Columns != m.Columns || p.Rows != m.Rows+1 || len(p.Dials) != 0 {
+				t.Errorf("%s/BORD : %d×%d, une rangée de plus que le modèle attendue", m.ID, p.Columns, p.Rows)
 			}
-			if at := [2]int{1, m.Rows - 1}; taken[at] != "v_invoke_ping" {
-				t.Errorf("%s : %q à droite d'ATC, PING attendu", m.ID, taken[at])
+			if got := ids(p.Keys, m.Rows, 0); got != "operator-mode "+aim {
+				t.Errorf("%s : rangée Mode OP %s", m.ID, got)
 			}
 			if len(p.Modes) != 3 {
 				t.Errorf("%s : %d modes, 3 attendus", m.ID, len(p.Modes))
 			}
 			for mode, w := range want[m.ID] {
-				got, hidden, places := []string{}, []string{}, map[[2]int]bool{}
-				for _, k := range p.Modes[mode] {
-					at := [2]int{k.X, k.Y}
-					got = append(got, fmt.Sprintf("%d,%d %s", k.X, k.Y, k.id()))
-					if taken[at] != "" {
-						hidden = append(hidden, taken[at])
-					}
-					if places[at] || seen[k.id()] {
-						t.Errorf("%s, mode %s : %s en double en %v", m.ID, mode, k.id(), at)
-					}
-					places[at] = true
-				}
-				if s := strings.Join(got, " | "); s != w {
-					t.Errorf("%s, mode %s : %s\nattendu : %s", m.ID, mode, s, w)
-				}
-				if s := strings.Join(hidden, " "); s != over[m.ID+" "+mode] {
-					t.Errorf("%s, mode %s : touches de PILOTE recouvertes %q, attendu %q", m.ID, mode, s, over[m.ID+" "+mode])
+				got := ids(p.Modes[mode], m.Rows, 1)
+				if got != w || len(strings.Fields(got)) != len(p.Modes[mode]) {
+					t.Errorf("%s, mode %s : %s\nattendu : %s", m.ID, mode, got, w)
 				}
 			}
 		}
@@ -568,7 +561,7 @@ func TestDeckModeZone(t *testing.T) {
 }
 
 // PILOTE : les dix voyants dans un seul bloc, dans l'ordre du cockpit, plus aucun voyant séparé ; aucune autre place
-// vide, aucune touche en double, dans aucun mode. Sur Mobile, le repli par blocs de colonnes ne le coupe pas.
+// vide, aucune touche en double. Sur Mobile, le repli par blocs de colonnes ne le coupe pas.
 func TestDeckLampBlock(t *testing.T) {
 	lamps := strings.Fields("ann_pwr ann_wpn ann_thr ann_shld ann_cool ann_qdrv ann_radr ann_prox ann_hit ann_misl")
 	at := map[string][3]int{"tablette": {0, 1, 4}, "mobile": {3, 1, 3}} // colonne, rangée, largeur
@@ -602,7 +595,7 @@ func TestDeckLampBlock(t *testing.T) {
 					shown[[2]int{k.X, k.Y}] = k.id() // la touche du mode remplace celle de PILOTE
 					cells += max(k.W, 1)
 				}
-				free := map[string]int{"tablette": 7, "mobile": 5}[m.ID] // PRÉCISION (Tablette, sur BORD), JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette), RÉGUL (sur BORD), ATC CARGO (sur ATC)
+				free := map[string]int{"tablette": 8, "mobile": 6}[m.ID] // MODE OP (sur BORD), PRÉCISION (Tablette, sur BORD), JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette), RÉGUL (sur BORD), ATC CARGO (sur ATC)
 				if mode == "" && cells != m.Columns*m.Rows-free {
 					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows-free)
 				}
@@ -618,8 +611,8 @@ func TestDeckLampBlock(t *testing.T) {
 	}
 }
 
-// PILOTE sur Tablette : QUANTIQUE en haut à droite, SORTIE dessous, ÉJECTION, protégée, sous MODE et seulement là, MODE OP
-// en bas. RÉGUL n'est que sur BORD. G-SAFE n'est que sur BORD. Sur Mobile, ÉJECTION est hors de la zone Mode OP : elle reste en minage.
+// PILOTE sur Tablette : QUANTIQUE en haut à droite, SORTIE dessous, ÉJECTION, protégée, sous MODE et seulement là.
+// RÉGUL n'est que sur BORD. G-SAFE n'est que sur BORD.
 func TestDeckPilotEject(t *testing.T) {
 	for _, m := range loadDeck(t).Decks {
 		at := map[string]map[[2]int]string{}
@@ -648,7 +641,7 @@ func TestDeckPilotEject(t *testing.T) {
 			}
 			continue
 		}
-		for place, id := range map[[2]int]string{{7, 0}: "quantum-drive", {7, 1}: "v_emergency_exit", {6, 3}: "operator-mode", {4, 1}: "", {5, 1}: "", {0, 0}: "shields+hull+h2_fuel+qt_fuel", {5, 3}: "v_target_hail", {6, 1}: "v_eject"} {
+		for place, id := range map[[2]int]string{{7, 0}: "quantum-drive", {7, 1}: "v_emergency_exit", {6, 3}: "", {4, 1}: "", {5, 1}: "", {0, 0}: "shields+hull+h2_fuel+qt_fuel", {5, 3}: "v_target_hail", {6, 1}: "v_eject"} {
 			if got := at["Flight"][place]; got != id {
 				t.Errorf("PILOTE %v : %s, attendu %s", place, got, id)
 			}
@@ -715,7 +708,7 @@ func TestDeckOnFootWithSocial(t *testing.T) {
 	}
 }
 
-// Page ARMES réunie avec BORD (Tablette) : plus de page à part, et BORD a ses commandes.
+// Page ARMES réunie avec BORD : plus de page à part, et BORD a ses commandes.
 func TestDeckWeaponsInShip(t *testing.T) {
 	want := []string{"wpn_gimbal", "wpn_stagger", "wpn_prec_lines", "wpn_single_pip", "wpn_lag_pip", "wpn_pip_fade", "wpn_magnified"}
 	for _, m := range loadDeck(t).Decks {
@@ -730,9 +723,6 @@ func TestDeckWeaponsInShip(t *testing.T) {
 				}
 			}
 		}
-		if m.ID != "tablette" {
-			continue
-		}
 		for _, f := range want {
 			if !ship[f] {
 				t.Errorf("%s : %s absent de BORD", m.ID, f)
@@ -741,7 +731,7 @@ func TestDeckWeaponsInShip(t *testing.T) {
 	}
 }
 
-// Page IFCS réunie avec BORD (Tablette) : grille du modèle, 8×4, sans bandes
+// Page IFCS réunie avec BORD (Tablette), sans bandes
 // tactiles ; chaque bande reste sur une autre page, sauf PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION, retirées partout.
 func TestDeckIFCSInShip(t *testing.T) {
 	want := []string{"ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe",
@@ -759,13 +749,10 @@ func TestDeckIFCSInShip(t *testing.T) {
 				}
 			}
 			if m.ID != "tablette" {
-				if p.Columns != 0 || p.Rows != 0 {
+				if p.Name != "Ship" && (p.Columns != 0 || p.Rows != 0) {
 					t.Errorf("%s/%s : grille de page %d×%d inattendue", m.ID, p.Name, p.Columns, p.Rows)
 				}
 				continue
-			}
-			if p.Name == "Ship" && (p.Columns != 0 || p.Rows != 0 || len(p.Dials) != 0) {
-				t.Errorf("%s/BORD : %d×%d, %d bandes ; grille du modèle (8×4) sans bande attendue", m.ID, p.Columns, p.Rows, len(p.Dials))
 			}
 			for _, dl := range p.Dials {
 				strips[dl.Dial] = true
@@ -794,7 +781,7 @@ func TestDeckIFCSInShip(t *testing.T) {
 func TestDeckSwitchRules(t *testing.T) {
 	d := loadDeck(t)
 	want := map[string]any{"pilot": "Flight", "crew": "Ship", "gunner": "Ship", "on_foot": "On Foot",
-		"mining": "Flight", "salvage": "Flight", "scanning": "Flight", "space": "same", "eva": "same",
+		"mining": "Ship", "salvage": "Ship", "scanning": "Ship", "space": "same", "eva": "same",
 		"switch_ms": 1000.0, "altitude_ms": 3000.0, "stale_s": 5.0, "dead_timeout_s": 30.0, "manual": "stay"}
 	for k, v := range want {
 		if d.Switch[k] != v {

@@ -309,7 +309,7 @@ function deckKeys(m, page) {
   const back = { x: 0, y: 0, kind: "back" };
   let mode = null, hidden = "";
   const setMode = (operator, seat, noPower) => {
-    // Sans énergie, la zone revient aux touches de PILOTE, sans celles du mode.
+    // Sans énergie, la zone revient aux touches de la page, sans celles du mode.
     const next = noPower ? "" : DeckCore.zoneMode(page, operator);
     const all = DeckCore.modeKeys(page, next), shown = all.filter((k) => DeckCore.keyShown(k, operator, seat, page, noPower));
     const without = all.filter((k) => !shown.includes(k)).map((k) => k.x + "," + k.y).join(" ");
@@ -324,7 +324,6 @@ function deckKeys(m, page) {
       const cell = deckKey(byPos.get(at), x, y, ctx);
       if (span.has(at)) cell.b.style.setProperty("--w", span.get(at));
       if (zone.has(at)) cell.b.dataset.zone = mode || "defaut";
-      if (mode && page.modes[mode].includes(byPos.get(at))) cell.b.classList.add("of-mode"); // touche du mode : signalée
       if (old) old.b.replaceWith(cell.b); else grid.append(cell.b);
       cells.set(at, cell);
     }

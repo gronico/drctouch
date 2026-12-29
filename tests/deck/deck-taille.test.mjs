@@ -58,13 +58,13 @@ test("chaque page de chaque modèle tient dans l'écran, avec ou sans la croix d
   }
 });
 
-test("Mobile : tout tient sur un téléphone, couché en 9×3 et debout en 3×9", () => {
+test("Mobile : tout tient sur un téléphone, couché en 9×3 et debout en 3×9 (BORD, avec sa rangée Mode OP : 9×4 et 5×8)", () => {
   const mobile = decks.find((d) => d.id === "mobile");
   for (const [w, h, min] of [[390, 844, 60], [360, 740, 50], [375, 667, 44], [360, 640, 44], [844, 390, 75], [740, 360, 65]]) {
     const m = DeckCore.fold(mobile, h > w), room = LayoutCore.room(w, h);
     for (const page of m.pages) {
       const k = open(m, room.w, room.h, [4, 4, 4, 4], page).k(), u = used(m, k, page), where = `${w} × ${h}, ${page.name}`;
-      assert.ok(k >= min, `${where} : touches de ${k} px`);
+      assert.ok(k >= (page.name === "Ship" && w > h ? Math.min(min, 54) : min), `${where} : touches de ${k} px`);
       assert.ok(u.w <= room.w - 8 && u.h <= room.h - 8, `${where} : ${u.w} × ${u.h} dans ${room.w} × ${room.h}`);
     }
   }
