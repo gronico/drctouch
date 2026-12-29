@@ -336,16 +336,18 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place. Changer de mode opérateur, au clavier ou avec la touche MODE OP, ne change jamais la page : sur BORD, tu restes sur BORD. L'atmosphère, un siège ou une place vide un instant ne la changent pas non plus. Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule ; la zone Mode OP, elle, suit toujours le jeu.
 
-**La zone Mode OP** (page PILOTE). Une partie des touches change avec le mode opérateur du jeu, celui de la touche MODE OP ; tout le reste de la page ne bouge pas. Sur Tablette, ce sont les six premières touches de la 4ᵉ ligne, et la dernière de la 3ᵉ :
+**La zone Mode OP** (page PILOTE). Une partie des touches change avec le mode opérateur du jeu, celui de la touche MODE OP ; tout le reste de la page ne bouge pas. Sur Tablette, ce sont les touches de la 4ᵉ ligne, de la deuxième à la sixième, et la dernière de la 3ᵉ :
 
 | Mode opérateur | Touches de la zone Mode OP (Tablette) |
 | --- | --- |
-| Tous les autres (vol, canons, quantique…), ou aucun | (vide), PING, ATC, ATC CARGO, HÉLER, AMARRAGE, PORTS |
-| Minage | FRAC/EXT (type de laser), MODULE 1 à 3, MOD PERM, LARGUER, ATC |
-| Récupération | RÉC CARD (cardan), MOD G, MOD D, MOD STR (modificateurs), RÉC FRAC (fracture), RÉC DÉS (désintégration), ATC |
-| Scan | PING, SCAN, FOCUS +, FOCUS −, ATC, HÉLER, AMARRAGE |
+| Tous les autres (vol, canons, quantique…), ou aucun | PING, deux places vides, HÉLER, AMARRAGE, PORTS |
+| Minage | MODULE 1 à 3, MOD PERM, LARGUER, FRAC/EXT (type de laser) |
+| Récupération | MOD G, MOD D, MOD STR (modificateurs), RÉC FRAC (fracture), RÉC DÉS (désintégration), RÉC CARD (cardan) |
+| Scan | SCAN, FOCUS +, FOCUS −, PING, HÉLER, AMARRAGE |
 
-Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces : le moteur quantique, ÉNERGIE, VTOL, HÉLER, PING, une place vide, SORTIE, AMPL LUM et ATC y laissent la place aux touches du mode, avec le faisceau de récupération en plus. ATC reste toujours en haut à droite ; en bas à droite, ÉNERGIE laisse la place au scan en minage et à la fracture en récupération. Un trait entoure les touches de la zone quand un mode les a changées. Elle change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui. Le ping automatique continue même quand la touche PING n'est pas affichée (minage et récupération sur Tablette, récupération sur Mobile) ; pour l'arrêter, reviens à un mode qui la montre, ou va sur À PIED (Tablette).
+**ATC** n'est pas dans la zone : elle est tout en bas à gauche de PILOTE dans tous les modes, et reste là sans énergie. Un appui court demande l'atterrissage ou le décollage ; garde le doigt 0,7 s pour la zone de chargement (ATC CARGO). La touche l'écrit : LONG : CARGO.
+
+Sur Mobile, la zone occupe huit places, à gauche et à droite sous les pouces : le moteur quantique, ÉNERGIE, VTOL, HÉLER, PING, une place vide, SORTIE et AMPL LUM y laissent la place aux touches du mode, avec le faisceau de récupération en plus. En bas à droite, ÉNERGIE laisse la place au scan en minage et à la fracture en récupération. Un trait entoure les touches de la zone quand un mode les a changées. Elle change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui. Le ping automatique continue même quand la touche PING n'est pas affichée (minage et récupération sur Tablette, récupération sur Mobile) ; pour l'arrêter, reviens à un mode qui la montre, ou va sur À PIED (Tablette).
 
 ![Zone Mode OP en mode minage](captures/deck-mode-minage.png)
 

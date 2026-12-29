@@ -66,24 +66,30 @@ function keyDanger(name) {
 }
 
 const KEY_KINDS = {
-  // Déclencher : une icône et le nom de l'action.
+  // Déclencher : une icône et le nom de l'action. long_action (ATC) : une autre action par un appui long, écrite sous le nom.
   trigger(k) {
     const frame = keyFrame("dk-trigger"), svg = k.long ? sv("g", { class: "dk-long-body" }, frame) : frame;
     const name = k.game_action;
     const label = k.label || actionLabel(name);
-    const { danger, held } = keyDanger(name), low = danger && !held ? 5 : 0; // sans « MAINTENIR », tout descend un peu
+    const { danger, held } = keyDanger(name), low = danger && !held ? 5 : 0, two = !!k.long_action; // sans « MAINTENIR », tout descend un peu
     // Icône de l'action (assets.toml de StarDeck), en rouge pour les dangereuses ;
     // sans icône, un rond.
     const glyph = DeckCore.actionGlyph(deck.data.actions, name);
-    if (glyph && !danger) sv("circle", { cx: 36, cy: 25, r: 19, class: "dk-medal" }, svg); // médaillon d'un habillage (Kruger)
-    if (glyph) svIcon(svg, glyph, danger ? 21 : 18, danger ? 5 + low : 7, danger ? 30 : 36, danger ? "danger" : "");
+    if (glyph && !danger && !two) sv("circle", { cx: 36, cy: 25, r: 19, class: "dk-medal" }, svg); // médaillon d'un habillage (Kruger)
+    if (glyph) svIcon(svg, glyph, danger || two ? 21 : 18, danger || two ? 5 + low : 7, danger || two ? 30 : 36, danger ? "danger" : "");
     else {
       sv("circle", { cx: 36, cy: danger ? 20 + low : 25, r: 12, class: "dk-glyph" }, svg);
       sv("circle", { cx: 36, cy: danger ? 20 + low : 25, r: 4, class: "dk-glyph-dot" }, svg);
     }
-    fitText(svText(svg, 36, danger ? 49 + low * 1.6 : 60, 13, "dk-name"), label, 13, 63);
+    fitText(svText(svg, 36, danger || two ? 49 + low * 1.6 : 60, 13, "dk-name"), label, 13, 63);
     if (danger) svSign(svg, 54, 4, 14);
     if (held) fitText(svText(svg, 36, 61, 9, "dk-sub"), "MAINTENIR", 9, 64);
+    if (two) {
+      const other = actionLabel(k.long_action);
+      fitText(svText(svg, 36, 62, 9, "dk-sub dk-other"), "LONG : " + (k.long_label || other), 9, 64);
+      sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
+      return { svg: frame, title: `${label} (appui long : ${other})`, danger, press: () => ({ button: sdkButton(name) }), long: () => ({ button: sdkButton(k.long_action) }), update() {} };
+    }
     return { svg: frame, title: label, danger, press: () => ({ button: sdkButton(name) }), update() {}, ...(k.long ? longState(frame, label, k.long) : {}) };
   },
 

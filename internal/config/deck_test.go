@@ -56,6 +56,8 @@ type deckKey struct {
 	X, Y                int
 	Kind, Field, Target string
 	Long                string
+	LongAction          string                     `json:"long_action"` // autre action, par un appui long
+	LongLabel           string                     `json:"long_label"`
 	Button              string                     // bouton d'actions.json (BOOST)
 	Hold                string                     // réglage basculé par un appui long
 	Tap                 string                     // action d'un appui court, l'état affiché passant sur l'appui long
@@ -353,6 +355,30 @@ func TestDeckMobile(t *testing.T) {
 	}
 }
 
+// ATC et ATC CARGO en une touche, tout en bas à gauche de PILOTE, hors de la zone Mode OP : elle y est dans tous les modes.
+func TestDeckATC(t *testing.T) {
+	for _, m := range loadDeck(t).Decks {
+		p := m.Pages[slices.IndexFunc(m.Pages, func(p deckPage) bool { return p.Name == "Flight" })]
+		n := 0
+		for _, k := range p.all() {
+			if k.GameAction == "v_atc_loading_area_request" {
+				t.Errorf("%s : ATC CARGO encore à part", m.ID)
+			}
+			if k.X == 0 && k.Y == m.Rows-1 {
+				n++
+				if k.Kind != "trigger" || k.GameAction != "v_atc_request" || k.LongAction != "v_atc_loading_area_request" || k.LongLabel != "CARGO" || k.Hold+k.Long != "" {
+					t.Errorf("%s : ATC attendue en bas à gauche, %+v", m.ID, k)
+				}
+			} else if k.GameAction == "v_atc_request" || k.LongAction != "" {
+				t.Errorf("%s : %s en %d,%d", m.ID, k.id(), k.X, k.Y)
+			}
+		}
+		if n != 1 {
+			t.Errorf("%s : %d touches en bas à gauche, une seule attendue, dans aucun mode", m.ID, n)
+		}
+	}
+}
+
 // PING : appui long pour le ping automatique, sur toutes ses touches et aucune autre.
 func TestDeckPingLong(t *testing.T) {
 	for _, m := range loadDeck(t).Decks {
@@ -450,21 +476,21 @@ func TestDeckHold(t *testing.T) {
 	}
 }
 
-// Zone Mode OP de PILOTE : à chaque mode ses touches, toujours aux mêmes places, avec ATC partout ; les
+// Zone Mode OP de PILOTE : à chaque mode ses touches, toujours aux mêmes places ; ATC est dehors ; les
 // pages MINAGE, RÉCUP et SCAN ont disparu. Le reste de la page (MODE OP) n'en fait pas partie.
 func TestDeckModeZone(t *testing.T) {
 	want := map[string]map[string]string{
 		"tablette": {
-			"":         "v_toggle_all_portlocks v_invoke_ping v_atc_request v_atc_loading_area_request v_target_hail v_toggle_docking_request",
-			"MINING":   "v_atc_request v_toggle_mining_laser_type v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_jettison_volatile_cargo",
-			"SALVAGE":  "v_atc_request v_salvage_toggle_gimbal_mode v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right v_salvage_cycle_modifiers_structural v_salvage_focus_fracture v_salvage_focus_disintegrate",
-			"SCANNING": "v_toggle_docking_request v_invoke_ping v_scanning_trigger_scan v_inc_scan_focus_level v_dec_scan_focus_level v_atc_request v_target_hail",
+			"":         "v_toggle_all_portlocks v_invoke_ping v_target_hail v_toggle_docking_request",
+			"MINING":   "v_toggle_mining_laser_type v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_jettison_volatile_cargo",
+			"SALVAGE":  "v_salvage_toggle_gimbal_mode v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right v_salvage_cycle_modifiers_structural v_salvage_focus_fracture v_salvage_focus_disintegrate",
+			"SCANNING": "v_toggle_docking_request v_scanning_trigger_scan v_inc_scan_focus_level v_dec_scan_focus_level v_invoke_ping v_target_hail",
 		},
 		"mobile": {
-			"":         "quantum-drive v_atc_request vtol v_target_hail v_invoke_ping v_emergency_exit light_amp pwr_all",
-			"MINING":   "v_toggle_mining_laser_type v_atc_request v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_scanning_trigger_scan",
-			"SALVAGE":  "v_salvage_toggle_gimbal_mode v_atc_request v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_salvage_focus_fracture",
-			"SCANNING": "v_scanning_trigger_scan v_atc_request v_inc_scan_focus_level v_target_hail v_invoke_ping v_dec_scan_focus_level v_emergency_exit light_amp pwr_all",
+			"":         "quantum-drive vtol v_target_hail v_invoke_ping v_emergency_exit light_amp pwr_all",
+			"MINING":   "v_toggle_mining_laser_type v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_scanning_trigger_scan",
+			"SALVAGE":  "v_salvage_toggle_gimbal_mode v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_salvage_focus_fracture",
+			"SCANNING": "v_scanning_trigger_scan v_inc_scan_focus_level v_target_hail v_invoke_ping v_dec_scan_focus_level v_emergency_exit light_amp pwr_all",
 		},
 	}
 	line := func(keys []deckKey, places map[[2]int]bool) string {
@@ -550,7 +576,7 @@ func TestDeckLampBlock(t *testing.T) {
 					shown[[2]int{k.X, k.Y}] = k.id() // la touche du mode remplace celle de PILOTE
 					cells += max(k.W, 1)
 				}
-				free := map[string]int{"tablette": 5, "mobile": 4}[m.ID] // JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette), RÉGUL (sur BORD)
+				free := map[string]int{"tablette": 6, "mobile": 5}[m.ID] // JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette), RÉGUL (sur BORD), ATC CARGO (sur ATC)
 				if mode == "" && cells != m.Columns*m.Rows-free {
 					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows-free)
 				}

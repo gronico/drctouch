@@ -125,7 +125,7 @@ try {
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
   await waitFor(async () => (await keyText(page, 1, 0)) !== speed, "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+% \| COQUE \| 97%/], [3, 0, /CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /MODE \| SCM/], [5, 1, /PRÉCISION/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /ÉJECTION/], [7, 1, /SORTIE/], [6, 3, /MODE OP \| VOL/]]) {
+  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+% \| COQUE \| 97%/], [3, 0, /CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /MODE \| SCM/], [5, 1, /PRÉCISION/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /ÉJECTION/], [7, 1, /SORTIE/], [0, 3, /ATC \| LONG : CARGO/], [6, 3, /MODE OP \| VOL/]]) {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   // Bloc de voyants : les dix, allumés, rien de coupé, sur la place prévue, et rien au toucher.
@@ -220,21 +220,21 @@ try {
   await waitFor(async () => (await zoneMode(page)) === "MINING", "zone Mode OP sur le minage", 5000);
   const delay = Date.now() - t0;
   console.log("zone Mode OP sur le minage :", delay, "ms");
-  if ((await page.locator(".dk-key").count()) !== 29 || (await page.locator(".dk-key[data-zone]").count()) !== 7) fail("zone Mode OP : 7 touches sur 29");
+  if ((await page.locator(".dk-key").count()) !== 29 || (await page.locator(".dk-key[data-zone]").count()) !== 6) fail("zone Mode OP : 6 touches sur 29");
   await instruments("mode minage");
   if (delay < 900) fail("la zone Mode OP doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, "deck-mode-minage.png") });
-  // Récupération et scan : seule la zone change ; ATC à la dernière place de RÉCUP.
+  // Récupération et scan : seule la zone change ; ATC reste en bas à gauche.
   await page.evaluate(() => { window.__kept = [...document.querySelectorAll(".dk-key:not([data-zone])")]; });
   for (const [name, op, shot] of [["salvage", "SALVAGE", "recup"], ["scan", "SCANNING", "scan"]]) {
     await setMode(page, name);
     await waitFor(async () => (await zoneMode(page)) === op, "zone Mode OP : " + op, 5000);
-    if (op === "SALVAGE" && !/ATC/.test(await keyText(page, 7, 2))) fail("RÉCUP : ATC attendu, " + (await zoneText(page)));
+    if (!/ATC \| LONG : CARGO/.test(await keyText(page, 0, 3))) fail(name + " : ATC attendu en bas à gauche, " + (await zoneText(page)));
     await page.waitForTimeout(300);
     await page.screenshot({ path: join(shots, `deck-mode-${shot}.png`) });
   }
-  if (!(await page.evaluate(() => window.__kept.length === 22 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
+  if (!(await page.evaluate(() => window.__kept.length === 23 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
   // Plus de bouton Auto : la pastille « Jeu connecté » coupe le changement automatique.
   if (await page.locator(".dk-auto").count()) fail("le bouton Auto du Deck doit avoir disparu");
   await page.click("#link");
@@ -403,9 +403,9 @@ try {
   await footFree("téléphone couché");
   await pp.waitForTimeout(500);
   await pp.screenshot({ path: join(shots, "deck-telephone-couche.png") });
-  // Zone Mode OP sur Mobile : neuf places, couché puis debout.
+  // Zone Mode OP sur Mobile : huit places, couché puis debout.
   await setMode(pp, "mining");
-  await waitFor(async () => (await zoneMode(pp)) === "MINING" && (await pp.locator(".dk-key[data-zone]").count()) === 9, "téléphone : zone Mode OP sur le minage", 5000);
+  await waitFor(async () => (await zoneMode(pp)) === "MINING" && (await pp.locator(".dk-key[data-zone]").count()) === 8, "téléphone : zone Mode OP sur le minage", 5000);
   await checkGrid("9×3", "Flight", "téléphone couché, minage");
   await pp.screenshot({ path: join(shots, "deck-mode-minage-telephone.png") });
   await pp.setViewportSize({ width: 390, height: 844 });

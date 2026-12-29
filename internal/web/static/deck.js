@@ -288,6 +288,7 @@ function deckKey(k, x, y, ctx) {
   const r = make(k, ctx);
   b.dataset.kind = k.kind;
   if (r.danger) b.classList.add("danger");
+  if (k.long_action) b.classList.add("two"); // deux textes : pas d'hexagone sur Gatac
   b.append(r.svg);
   b.title = r.title || "";
   b.setAttribute("aria-label", r.title || k.kind);

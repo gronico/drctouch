@@ -14,7 +14,7 @@
   const NAMES = { ANVL: "Anvil", AEGS: "Aegis", ARGO: "Argo", CNOU: "Consolidated", DRAK: "Drake", KRIG: "Kruger", MRAI: "Mirai", ORIG: "Origin", RSI: "RSI", BANU: "Banu", GAMA: "Gatac", CRUS: "Crusader", MISC: "MISC", ESPR: "Esperia", GRIN: "Greycat", XNAA: "Aopoa", VNCL: "Vanduul", TMBL: "Tumbril" };
   // Textes du Deck dans chaque habillage (deck-svg.js) : police de polices.css, échelle des tailles, largeur moyenne d'un
   // caractère tant que la police n'est pas chargée, interlettrage ; tag et half : dessin d'un nom, seul ou par deux dans une
-  // touche ; label : place d'un nom ; plate : valeur toujours sur une plaque ; zeros : zéros de tête atténués ; quote : chevrons.
+  // touche ; label : place d'un nom ; long : place de l'appui long (ATC) ; plate : valeur toujours sur une plaque ; zeros : zéros de tête atténués ; quote : chevrons.
   const LOOKS = {
     anvil: { font: "Quantico", scale: 0.94, char: 0.65, ls: 0.01, plate: true },
     aegis: { font: "Saira Semi Condensed", scale: 1.02, char: 0.58, ls: 0.01, tag: "tab", half: "bar", label: 58 },
@@ -32,7 +32,7 @@
     esperia: { font: "Rajdhani", scale: 1.12, char: 0.54, ls: 0.02 },
     greycat: { font: "Orbitron", scale: 0.8, char: 0.82, ls: 0.01, tag: "box", label: 58 },
     aopoa: { font: "Jura", scale: 1, char: 0.67, ls: 0.01, label: 52 },
-    vanduul: { font: "Iceberg", scale: 1.12, char: 0.58, ls: 0.03, label: 46, name: 58 },
+    vanduul: { font: "Iceberg", scale: 1.12, char: 0.58, ls: 0.03, label: 46, name: 58, long: 56 },
     tumbril: { font: "Electrolize", scale: 0.97, char: 0.68, ls: 0.01 },
   };
   // Chiffres affichés par les mesures à zéros de tête (champs de deck.json).

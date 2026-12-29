@@ -23,7 +23,7 @@ const deckLook = () => (typeof theme !== "undefined" && typeof SkinCore !== "und
 function drawText(node, look) {
   const [t, base, width] = node.fit, cls = String(node.getAttribute("class") || "");
   const label = cls.includes("dk-label"), half = !!(node.parentNode && node.parentNode.dataset && String(node.parentNode.getAttribute("class")).includes("dk-half"));
-  const room = !look ? width : width >= 66 && !label ? 63 : label && !half && look.label ? Math.min(width, look.label) : cls.includes("dk-name") && look.name ? Math.min(width, look.name) : width;
+  const room = !look ? width : width >= 66 && !label ? 63 : label && !half && look.label ? Math.min(width, look.label) : cls.includes("dk-name") && look.name ? Math.min(width, look.name) : cls.includes("dk-other") && look.long ? Math.min(width, look.long) : width;
   const lead = look && look.zeros && node.field ? SkinCore.leadingZeros(node.field, String(t)) : "", quote = look && look.quote && node.quote && t !== DeckCore.NO_DATA;
   const f = DeckCore.fitText(quote ? "›" + t + "‹" : lead + (t ?? ""), base, room, look && { scale: half ? Math.min(1, look.scale) : look.scale, em: (s) => textEm(s, look) });
   if (lead && f.text.startsWith(lead)) {

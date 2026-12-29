@@ -262,6 +262,7 @@ var previousDefaults = map[string][]string{
 		"62d51da667ac25157a2277a463726ffc37d8364b1c19602c285823f22f2f3d24", // develop af86d0b (TRAIN en SORTI et RENTRÉ)
 		"83508dc21f9aea75efb0c03a0481faacf75ee753414a718dbbd2e8d0f208a052", // develop 2b34994 (LIM − et LIM + sur BORD)
 		"17458d7c62718526793a047fb49dcd5f748ca438e125ac097c433a70a11548ca", // develop e69b925 (avant ÉNERGIE en bas à droite de PILOTE)
+		"8e4942e0aaaeed42295ac483ea5d0e28e87d698b3feb82751150482c9f6260b9", // develop 8e5cf84 (ATC et ATC CARGO à part sur PILOTE)
 	},
 }
 

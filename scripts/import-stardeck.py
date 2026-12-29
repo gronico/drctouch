@@ -88,9 +88,9 @@ IFCS_ORDER = [
 # droite, jauges, voyants et statut au centre. Dans les dossiers, 0,0 reste à RETOUR (deck.js).
 MOBILE_PAGES = {
     "Flight": [
-        "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode v_atc_request",
+        "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode transformation",
         "gear vtol lights annunciators . . v_eject v_target_hail v_invoke_ping",
-        "transformation . boost v_toggle_docking_request . v_atc_loading_area_request v_emergency_exit light_amp v_flightready",
+        "v_atc_request . boost v_toggle_docking_request . . v_emergency_exit light_amp v_flightready",
     ],
     "Ship": [
         "pwr_shields pwr_engines pwr_weapons Settings . wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
@@ -143,13 +143,13 @@ SHIP_ROWS = [
 ]
 
 # Zone Mode OP de PILOTE sur Mobile : ses places (colonne, rangée), puis leurs touches pour chaque mode.
-MOBILE_ZONE = [(1, 0), (8, 0), (1, 1), (7, 1), (8, 1), (1, 2), (6, 2), (7, 2), (8, 2)]
+MOBILE_ZONE = [(1, 0), (1, 1), (7, 1), (8, 1), (1, 2), (6, 2), (7, 2), (8, 2)]
 MOBILE_MODES = {
-    "MINING": "v_toggle_mining_laser_type v_atc_request v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping "
+    "MINING": "v_toggle_mining_laser_type v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping "
               "v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_scanning_trigger_scan",
-    "SALVAGE": "v_salvage_toggle_gimbal_mode v_atc_request v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate "
+    "SALVAGE": "v_salvage_toggle_gimbal_mode v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate "
                "v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_salvage_focus_fracture",
-    "SCANNING": "v_scanning_trigger_scan v_atc_request v_inc_scan_focus_level v_target_hail v_invoke_ping "
+    "SCANNING": "v_scanning_trigger_scan v_inc_scan_focus_level v_target_hail v_invoke_ping "
                 "v_dec_scan_focus_level v_emergency_exit light_amp v_flightready",
 }
 
@@ -184,6 +184,8 @@ MOBILE_EXTRA = [
 
 # Automatisme du PC allumé ou éteint par un appui long sur une touche (« long », comme dans layout.json).
 LONG_PRESS = {"v_invoke_ping": "autoping"}
+# Touche de PILOTE qui en réunit deux : l'autre action part par un appui long, écrit sur la touche (« long_label »).
+LONG_ACTION = {"v_atc_request": ("v_atc_loading_area_request", "CARGO")}
 
 # Réglage du vaisseau basculé par un appui long sur une jauge de PILOTE (« hold ») ; sa touche quitte la page.
 HOLD_PRESS = {"speed": "ifcs_speed_limiter"}
@@ -536,6 +538,24 @@ def place_power(decks: list) -> None:
         flight["keys"].sort(key=lambda k: (k["y"], k["x"]))
 
 
+def place_atc(decks: list) -> None:
+    """ATC tout en bas à gauche de PILOTE, dans tous les modes ; ATC CARGO passe sur son appui long. La touche que chaque
+    mode mettait là prend la place qu'ATC y avait."""
+    for d in decks:
+        flight = next(p for p in d["pages"] if p["name"] == "Flight")
+        flight["keys"] = [k for k in flight["keys"] if k.get("game_action") != "v_atc_loading_area_request"]
+        atc = next(k for k in flight["keys"] if k.get("game_action") == "v_atc_request")
+        atc["x"], atc["y"] = 0, 3
+        flight["keys"].sort(key=lambda k: (k["y"], k["x"]))
+        for keys in flight["modes"].values():
+            old = next(k for k in keys if k.get("game_action") == "v_atc_request")
+            keys.remove(old)
+            for k in keys:
+                if (k["x"], k["y"]) == (0, 3):
+                    k["x"], k["y"] = old["x"], old["y"]
+            keys.sort(key=lambda k: (k["y"], k["x"]))
+
+
 # Jauges réunies dans une touche (group_gauges), par page : le type, ses jauges, puis sa place sur la Tablette et sur Mobile.
 # « gauge-list » : des lignes, sur deux cases.
 GAUGE_GROUPS = {
@@ -691,6 +711,7 @@ def main() -> int:
     swap_exit(decks)
     drop_status(decks)
     place_power(decks)
+    place_atc(decks)
     build_mobile(decks)
     group_gauges(decks)
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
@@ -704,6 +725,8 @@ def main() -> int:
     for flight in [p for d in decks for p in d["pages"] if p["name"] == "Flight"]:
         flight["keys"] = [k for k in flight["keys"] if k.get("field") not in HOLD_PRESS.values()]
         for k in flight["keys"]:
+            if k.get("game_action") in LONG_ACTION:
+                k["long_action"], k["long_label"] = LONG_ACTION[k["game_action"]]
             if k.get("field") in HOLD_PRESS:
                 k["hold"] = HOLD_PRESS[k["field"]]
             if k["kind"] == "boost":

@@ -196,7 +196,7 @@ const made = deckKeys(model, flight);
       assert.equal(b === before[i], !zone.has(place(b)), `${model.id} ${place(b)}`);
       assert.equal(b.dataset.zone, zone.has(place(b)) ? "MINING" : undefined);
     }
-    assert.equal(g.keys.length, size + 1, "les anciennes touches ne sont plus redessinées");
+    assert.equal(g.keys.length, size + (model.id === "tablette" ? 2 : 1), "les anciennes touches ne sont plus redessinées");
     assert.ok(g.keys.some((x) => x.k.game_action === "v_mining_use_consumable1") && g.keys.some((x) => x.k.tap === "v_flightready") === (model.id === "tablette"), "ÉNERGIE : hors de la zone sur Tablette");
     assert.equal(g.step(seat("MINING"), 6000), false, "même mode : rien");
     // Sorti du siège : plus de mode, la ligne de PILOTE revient.
@@ -334,6 +334,19 @@ test("ÉNERGIE : appui court prêt au vol, appui long énergie, dont le voyant d
       assert.equal(r.press().button, "sdk:v_flightready"); assert.equal(r.long().button, "sdk:v_power_toggle");
     }
     assert.match(key.title, /Énergie du vaisseau : coupé, appui long pour allumer/);
+  }
+});
+
+test("ATC : appui court ATC, appui long ATC CARGO, écrit sur la touche, même sans énergie", () => {
+  const all = allKeys.filter((x) => x.k.long_action);
+  assert.ok(all.length >= 2, "PILOTE sur chaque modèle");
+  for (const { k, ctx } of all) {
+    const r = KEY_KINDS[k.kind](k, ctx);
+    assert.equal(r.press().button, "sdk:v_atc_request"); assert.equal(r.long().button, "sdk:v_atc_loading_area_request");
+    assert.match(r.svg.one("dk-name").textContent, /^v_atc_/, "nom de l'action"); assert.equal(r.svg.one("dk-sub").textContent, "LONG : CARGO");
+    assert.equal(r.svg.all("dk-long-ring").length, 1, "contour de l'appui long");
+    assert.equal(r.title, "v_atc_request (appui long : v_atc_loading_area_request)");
+    assert.equal(page.DeckCore.keyShown(k, "COMBAT", "pilot", { name: "Flight" }, true), true, "énergie coupée");
   }
 });
 
