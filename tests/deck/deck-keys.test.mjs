@@ -172,6 +172,19 @@ test("VITESSE : appui long pour le limiteur, pastille LIM quand le jeu le dit al
   assert.deepEqual(show({ "vehicle.flight.settings.ifcs_core.enabled": true }), ["na", "120"]); assert.match(key.title, /non disponible/);
 });
 
+test("deux jauges dans une touche : chacune sa valeur, sa barre et son niveau, rien à toucher", () => {
+  const I = "vehicle.flight.instruments.", pairs = allKeys.filter((x) => x.k.kind === "gauge-pair");
+  assert.equal(pairs.length, 4, "boucliers et coque, H2 et quantique, sur chaque modèle");
+  const { k, ctx } = pairs.find((x) => x.k.gauges[0].field === "h2_fuel"), r = KEY_KINDS[k.kind](k, ctx), halves = r.svg.all("dk-half");
+  const show = (v) => { r.update(reader(v).rc); return halves.map((h) => h.one("dk-value").textContent + " " + (h.dataset.level || "-")); };
+  assert.deepEqual(halves.map((h) => h.one("dk-label").textContent), ["CARB H2", "CARB QT"]);
+  assert.deepEqual(show({ [I + "hydrogen_fuel"]: 0.82, [I + "quantum_fuel"]: 0.15 }), ["82% -", "15% danger"], "alerte sur une moitié seulement");
+  assert.deepEqual(show({ [I + "hydrogen_fuel"]: 0.4, [I + "quantum_fuel"]: 1 }), ["40% warning", "100% -"]);
+  const { rc } = reader({ [I + "hydrogen_fuel"]: 0.82 }); rc.optional.add(I + "quantum_fuel"); r.update(rc);
+  assert.equal(halves[0].one("dk-value").textContent, "82%"); assert.doesNotMatch(halves[1].one("dk-value").textContent, /\d/, "valeur non donnée : un tiret, l'autre reste lisible"); assert.equal(halves[1].dataset.level, "");
+  assert.equal(r.press, null); assert.equal(r.title, "Carburant hydrogène et Carburant quantique");
+});
+
 test("zone INSTRUMENTS : toutes les mesures, un tiret pour celle qui manque, aucun geste", () => {
   const I = "vehicle.flight.instruments.", d = makeDial({ dial: "instruments" }, "x", false), cells = d.node.all("dk-instr");
   const shown = (values) => { const { rc, read } = reader(values); d.update(rc); for (const p of read) assert.ok(d.needs.some((n) => under(p, n)), p + " lu sans être annoncé"); return d.node.all("dk-instr-v").map((v) => v.textContent).join(" | "); };

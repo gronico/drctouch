@@ -125,7 +125,7 @@ try {
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
   await waitFor(async () => (await keyText(page, 1, 0)) !== speed, "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+%/], [3, 0, /COQUE \| 97%/], [4, 0, /H2 \| 82%/], [6, 0, /MODE \| SCM/], [4, 1, /ÉJECTION/], [5, 1, /ESP/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /RÉGUL/], [7, 1, /SORTIE URG/], [6, 3, /MODE OP \| VOL/]]) {
+  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+% \| COQUE \| 97%/], [3, 0, /CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /MODE \| SCM/], [4, 1, /ÉJECTION/], [5, 1, /ESP/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /RÉGUL/], [7, 1, /SORTIE URG/], [6, 3, /MODE OP \| VOL/]]) {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   // Bloc de voyants : les dix, allumés, rien de coupé, sur la place prévue, et rien au toucher.
@@ -300,7 +300,7 @@ try {
     const res = await r.fetch(), d = await res.json(), flight = d.decks.find((m) => m.id === "tablette").pages.find((p) => p.name === "Flight");
     d.decks[0].pages.find((p) => p.name === "On Foot").dials = [{ at: 0, dial: "encoder-pilot" }];
     d.decks.push({ id: "perso", label: "Perso", columns: 4, rows: 2, encoders: 4, pages: [{ name: "Flight", label: "PILOTE",
-      keys: flight.keys.slice(0, 8).map((k, i) => ({ ...k, x: i % 4, y: Math.floor(i / 4) })),
+      keys: flight.keys.filter((k) => !k.w).slice(0, 8).map((k, i) => ({ ...k, x: i % 4, y: Math.floor(i / 4) })),
       dials: ["encoder-pilot", "encoder-navigation", "encoder-mission", "encoder-instruments"].map((dial, at) => ({ at, dial })) }] });
     await r.fulfill({ contentType: "application/json", body: JSON.stringify(d) });
   });

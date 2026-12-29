@@ -364,6 +364,10 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-svg[data-level="warning"] .dk-value, .dk-svg[data-level="warn"] .dk-value { fill: var(--warn); }
 .dk-svg[data-level="danger"] .dk-value, .dk-svg[data-level="critical"] .dk-value, .dk-svg[data-level="bad"] .dk-value { fill: var(--bad); }
 .dk-svg[data-level="ok"] .dk-value { fill: var(--ok); }
+/* Deux jauges dans une touche : chaque moitié a son niveau. */
+.dk-pair-line { stroke: var(--line); stroke-width: 1; }
+.dk-half[data-level="warning"] .dk-value { fill: var(--warn); } .dk-half:is([data-level="danger"], [data-level="critical"]) .dk-value { fill: var(--bad); }
+.dk-half[data-level="critical"] { animation: dk-pulse 1s ease-in-out infinite; }
 .dk-svg[data-level="critical"], .dk-svg.pulse { animation: dk-pulse 1s ease-in-out infinite; }
 .dk-glyph { fill: none; stroke: var(--text); stroke-width: 2.5; } .dk-glyph-dot { fill: var(--text); }
 .dk-arrow { fill: none; stroke: var(--soft); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; } .dk-arrow.big { stroke: var(--text); stroke-width: 5; }

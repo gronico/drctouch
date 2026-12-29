@@ -167,6 +167,26 @@ const KEY_KINDS = {
     };
   },
 
+  // Deux jauges dans une touche, l'une sous l'autre : le nom, puis la barre et la valeur. Chacune a ses seuils et sa couleur.
+  "gauge-pair"(k) {
+    const svg = keyFrame("dk-gauge dk-pair"), long = [];
+    sv("path", { d: "M5 36H67", class: "dk-pair-line" }, svg);
+    const halves = (k.gauges || []).slice(0, 2).map((g, i) => {
+      const f = fieldOf(g.field) || {}, st = g.settings || {}, y = 36 * i, half = sv("g", { class: "dk-half" }, svg);
+      const name = svText(half, 36, y + 13, 10.5, "dk-label"), val = svText(half, 49, y + 30, 18, "dk-value");
+      fitText(name, g.label || f.label || g.field, 10.5, 64);
+      const draw = svLevel(half, st.progress_style === "segments" ? 5 : 1, { x: 5, y: y + 19, w: 23, h: 9 });
+      long.push(f.long || f.label || g.field);
+      return (rc) => {
+        const raw = DeckCore.read(f, rc), lv = DeckCore.level(f, raw, st);
+        fitText(val, DeckCore.format(f, raw, "key"), 18, 38);
+        half.dataset.level = lv;
+        draw(DeckCore.ratio(f, raw, st), LEVEL_COLOR[lv]);
+      };
+    });
+    return { svg, title: long.join(" et "), press: null, update(rc) { for (const h of halves) h(rc); } };
+  },
+
   annunciator(k) {
     const f = fieldOf(k.field) || {};
     const svg = keyFrame("dk-ann");
@@ -442,6 +462,7 @@ function keyNeeds(k) {
   const f = (id) => DeckCore.needs(fieldOf(id));
   switch (k.kind) {
     case "gauge": return k.hold ? [...f(k.field), ...f(k.hold)] : f(k.field);
+    case "gauge-pair": return (k.gauges || []).flatMap((g) => f(g.field));
     case "state-toggle": case "annunciator": return f(k.field);
     case "annunciators": return (k.fields || []).flatMap(f);
     case "boost": return ["vehicle.flight.instruments.boost"];

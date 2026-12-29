@@ -58,12 +58,26 @@ type deckKey struct {
 	Hold                string // réglage basculé par un appui long
 	GameAction          string `json:"game_action"`
 	Also                []string
-	W                   int      // largeur en cases ; 0 : une
-	Fields              []string // bloc de voyants
+	W                   int                      // largeur en cases ; 0 : une
+	Fields              []string                 // bloc de voyants
+	Gauges              []struct{ Field string } // deux jauges dans une touche
 	Settings            map[string]any
 }
 
-func (k deckKey) id() string { return cmp.Or(k.Field, k.GameAction, k.Target, k.Kind) }
+func (k deckKey) id() string {
+	if len(k.Gauges) > 0 {
+		return strings.Join(k.gauges(), "+")
+	}
+	return cmp.Or(k.Field, k.GameAction, k.Target, k.Kind)
+}
+
+func (k deckKey) gauges() []string {
+	out := []string{}
+	for _, g := range k.Gauges {
+		out = append(out, g.Field)
+	}
+	return out
+}
 
 // all : les touches d'une page, avec celles de tous les modes de sa zone Mode OP.
 func (p deckPage) all() []deckKey {
@@ -95,7 +109,7 @@ func loadDeck(t testing.TB) deckFile {
 var deckKinds = map[string]bool{
 	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
 	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
-	"annunciators": true, "operator-mode": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
+	"annunciators": true, "gauge-pair": true, "operator-mode": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
 }
 
 // Molettes que deck.js sait dessiner.
@@ -177,7 +191,7 @@ func TestDeckProfiles(t *testing.T) {
 				if k.Kind == "trigger" && !official[k.GameAction] {
 					t.Errorf("%s %s : action %q absente de la liste officielle", where, at, k.GameAction)
 				}
-				for _, f := range append(slices.Clone(k.Fields), k.Field) {
+				for _, f := range append(append(slices.Clone(k.Fields), k.gauges()...), k.Field) {
 					if _, ok := d.Fields[f]; f != "" && !ok {
 						t.Errorf("%s %s : valeur %q absente du catalogue", where, at, f)
 					}
@@ -519,8 +533,8 @@ func TestDeckLampBlock(t *testing.T) {
 					shown[[2]int{k.X, k.Y}] = k.id() // la touche du mode remplace celle de PILOTE
 					cells += max(k.W, 1)
 				}
-				if mode == "" && cells != m.Columns*m.Rows-1 { // place de JEU, dans le bandeau du bas
-					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows-1)
+				if mode == "" && cells != m.Columns*m.Rows-3 { // places de JEU (bandeau du bas), de COQUE et de CARB QT (deux jauges par touche)
+					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows-3)
 				}
 				seen := map[string]bool{}
 				for _, id := range shown {
@@ -549,6 +563,14 @@ func TestDeckPilotEject(t *testing.T) {
 		}
 		if slices.Contains(where["ifcs_g_safe"], "Flight") || !slices.Contains(where["ifcs_g_safe"], "Ship") || !slices.Equal(where["v_eject"], []string{"Flight"}) {
 			t.Errorf("%s : G-SAFE sur %v, ÉJECTION sur %v", m.ID, where["ifcs_g_safe"], where["v_eject"])
+		}
+		for id, x := range map[string]int{"shields+hull": 2, "h2_fuel+qt_fuel": 3} { // deux jauges par touche
+			if m.ID == "mobile" {
+				x = map[int]int{2: 3, 3: 5}[x]
+			}
+			if at["Flight"][[2]int{x, 0}] != id || !slices.Equal(where[id], []string{"Flight"}) {
+				t.Errorf("%s : %s attendu en %d,0 de PILOTE : %v", m.ID, id, x, at["Flight"])
+			}
 		}
 		if m.ID != "tablette" {
 			if at["Flight"][[2]int{6, 1}] != "v_eject" || at["Ship"][[2]int{3, 2}] != "v_emergency_exit" {

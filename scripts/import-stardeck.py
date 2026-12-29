@@ -517,6 +517,25 @@ def drop_status(decks: list) -> None:
         p["keys"] = [k for k in p["keys"] if k["kind"] != "status"]
 
 
+# Jauges de PILOTE réunies deux par deux (pair_gauges), et leurs places sur la Tablette.
+GAUGE_PAIRS = [
+    [{"field": "shields", "settings": {"visual": "progress", "progress_style": "segments"}}, {"field": "hull"}],
+    [{"field": "h2_fuel", "label": "CARB H2"}, {"field": "qt_fuel"}],
+]
+
+
+def pair_gauges(decks: list) -> None:
+    """Boucliers et coque, puis H2 et quantique : une touche à deux jauges à la place de la première, l'autre reste vide.
+    Sur la Tablette, les deux touches se suivent."""
+    for d in decks:
+        flight = next(p for p in d["pages"] if p["name"] == "Flight")
+        for i, pair in enumerate(GAUGE_PAIRS):
+            first, second = (next(k for k in flight["keys"] if k.get("field") == g["field"]) for g in pair)
+            x = 2 + i if d["id"] == "tablette" else first["x"]
+            flight["keys"][flight["keys"].index(first)] = {"x": x, "y": first["y"], "kind": "gauge-pair", "gauges": pair}
+            flight["keys"].remove(second)
+
+
 def all_keys(p: dict) -> list:
     """Touches d'une page, avec celles de tous les modes de sa zone Mode OP."""
     return p["keys"] + [k for keys in p.get("modes", {}).values() for k in keys]
@@ -639,6 +658,7 @@ def main() -> int:
     swap_exit(decks)
     drop_status(decks)
     build_mobile(decks)
+    pair_gauges(decks)
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
         if k.get("game_action") in LONG_PRESS:
             k["long"] = LONG_PRESS[k["game_action"]]
