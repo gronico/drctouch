@@ -517,23 +517,33 @@ def drop_status(decks: list) -> None:
         p["keys"] = [k for k in p["keys"] if k["kind"] != "status"]
 
 
-# Jauges de PILOTE réunies deux par deux (pair_gauges), et leurs places sur la Tablette.
-GAUGE_PAIRS = [
-    [{"field": "shields", "settings": {"visual": "progress", "progress_style": "segments"}}, {"field": "hull"}],
-    [{"field": "h2_fuel", "label": "CARB H2"}, {"field": "qt_fuel"}],
-]
+# Jauges réunies dans une touche (group_gauges), par page : le type, ses jauges, puis sa place sur la Tablette et sur Mobile.
+# « gauge-list » : des lignes, sur deux cases.
+GAUGE_GROUPS = {
+    "Flight": [
+        ("gauge-pair", [{"field": "shields", "settings": {"visual": "progress", "progress_style": "segments"}}, {"field": "hull"}], (2, 0), (3, 0)),
+        ("gauge-pair", [{"field": "h2_fuel", "label": "CARB H2"}, {"field": "qt_fuel"}], (3, 0), (5, 0)),
+    ],
+    "On Foot": [
+        ("gauge-pair", [{"field": "body_temp", "settings": {"range_min": "33", "range_max": "41"}}, {"field": "intoxication"}], (3, 0), (4, 1)),
+        ("gauge-pair", [{"field": "hunger"}, {"field": "thirst"}], (4, 0), (3, 1)),
+        ("gauge-pair", [{"field": "gravity", "settings": {"range_min": "0", "range_max": "2"}}, {"field": "ambient_radiation"}], (0, 1), (2, 2)),
+        ("gauge-list", [{"field": "breathable"}, {"field": "ext_temp"}, {"field": "pressure"}], (1, 1), (3, 2)),
+    ],
+}
 
 
-def pair_gauges(decks: list) -> None:
-    """Boucliers et coque, puis H2 et quantique : une touche à deux jauges à la place de la première, l'autre reste vide.
-    Sur la Tablette, les deux touches se suivent."""
+def group_gauges(decks: list) -> None:
+    """Remplace les jauges séparées par les touches de GAUGE_GROUPS ; les places libérées restent vides."""
     for d in decks:
-        flight = next(p for p in d["pages"] if p["name"] == "Flight")
-        for i, pair in enumerate(GAUGE_PAIRS):
-            first, second = (next(k for k in flight["keys"] if k.get("field") == g["field"]) for g in pair)
-            x = 2 + i if d["id"] == "tablette" else first["x"]
-            flight["keys"][flight["keys"].index(first)] = {"x": x, "y": first["y"], "kind": "gauge-pair", "gauges": pair}
-            flight["keys"].remove(second)
+        for p in d["pages"]:
+            groups = GAUGE_GROUPS.get(p["name"], [])
+            fields = {g["field"] for _, gauges, *_ in groups for g in gauges}
+            keys = [k for k in p["keys"] if k.get("field") not in fields]
+            for kind, gauges, tablette, mobile in groups:
+                x, y = tablette if d["id"] == "tablette" else mobile
+                keys.append({"x": x, "y": y, "kind": kind, **({"w": 2} if kind == "gauge-list" else {}), "gauges": gauges})
+            p["keys"] = sorted(keys, key=lambda k: (k["y"], k["x"])) if groups else p["keys"]
 
 
 def all_keys(p: dict) -> list:
@@ -658,7 +668,7 @@ def main() -> int:
     swap_exit(decks)
     drop_status(decks)
     build_mobile(decks)
-    pair_gauges(decks)
+    group_gauges(decks)
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
         if k.get("game_action") in LONG_PRESS:
             k["long"] = LONG_PRESS[k["game_action"]]

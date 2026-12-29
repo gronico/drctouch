@@ -252,7 +252,7 @@ try {
   // Depuis Vaisseau, un onglet du Deck ramène sur le Deck.
   await page.click('#tabs button[data-page="vaisseau"]');
   await page.click('#tabs button[data-deck="On Foot"]');
-  await waitFor(async () => (await deckPageName(page)) === "On Foot" && (await page.locator(".dk-key").count()) === 40, "À PIED : grille 8×5");
+  await waitFor(async () => (await deckPageName(page)) === "On Foot" && (await page.locator(".dk-key").count()) === 39, "À PIED : grille 8×5, dont une touche de deux cases");
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, "deck-a-pied-tablette.png") });
   // MODE OP depuis À PIED : le mode du jeu change, la page reste (deux modes de suite, délai d'une seconde passé).

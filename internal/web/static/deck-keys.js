@@ -167,7 +167,8 @@ const KEY_KINDS = {
     };
   },
 
-  // Deux jauges dans une touche, l'une sous l'autre : le nom, puis la barre et la valeur. Chacune a ses seuils et sa couleur.
+  // Deux jauges dans une touche, l'une sous l'autre : le nom, puis la barre et la valeur. Chacune a ses seuils et sa couleur. Sans barre
+  // (radiations, valeur absente), la valeur est au milieu.
   "gauge-pair"(k) {
     const svg = keyFrame("dk-gauge dk-pair"), long = [];
     sv("path", { d: "M5 36H67", class: "dk-pair-line" }, svg);
@@ -179,12 +180,34 @@ const KEY_KINDS = {
       long.push(f.long || f.label || g.field);
       return (rc) => {
         const raw = DeckCore.read(f, rc), lv = DeckCore.level(f, raw, st);
-        fitText(val, DeckCore.format(f, raw, "key"), 18, 38);
+        const r = DeckCore.ratio(f, raw, st);
+        setAttr(val, "x", r === null ? 36 : 49);
+        fitText(val, DeckCore.format(f, raw, "key"), 18, r === null ? 62 : 38);
         half.dataset.level = lv;
-        draw(DeckCore.ratio(f, raw, st), LEVEL_COLOR[lv]);
+        draw(r, LEVEL_COLOR[lv]);
       };
     });
     return { svg, title: long.join(" et "), press: null, update(rc) { for (const h of halves) h(rc); } };
+  },
+
+  // Plusieurs mesures en lignes, dans une touche large (« w » cases) : le nom à gauche, la valeur ou le mot à droite.
+  "gauge-list"(k) {
+    const W = 72 * (k.w || 1) + 8.64 * ((k.w || 1) - 1), svg = keyFrame("dk-gauge dk-list"), long = [], n = (k.gauges || []).length;
+    setAttr(svg, "viewBox", `0 0 ${W} 72`);
+    const rows = (k.gauges || []).map((g, i) => {
+      const f = fieldOf(g.field) || {}, st = g.settings || {}, y = (72 / n) * (i + 0.5) + 5.5, half = sv("g", { class: "dk-half" }, svg);
+      if (i) sv("path", { d: `M6 ${(72 / n) * i}H${W - 6}`, class: "dk-pair-line" }, svg);
+      const name = svText(half, 8, y - 1, 12, "dk-label"), val = svText(half, W - 8, y, 17, "dk-value");
+      setAttr(name, "text-anchor", "start"); setAttr(val, "text-anchor", "end");
+      fitText(name, g.label || f.label || g.field, 12, W * 0.44);
+      long.push(f.long || f.label || g.field);
+      return (rc) => {
+        const raw = DeckCore.read(f, rc), v = DeckCore.format(f, raw, "key");
+        fitText(val, f.unit && /\d$/.test(v) ? v + " " + f.unit : v, 17, W * 0.45); // la place est là pour l'unité
+        half.dataset.level = DeckCore.level(f, raw, st);
+      };
+    });
+    return { svg, title: long.join(", "), press: null, update(rc) { for (const r of rows) r(rc); } };
   },
 
   annunciator(k) {
@@ -462,7 +485,7 @@ function keyNeeds(k) {
   const f = (id) => DeckCore.needs(fieldOf(id));
   switch (k.kind) {
     case "gauge": return k.hold ? [...f(k.field), ...f(k.hold)] : f(k.field);
-    case "gauge-pair": return (k.gauges || []).flatMap((g) => f(g.field));
+    case "gauge-pair": case "gauge-list": return (k.gauges || []).flatMap((g) => f(g.field));
     case "state-toggle": case "annunciator": return f(k.field);
     case "annunciators": return (k.fields || []).flatMap(f);
     case "boost": return ["vehicle.flight.instruments.boost"];

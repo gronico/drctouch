@@ -205,7 +205,7 @@ test("VITESSE : appui long pour le limiteur, pastille LIM quand le jeu le dit al
 
 test("deux jauges dans une touche : chacune sa valeur, sa barre et son niveau, rien à toucher", () => {
   const I = "vehicle.flight.instruments.", pairs = allKeys.filter((x) => x.k.kind === "gauge-pair");
-  assert.equal(pairs.length, 4, "boucliers et coque, H2 et quantique, sur chaque modèle");
+  assert.equal(pairs.length, 10, "boucliers et coque, H2 et quantique, température et intoxication, faim et soif, gravité et radiations, sur chaque modèle");
   const { k, ctx } = pairs.find((x) => x.k.gauges[0].field === "h2_fuel"), r = KEY_KINDS[k.kind](k, ctx), halves = r.svg.all("dk-half");
   const show = (v) => { r.update(reader(v).rc); return halves.map((h) => h.one("dk-value").textContent + " " + (h.dataset.level || "-")); };
   assert.deepEqual(halves.map((h) => h.one("dk-label").textContent), ["CARB H2", "CARB QT"]);
@@ -214,6 +214,21 @@ test("deux jauges dans une touche : chacune sa valeur, sa barre et son niveau, r
   const { rc } = reader({ [I + "hydrogen_fuel"]: 0.82 }); rc.optional.add(I + "quantum_fuel"); r.update(rc);
   assert.equal(halves[0].one("dk-value").textContent, "82%"); assert.doesNotMatch(halves[1].one("dk-value").textContent, /\d/, "valeur non donnée : un tiret, l'autre reste lisible"); assert.equal(halves[1].dataset.level, "");
   assert.equal(r.press, null); assert.equal(r.title, "Carburant hydrogène et Carburant quantique");
+  const env = pairs.find((x) => x.k.gauges[0].field === "gravity").k, g = KEY_KINDS[env.kind](env), [grav, rad] = g.svg.all("dk-half").map((h) => [h, h.one("dk-value")]);
+  g.update(reader({ "actor.vitals.gravity": 1, "actor.environment.ambient_radiation_rate": 0.8 }).rc);
+  assert.match(grav[1].textContent, /^1\.00/); assert.equal(grav[0].dataset.level, ""); assert.equal(grav[1].getAttribute("x"), "49");
+  assert.match(rad[1].textContent, /^0\.800/); assert.equal(rad[0].dataset.level, "danger"); assert.equal(rad[1].getAttribute("x"), "36", "radiations sans maximum : pas de barre, valeur au milieu");
+});
+
+test("mesures en lignes dans une touche large : nom, valeur ou mot, alerte sur une ligne seulement", () => {
+  const lists = allKeys.filter((x) => x.k.kind === "gauge-list");
+  assert.deepEqual(lists.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "On Foot", 2], ["mobile", "On Foot", 2]]);
+  const { k } = lists[0], r = KEY_KINDS[k.kind](k), rows = r.svg.all("dk-half"), E = "actor.environment.";
+  const show = (v) => { r.update(reader(v).rc); return rows.map((h) => [h.one("dk-label").textContent, h.one("dk-value").textContent, h.dataset.level].join(" | ")); };
+  assert.deepEqual(show({ [E + "breathable_atmosphere"]: true, [E + "external_temperature"]: 21.26, "actor.vitals.pressure": 1 }), ["RESPIR | AIR OK | ", "TEMP EXT | 21.3 °C | ", "PRESSION | 1013 hPa | "]);
+  const cold = show({ [E + "breathable_atmosphere"]: false, [E + "external_temperature"]: -40, "actor.vitals.pressure": 0.5 });
+  assert.match(cold[0], /DANGER/); assert.match(cold[1], /-40.*warning/); assert.match(cold[2], /507.*\| $/);
+  assert.equal(r.press, null); assert.match(r.title, /Atmosphère respirable, Température extérieure, Pression/);
 });
 
 test("zone INSTRUMENTS : toutes les mesures, un tiret pour celle qui manque, aucun geste", () => {

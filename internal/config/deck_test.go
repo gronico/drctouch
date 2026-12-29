@@ -60,7 +60,7 @@ type deckKey struct {
 	Also                []string
 	W                   int                      // largeur en cases ; 0 : une
 	Fields              []string                 // bloc de voyants
-	Gauges              []struct{ Field string } // deux jauges dans une touche
+	Gauges              []struct{ Field string } // plusieurs jauges dans une touche
 	Settings            map[string]any
 }
 
@@ -109,7 +109,7 @@ func loadDeck(t testing.TB) deckFile {
 var deckKinds = map[string]bool{
 	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
 	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
-	"annunciators": true, "gauge-pair": true, "operator-mode": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
+	"annunciators": true, "gauge-pair": true, "gauge-list": true, "operator-mode": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
 }
 
 // Molettes que deck.js sait dessiner.
@@ -597,7 +597,7 @@ func TestDeckPilotEject(t *testing.T) {
 // vaisseau, sur une autre page de Mobile.
 func TestDeckOnFootWithSocial(t *testing.T) {
 	foot := strings.Fields("mobiglas v_starmap toggle_flashlight visor_wipe toggleEquipHelmet pc_pit_inventory v_emergency_exit operator-mode " +
-		"health heart_rate oxygen body_temp intoxication hunger thirst gravity ambient_radiation breathable ext_temp pressure " +
+		"health heart_rate oxygen body_temp+intoxication hunger+thirst gravity+ambient_radiation breathable+ext_temp+pressure " +
 		"foip_pushtotalk foip_pushtotalk_proximity foip_cyclechannel foip_viewownplayer")
 	emotes := strings.Fields("Signal Happy Hostile Mood")
 	vr := strings.Fields("headtrack_enabled headtrack_recenter_device hmd_toggle hmd_theater_mode_toggle hmd_recenter")
