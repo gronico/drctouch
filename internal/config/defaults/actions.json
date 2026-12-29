@@ -10,7 +10,7 @@
     "scm":           {"label": "SCM", "native": "v_master_mode_set_scm"},
     "decoupled":     {"label": "Découplé", "native": "v_ifcs_vector_decoupling_toggle", "keys": "C"},
     "gsafe":         {"label": "G-safe", "native": "v_ifcs_toggle_gforce_safety"},
-    "esp":           {"label": "ESP", "native": "v_ifcs_toggle_esp"},
+    "esp":           {"label": "Précision", "native": "v_ifcs_toggle_esp"},
     "proximity":     {"label": "Assist. proximité", "native": "v_ifcs_proximity_assist_toggle"},
     "hud":           {"label": "HUD avancé", "native": "v_flight_advanced_hud_toggle"},
     "quantum":       {"label": "Saut quantique", "native": "v_toggle_qdrive_engagement", "keys": "B"},

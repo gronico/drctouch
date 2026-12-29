@@ -787,8 +787,8 @@ func TestDeckFieldsMatchSchema(t *testing.T) {
 		if f.Cycle != nil && (!official[f.Cycle.Forward] || !official[f.Cycle.Back]) {
 			t.Errorf("%s : actions %+v absentes de la liste officielle", id, *f.Cycle)
 		}
-		if n := utf8.RuneCountInString(f.Label); n == 0 || n > 8 { // en caractères : « DÉCOUPLÉ » en fait 8
-			t.Errorf("%s : libellé %q (8 caractères au plus)", id, f.Label)
+		if n := utf8.RuneCountInString(f.Label); n == 0 || n > 9 { // en caractères : « PRÉCISION » en fait 9, vérifié dans les thèmes aux polices larges
+			t.Errorf("%s : libellé %q (9 caractères au plus)", id, f.Label)
 		}
 	}
 	for name, a := range d.Actions {
@@ -850,6 +850,9 @@ func TestDeckDirectKeys(t *testing.T) {
 	}
 	if b := buttons["emergency_exit"]; b == nil || b.Protect != actions.ProtectNone || !b.Danger || b.Label != "Sortie" {
 		t.Errorf("Sortie de l'onglet Vaisseau : %+v", b)
+	}
+	if f, a := d.Fields["ifcs_esp"], d.Actions["v_ifcs_toggle_esp"]; f.Label != "PRÉCISION" || a.Label != "PRÉCISION" {
+		t.Errorf("ESP s'affiche PRÉCISION : %q, %q", f.Label, a.Label)
 	}
 	if a := d.Actions["v_toggle_all_portlocks"]; a.Label != "PORTS" {
 		t.Errorf("sas : %+v", a)

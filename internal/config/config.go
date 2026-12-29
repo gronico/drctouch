@@ -180,6 +180,7 @@ var previousDefaults = map[string][]string{
 		"7145085fbb56ff180da46a08cbf9ba2cac77a0a6a9086d9a54ac33845309f60d", // develop (boutons ON et OFF un par un)
 		"0534050cb56d17e1839c3172d2168ef38d6aec29a7858568ae4fe4a9b92f2713", // develop 6a51633 à faea7c1 (Sortie d'urgence à appui long)
 		"7368497812a12b75b06bd9438b0111928d5d8c6cc3efa4e873be39d26133bfd4", // develop 6acb1f4 (raccourci Alt droit + K)
+		"9e803ffebc581fffe32da9588cbafb531af19c0f39d45a7c6aa13d615991f179", // develop 38b2169 (Précision sous le nom ESP)
 	},
 	"layout.json": {
 		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1
@@ -255,6 +256,7 @@ var previousDefaults = map[string][]string{
 		"7eabb27d6c9d8a7d20d1131c2d9d6857be779b6b31a57e8d4e455b63ba541a9f", // develop 6acb1f4 (raccourci Alt droit + K)
 		"fdfc5b25d361c8f436d10297ac4ce30a5515241a176c19e15e801928419244cb", // develop 6cb472e (ÉNERGIE et PRÊT VOL séparées)
 		"a802b8838ac4267aa5666e43371050efd003ea2494e58a6d3f3e72d2c50d79cb", // develop 684148c (PORTES et TRAIN en ON et OFF)
+		"79eecaaf4c15765cc2992858b516a23e79063c5be9d40add714d675c8aac099f", // develop 38b2169 (PRÉCISION sous le nom ESP)
 	},
 }
 

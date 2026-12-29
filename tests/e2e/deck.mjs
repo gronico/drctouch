@@ -125,7 +125,7 @@ try {
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
   await waitFor(async () => (await keyText(page, 1, 0)) !== speed, "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+% \| COQUE \| 97%/], [3, 0, /CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /MODE \| SCM/], [4, 1, /ÉJECTION/], [5, 1, /ESP/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /RÉGUL/], [7, 1, /SORTIE/], [6, 3, /MODE OP \| VOL/]]) {
+  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+% \| COQUE \| 97%/], [3, 0, /CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /MODE \| SCM/], [4, 1, /ÉJECTION/], [5, 1, /PRÉCISION/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /RÉGUL/], [7, 1, /SORTIE/], [6, 3, /MODE OP \| VOL/]]) {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   // Bloc de voyants : les dix, allumés, rien de coupé, sur la place prévue, et rien au toucher.

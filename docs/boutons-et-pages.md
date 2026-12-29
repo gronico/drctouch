@@ -93,7 +93,7 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 | `scm` | SCM | `v_master_mode_set_scm` | natif |  |
 | `decoupled` | Découplé | `v_ifcs_vector_decoupling_toggle` | natif, sinon touches `C` |  |
 | `gsafe` | G-safe | `v_ifcs_toggle_gforce_safety` | natif |  |
-| `esp` | ESP | `v_ifcs_toggle_esp` | natif |  |
+| `esp` | Précision | `v_ifcs_toggle_esp` | natif |  |
 | `proximity` | Assist. proximité | `v_ifcs_proximity_assist_toggle` | natif |  |
 | `hud` | HUD avancé | `v_flight_advanced_hud_toggle` | natif |  |
 | `atc` | Demande ATC | `v_atc_request` | natif, sinon touches `LAlt+N` |  |
