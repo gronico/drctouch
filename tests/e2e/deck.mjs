@@ -237,7 +237,7 @@ try {
     await page.waitForTimeout(300);
     await page.screenshot({ path: join(shots, `deck-mode-${shot}.png`) });
   }
-  if (!(await page.evaluate(() => window.__kept.length === 23 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
+  if (!(await page.evaluate(() => window.__kept.length === 21 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
   // Plus de bouton Auto : la pastille « Jeu connecté » coupe le changement automatique.
   if (await page.locator(".dk-auto").count()) fail("le bouton Auto du Deck doit avoir disparu");
   await page.click("#link");
