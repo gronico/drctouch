@@ -97,11 +97,6 @@
         const s = String(vals["weapons.preset_name"] || "").trim();
         return s ? { t: "str", v: s } : null;
       }
-      case "AllPowerOn": {
-        if (!ctx.present.has("vehicle.power")) return null;
-        const all = ["powerplants", "engines", "weapons", "coolers", "life_support", "gravity_generators", "sensors", "shield_generators", "shield_emitters"];
-        return { t: "bool", v: all.every((k) => vals["vehicle.power." + k] === true) };
-      }
       case "LocationLocal":
       case "LocationSystem": {
         const h = vals["actor.state.location.hierarchy"];
@@ -126,7 +121,6 @@
     if (x.startsWith("Countermeasure")) return ["weapons.countermeasures"];
     if (x.includes("WeaponCount")) return ["weapons.weapons"];
     if (x === "ActivePresetName") return ["weapons.preset_name"];
-    if (x === "AllPowerOn") return ["vehicle.power"];
     if (x.startsWith("Location")) return ["actor.state.location"];
     const m = /^FirstPresent\(([\w.]+),\s*([\w.]+)\)$/.exec(x);
     if (m) return [m[1], m[2]];

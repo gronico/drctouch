@@ -169,12 +169,12 @@ const made = deckKeys(model, flight);
       assert.equal(b.dataset.zone, zone.has(place(b)) ? "MINING" : undefined);
     }
     assert.equal(g.keys.length, size, "les anciennes touches ne sont plus redessinées");
-    assert.ok(g.keys.some((x) => x.k.game_action === "v_mining_use_consumable1") && !g.keys.some((x) => x.k.game_action === "v_flightready"));
+    assert.ok(g.keys.some((x) => x.k.game_action === "v_mining_use_consumable1") && !g.keys.some((x) => x.k.tap === "v_flightready"));
     assert.equal(g.step(seat("MINING"), 6000), false, "même mode : rien");
     // Sorti du siège : plus de mode, la ligne de PILOTE revient.
     g.step({ "actor.state.locomotion": "ON_FOOT" }, 7000);
     assert.equal(g.step({ "actor.state.locomotion": "ON_FOOT" }, 8100), true);
-    assert.ok(g.keys.some((x) => x.k.game_action === "v_flightready"));
+    assert.ok(g.keys.some((x) => x.k.tap === "v_flightready"));
     assert.ok(bound.includes("autoping"), "PING garde son appui long");
   }
 });
@@ -285,6 +285,21 @@ test("VITESSE : appui long pour le limiteur, pastille LIM quand le jeu le dit al
   assert.deepEqual(show({ [path + ".enabled"]: true, [path + ".active"]: true }), ["on", "120"], "la vitesse reste lisible"); assert.match(key.title, /appui long pour couper/);
   assert.deepEqual(show({ [path + ".enabled"]: true }), ["off", "120"]);
   assert.deepEqual(show({ "vehicle.flight.settings.ifcs_core.enabled": true }), ["na", "120"]); assert.match(key.title, /non disponible/);
+});
+
+test("PRÊT VOL : appui court prêt au vol, appui long énergie, dont le voyant dit l'état", () => {
+  const all = allKeys.filter((x) => x.k.tap);
+  assert.ok(all.length >= 3, "PILOTE sur chaque modèle, BORD sur Tablette");
+  for (const { k, ctx } of all) {
+    const r = KEY_KINDS[k.kind](k, ctx), key = new Node("button");
+    key.append(r.svg);
+    const show = (on) => { r.update(reader({ "vehicle.power.powerplants": on, "vehicle.power.gravity_generators": false }).rc); return r.svg.one("dk-state").textContent; };
+    for (const [on, want] of [[true, "ON"], [false, "OFF"]]) {
+      assert.equal(show(on), want);
+      assert.equal(r.press().button, "sdk:v_flightready"); assert.equal(r.long().button, "sdk:v_power_toggle");
+    }
+    assert.match(key.title, /Énergie du vaisseau : coupé, appui long pour allumer/);
+  }
 });
 
 test("PORTES : appui court pour ouvrir ou fermer, appui long pour verrouiller ou déverrouiller", () => {

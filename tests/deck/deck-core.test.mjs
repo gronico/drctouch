@@ -80,9 +80,9 @@ test("valeurs calculées (extract.rs)", () => {
   assert.equal(D.read(F.wpn_preset_name, c), null, "groupe vide = inconnu");
   assert.equal(D.read(F.location, c).v, "Orison");
   assert.equal(D.read(F.location_system, c).v, "Stanton");
-  assert.equal(D.read(F.pwr_all, c).v, false, "un des neuf systèmes éteint");
-  v["vehicle.power.shield_emitters"] = true;
-  assert.equal(D.read(F.pwr_all, ctxOf(v)).v, true);
+  const power = (on) => D.toggleState(F.pwr_all, D.read(F.pwr_all, ctxOf({ "vehicle.power.powerplants": on, "vehicle.power.engines": true, "vehicle.power.gravity_generators": false })));
+  assert.equal(power(true), "on", "énergie allumée, même sans générateur de gravité"); assert.equal(power(false), "off", "centrales coupées");
+  assert.equal(D.toggleState(F.pwr_all, D.read(F.pwr_all, ctxOf({}))), "unknown", "le jeu n'en dit rien");
   assert.equal(D.read(F.light_amp, ctxOf({ "turret.light_amplification": true, "vehicle.flight.settings.flight_light_amplification": false })).v, true, "tourelle d'abord");
 });
 

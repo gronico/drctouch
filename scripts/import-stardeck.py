@@ -70,6 +70,8 @@ FIELD_OVERRIDES = {
         "summarize": {"threshold": 10000, "divisor": 1000, "suffix": "k", "precision": 1},
         "compact": {"precision": 0, "summarize_precision": 0},
     },
+    # StarDeck demande les neuf systèmes allumés : jamais vrai sur un vaisseau qui n'en a que huit.
+    "pwr_all": {"path": "vehicle.power.powerplants", "extract": None},
 }
 
 # Seul modèle repris de StarDeck, le Stream Deck + XL : c'est la Tablette de DRCTouch.
@@ -92,7 +94,7 @@ MOBILE_PAGES = {
     ],
     "Ship": [
         "pwr_shields pwr_engines pwr_weapons Settings . wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
-        "pwr_all doors_open . v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
+        ". doors_open . v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
         "v_toggle_all_portlocks ifcs_coupled . v_emergency_exit . v_self_destruct ifcs_gravity_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up",
     ],
     "On Foot": [
@@ -130,11 +132,11 @@ LAMPS_BESIDE = ["v_eject", "ifcs_esp"]
 # BORD sur la Tablette (arrange_ship), 8×4 : armes, énergie, vol et tourelles, puis IFCS. SHIP_TO_FLIGHT : ses touches qui passent
 # sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO, JEU et VERROUS
 # (sans effet dans le jeu).
-SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock"}
+SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock", "pwr_all"}
 SHIP_TO_FLIGHT = ["doors_open", ".", "v_toggle_all_portlocks"]  # « . » : place vide
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified v_flight_advanced_hud_toggle",
-    "pwr_all pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_wind_comp ifcs_g_safe_boost_off v_self_destruct",
+    ". pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_wind_comp ifcs_g_safe_boost_off v_self_destruct",
     "v_flightready v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up ifcs_spacebrake_boost v_emergency_exit",
     "ifcs_coupled ifcs_g_safe ifcs_esp ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
@@ -494,7 +496,7 @@ def arrange_ship(decks: list) -> None:
         if lost:
             raise SystemExit(f"BORD : touches sans place dans SHIP_ROWS : {sorted(lost)}")
         del ship["columns"], ship["rows"]  # la grille du modèle suffit
-        ship["keys"] = [{**found[n], "x": x, "y": y} for y, row in enumerate(rows) for x, n in enumerate(row)]
+        ship["keys"] = [{**found[n], "x": x, "y": y} for y, row in enumerate(rows) for x, n in enumerate(row) if n != "."]
 
 
 def swap_exit(decks: list) -> None:
@@ -679,6 +681,9 @@ def main() -> int:
             k["long"] = LONG_PRESS[k["game_action"]]
         if k.get("field") == "doors_open":
             k["hold"] = "doors_lock"  # PORTES : un appui long verrouille ou déverrouille
+        if k.get("game_action") == "v_flightready":  # PRÊT VOL : un appui long coupe ou rallume l'énergie
+            del k["game_action"]
+            k.update({"kind": "state-toggle", "field": "pwr_all", "tap": "v_flightready", "settings": {"toggle_style": "switch"}})
     for flight in [p for d in decks for p in d["pages"] if p["name"] == "Flight"]:
         flight["keys"] = [k for k in flight["keys"] if k.get("field") not in HOLD_PRESS.values()]
         for k in flight["keys"]:

@@ -206,7 +206,7 @@
   "wpn_ready_count": {"label": "PRÊTES", "long": "Armes prêtes à tirer"},
   "wpn_total_count": {"label": "ARMES", "long": "Armes installées"},
   "wpn_preset_name": {"label": "PRÉRÉGL", "long": "Préréglage d'armes actif"},
-  "pwr_all": {"label": "ÉNERGIE", "long": "Tous les systèmes d'énergie"},
+  "pwr_all": {"label": "ÉNERGIE", "long": "Énergie du vaisseau"},
   "light_amp": {"label": "AMPL LUM", "long": "Amplification de lumière"},
   "ff_ang_x_res": {"label": "AX RÉS", "long": "Résistance en tangage"},
   "ff_ang_x_damp": {"label": "AX AMORT", "long": "Amortissement en tangage"},

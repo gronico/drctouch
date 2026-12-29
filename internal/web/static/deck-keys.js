@@ -42,11 +42,11 @@ function longState(svg, label, mode) {
 }
 // Réglage du vaisseau basculé par un appui long sur une jauge ou un interrupteur (« hold » dans deck.json : un champ avec « toggle ») :
 // contour qui se remplit pendant l'appui, et pastille en bas quand le réglage est allumé, d'après le jeu ; sur un
-// interrupteur (icon), dont le bas est pris par le voyant, l'icône du réglage à droite.
-function holdState(svg, title, id, icon) {
+// interrupteur (icon), dont le bas est pris par le voyant, l'icône du réglage à droite ; always : elle reste, coupé aussi.
+function holdState(svg, title, id, icon, always) {
   const f = fieldOf(id) || {};
   sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
-  const pill = sv("g", { class: "dk-hold-pill" }, svg);
+  const pill = sv("g", { class: always ? "" : "dk-hold-pill" }, svg);
   if (icon) svIcon(pill, icon, 53, 24, 13, "");
   else {
     sv("rect", { x: 22, y: 56.5, width: 28, height: 10, rx: 5 }, pill);
@@ -87,27 +87,28 @@ const KEY_KINDS = {
     return { svg: frame, title: label, danger, press: () => ({ button: sdkButton(name) }), update() {}, ...(k.long ? longState(frame, label, k.long) : {}) };
   },
 
-  // Basculer : le nom, l'icône, et en bas un voyant qui dit l'état.
+  // Basculer : le nom, l'icône, et en bas un voyant qui dit l'état. Avec tap (PRÊT VOL), l'appui court lance cette action, qui
+  // donne aussi le nom et l'icône ; l'état affiché, dont l'icône est à droite, se bascule par un appui long.
   "state-toggle"(k) {
     const f = fieldOf(k.field) || {};
     const svg = keyFrame("dk-toggle");
-    keyLabel(svg, k.label || f.label || k.field);
+    keyLabel(svg, k.tap ? actionLabel(k.tap) : k.label || f.label || k.field);
     const { danger } = keyDanger(f.toggle || (f.cycle && f.cycle.forward));
     // Icône de l'action liée (comme les images d'état de StarDeck), teinte selon
     // l'état ; sans icône, l'interrupteur à glissière.
-    const glyph = DeckCore.toggleGlyph(f, deck.data.actions);
+    const glyph = k.tap ? DeckCore.actionGlyph(deck.data.actions, k.tap) : DeckCore.toggleGlyph(f, deck.data.actions);
     if (!glyph) sv("rect", { x: 16, y: 22, width: 40, height: 20, rx: 10, class: "dk-track" }, svg);
     const knob = glyph ? null : sv("circle", { cx: 26, cy: 32, r: 7, class: "dk-knob" }, svg);
     if (glyph) svIcon(svg, glyph, 23, 18, 27, "dk-toggle-icon");
     if (danger) svSign(svg, 4, 22, 13);
     sv("rect", { x: 7, y: 48, width: 58, height: 17, rx: 3, class: "dk-lamp-box" }, svg);
     const st = svText(svg, 36, 61, 13, "dk-state");
-    const hold = k.hold ? holdState(svg, f.long || f.label, k.hold, DeckCore.toggleGlyph(fieldOf(k.hold) || {}, deck.data.actions)) : null;
+    const hold = k.tap ? holdState(svg, actionLabel(k.tap), k.field, DeckCore.toggleGlyph(f, deck.data.actions), true) : k.hold ? holdState(svg, f.long || f.label, k.hold, DeckCore.toggleGlyph(fieldOf(k.hold) || {}, deck.data.actions)) : null;
     let state = "unknown";
     return {
       svg, title: f.long || f.label, danger, long: hold && hold.long,
       // Bascule : une seule action. Cycle (transformation) : sortir si rentré, rentrer sinon.
-      press: () => (f.toggle ? { button: sdkButton(f.toggle) }
+      press: () => (k.tap ? { button: sdkButton(k.tap) } : f.toggle ? { button: sdkButton(f.toggle) }
         : f.cycle ? { button: sdkButton(state === "on" || state === "deploying" ? f.cycle.back : f.cycle.forward) } : null),
       update(rc) {
         const s = DeckCore.toggleState(f, DeckCore.read(f, rc));

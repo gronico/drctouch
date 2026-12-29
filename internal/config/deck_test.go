@@ -57,6 +57,7 @@ type deckKey struct {
 	Kind, Field, Target string
 	Long                string
 	Hold                string // réglage basculé par un appui long
+	Tap                 string // action d'un appui court, l'état affiché passant sur l'appui long
 	GameAction          string `json:"game_action"`
 	Also                []string
 	W                   int                      // largeur en cases ; 0 : une
@@ -389,15 +390,15 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, portes au bout. BORD : aucune place vide.
+		// PILOTE : touches serrées à gauche, portes au bout. BORD : une seule place vide, celle d'ÉNERGIE.
 		for _, p := range m.Pages {
 			want := map[string]string{"Flight": "gear vtol transformation lights light_amp doors_open . v_toggle_all_portlocks"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 32 || len(places) != 32 || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 32 attendues sans G-MÈTRE ni MODE OP", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 31 || len(places) != 31 || places[[2]int{0, 1}] || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 31 attendues sans G-MÈTRE, MODE OP ni ÉNERGIE", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
 				if id == "." { // place laissée vide par VERROUS
@@ -446,16 +447,16 @@ func TestDeckHold(t *testing.T) {
 func TestDeckModeZone(t *testing.T) {
 	want := map[string]map[string]string{
 		"tablette": {
-			"":         "v_toggle_all_portlocks v_flightready v_invoke_ping v_atc_request v_atc_loading_area_request v_target_hail v_toggle_docking_request",
+			"":         "v_toggle_all_portlocks pwr_all v_invoke_ping v_atc_request v_atc_loading_area_request v_target_hail v_toggle_docking_request",
 			"MINING":   "v_atc_request v_toggle_mining_laser_type v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_jettison_volatile_cargo",
 			"SALVAGE":  "v_atc_request v_salvage_toggle_gimbal_mode v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right v_salvage_cycle_modifiers_structural v_salvage_focus_fracture v_salvage_focus_disintegrate",
 			"SCANNING": "v_toggle_docking_request v_invoke_ping v_scanning_trigger_scan v_inc_scan_focus_level v_dec_scan_focus_level v_atc_request v_target_hail",
 		},
 		"mobile": {
-			"":         "quantum-drive v_flightready vtol v_target_hail v_invoke_ping ifcs_cruise v_emergency_exit light_amp v_atc_request",
+			"":         "quantum-drive pwr_all vtol v_target_hail v_invoke_ping ifcs_cruise v_emergency_exit light_amp v_atc_request",
 			"MINING":   "v_toggle_mining_laser_type v_scanning_trigger_scan v_mining_use_consumable1 v_mining_use_consumable3 v_invoke_ping v_mining_use_consumable2 v_jettison_volatile_cargo v_mining_use_permanent_modifier v_atc_request",
 			"SALVAGE":  "v_salvage_toggle_gimbal_mode v_salvage_focus_fracture v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_structural v_salvage_focus_disintegrate v_salvage_cycle_modifiers_right v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing v_atc_request",
-			"SCANNING": "v_scanning_trigger_scan v_flightready v_inc_scan_focus_level v_target_hail v_invoke_ping v_dec_scan_focus_level v_emergency_exit light_amp v_atc_request",
+			"SCANNING": "v_scanning_trigger_scan pwr_all v_inc_scan_focus_level v_target_hail v_invoke_ping v_dec_scan_focus_level v_emergency_exit light_amp v_atc_request",
 		},
 	}
 	line := func(keys []deckKey, places map[[2]int]bool) string {
@@ -894,6 +895,31 @@ func TestDoorLocksRemoved(t *testing.T) {
 	}
 	if s := string(layout); strings.Contains(s, "locks_toggle") || !strings.Contains(s, "doors_toggle") {
 		t.Error("Vaisseau : Portes attendu, sans Verrous")
+	}
+}
+
+// PRÊT VOL et ÉNERGIE en une touche : appui court v_flightready, appui long v_power_toggle, état des centrales. Plus de
+// touche ÉNERGIE à part, ni de PRÊT VOL sans énergie.
+func TestDeckFlightReadyPower(t *testing.T) {
+	d := loadDeck(t)
+	if f := d.Fields["pwr_all"]; f.Path != "vehicle.power.powerplants" || f.Extract != "" || f.Toggle != "v_power_toggle" {
+		t.Errorf("pwr_all : %+v", f)
+	}
+	for _, m := range d.Decks {
+		got := []string{}
+		for _, p := range m.Pages {
+			for _, k := range p.Keys {
+				if k.GameAction == "v_flightready" || k.Field == "pwr_all" && k.Tap != "v_flightready" {
+					t.Errorf("%s/%s : PRÊT VOL ou ÉNERGIE à part, %+v", m.ID, p.Name, k)
+				}
+				if k.Tap != "" {
+					got = append(got, fmt.Sprintf("%s %d,%d", p.Name, k.X, k.Y))
+				}
+			}
+		}
+		if want := map[string][]string{"tablette": {"Flight 0,3", "Ship 0,2"}, "mobile": {"Flight 8,0"}}[m.ID]; !slices.Equal(got, want) {
+			t.Errorf("%s : %q, attendu %q", m.ID, got, want)
+		}
 	}
 }
 
