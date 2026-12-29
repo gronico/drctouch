@@ -11,7 +11,7 @@ const { under } = require("../../internal/web/static/values-core.js");
 const json = (name) => JSON.parse(readFileSync(new URL("../../internal/config/defaults/" + name, import.meta.url), "utf8"));
 const layout = json("layout.json");
 const HELLO = { device: {}, buttons: { ...json("actions.json").buttons }, layout };
-const page = () => runPage(["mfd-core.js", "ship.js", "power.js", "cockpit.js", "widgets.js", "mfd.js"], HELLO, "makeWidget, get");
+const page = () => runPage(["mfd-core.js", "perf-core.js", "ship.js", "power.js", "cockpit.js", "widgets.js", "mfd.js", "perf.js"], HELLO, "makeWidget, get");
 
 // Un vaisseau en vol : une valeur plausible pour chaque type de carte.
 const FLYING = {
@@ -130,7 +130,7 @@ test("aucun rôle dans l'accueil du PC : boutons et Keep Alive actifs", () => {
 });
 
 test("Keep Alive : refus dit en clair avec le nouvel essai, touche envoyée sans parler de réussite", () => {
-  const p = runPage(["mfd-core.js", "ship.js", "power.js", "cockpit.js", "widgets.js", "mfd.js"], HELLO, "makeWidget, app");
+  const p = runPage(["mfd-core.js", "perf-core.js", "ship.js", "power.js", "cockpit.js", "widgets.js", "mfd.js", "perf.js"], HELLO, "makeWidget, app");
   const show = (st) => {
     p.app.modes.keepalive = { on: true, next: new Date(Date.now() + 10000).toISOString(), ...st };
     return p.makeWidget({ type: "keepalive" }).node.one("ka-info");
