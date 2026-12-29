@@ -269,6 +269,20 @@ test("délais de changement : 1 s, 3 s pour atmosphère ↔ espace", () => {
   assert.equal(t.observe({ "actor.state.locomotion": "ON_FOOT" }, 6000), true, "changement de place : 1 s");
 });
 
+test("MODE OP : le mode changé par une touche est reconnu, pas celui du jeu ni un changement de siège", () => {
+  for (const id of ["sdk:v_operator_mode_cycle_forward", "sdk:v_operator_mode_cycle_back", "sdk:v_set_refuel_mode", "sdk:v_set_mining_mode"]) assert.equal(D.isModeButton(id), true, id);
+  for (const id of ["", undefined, "sdk:v_master_mode_cycle", "sdk:v_salvage_toggle_gimbal_mode", "sdk:v_invoke_ping"]) assert.equal(D.isModeButton(id), false, id);
+  const t = new D.Tracker(deck.switch), foot = { "actor.state.locomotion": "ON_FOOT" };
+  t.observe(seat("PILOT", "FLIGHT"), 0);
+  const go = (values, now) => { t.observe(values, now); return [t.observe(values, now + 1000), t.byKey]; };
+  assert.deepEqual(go(seat("PILOT", "MINING"), 1000), [true, false], "mode changé dans le jeu");
+  t.modeKey(10000);
+  assert.deepEqual(go(seat("PILOT", "SALVAGE"), 10300), [true, true], "mode changé par la touche");
+  assert.deepEqual(go(seat("PILOT", "SCANNING"), 20000), [true, false], "plus tard, dans le jeu");
+  t.modeKey(30000);
+  assert.deepEqual(go(foot, 30100), [true, false], "levé juste après l'appui : la page suit");
+});
+
 test("texte d'une touche : police réduite, puis coupé avec …", () => {
   assert.deepEqual(D.fitText("187", 30, 66), { text: "187", size: 30 });
   assert.deepEqual(D.fitText("DÉCOUPLÉ", 13, 56), { text: "DÉCOUPLÉ", size: 11 }, "police réduite, texte entier");

@@ -255,6 +255,18 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "On Foot" && (await page.locator(".dk-key").count()) === 40, "À PIED : grille 8×5");
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, "deck-a-pied-tablette.png") });
+  // MODE OP depuis À PIED : le mode du jeu change, la page reste (deux modes de suite, délai d'une seconde passé).
+  const footMode = page.locator('.dk-key[data-kind="operator-mode"]');
+  for (const re of [/MINAGE/, /RÉCUP/]) {
+    await footMode.click();
+    await waitFor(async () => re.test(await footMode.textContent()), "MODE OP sur À PIED : " + re, 4000);
+    await page.waitForTimeout(1500);
+    if ((await deckPageName(page)) !== "On Foot") fail("MODE OP sur À PIED : la page ne doit pas changer, " + (await deckPageName(page)));
+  }
+  await setMode(page, "flight");
+  await waitFor(async () => /VOL/.test(await footMode.textContent()), "retour au mode vol", 4000);
+  await page.waitForTimeout(1500);
+  await page.click('#tabs button[data-deck="On Foot"]');
   await keyAt(page, 4, 3).click();
   await waitFor(async () => (await deckPageName(page)) === "Signal", "dossier SIGNAL");
   await settle(() => keyText(page, 0, 0), (t) => /RETOUR/.test(t), "touche retour du dossier absente");

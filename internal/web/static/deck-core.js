@@ -349,6 +349,11 @@
     return typeof alt === "number" && Math.abs(alt) < 1e6 ? "vehicle_atmo" : "vehicle_space";
   }
 
+  // Boutons qui changent le mode opérateur (MODE OP, RAVITAIL). Le mode arrivé dans les MODE_KEY_MS qui suivent
+  // l'appui (réponse du jeu, puis délai du changement de page) vient de lui : la page ne change pas.
+  const isModeButton = (id) => /^sdk:v_(operator_mode_cycle_\w+|set_(flight|guns|scan|mining|quantum|salvage|refuel|missile)_mode)$/.test(id || "");
+  const MODE_KEY_MS = 5000;
+
   // Suit la place du joueur avec les délais de StarDeck : une nouvelle place
   // n'est retenue qu'après switch_ms (1 s), ou altitude_ms (3 s) pour un
   // passage atmosphère ↔ espace sans changement de siège.
@@ -359,7 +364,10 @@
       this.pending = null;
       this.lastVehicle = null;
       this.first = true;
+      this.keyAt = -Infinity;
+      this.byKey = false; // dernière place retenue : seul le mode a changé, par une touche du Deck
     }
+    modeKey(now) { this.keyAt = now; }
     // Renvoie true quand la place retenue change.
     observe(values, now, hasUnder) {
       const p = place(values, this.lastVehicle, hasUnder);
@@ -374,6 +382,7 @@
       const sameSeat = p.seat === this.published.seat && p.operator === this.published.operator;
       const wait = crosses && sameSeat ? (this.rules.altitude_ms ?? 3000) : crosses ? Math.max(this.rules.altitude_ms ?? 3000, this.rules.switch_ms ?? 1000) : (this.rules.switch_ms ?? 1000);
       if (now - this.pending.since < wait) return false;
+      this.byKey = p.regime === this.published.regime && p.seat === this.published.seat && now - this.keyAt < MODE_KEY_MS;
       this.published = p;
       this.pending = null;
       return true;
@@ -614,7 +623,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, fitText, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, isModeButton, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, fitText, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

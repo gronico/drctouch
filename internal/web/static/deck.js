@@ -137,6 +137,8 @@ function deckAutoSwitch(now) {
   if (!deck.tracker || held.any()) return;
   const changed = deck.tracker.observe(app.values, now, (group) => app.state.hasUnder(group));
   if (!deck.auto) return;
+  // Mode changé par une touche du Deck : la page reste, comme choisie à la main.
+  if (changed && deck.tracker.byKey) { deck.manual = { name: deck.page, since: now, resolved: deckResolved() }; return; }
   const want = deckResolved();
   const rules = deck.data.switch || {};
   if (deck.manual) {
@@ -285,7 +287,12 @@ function deckKey(k, x, y, ctx) {
   b.title = r.title || "";
   b.setAttribute("aria-label", r.title || k.kind);
   if (lamps) b.setAttribute("role", "group");
-  if (r.press || r.long) bindPress(b, r.press, r.long || k.long);
+  const press = r.press && (() => {
+    const a = r.press();
+    if (deck.tracker && a && DeckCore.isModeButton(a.button)) deck.tracker.modeKey(Date.now());
+    return a;
+  });
+  if (press || r.long) bindPress(b, press, r.long || k.long);
   if (!r.press) b.classList.add("passive"); // se lit ; seul un appui long peut agir (« hold »)
   return { b, k, live: { r, k, needs: keyNeeds(k), clock: keyRunsOnClock(k) } };
 }

@@ -326,7 +326,7 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 - à pied ou en EVA : À PIED ;
 - en mode minage, récupération ou scan (pilote ou équipage) : PILOTE, avec les touches de ce mode dans la zone Mode OP.
 
-Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place. Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule ; la zone Mode OP, elle, suit toujours le jeu.
+Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ou de mode dans le jeu. La touche MODE OP, elle, ne change jamais la page : depuis À PIED, elle change le mode et tu restes sur À PIED (de même pour RAVITAIL). Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule ; la zone Mode OP, elle, suit toujours le jeu.
 
 **La zone Mode OP** (page PILOTE). Une partie des touches change avec le mode opérateur du jeu, celui de la touche MODE OP ; tout le reste de la page ne bouge pas. Sur Tablette, ce sont les six premières touches de la 4ᵉ ligne, et la dernière de la 3ᵉ :
 
@@ -375,7 +375,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | BOOST | La réserve de boost (segments), la sortie quand il est engagé, rouge clignotant s'il est critique | Rien |
 | Instrument de vol (dans un `deck.json` personnalisé ; PILOTE a la zone INSTRUMENTS) | Vitesse (en m/s comme le HUD du jeu et la page Vaisseau ; « 25k » au-delà de 10 000 m/s), cap, altitude, altitude radar, vitesse verticale, densité de l'atmosphère, G | Rien |
 | MODE | Le mode maître (NAV ou SCM) | Passe de NAV à SCM et inversement |
-| MODE OP | Le mode opérateur (VOL, CANONS, TOUR, MINAGE, RÉCUP, SCAN, QT…) | Mode suivant |
+| MODE OP | Le mode opérateur (VOL, CANONS, TOUR, MINAGE, RÉCUP, SCAN, QT…) | Mode suivant, sans changer de page |
 | QUANTIQUE | L'état du moteur quantique (OFF, PRÊT, ALIGN avec l'avancement, EN ROUTE avec le temps restant) | Engage ou désengage le saut |
 | CRIMESTAT, MISSION, LIEU (dans un `deck.json` personnalisé ; les pages livrées ont les bandeaux) | Sceau CrimeStat du jeu avec le niveau de recherche (gris à 0, orange à 1 et 2, rouge à partir de 3) et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
 | JEU (dans un `deck.json` personnalisé ; les pages livrées ont le bandeau du bas) | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), dans la couleur de l'état, avec les FPS quand le jeu les envoie, sur l'emblème de StarDeck en filigrane | Rien |

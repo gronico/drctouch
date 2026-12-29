@@ -26,6 +26,37 @@ const fieldOf = (id) => deckData.fields[id], actionLabel = (n) => n, sdkButton =
 // Zone Mode OP : le vrai deckKeys (deck.js), et une page dont on suit les mises à jour.
 const deckSource = readFileSync(new URL("../../internal/web/static/deck.js", import.meta.url), "utf8");
 const jsFn = (name) => deckSource.match(new RegExp(`^function ${name}\\([\\s\\S]*?^\\}`, "m"))[0] + "\n";
+test("touche MODE OP : le mode change, pas la page ; s'asseoir ou se lever la change toujours", () => {
+  const seat = (operator_mode, crew_role = "PILOT") => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": crew_role, "actor.state.operator_mode": operator_mode, "vehicle.type": "SPACESHIP" });
+  const foot = { "actor.state.locomotion": "ON_FOOT" };
+  for (const model of data.decks) for (const from of ["On Foot", "Ship", "Flight"]) {
+    const open = model.pages.find((p) => p.name === from), clock = { now: 0 }, bound = [];
+    const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, open, clock, bound, rules: data.switch, app: { values: {}, state: { hasUnder: (n) => n === "actor" } } }, `
+const held = { any: () => false }, bindPress = (b, press) => bound.push({ kind: b.dataset.kind, press }), deck = { auto: true, manual: null, page: "", data: { switch: rules }, tracker: new DeckCore.Tracker(rules) };
+const Date = { now: () => clock.now }, deckModel = () => model, deckOpenPage = (name) => { deck.page = name; };
+${deckSource.match(/^const deckOperator = .*$/m)[0]}
+${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
+deckKeys(model, open);
+({ deck, step(values, now) { app.values = values; for (const t of [now, now + 1000]) { clock.now = t; deckAutoSwitch(t); } return deck.page; }, byHand(name) { deck.manual = { name, since: clock.now, resolved: deckResolved() }; deck.page = name; } });`);
+    const where = model.id + ", " + from, key = bound.find((x) => x.kind === "operator-mode");
+    const mode = () => key ? key.press().button : (g.deck.tracker.modeKey(clock.now), "sdk:v_operator_mode_cycle_forward"); // BORD n'a pas la touche : le même appui, à la main
+    assert.equal(g.step(seat("FLIGHT"), 0), "Flight", "assis aux commandes : PILOTE");
+    g.byHand(from);
+    let now = 10000;
+    for (const op of ["MINING", "SALVAGE", "SCANNING", "FLIGHT"]) {
+      clock.now = now; assert.equal(mode(), "sdk:v_operator_mode_cycle_forward");
+      assert.equal(g.step(seat(op), now + 200), from, `${where} : ${op}, la page reste`);
+      assert.equal(g.deck.tracker.published.operator, op, "la zone Mode OP suit");
+      now += 10000;
+    }
+    assert.equal(g.step(seat("FLIGHT"), now), from, "elle reste ensuite");
+    assert.equal(g.step(foot, now + 5000), "On Foot", "levé : À PIED");
+    assert.equal(g.step(seat("FLIGHT"), now + 10000), "Flight", "assis : PILOTE");
+    g.byHand(from);
+    assert.equal(g.step(seat("MINING"), now + 20000), "Flight", where + " : mode changé dans le jeu, la page suit");
+  }
+});
+
 test("zone Mode OP : seules ses touches changent, et pas sous un doigt", () => {
   for (const model of data.decks) {
     const flight = model.pages.find((p) => p.name === "Flight"), touch = { down: false }, bound = [];

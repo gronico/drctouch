@@ -96,6 +96,7 @@ var DefaultActions = []ActionDef{
 	{"v_set_salvage_mode", "seat_general", false},
 	{"v_set_scan_mode", "seat_general", false},
 	{"v_set_flight_mode", "seat_general", false},
+	{"v_operator_mode_cycle_forward", "seat_general", false},
 	{"mobiglas", "player", false},
 	{"toggle_flashlight", "player", false},
 	{"emote_wave", "player_emotes", false},
@@ -333,6 +334,9 @@ func (s *Server) apply(name string, hold uint32) (string, string) {
 	case "v_set_mining_mode", "v_set_salvage_mode", "v_set_scan_mode", "v_set_flight_mode":
 		// Mode opérateur (la zone Mode OP de PILOTE change selon lui).
 		s.state["mining"], s.state["salvage"], s.state["scan"] = name == "v_set_mining_mode", name == "v_set_salvage_mode", name == "v_set_scan_mode"
+	case "v_operator_mode_cycle_forward":
+		// Vol, minage, récupération, scan, puis vol.
+		s.state["mining"], s.state["salvage"], s.state["scan"] = !s.state["mining"] && !s.state["salvage"] && !s.state["scan"], s.state["mining"], s.state["salvage"]
 	}
 	return "OK", ""
 }
