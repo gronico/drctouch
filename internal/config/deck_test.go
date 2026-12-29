@@ -338,7 +338,7 @@ func TestDeckMobile(t *testing.T) {
 	}
 	for _, id := range []string{"wpn_prec_lines", "wpn_lag_pip", "wpn_pip_fade", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability",
 		"ifcs_wind_comp", "v_flight_advanced_hud_toggle", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost",
-		"v_set_refuel_mode", "v_target_hail", "v_toggle_docking_request", "v_atc_request", "v_atc_loading_area_request"} {
+		"v_set_refuel_mode", "v_target_hail", "v_toggle_docking_request", "v_atc_request"} {
 		if !settings[id] {
 			t.Errorf("RÉGLAGES : %s absent", id)
 		}
@@ -355,15 +355,29 @@ func TestDeckMobile(t *testing.T) {
 	}
 }
 
-// ATC et ATC CARGO en une touche, tout en bas à gauche de PILOTE, hors de la zone Mode OP : elle y est dans tous les modes.
+// ATC et ATC CARGO en une touche, partout. Sur PILOTE, tout en bas à gauche, hors de la zone Mode OP : elle y est dans tous les modes.
 func TestDeckATC(t *testing.T) {
 	for _, m := range loadDeck(t).Decks {
+		pages := []string{}
+		for _, p := range m.Pages {
+			for _, k := range p.all() {
+				if k.GameAction == "v_atc_loading_area_request" {
+					t.Errorf("%s/%s : ATC CARGO encore à part", m.ID, p.Name)
+				}
+				if k.GameAction == "v_atc_request" {
+					pages = append(pages, p.Name)
+					if k.LongAction != "v_atc_loading_area_request" || k.LongLabel != "CARGO" {
+						t.Errorf("%s/%s : ATC sans ATC CARGO à l'appui long, %+v", m.ID, p.Name, k)
+					}
+				}
+			}
+		}
+		if want := []string{"Flight", map[string]string{"tablette": "On Foot", "mobile": "Settings"}[m.ID]}; !slices.Equal(pages, want) {
+			t.Errorf("%s : ATC sur %v, attendu %v", m.ID, pages, want)
+		}
 		p := m.Pages[slices.IndexFunc(m.Pages, func(p deckPage) bool { return p.Name == "Flight" })]
 		n := 0
 		for _, k := range p.all() {
-			if k.GameAction == "v_atc_loading_area_request" {
-				t.Errorf("%s : ATC CARGO encore à part", m.ID)
-			}
 			if k.X == 0 && k.Y == m.Rows-1 {
 				n++
 				if k.Kind != "trigger" || k.GameAction != "v_atc_request" || k.LongAction != "v_atc_loading_area_request" || k.LongLabel != "CARGO" || k.Hold+k.Long != "" {
@@ -645,7 +659,7 @@ func TestDeckOnFootWithSocial(t *testing.T) {
 		"foip_pushtotalk foip_pushtotalk_proximity foip_cyclechannel foip_viewownplayer")
 	emotes := strings.Fields("Signal Happy Hostile Mood")
 	vr := strings.Fields("headtrack_enabled headtrack_recenter_device hmd_toggle hmd_theater_mode_toggle hmd_recenter")
-	ship := strings.Fields("v_invoke_ping v_atc_request v_atc_loading_area_request v_target_hail v_toggle_docking_request")
+	ship := strings.Fields("v_invoke_ping v_atc_request v_target_hail v_toggle_docking_request")
 	want := map[string]map[string][]string{
 		"tablette": {"On Foot": slices.Concat(foot, emotes, vr, ship)},
 		"mobile":   {"On Foot": append([]string{"Emotes", "VR"}, foot...), "Emotes": emotes, "VR": vr},

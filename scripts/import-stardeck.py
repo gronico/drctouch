@@ -114,7 +114,7 @@ MOBILE_PAGES = {
     ],
     "Settings": [
         ". wpn_prec_lines wpn_lag_pip wpn_pip_fade ifcs_core ifcs_command_behaviour ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle",
-        "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_set_refuel_mode v_target_hail v_toggle_docking_request v_atc_request v_atc_loading_area_request . .",
+        "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_set_refuel_mode v_target_hail v_toggle_docking_request v_atc_request . . .",
         ". . . . . . . . .",
     ],
 }
@@ -184,7 +184,7 @@ MOBILE_EXTRA = [
 
 # Automatisme du PC allumé ou éteint par un appui long sur une touche (« long », comme dans layout.json).
 LONG_PRESS = {"v_invoke_ping": "autoping"}
-# Touche de PILOTE qui en réunit deux : l'autre action part par un appui long, écrit sur la touche (« long_label »).
+# Touche qui en réunit deux : l'autre action part par un appui long, écrit sur la touche (« long_label »).
 LONG_ACTION = {"v_atc_request": ("v_atc_loading_area_request", "CARGO")}
 
 # Réglage du vaisseau basculé par un appui long sur une jauge de PILOTE (« hold ») ; sa touche quitte la page.
@@ -539,11 +539,12 @@ def place_power(decks: list) -> None:
 
 
 def place_atc(decks: list) -> None:
-    """ATC tout en bas à gauche de PILOTE, dans tous les modes ; ATC CARGO passe sur son appui long. La touche que chaque
+    """ATC tout en bas à gauche de PILOTE, dans tous les modes ; ATC CARGO passe sur l'appui long d'ATC, sur toutes les pages. La touche que chaque
     mode mettait là prend la place qu'ATC y avait."""
     for d in decks:
+        for p in d["pages"]:
+            p["keys"] = [k for k in p["keys"] if k.get("game_action") != "v_atc_loading_area_request"]
         flight = next(p for p in d["pages"] if p["name"] == "Flight")
-        flight["keys"] = [k for k in flight["keys"] if k.get("game_action") != "v_atc_loading_area_request"]
         atc = next(k for k in flight["keys"] if k.get("game_action") == "v_atc_request")
         atc["x"], atc["y"] = 0, 3
         flight["keys"].sort(key=lambda k: (k["y"], k["x"]))
@@ -717,6 +718,8 @@ def main() -> int:
     for k in [k for d in decks for p in d["pages"] for k in all_keys(p)]:
         if k.get("game_action") in LONG_PRESS:
             k["long"] = LONG_PRESS[k["game_action"]]
+        if k.get("game_action") in LONG_ACTION:
+            k["long_action"], k["long_label"] = LONG_ACTION[k["game_action"]]
         if k.get("field") == "doors_open":
             k["hold"] = "doors_lock"  # PORTES : un appui long verrouille ou déverrouille
         if k.get("game_action") == "v_flightready":  # touche ÉNERGIE : un appui court prépare au vol, un appui long coupe ou rallume l'énergie
@@ -725,8 +728,6 @@ def main() -> int:
     for flight in [p for d in decks for p in d["pages"] if p["name"] == "Flight"]:
         flight["keys"] = [k for k in flight["keys"] if k.get("field") not in HOLD_PRESS.values()]
         for k in flight["keys"]:
-            if k.get("game_action") in LONG_ACTION:
-                k["long_action"], k["long_label"] = LONG_ACTION[k["game_action"]]
             if k.get("field") in HOLD_PRESS:
                 k["hold"] = HOLD_PRESS[k["field"]]
             if k["kind"] == "boost":

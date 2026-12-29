@@ -339,7 +339,7 @@ test("ÉNERGIE : appui court prêt au vol, appui long énergie, dont le voyant d
 
 test("ATC : appui court ATC, appui long ATC CARGO, écrit sur la touche, même sans énergie", () => {
   const all = allKeys.filter((x) => x.k.long_action);
-  assert.ok(all.length >= 2, "PILOTE sur chaque modèle");
+  assert.ok(all.length >= 4, "PILOTE sur chaque modèle, À PIED sur Tablette, RÉGLAGES sur Mobile");
   for (const { k, ctx } of all) {
     const r = KEY_KINDS[k.kind](k, ctx);
     assert.equal(r.press().button, "sdk:v_atc_request"); assert.equal(r.long().button, "sdk:v_atc_loading_area_request");
