@@ -534,6 +534,18 @@ test("bloc de voyants : noms du cockpit, touche large coupée au bord et ses pla
   assert.equal(D.lampName(undefined), "");
 });
 
+test("touches de visée : montrées en mode CANONS ou sans mode connu, masquées dans tous les autres", () => {
+  const aim = ["wpn_gimbal", "wpn_stagger", "wpn_prec_lines", "wpn_single_pip", "wpn_lag_pip", "wpn_pip_fade", "wpn_magnified"];
+  assert.deepEqual(Object.keys(D.ONLY_IN), aim);
+  for (const field of aim) {
+    for (const op of ["COMBAT", null, undefined, "", "UNSPECIFIED"]) assert.equal(D.keyShown({ field }, op), true, field + ", " + op);
+    for (const op of ["FLIGHT", "TURRET", "MISSILE", "SCANNING", "MINING", "QUANTUM_NAVIGATION", "REFUEL", "SALVAGE", "INACTIVE"]) assert.equal(D.keyShown({ field }, op), false, field + ", " + op);
+  }
+  for (const k of [{ field: "pwr_weapons" }, { game_action: "v_flightready" }, { field: "constructor" }, {}]) assert.equal(D.keyShown(k, "FLIGHT"), true, "les autres touches restent");
+  // Chacune existe sur les deux modèles, dans BORD ou son dossier RÉGLAGES.
+  for (const m of deck.decks) for (const field of aim) assert.ok(m.pages.some((p) => ["Ship", "Settings"].includes(p.name) && p.keys.some((k) => k.field === field)), m.id + ", " + field);
+});
+
 test("police d'un habillage : taille d'après la vraie largeur, coupée en dernier recours, jamais plus large que la touche", () => {
   const look = { scale: 0.9, em: (s) => [...s].length * 0.75 };
   assert.deepEqual(D.fitText("SCM", 20, 66, look), { text: "SCM", size: 18 }, "échelle de la police");

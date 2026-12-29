@@ -298,21 +298,25 @@ function deckKey(k, x, y, ctx) {
 }
 
 // Grille des touches. keys : celles qui se redessinent. setMode met dans la zone Mode OP les touches
-// d'un mode opérateur, sans toucher aux autres ; il renvoie true si la zone a changé.
+// d'un mode opérateur et vide la place de celles qui n'y servent pas (DeckCore.keyShown), sans toucher
+// aux autres ; il renvoie true si une touche a changé.
 function deckKeys(m, page) {
   const grid = el("div", "dk-grid"), keys = [], cells = new Map(), ctx = { model: m, page };
   const { columns, rows } = DeckCore.pageGrid(m, page), zone = DeckCore.zonePlaces(page), { span, covered } = DeckCore.wideKeys(page.keys, columns, zone);
-  let mode = null;
+  const back = { x: 0, y: 0, kind: "back" };
+  let mode = null, hidden = "";
   const setMode = (operator) => {
     const next = DeckCore.zoneMode(page, operator);
-    if (next === mode) return false;
-    mode = next;
-    const byPos = new Map(DeckCore.modeKeys(page, mode).map((k) => [k.x + "," + k.y, k]));
-    if (page.folder && !byPos.has("0,0")) byPos.set("0,0", { x: 0, y: 0, kind: "back" });
+    const all = DeckCore.modeKeys(page, next), shown = all.filter((k) => DeckCore.keyShown(k, operator));
+    const without = all.filter((k) => !shown.includes(k)).map((k) => k.x + "," + k.y).join(" ");
+    if (next === mode && without === hidden) return false;
+    mode = next; hidden = without;
+    const byPos = new Map(shown.map((k) => [k.x + "," + k.y, k]));
+    if (page.folder && !byPos.has("0,0")) byPos.set("0,0", back);
     for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) {
       const at = x + "," + y, old = cells.get(at);
       if (covered.has(at)) continue; // sous une touche large
-      if (old && (!zone.has(at) || old.k === byPos.get(at))) continue;
+      if (old && old.k === byPos.get(at)) continue;
       const cell = deckKey(byPos.get(at), x, y, ctx);
       if (span.has(at)) cell.b.style.setProperty("--w", span.get(at));
       if (zone.has(at)) cell.b.dataset.zone = mode || "defaut";

@@ -57,6 +57,50 @@ deckKeys(model, open);
   }
 });
 
+test("BORD : touches de visée en mode CANONS seulement, places vides ailleurs, rien d'autre ne bouge", () => {
+  const seat = (operator_mode, crew_role = "PILOT") => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": crew_role, "actor.state.operator_mode": operator_mode, "vehicle.type": "SPACESHIP" });
+  const aim = Object.keys(page.DeckCore.ONLY_IN);
+  for (const deckModel of data.decks) for (const portrait of deckModel.fold ? [false, true] : [false]) for (const name of ["Ship", "Settings"]) {
+    const model = page.DeckCore.fold(deckModel, portrait), open = model.pages.find((p) => p.name === name), touch = { down: false }, bound = [];
+    if (!open) continue; // RÉGLAGES : Mobile seulement
+    const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, open, touch, bound, rules: data.switch, app: { values: {}, state: { hasUnder: (n) => n === "actor" } } }, `
+const held = { any: () => touch.down }, bindPress = (b) => bound.push(b), deck = { auto: false, manual: null, page: open.name, data: { switch: rules }, tracker: new DeckCore.Tracker(rules) };
+const deckModel = () => model, deckOpenPage = () => { throw new Error("la page ne doit pas changer"); };
+${deckSource.match(/^const deckOperator = .*$/m)[0]}
+${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
+const made = deckKeys(model, open);
+({ ...made, step(values, now) { app.values = values; deckAutoSwitch(now); return made.setMode(deckOperator()); } });`);
+    const where = `${model.id} ${model.columns}×${model.rows}, ${name}`, place = (b) => b.dataset.x + "," + b.dataset.y;
+    const cells = () => g.grid.childNodes.slice(), at = new Set(open.keys.filter((k) => aim.includes(k.field)).map((k) => k.x + "," + k.y));
+    const shown = () => g.keys.filter((x) => aim.includes(x.k.field)).length, all = cells();
+    assert.ok(at.size > 0, where); assert.equal(shown(), at.size, where + " : sans données, montrées");
+    assert.equal(g.step(seat("COMBAT"), 0), false, where + " : CANONS, rien à refaire");
+    const check = (now, visible) => {
+      const next = cells();
+      assert.equal(next.length, all.length, where);
+      assert.equal(shown(), visible ? at.size : 0, where + ", " + now);
+      next.forEach((b, i) => {
+        assert.equal(place(b), place(all[i]), where + " : même place");
+        if (!at.has(place(b))) return assert.equal(b, all[i], where + " : les autres touches ne sont pas refaites");
+        assert.equal(b.className.includes("empty"), !visible);
+        if (!visible) assert.ok(b.disabled && !bound.includes(b), where + " : un appui ne fait rien");
+      });
+    };
+    touch.down = true;
+    assert.equal(g.step(seat("FLIGHT"), 5000), false, where + " : touche tenue, elle reste sous le doigt");
+    check("tenue", true);
+    touch.down = false;
+    g.step(seat("FLIGHT"), 5100); assert.equal(g.step(seat("FLIGHT"), 6200), true, where + " : doigt levé, elles s'effacent");
+    check("vol", false);
+    let now = 10000;
+    for (const [op, role, visible] of [["MISSILE", "PILOT", false], ["COMBAT", "PILOT", true], ["TURRET", "GUNNER", false], ["COMBAT", "GUNNER", true], ["QUANTUM_NAVIGATION", "PILOT", false]]) {
+      g.step(seat(op, role), now); g.step(seat(op, role), now + 1100); check(op + " " + role, visible);
+      now += 10000;
+    }
+    g.step({ "actor.state.locomotion": "ON_FOOT" }, now); g.step({ "actor.state.locomotion": "ON_FOOT" }, now + 1100); check("à pied", true);
+  }
+});
+
 test("zone Mode OP : seules ses touches changent, et pas sous un doigt", () => {
   for (const model of data.decks) {
     const flight = model.pages.find((p) => p.name === "Flight"), touch = { down: false }, bound = [];

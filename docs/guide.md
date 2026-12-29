@@ -321,6 +321,8 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 ![Page BORD sur une tablette : 8×4 touches](captures/deck-bord-tablette.png)
 
+**Touches de visée** (page BORD ; sur Mobile, page BORD et dossier RÉGLAGES). CARDANS, DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE ne servent qu'en mode CANONS, aux commandes comme dans une tourelle. Dans tous les autres modes, elles sont masquées et leurs places restent vides : les autres touches ne bougent pas. Elles suivent le mode 1 seconde après lui, et jamais sous un doigt. Sans mode connu (à pied, jeu pas connecté), elles sont affichées.
+
 ![Dossier SIGNES de la page À PIED](captures/deck-dossier-tablette.png)
 
 **Le changement de page automatique** (allumé par défaut, coupé ou rallumé en touchant la pastille **Jeu connecté**) suit la place du personnage, avec les règles de StarDeck (sauf l'artilleur, envoyé sur BORD) :

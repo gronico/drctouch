@@ -496,6 +496,13 @@
   }
   const zonePlaces = (page) => new Set(Object.values(page.modes || {}).flat().map(placeOf));
 
+  // Touches qui ne servent que dans certains modes opérateur : le jeu les refuse dans les autres, leur place y
+  // reste vide. Seule liste, touche par touche (son champ, et les modes où elle est montrée).
+  const GUNS = ["COMBAT"]; // MODE OP : CANONS, aux commandes comme en tourelle
+  const ONLY_IN = { wpn_gimbal: GUNS, wpn_stagger: GUNS, wpn_prec_lines: GUNS, wpn_single_pip: GUNS, wpn_lag_pip: GUNS, wpn_pip_fade: GUNS, wpn_magnified: GUNS };
+  // Mode inconnu (hors d'un siège, jeu pas connecté) : tout est montré.
+  const keyShown = (k, operator) => !operator || operator === "UNSPECIFIED" || !Object.prototype.hasOwnProperty.call(ONLY_IN, k.field) || ONLY_IN[k.field].includes(operator);
+
   // Molettes d'un modèle : null sans molettes ; knobs = boutons de molette (◀ ● ▶)
   // dessinés sous les bandes tactiles ; strip = hauteur des bandes, en touches.
   // La Tablette n'a que ses bandes tactiles : elles prennent la place des boutons.
@@ -637,7 +644,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, isModeButton, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, isModeButton, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, ONLY_IN, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;
