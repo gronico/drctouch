@@ -116,7 +116,8 @@ const KEY_KINDS = {
         if (hold) hold.update(rc);
         svg.dataset.state = s;
         if (knob) setAttr(knob, "cx", s === "on" ? 46 : s === "deploying" || s === "retracting" ? 36 : 26);
-        fitText(st, { on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---" }[s], 13, 56);
+        const w = { on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---", ...f.words }[s];
+        fitText(st, w, /[À-Ý]/.test(w) ? 11 : 13, 56); // plus petit avec un accent, qui toucherait le cadre du voyant
       },
     };
   },

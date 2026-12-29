@@ -254,6 +254,7 @@ var previousDefaults = map[string][]string{
 		"45b9561e24e6098398bfa4df81a3695a4b7a3132d89dd8f30d859b838c0a6a7c", // develop cbffe19 (PORTS sous le nom SAS VERR)
 		"7eabb27d6c9d8a7d20d1131c2d9d6857be779b6b31a57e8d4e455b63ba541a9f", // develop 6acb1f4 (raccourci Alt droit + K)
 		"fdfc5b25d361c8f436d10297ac4ce30a5515241a176c19e15e801928419244cb", // develop 6cb472e (ÉNERGIE et PRÊT VOL séparées)
+		"a802b8838ac4267aa5666e43371050efd003ea2494e58a6d3f3e72d2c50d79cb", // develop 684148c (PORTES et TRAIN en ON et OFF)
 	},
 }
 

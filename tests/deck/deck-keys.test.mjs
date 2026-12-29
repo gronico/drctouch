@@ -302,6 +302,18 @@ test("PRÊT VOL : appui court prêt au vol, appui long énergie, dont le voyant 
   }
 });
 
+test("TRAIN : SORTI ou RENTRÉ, DÉPLOIE et RENTRE pendant le mouvement", () => {
+  const all = allKeys.filter((x) => x.k.field === "gear");
+  assert.ok(all.length >= 2, "Tablette et Mobile");
+  for (const { k, ctx } of all) {
+    const r = KEY_KINDS[k.kind](k, ctx);
+    for (const [gear, want] of [["DEPLOYED", "SORTI"], ["RETRACTED", "RENTRÉ"], ["DEPLOYING", "DÉPLOIE"], ["RETRACTING", "RENTRE"], ["UNSPECIFIED", "---"]]) {
+      r.update(reader({ "vehicle.flight.state.gear": gear }).rc);
+      assert.equal(r.svg.one("dk-state").textContent, want, gear);
+    }
+  }
+});
+
 test("PORTES : appui court pour ouvrir ou fermer, appui long pour verrouiller ou déverrouiller", () => {
   const all = allKeys.filter((x) => x.k.field === "doors_open");
   assert.equal(all.length, 2, "PILOTE sur Tablette, BORD sur Mobile");
@@ -310,8 +322,9 @@ test("PORTES : appui court pour ouvrir ou fermer, appui long pour verrouiller ou
     key.append(r.svg);
     assert.ok(keyNeeds(k).some((n) => under(D + "lock_state", n)), "redessinée quand le verrouillage change");
     const show = (open_state, lock_state) => { r.update(reader({ [D + "open_state"]: open_state, [D + "lock_state"]: lock_state }).rc); return [r.svg.dataset.state, r.svg.dataset.hold]; };
-    for (const [open, lock, want] of [["CLOSED", "LOCKED", ["off", "on"]], ["OPENED", "UNLOCKED", ["on", "off"]]]) {
+    for (const [open, lock, want, word] of [["CLOSED", "LOCKED", ["off", "on"], "FERMÉ"], ["OPENED", "UNLOCKED", ["on", "off"], "OUVERT"]]) {
       assert.deepEqual(show(open, lock), want);
+      assert.equal(r.svg.one("dk-state").textContent, word);
       assert.equal(r.press().button, "sdk:v_toggle_all_doors");
       assert.equal(r.long().button, "sdk:v_toggle_all_doorlocks", "dans les deux sens");
     }
