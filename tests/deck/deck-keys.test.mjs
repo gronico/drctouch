@@ -131,7 +131,7 @@ const made = deckKeys(model, open);
   assert.deepEqual(seen, { "tablette, Ship": "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Ship": "folder v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back ifcs_g_safe_boost_off ifcs_spacebrake_boost" });
 });
 
-test("PILOTE sans énergie : douze touches masquées, le reste et PRÊT VOL en place, même en minage", () => {
+test("PILOTE sans énergie : douze touches masquées, le reste et ÉNERGIE en place, même en minage", () => {
   const HIDDEN = ["gear", "vtol", "transformation", "lights", "light_amp", "ifcs_esp", "ifcs_cruise", "v_target_hail", "v_invoke_ping", "master-mode", "quantum-drive", "operator-mode"].sort();
   const id = (k) => k.game_action || k.field || k.kind;
   for (const model of data.decks) for (const open of model.pages) {
@@ -151,7 +151,7 @@ const made = deckKeys(model, open);
     if (open.name !== "Flight") { assert.deepEqual(keys(), all, where + " : rien ne change"); continue; }
     const off = keys();
     assert.equal(all.filter((k) => !off.includes(k)).join(" "), HIDDEN.filter((k) => all.includes(k)).join(" "), where);
-    assert.ok(all.filter((k) => HIDDEN.includes(k)).length >= 11 && g.keys.some((x) => x.k.tap === "v_flightready"), where + " : PRÊT VOL rallume");
+    assert.ok(all.filter((k) => HIDDEN.includes(k)).length >= 11 && g.keys.some((x) => x.k.tap === "v_flightready"), where + " : ÉNERGIE rallume");
     g.step(false, "MINING"); assert.deepEqual(keys(), off, where + " : la zone Mode OP revient aux touches de PILOTE");
     g.step(true, "MINING"); assert.ok(keys().includes("v_mining_use_consumable1") && keys().includes("operator-mode"), where + " : le minage revient avec l'énergie");
   }
@@ -313,12 +313,13 @@ test("VITESSE : appui long pour le limiteur, pastille LIM quand le jeu le dit al
   assert.deepEqual(show({ "vehicle.flight.settings.ifcs_core.enabled": true }), ["na", "120"]); assert.match(key.title, /non disponible/);
 });
 
-test("PRÊT VOL : appui court prêt au vol, appui long énergie, dont le voyant dit l'état", () => {
+test("ÉNERGIE : appui court prêt au vol, appui long énergie, dont le voyant dit l'état", () => {
   const all = allKeys.filter((x) => x.k.tap);
   assert.ok(all.length >= 3, "PILOTE sur chaque modèle, BORD sur Tablette");
   for (const { k, ctx } of all) {
     const r = KEY_KINDS[k.kind](k, ctx), key = new Node("button");
     key.append(r.svg);
+    assert.ok(r.svg.textContent.includes("ÉNERGIE"), "nom de la touche");
     const show = (on) => { r.update(reader({ "vehicle.power.powerplants": on, "vehicle.power.gravity_generators": false }).rc); return r.svg.one("dk-state").textContent; };
     for (const [on, want] of [[true, "ON"], [false, "OFF"]]) {
       assert.equal(show(on), want);
@@ -328,12 +329,12 @@ test("PRÊT VOL : appui court prêt au vol, appui long énergie, dont le voyant 
   }
 });
 
-test("TRAIN : SORTI ou RENTRÉ, DÉPLOIE et RENTRE pendant le mouvement", () => {
+test("TRAIN : ON sorti, OFF rentré, DÉPLOIE et RENTRE pendant le mouvement", () => {
   const all = allKeys.filter((x) => x.k.field === "gear");
   assert.ok(all.length >= 2, "Tablette et Mobile");
   for (const { k, ctx } of all) {
     const r = KEY_KINDS[k.kind](k, ctx);
-    for (const [gear, want] of [["DEPLOYED", "SORTI"], ["RETRACTED", "RENTRÉ"], ["DEPLOYING", "DÉPLOIE"], ["RETRACTING", "RENTRE"], ["UNSPECIFIED", "---"]]) {
+    for (const [gear, want] of [["DEPLOYED", "ON"], ["RETRACTED", "OFF"], ["DEPLOYING", "DÉPLOIE"], ["RETRACTING", "RENTRE"], ["UNSPECIFIED", "---"]]) {
       r.update(reader({ "vehicle.flight.state.gear": gear }).rc);
       assert.equal(r.svg.one("dk-state").textContent, want, gear);
     }

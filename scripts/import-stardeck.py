@@ -136,8 +136,8 @@ SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_curr
 SHIP_TO_FLIGHT = ["doors_open", ".", "v_toggle_all_portlocks"]  # « . » : place vide
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified v_flight_advanced_hud_toggle",
-    ". pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_wind_comp ifcs_g_safe_boost_off v_self_destruct",
-    "v_flightready v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up ifcs_spacebrake_boost v_emergency_exit",
+    "v_flightready pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_wind_comp ifcs_g_safe_boost_off v_self_destruct",
+    ". v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up ifcs_spacebrake_boost v_emergency_exit",
     "ifcs_coupled ifcs_g_safe . ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
 
@@ -681,7 +681,7 @@ def main() -> int:
             k["long"] = LONG_PRESS[k["game_action"]]
         if k.get("field") == "doors_open":
             k["hold"] = "doors_lock"  # PORTES : un appui long verrouille ou déverrouille
-        if k.get("game_action") == "v_flightready":  # PRÊT VOL : un appui long coupe ou rallume l'énergie
+        if k.get("game_action") == "v_flightready":  # touche ÉNERGIE : un appui court prépare au vol, un appui long coupe ou rallume l'énergie
             del k["game_action"]
             k.update({"kind": "state-toggle", "field": "pwr_all", "tap": "v_flightready", "settings": {"toggle_style": "switch"}})
     for flight in [p for d in decks for p in d["pages"] if p["name"] == "Flight"]:

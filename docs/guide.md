@@ -340,12 +340,12 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 
 | Mode opérateur | Touches de la zone Mode OP (Tablette) |
 | --- | --- |
-| Tous les autres (vol, canons, quantique…), ou aucun | PRÊT VOL, PING, ATC, ATC CARGO, HÉLER, AMARRAGE, PORTS |
+| Tous les autres (vol, canons, quantique…), ou aucun | ÉNERGIE, PING, ATC, ATC CARGO, HÉLER, AMARRAGE, PORTS |
 | Minage | FRAC/EXT (type de laser), MODULE 1 à 3, MOD PERM, LARGUER, ATC |
 | Récupération | RÉC CARD (cardan), MOD G, MOD D, MOD STR (modificateurs), RÉC FRAC (fracture), RÉC DÉS (désintégration), ATC |
 | Scan | PING, SCAN, FOCUS +, FOCUS −, ATC, HÉLER, AMARRAGE |
 
-Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces : le moteur quantique, PRÊT VOL, VTOL, HÉLER, PING, le régulateur, SORTIE, AMPL LUM et ATC y laissent la place aux touches du mode, avec le faisceau de récupération en plus. ATC reste toujours en bas à droite. Un trait entoure les touches de la zone quand un mode les a changées. Elle change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui. Le ping automatique continue même quand la touche PING n'est pas affichée (minage et récupération sur Tablette, récupération sur Mobile) ; pour l'arrêter, reviens à un mode qui la montre, ou va sur À PIED (Tablette).
+Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces : le moteur quantique, ÉNERGIE, VTOL, HÉLER, PING, le régulateur, SORTIE, AMPL LUM et ATC y laissent la place aux touches du mode, avec le faisceau de récupération en plus. ATC reste toujours en bas à droite. Un trait entoure les touches de la zone quand un mode les a changées. Elle change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui. Le ping automatique continue même quand la touche PING n'est pas affichée (minage et récupération sur Tablette, récupération sur Mobile) ; pour l'arrêter, reviens à un mode qui la montre, ou va sur À PIED (Tablette).
 
 ![Zone Mode OP en mode minage](captures/deck-mode-minage.png)
 
@@ -376,7 +376,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | Touche | Ce qu'elle montre | Ce que fait un appui |
 | --- | --- | --- |
 | Action | L'icône de l'action et son nom ; un rond pour les quelques actions sans icône dans StarDeck. Pour une action dangereuse (éjection, sortie d'urgence, autodestruction, larguer la cargaison) : icône rouge, hachures, ⚠ et MAINTENIR | Déclenche l'action du jeu |
-| Interrupteur | Un système, l'icône de son action et, en bas, un voyant avec son état : ON (plein, vert), OFF (creux), DÉPLOIE / RENTRE (train, orange clignotant) ; TRAIN dit SORTI ou RENTRÉ, PORTES dit OUVERT ou FERMÉ, N/I (pas installé sur ce vaisseau, en pointillé) ; l'interrupteur à glissière si l'action n'a pas d'icône | Bascule le système |
+| Interrupteur | Un système, l'icône de son action et, en bas, un voyant avec son état : ON (plein, vert), OFF (creux), DÉPLOIE / RENTRE (train, orange clignotant) ; PORTES dit OUVERT ou FERMÉ, N/I (pas installé sur ce vaisseau, en pointillé) ; l'interrupteur à glissière si l'action n'a pas d'icône | Bascule le système |
 | Jauge | Une valeur (VITESSE, BOUCLIER, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau (titre et valeur lisibles au-dessus et au centre de l'arc), arc de voyants ou courbe ; en blanc cassé, puis orange et rouge aux seuils de CIG (carburant bas, santé basse…). Un petit filet en haut reprend la couleur donnée par StarDeck à la jauge (rouge pour la santé) | Rien (sur VITESSE, un appui long allume ou coupe le limiteur) |
 | Deux jauges (BOUCLIER et COQUE, CARB H2 et CARB QT, T° CORPS et INTOX, FAIM et SOIF, GRAV et RAD) | Une jauge en haut, l'autre en bas : le nom, la barre et la valeur (INTOX, un mot, et RAD, sans maximum, n'ont pas de barre). Chacune passe à l'orange et au rouge selon ses propres seuils ; un tiret si le jeu ne donne pas la valeur | Rien |
 | Air ambiant (À PIED, deux cases) | Trois lignes : RESPIR (AIR OK ou DANGER), TEMP EXT et PRESSION, chacune avec sa valeur et son alerte | Rien |
@@ -392,9 +392,9 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 
 **Le limiteur de vitesse.** Sur PILOTE, garde le doigt 0,7 s sur **VITESSE**, le temps que le contour se remplisse : le limiteur s'allume ou se coupe. Allumé, la touche porte la pastille **LIM** sous la vitesse. Un appui court ne fait rien ; glisser le doigt hors de la touche annule. Le régler (LIM − et LIM +) se fait sur BORD.
 
-**Prêt au vol et énergie.** Une seule touche, **PRÊT VOL** (PILOTE, et BORD sur Tablette). Un appui court prépare le vaisseau au vol. Garde le doigt 0,7 s : l'énergie du vaisseau se coupe ou se rallume. Le voyant ON/OFF, avec le petit symbole d'alimentation à droite, montre l'énergie : il suit les centrales électriques du vaisseau, comme « Vaisseau on/off » sur la page Vaisseau.
+**Prêt au vol et énergie.** Une seule touche, **ÉNERGIE** (PILOTE, et BORD sur Tablette). Un appui court prépare le vaisseau au vol. Garde le doigt 0,7 s : l'énergie du vaisseau se coupe ou se rallume. Le voyant ON/OFF, avec le petit symbole d'alimentation à droite, montre l'énergie : il suit les centrales électriques du vaisseau, comme « Vaisseau on/off » sur la page Vaisseau.
 
-**Sans énergie.** Quand l'énergie du vaisseau est coupée, PILOTE masque les touches qui ne font rien : TRAIN, VTOL, TRANSFO, FEUX, AMPL LUM, HÉLER, PING, PRÉCISION, RÉGUL, MODE, QUANTIQUE et MODE OP. Leurs places restent vides, rien d'autre ne bouge. La zone Mode OP montre alors ses touches habituelles, sans celles du minage, de la récupération ou du scan : PRÊT VOL y reste toujours, pour rallumer. Tout revient avec l'énergie, ou quand le jeu ne dit rien d'elle.
+**Sans énergie.** Quand l'énergie du vaisseau est coupée, PILOTE masque les touches qui ne font rien : TRAIN, VTOL, TRANSFO, FEUX, AMPL LUM, HÉLER, PING, PRÉCISION, RÉGUL, MODE, QUANTIQUE et MODE OP. Leurs places restent vides, rien d'autre ne bouge. La zone Mode OP montre alors ses touches habituelles, sans celles du minage, de la récupération ou du scan : ÉNERGIE y reste toujours, pour rallumer. Tout revient avec l'énergie, ou quand le jeu ne dit rien d'elle.
 
 **Les verrous des portes.** Un appui court sur **PORTES** les ouvre ou les ferme ; son voyant dit OUVERT ou FERMÉ. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC demande au jeu de les verrouiller, ou de les déverrouiller si elles l'étaient, sans les ouvrir ni les fermer. Quand le jeu les dit verrouillées, un petit cadenas s'affiche à droite de l'icône. Essai du 29 décembre 2026 : la demande ne change pas l'état du verrouillage dans le jeu ; la fonction est gardée au cas où elle remarcherait.
 

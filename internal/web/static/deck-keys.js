@@ -87,12 +87,12 @@ const KEY_KINDS = {
     return { svg: frame, title: label, danger, press: () => ({ button: sdkButton(name) }), update() {}, ...(k.long ? longState(frame, label, k.long) : {}) };
   },
 
-  // Basculer : le nom, l'icône, et en bas un voyant qui dit l'état. Avec tap (PRÊT VOL), l'appui court lance cette action, qui
-  // donne aussi le nom et l'icône ; l'état affiché, dont l'icône est à droite, se bascule par un appui long.
+  // Basculer : le nom, l'icône, et en bas un voyant qui dit l'état. Avec tap (ÉNERGIE), l'appui court lance cette action, qui
+  // donne aussi l'icône ; l'état affiché, dont l'icône est à droite, se bascule par un appui long.
   "state-toggle"(k) {
     const f = fieldOf(k.field) || {};
     const svg = keyFrame("dk-toggle");
-    keyLabel(svg, k.tap ? actionLabel(k.tap) : k.label || f.label || k.field);
+    keyLabel(svg, k.label || f.label || k.field);
     const { danger } = keyDanger(f.toggle || (f.cycle && f.cycle.forward));
     // Icône de l'action liée (comme les images d'état de StarDeck), teinte selon
     // l'état ; sans icône, l'interrupteur à glissière.

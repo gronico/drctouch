@@ -390,15 +390,15 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, portes au bout. BORD : deux places vides, celles d'ÉNERGIE et de PRÉCISION, qui est sur PILOTE.
+		// PILOTE : touches serrées à gauche, portes au bout. BORD : deux places vides, sous ÉNERGIE, et celle de PRÉCISION, qui est sur PILOTE.
 		for _, p := range m.Pages {
 			want := map[string]string{"Flight": "gear vtol transformation lights light_amp doors_open . v_toggle_all_portlocks"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 30 || len(places) != 30 || places[[2]int{0, 1}] || places[[2]int{2, 3}] || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 30 attendues sans G-MÈTRE, MODE OP, ÉNERGIE ni PRÉCISION", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 30 || len(places) != 30 || places[[2]int{0, 2}] || places[[2]int{2, 3}] || slices.Contains(where["g_current"], "Ship") || slices.Contains(where["operator-mode"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 30 attendues sans G-MÈTRE, MODE OP ni PRÉCISION", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
 				if id == "." { // place laissée vide par VERROUS
@@ -901,8 +901,8 @@ func TestDoorLocksRemoved(t *testing.T) {
 	}
 }
 
-// PRÊT VOL et ÉNERGIE en une touche : appui court v_flightready, appui long v_power_toggle, état des centrales. Plus de
-// touche ÉNERGIE à part, ni de PRÊT VOL sans énergie.
+// Prêt au vol et énergie en une touche, ÉNERGIE : appui court v_flightready, appui long v_power_toggle, état des centrales. Plus de
+// touche ÉNERGIE à part, ni de prêt au vol sans énergie.
 func TestDeckFlightReadyPower(t *testing.T) {
 	d := loadDeck(t)
 	if f := d.Fields["pwr_all"]; f.Path != "vehicle.power.powerplants" || f.Extract != "" || f.Toggle != "v_power_toggle" {
@@ -920,7 +920,7 @@ func TestDeckFlightReadyPower(t *testing.T) {
 				}
 			}
 		}
-		if want := map[string][]string{"tablette": {"Flight 0,3", "Ship 0,2"}, "mobile": {"Flight 8,0"}}[m.ID]; !slices.Equal(got, want) {
+		if want := map[string][]string{"tablette": {"Flight 0,3", "Ship 0,1"}, "mobile": {"Flight 8,0"}}[m.ID]; !slices.Equal(got, want) {
 			t.Errorf("%s : %q, attendu %q", m.ID, got, want)
 		}
 	}

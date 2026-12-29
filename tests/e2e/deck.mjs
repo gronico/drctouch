@@ -238,7 +238,7 @@ try {
   if (off.chip !== "off" || !off.shown || off.saved !== "0") fail("pastille d'état : auto coupé attendu, " + JSON.stringify(off));
   // Auto coupé : la zone Mode OP suit toujours le jeu, mais la page ne change plus.
   await setMode(page, "flight");
-  await waitFor(async () => (await zoneMode(page)) === "defaut" && /DÉCOLL|PRÊT/.test(await keyText(page, 0, 3)), "auto coupé : zone Mode OP de retour sur PILOTE", 5000);
+  await waitFor(async () => (await zoneMode(page)) === "defaut" && /ÉNERGIE/.test(await keyText(page, 0, 3)), "auto coupé : zone Mode OP de retour sur PILOTE", 5000);
   await page.click('#tabs button[data-deck="Ship"]');
   await setMode(page, "mining");
   await page.waitForTimeout(1800);

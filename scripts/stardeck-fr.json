@@ -101,7 +101,7 @@
   "g_current": {"label": "G", "long": "Force G"},
   "g_max": {"label": "G MAX", "long": "Force G maximale"},
   "is_landed": {"label": "POSÉ", "long": "Posé", "words": {"on": "POSÉ", "off": "VOL"}},
-  "gear": {"label": "TRAIN", "long": "Train d'atterrissage", "words": {"on": "SORTI", "off": "RENTRÉ"}},
+  "gear": {"label": "TRAIN", "long": "Train d'atterrissage"},
   "vtol": {"label": "VTOL", "long": "Propulseurs VTOL"},
   "transformation": {"label": "TRANSFO", "long": "Transformation"},
   "ifcs_coupled": {"label": "DÉCOUPLÉ", "long": "Vol découplé"},
