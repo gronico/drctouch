@@ -88,7 +88,7 @@ MOBILE_PAGES = {
     "Flight": [
         "master-mode quantum-drive speed shields hull h2_fuel qt_fuel operator-mode v_flightready",
         "gear vtol lights annunciators . . v_eject v_target_hail v_invoke_ping",
-        "transformation ifcs_cruise boost v_toggle_docking_request ports_key v_atc_loading_area_request v_emergency_exit light_amp v_atc_request",
+        "transformation ifcs_cruise boost v_toggle_docking_request . v_atc_loading_area_request v_emergency_exit light_amp v_atc_request",
     ],
     "Ship": [
         "pwr_shields pwr_engines pwr_weapons Settings . wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
@@ -131,9 +131,7 @@ LAMPS_BESIDE = ["v_eject", "ifcs_esp"]
 # sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO, JEU et VERROUS
 # (sans effet dans le jeu).
 SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock"}
-SHIP_TO_FLIGHT = ["doors_open", ".", "v_toggle_all_portlocks"]  # « . » : place de SHORTCUT
-SHORTCUT = {"x": 6, "y": 2, "kind": "shortcut", "button": "ports_key",
-            "icon": "3-ship/v_lock_all_ports__icon_common_lock_action.svg"}  # raccourci clavier d'actions.json, absent de StarDeck
+SHIP_TO_FLIGHT = ["doors_open", ".", "v_toggle_all_portlocks"]  # « . » : place vide
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified v_flight_advanced_hud_toggle",
     "pwr_all pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_wind_comp ifcs_g_safe_boost_off v_self_destruct",
@@ -489,7 +487,6 @@ def arrange_ship(decks: list) -> None:
         cruise["x"], cruise["y"] = 6, 1
         flight["keys"] += [{**k, "x": 5 + i, "y": 2} for i, n in enumerate(SHIP_TO_FLIGHT) for k in ship["keys"]
                            if n in (k.get("field"), k.get("game_action"))]
-        flight["keys"].append(dict(SHORTCUT))
         flight["keys"].sort(key=lambda k: (k["y"], k["x"]))
         found = {k.get("field") or k.get("game_action") or k["kind"]: k for k in [*ship["keys"], key]}
         rows = [row.split() for row in SHIP_ROWS]
@@ -502,7 +499,7 @@ def arrange_ship(decks: list) -> None:
 
 def swap_exit(decks: list) -> None:
     """Échange MODE OP et SORTIE sur PILOTE. La place de SORTIE était dans la zone Mode OP, où MODE OP disparaîtrait
-    en minage : la touche que chaque mode y mettait monte d'une rangée, à la place de SAS VERR."""
+    en minage : la touche que chaque mode y mettait monte d'une rangée, à la place de PORTS."""
     for d in decks:
         flight = next(p for p in d["pages"] if p["name"] == "Flight")
         op = next(k for k in flight["keys"] if k["kind"] == "operator-mode")
@@ -564,7 +561,7 @@ def build_mobile(decks: list) -> None:
     dossier d'émotes garde ses touches dans l'ordre, après RETOUR, avec le statut en bas au centre.
     """
     def name(k: dict) -> str:
-        return k.get("field") or k.get("game_action") or k.get("button") or k.get("target") or k["kind"]
+        return k.get("field") or k.get("game_action") or k.get("target") or k["kind"]
 
     tablette = next(d for d in decks if d["id"] == "tablette")
     pool: dict[str, dict] = {}
@@ -617,7 +614,6 @@ def missing_icons(acts: dict, decks: list) -> list[str]:
     """Icônes nommées par deck.json et absentes de la copie."""
     want = {a["glyph"] for a in acts.values() if "glyph" in a}
     want |= {p["icon"] for d in decks for p in d["pages"] if "icon" in p}
-    want.add(SHORTCUT["icon"])
     return sorted(w for w in want if not (ICONS / w).is_file())
 
 

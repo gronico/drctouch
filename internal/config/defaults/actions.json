@@ -117,7 +117,6 @@
     "mobiglas":      {"label": "mobiGlas", "native": "mobiglas", "keys": "F1"},
     "starmap":       {"label": "Carte stellaire", "native": "v_starmap", "keys": "F2"},
     "flashlight":    {"label": "Lampe", "native": "toggle_flashlight", "keys": "T", "game_action": "toggle_flashlight"},
-    "ports_key":     {"label": "PORTS", "keys": "RAlt+K"},
     "crouch":        {"label": "Accroupi / debout", "keys": "C", "game_action": "crouch"},
     "visor_wipe":    {"label": "Essuyer la visière", "native": "visor_wipe"},
     "emote_wave":    {"label": "Saluer de la main", "native": "emote_wave"},

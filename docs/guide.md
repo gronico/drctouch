@@ -340,7 +340,7 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 
 | Mode opérateur | Touches de la zone Mode OP (Tablette) |
 | --- | --- |
-| Tous les autres (vol, canons, quantique…), ou aucun | PRÊT VOL, PING, ATC, ATC CARGO, HÉLER, AMARRAGE, SAS VERR |
+| Tous les autres (vol, canons, quantique…), ou aucun | PRÊT VOL, PING, ATC, ATC CARGO, HÉLER, AMARRAGE, PORTS |
 | Minage | FRAC/EXT (type de laser), MODULE 1 à 3, MOD PERM, LARGUER, ATC |
 | Récupération | RÉC CARD (cardan), MOD G, MOD D, MOD STR (modificateurs), RÉC FRAC (fracture), RÉC DÉS (désintégration), ATC |
 | Scan | PING, SCAN, FOCUS +, FOCUS −, ATC, HÉLER, AMARRAGE |
@@ -393,8 +393,6 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 **Le limiteur de vitesse.** Sur PILOTE, garde le doigt 0,7 s sur **VITESSE**, le temps que le contour se remplisse : le limiteur s'allume ou se coupe. Allumé, la touche porte la pastille **LIM** sous la vitesse. Un appui court ne fait rien ; glisser le doigt hors de la touche annule. Le régler (LIM − et LIM +) se fait sur BORD.
 
 **Les verrous des portes.** Un appui court sur **PORTES** les ouvre ou les ferme. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC demande au jeu de les verrouiller, ou de les déverrouiller si elles l'étaient, sans les ouvrir ni les fermer. Quand le jeu les dit verrouillées, un petit cadenas s'affiche à droite de l'icône. Essai du 29 décembre 2026 : la demande ne change pas l'état du verrouillage dans le jeu ; la fonction est gardée au cas où elle remarcherait.
-
-**La touche PORTS.** Sur PILOTE (entre PORTES et SAS VERR sur Tablette, en bas au milieu sur Mobile), elle sert au verrouillage des sas d'amarrage (« ports » du jeu). Garde le doigt 0,7 s : le PC envoie le raccourci clavier **Alt droit + K** ; un appui court ne fait rien. Star Citizen doit être au premier plan sur le PC, et ce raccourci doit correspondre à celui de tes réglages de touches. Le jeu ne dit pas si les sas sont verrouillés : le cadenas est un simple dessin. L'effet n'a pas encore été confirmé en jeu. Son nom et ses touches se changent dans `actions.json`, bouton `ports_key` (`label` et `keys`, voir [configuration](configuration.md)).
 
 **Le ping automatique.** Un appui court sur **PING** envoie un ping, au relâchement. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC envoie alors un ping toutes les 3 secondes. La touche passe à l'orange avec la pastille **AUTO**, sur toutes les pages et tous les appareils, et son contour se vide jusqu'au ping suivant. Un nouvel appui long l'arrête ; un appui court envoie toujours un ping en plus. Glisser le doigt hors de la touche annule. Si le jeu refuse un ping (à pied, par exemple), l'automatique reste allumé et réessaie 3 secondes plus tard, sans message ; le dernier résultat est dans **Diagnostic**.
 

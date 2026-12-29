@@ -115,7 +115,6 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 | `doors_open` | Ouvrir les portes | `v_open_all_doors` | natif | appui long |
 | `doors_lock` | Verrouiller | `v_lock_all_doors` | natif |  |
 | `locks_toggle` | Verrous | `v_toggle_all_doorlocks` | natif |  |
-| `ports_key` | PORTS (touche de PILOTE, appui long) |  | touches `RAlt+K` |  |
 | `doors_unlock` | Déverrouiller | `v_unlock_all_doors` | natif | appui long |
 | `speed_limiter` | Limiteur de vitesse | `v_ifcs_speed_limiter_toggle` | natif |  |
 | `limiter_up` | Limiteur + | `v_ifcs_speed_limiter_up` | natif | maintenir le doigt |

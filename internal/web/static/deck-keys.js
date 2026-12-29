@@ -87,17 +87,6 @@ const KEY_KINDS = {
     return { svg: frame, title: label, danger, press: () => ({ button: sdkButton(name) }), update() {}, ...(k.long ? longState(frame, label, k.long) : {}) };
   },
 
-  // Raccourci clavier d'actions.json (button), qui lui donne aussi son nom : appui long seulement, un appui court ne
-  // fait rien. Son icône (icon) est un dessin fixe : le jeu ne dit rien de l'effet.
-  shortcut(k) {
-    const svg = keyFrame("dk-trigger"), def = ((app.hello && app.hello.buttons) || {})[k.button] || {}, label = def.label || k.button, icon = DeckCore.iconHref(k.icon);
-    if (icon) svIcon(svg, icon, 21, 5, 30, "");
-    fitText(svText(svg, 36, 49, 13, "dk-name"), label, 13, 63);
-    fitText(svText(svg, 36, 61, 9, "dk-sub"), "MAINTENIR", 9, 64);
-    sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
-    return { svg, title: label + ", appui long", press: null, acts: true, long: () => ({ button: k.button }), update() {} };
-  },
-
   // Basculer : le nom, l'icône, et en bas un voyant qui dit l'état.
   "state-toggle"(k) {
     const f = fieldOf(k.field) || {};

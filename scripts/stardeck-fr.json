@@ -33,7 +33,7 @@
   "hmd_recenter": "VR CTR", "hmd_theater_mode_toggle": "THÉÂTRE", "hmd_toggle": "VR ON",
   "v_close_all_doors": "FERM PORT", "v_lock_all_doors": "VERR PORT", "v_lock_all_ports": "VERR SAS",
   "v_open_all_doors": "OUVR PORT", "v_toggle_all_doorlocks": "VERROUS", "v_toggle_all_doors": "PORTES",
-  "v_toggle_all_portlocks": "SAS VERR", "v_unlock_all_doors": "DÉVR PORT", "v_unlock_all_ports": "DÉVR SAS",
+  "v_toggle_all_portlocks": "PORTS", "v_unlock_all_doors": "DÉVR PORT", "v_unlock_all_ports": "DÉVR SAS",
   "v_eject": "ÉJECTION", "v_emergency_exit": "SORTIE",
   "v_enter_remote_turret_1": "TOURELLE 1", "v_enter_remote_turret_2": "TOURELLE 2", "v_enter_remote_turret_3": "TOURELLE 3",
   "v_light_amplification_off": "AMPL OFF", "v_light_amplification_on": "AMPL ON", "v_light_amplification_toggle": "AMPL LUM",

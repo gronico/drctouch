@@ -55,7 +55,6 @@ type deckPage struct {
 type deckKey struct {
 	X, Y                int
 	Kind, Field, Target string
-	Button, Icon        string // raccourci d'actions.json et son dessin
 	Long                string
 	Hold                string // réglage basculé par un appui long
 	GameAction          string `json:"game_action"`
@@ -70,7 +69,7 @@ func (k deckKey) id() string {
 	if len(k.Gauges) > 0 {
 		return strings.Join(k.gauges(), "+")
 	}
-	return cmp.Or(k.Field, k.GameAction, k.Button, k.Target, k.Kind)
+	return cmp.Or(k.Field, k.GameAction, k.Target, k.Kind)
 }
 
 func (k deckKey) gauges() []string {
@@ -109,7 +108,7 @@ func loadDeck(t testing.TB) deckFile {
 
 // Types de touches que deck.js sait dessiner.
 var deckKinds = map[string]bool{
-	"trigger": true, "shortcut": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
+	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
 	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
 	"annunciators": true, "gauge-pair": true, "gauge-list": true, "operator-mode": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
 }
@@ -392,7 +391,7 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		}
 		// PILOTE : touches serrées à gauche, portes au bout. BORD : aucune place vide.
 		for _, p := range m.Pages {
-			want := map[string]string{"Flight": "gear vtol transformation lights light_amp doors_open ports_key v_toggle_all_portlocks"}[p.Name]
+			want := map[string]string{"Flight": "gear vtol transformation lights light_amp doors_open . v_toggle_all_portlocks"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
@@ -401,6 +400,12 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 				t.Errorf("BORD : %d touches à %d places, 32 attendues sans G-MÈTRE ni MODE OP", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
+				if id == "." { // place laissée vide par VERROUS
+					if places[[2]int{x, 2}] {
+						t.Errorf("%s : %d,2 doit rester vide", p.Name, x)
+					}
+					continue
+				}
 				if !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.Y == 2 && k.X == x && k.id() == id }) {
 					t.Errorf("%s : %s attendu en %d,2", p.Name, id, x)
 				}
@@ -536,7 +541,7 @@ func TestDeckLampBlock(t *testing.T) {
 					shown[[2]int{k.X, k.Y}] = k.id() // la touche du mode remplace celle de PILOTE
 					cells += max(k.W, 1)
 				}
-				free := map[string]int{"tablette": 3, "mobile": 2}[m.ID] // JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche) ; une prise par PORTS sur Mobile
+				free := map[string]int{"tablette": 4, "mobile": 3}[m.ID] // JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette)
 				if mode == "" && cells != m.Columns*m.Rows-free {
 					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows-free)
 				}
@@ -845,6 +850,9 @@ func TestDeckDirectKeys(t *testing.T) {
 	if b := buttons["emergency_exit"]; b == nil || b.Protect != actions.ProtectNone || !b.Danger || b.Label != "Sortie" {
 		t.Errorf("Sortie de l'onglet Vaisseau : %+v", b)
 	}
+	if a := d.Actions["v_toggle_all_portlocks"]; a.Label != "PORTS" {
+		t.Errorf("sas : %+v", a)
+	}
 	// L'appui long de PORTES suffit : pas de second maintien demandé par le PC.
 	if b := all[actions.DebugButtonID("v_toggle_all_doorlocks")]; b == nil || b.Protect != actions.ProtectNone || b.Mode == actions.ModeHold {
 		t.Errorf("verrous des portes : %+v", b)
@@ -872,7 +880,7 @@ func TestDoorLocksRemoved(t *testing.T) {
 			}
 		}
 		for place, id := range map[string]map[string]string{
-			"tablette": {"Flight 5,2": "doors_open", "Flight 6,2": "ports_key", "Flight 7,2": "v_toggle_all_portlocks"},
+			"tablette": {"Flight 5,2": "doors_open", "Flight 6,2": "", "Flight 7,2": "v_toggle_all_portlocks"},
 			"mobile":   {"Ship 1,1": "doors_open", "Ship 2,1": "", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
 		}[m.ID] {
 			if at[place] != id {
@@ -886,37 +894,6 @@ func TestDoorLocksRemoved(t *testing.T) {
 	}
 	if s := string(layout); strings.Contains(s, "locks_toggle") || !strings.Contains(s, "doors_toggle") {
 		t.Error("Vaisseau : Portes attendu, sans Verrous")
-	}
-}
-
-// PORTS : raccourci clavier sur PILOTE seulement, une fois par modèle, dont le nom et les touches viennent d'actions.json. Il
-// n'est dans aucune zone Mode OP : il reste dans tous les modes.
-func TestDeckShortcut(t *testing.T) {
-	s, _ := Open(t.TempDir(), secret.Plain{})
-	buttons, _ := s.Buttons()
-	if b := buttons["ports_key"]; b == nil || b.Keys != "RAlt+K" || b.Native != "" || b.Protect != actions.ProtectNone || b.Label != "PORTS" {
-		t.Errorf("ports_key : %+v", b)
-	}
-	for _, m := range loadDeck(t).Decks {
-		got := []string{}
-		for _, p := range m.Pages {
-			for _, k := range p.all() {
-				if k.Kind == "shortcut" {
-					if _, err := os.Stat(filepath.Join("..", "web", "static", "sc-icons", filepath.FromSlash(k.Icon))); k.Icon == "" || err != nil {
-						t.Errorf("%s : icône %q, %v", m.ID, k.Icon, err)
-					}
-					got = append(got, fmt.Sprintf("%s %d,%d %s", p.Name, k.X, k.Y, k.Button))
-				}
-			}
-			for mode, keys := range p.Modes {
-				if p.Name == "Flight" && slices.ContainsFunc(keys, func(k deckKey) bool { return k.X == map[string]int{"tablette": 6, "mobile": 4}[m.ID] && k.Y == 2 }) {
-					t.Errorf("%s, %s : la zone Mode OP couvre PORTS", m.ID, mode)
-				}
-			}
-		}
-		if want := map[string]string{"tablette": "Flight 6,2 ports_key", "mobile": "Flight 4,2 ports_key"}[m.ID]; !slices.Equal(got, []string{want}) {
-			t.Errorf("%s : %q, attendu %q", m.ID, got, want)
-		}
 	}
 }
 
