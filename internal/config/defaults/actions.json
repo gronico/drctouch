@@ -49,7 +49,7 @@
     "ports_lock":    {"label": "Verrouiller les sas", "native": "v_lock_all_ports"},
     "ports_unlock":  {"label": "Déverrouiller les sas", "native": "v_unlock_all_ports", "protect": "hold"},
     "nightvision":   {"label": "Vision nocturne", "native": "v_light_amplification_toggle"},
-    "emergency_exit":{"label": "Sortie d'urgence", "native": "v_emergency_exit", "protect": "hold"},
+    "emergency_exit":{"label": "Sortie", "native": "v_emergency_exit", "danger": true},
     "eject":         {"label": "Éjection", "native": "v_eject", "protect": "hold", "hold_ms": 1500},
     "self_destruct": {"label": "Autodestruction", "native": "v_self_destruct", "protect": "confirm", "hold_ms": 1500},
 

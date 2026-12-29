@@ -30,7 +30,7 @@ Affiche : Vaisseau, Modèle, Alimentation.
 | Mode précédent | `v_operator_mode_cycle_back` | natif |  |
 | Mode suivant | `v_operator_mode_cycle_forward` | natif |  |
 | Déverrouiller les sas | `v_unlock_all_ports` | natif | appui long |
-| Sortie d'urgence | `v_emergency_exit` | natif | appui long |
+| Sortie | `v_emergency_exit` | natif | bouton rouge, simple appui |
 | Éjection | `v_eject` | natif | appui long |
 | Autodestruction | `v_self_destruct` | natif | double confirmation |
 

@@ -161,8 +161,8 @@ test("danger reconnaissable sans la couleur : hachures et panneau ⚠", () => {
     assert.ok(i >= 0, `${rule} absent`);
     assert.match(css.slice(i, css.indexOf("}", i)), /var\(--(hazard|sign)\)/, rule);
   }
-  assert.match(file("deck-keys.js"), /if \(danger\) \{ svSign\(/, "panneau sur les touches qui déclenchent");
-  assert.match(file("deck-keys.js"), /if \(danger\) svSign\(/, "panneau sur les touches qui basculent");
+  assert.match(file("deck-keys.js"), /if \(danger\) svSign\(svg, 54/, "panneau sur les touches qui déclenchent");
+  assert.match(file("deck-keys.js"), /if \(danger\) svSign\(svg, 4,/, "panneau sur les touches qui basculent");
 });
 
 test("la mise en page suit la taille de la page : attributs et classes posés par screen.js", () => {

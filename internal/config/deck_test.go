@@ -29,6 +29,7 @@ type deckFile struct {
 	Actions map[string]struct {
 		Label, Category string
 		HoldToConfirm   bool `json:"hold_to_confirm"`
+		Danger          bool `json:"danger"`
 	}
 	Decks []struct {
 		ID, Label               string
@@ -548,7 +549,7 @@ func TestDeckLampBlock(t *testing.T) {
 	}
 }
 
-// PILOTE sur Tablette : QUANTIQUE en haut à droite, SORTIE URG dessous, RÉGUL sous MODE, MODE OP en bas, et ÉJECTION, protégée, à côté des
+// PILOTE sur Tablette : QUANTIQUE en haut à droite, SORTIE dessous, RÉGUL sous MODE, MODE OP en bas, et ÉJECTION, protégée, à côté des
 // voyants et seulement là. G-SAFE n'est que sur BORD. Sur Mobile, ÉJECTION est hors de la zone Mode OP : elle reste en minage.
 func TestDeckPilotEject(t *testing.T) {
 	for _, m := range loadDeck(t).Decks {
@@ -813,8 +814,38 @@ func TestDeckDangerousActionsProtected(t *testing.T) {
 			t.Errorf("%s : action dangereuse sans protection sur le Deck (%+v)", name, b)
 		}
 	}
-	if n < 4 {
+	if n < 3 {
 		t.Errorf("%d actions dangereuses seulement", n)
+	}
+}
+
+// SORTIE et PORTES agissent d'un simple appui, et gardent leur aspect de touche dangereuse ; les autres
+// commandes rouges de PILOTE et BORD se tiennent toujours.
+func TestDeckDirectKeys(t *testing.T) {
+	d := loadDeck(t)
+	acts := []actions.NativeAction{}
+	for _, a := range OfficialActions() {
+		acts = append(acts, actions.NativeAction{Name: a.Name, Category: a.Category, Holdable: a.Holdable})
+	}
+	s, _ := Open(t.TempDir(), secret.Plain{})
+	buttons, _ := s.Buttons()
+	all := actions.WithDebugButtons(buttons, acts)
+	for name, label := range map[string]string{"v_emergency_exit": "SORTIE", "v_toggle_all_doors": "PORTES"} {
+		b, a := all[actions.DebugButtonID(name)], d.Actions[name]
+		if b == nil || b.Protect != actions.ProtectNone || b.Mode == actions.ModeHold {
+			t.Errorf("%s : simple appui attendu, %+v", name, b)
+		}
+		if a.Label != label || !a.Danger || a.HoldToConfirm {
+			t.Errorf("%s : %+v", name, a)
+		}
+	}
+	if b := buttons["emergency_exit"]; b == nil || b.Protect != actions.ProtectNone || !b.Danger || b.Label != "Sortie" {
+		t.Errorf("Sortie de l'onglet Vaisseau : %+v", b)
+	}
+	for _, name := range []string{"v_eject", "v_self_destruct", "v_toggle_all_doorlocks", "v_toggle_all_portlocks"} {
+		if b := all[actions.DebugButtonID(name)]; b == nil || b.Protect == actions.ProtectNone {
+			t.Errorf("%s : protection attendue, %+v", name, b)
+		}
 	}
 }
 

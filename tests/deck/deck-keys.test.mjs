@@ -101,7 +101,7 @@ const made = deckKeys(model, open);
   }
 });
 
-test("BORD en tourelle habitée : la visée, TOURELLE 1 à 3, AUTODESTR, SORTIE URG et ce qui se lit ; tout revient au siège suivant", () => {
+test("BORD en tourelle habitée : la visée, TOURELLE 1 à 3, AUTODESTR, SORTIE et ce qui se lit ; tout revient au siège suivant", () => {
   const seat = (operator_mode, crew_role) => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": crew_role, "actor.state.operator_mode": operator_mode, "vehicle.type": "SPACESHIP" });
   const aim = Object.keys(page.DeckCore.ONLY_IN), id = (k) => k.game_action || k.field || k.kind, seen = {};
   for (const model of data.decks) for (const open of model.pages) {
@@ -129,6 +129,16 @@ const made = deckKeys(model, open);
     for (const role of ["CREW", "PILOT"]) { g.step(seat("COMBAT", role), 20000); g.step(seat("COMBAT", role), 21100); assert.deepEqual(keys(), pilot, where + ", " + role); }
   }
   assert.deepEqual(seen, { "tablette, Ship": "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Ship": "folder v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back ifcs_g_safe_boost_off ifcs_spacebrake_boost" });
+});
+
+test("SORTIE et PORTES : rouges sans MAINTENIR ; les touches protégées le gardent", () => {
+  const made = run(["dom.js", "deck-svg.js"], { DeckCore: page.DeckCore, deck: { data }, app: { values: {}, hello: { buttons: { "sdk:v_emergency_exit": {}, "sdk:v_toggle_all_doors": {}, "sdk:v_eject": { protect: "hold" }, "sdk:v_toggle_all_doorlocks": { protect: "hold" }, "sdk:v_lights": {} } } } }, `
+const sdkButton = (n) => (n ? "sdk:" + n : "");
+${readFileSync(new URL("../../internal/web/static/deck-keys.js", import.meta.url), "utf8").match(/^function keyDanger[\s\S]*?^}/m)[0]}
+keyDanger;`);
+  for (const [name, danger, held] of [["v_emergency_exit", true, false], ["v_toggle_all_doors", true, false], ["v_eject", true, true], ["v_toggle_all_doorlocks", true, true], ["v_lights", false, false]])
+    assert.deepEqual({ ...made(name) }, { danger, held }, name);
+  assert.equal(data.actions.v_emergency_exit.label, "SORTIE");
 });
 
 test("zone Mode OP : seules ses touches changent, et pas sous un doigt", () => {

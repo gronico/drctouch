@@ -82,7 +82,8 @@ function makeButton(w) {
     sw.setAttribute("aria-hidden", "true");
     node.append(sw);
   }
-  if (def.protect) { node.classList.add("protected"); node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms"); }
+  if (def.protect || def.danger) node.classList.add("protected"); // danger : même aspect, sans appui long
+  if (def.protect) { node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms"); }
   let end = null; // appui en cours : la fonction qui le termine
   if (w.long) {
     bindLong(node, w.long, () => startPress(node, w.button, def)());

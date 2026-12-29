@@ -55,10 +55,10 @@ function holdState(svg, title, id) {
   } };
 }
 // Action dangereuse pour le jeu (deck.json), ou protégée par un appui long ou une confirmation
-// (actions.json) : hachures et panneau ⚠.
+// (actions.json) : hachures et panneau ⚠. held : il faut tenir ; sinon un simple appui suffit (SORTIE, PORTES).
 function keyDanger(name) {
   const act = (deck.data.actions || {})[name] || {}, def = ((app.hello && app.hello.buttons) || {})[sdkButton(name)] || {};
-  return !!(act.danger || def.protect);
+  return { danger: !!(act.danger || def.protect), held: !!def.protect };
 }
 
 const KEY_KINDS = {
@@ -67,18 +67,19 @@ const KEY_KINDS = {
     const frame = keyFrame("dk-trigger"), svg = k.long ? sv("g", { class: "dk-long-body" }, frame) : frame;
     const name = k.game_action;
     const label = k.label || actionLabel(name);
-    const danger = keyDanger(name);
+    const { danger, held } = keyDanger(name), low = danger && !held ? 5 : 0; // sans « MAINTENIR », tout descend un peu
     // Icône de l'action (assets.toml de StarDeck), en rouge pour les dangereuses ;
     // sans icône, un rond.
     const glyph = DeckCore.actionGlyph(deck.data.actions, name);
     if (glyph && !danger) sv("circle", { cx: 36, cy: 25, r: 19, class: "dk-medal" }, svg); // médaillon d'un habillage (Kruger)
-    if (glyph) svIcon(svg, glyph, danger ? 21 : 18, danger ? 5 : 7, danger ? 30 : 36, danger ? "danger" : "");
+    if (glyph) svIcon(svg, glyph, danger ? 21 : 18, danger ? 5 + low : 7, danger ? 30 : 36, danger ? "danger" : "");
     else {
-      sv("circle", { cx: 36, cy: danger ? 20 : 25, r: 12, class: "dk-glyph" }, svg);
-      sv("circle", { cx: 36, cy: danger ? 20 : 25, r: 4, class: "dk-glyph-dot" }, svg);
+      sv("circle", { cx: 36, cy: danger ? 20 + low : 25, r: 12, class: "dk-glyph" }, svg);
+      sv("circle", { cx: 36, cy: danger ? 20 + low : 25, r: 4, class: "dk-glyph-dot" }, svg);
     }
-    fitText(svText(svg, 36, danger ? 49 : 60, 13, "dk-name"), label, 13, 63);
-    if (danger) { svSign(svg, 54, 4, 14); fitText(svText(svg, 36, 61, 9, "dk-sub"), "MAINTENIR", 9, 64); }
+    fitText(svText(svg, 36, danger ? 49 + low * 1.6 : 60, 13, "dk-name"), label, 13, 63);
+    if (danger) svSign(svg, 54, 4, 14);
+    if (held) fitText(svText(svg, 36, 61, 9, "dk-sub"), "MAINTENIR", 9, 64);
     return { svg: frame, title: label, danger, press: () => ({ button: sdkButton(name) }), update() {}, ...(k.long ? longState(frame, label, k.long) : {}) };
   },
 
@@ -87,7 +88,7 @@ const KEY_KINDS = {
     const f = fieldOf(k.field) || {};
     const svg = keyFrame("dk-toggle");
     keyLabel(svg, k.label || f.label || k.field);
-    const danger = keyDanger(f.toggle || (f.cycle && f.cycle.forward));
+    const { danger } = keyDanger(f.toggle || (f.cycle && f.cycle.forward));
     // Icône de l'action liée (comme les images d'état de StarDeck), teinte selon
     // l'état ; sans icône, l'interrupteur à glissière.
     const glyph = DeckCore.toggleGlyph(f, deck.data.actions);

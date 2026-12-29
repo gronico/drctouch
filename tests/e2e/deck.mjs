@@ -125,7 +125,7 @@ try {
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = await keyText(page, 1, 0); return /VITESSE \| \d+/.test(t) && t; }, "touche VITESSE chiffrée");
   await waitFor(async () => (await keyText(page, 1, 0)) !== speed, "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+% \| COQUE \| 97%/], [3, 0, /CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /MODE \| SCM/], [4, 1, /ÉJECTION/], [5, 1, /ESP/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /RÉGUL/], [7, 1, /SORTIE URG/], [6, 3, /MODE OP \| VOL/]]) {
+  for (const [x, y, re] of [[2, 0, /BOUCLIER \| \d+% \| COQUE \| 97%/], [3, 0, /CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /MODE \| SCM/], [4, 1, /ÉJECTION/], [5, 1, /ESP/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /RÉGUL/], [7, 1, /SORTIE/], [6, 3, /MODE OP \| VOL/]]) {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   // Bloc de voyants : les dix, allumés, rien de coupé, sur la place prévue, et rien au toucher.
@@ -277,13 +277,21 @@ try {
   await keyAt(page, 0, 0).click();
   await settle(() => deckPageName(page), (n) => n === "On Foot", "retour du dossier vers À PIED");
 
-  // Commande dangereuse : appui long protégé (barre qui se remplit), relâcher annule.
-  const exit = keyAt(page, 5, 4);
-  await settle(() => keyText(page, 5, 4), (t) => /SORTIE URG/.test(t), "touche sortie de siège");
+  // SORTIE : rouge, sans appui long ; un simple appui part tout de suite.
+  await settle(() => keyText(page, 5, 4), (t) => /SORTIE$/.test(t.trim()), "touche SORTIE");
+  if (!(await keyAt(page, 5, 4).evaluate((b) => b.classList.contains("danger")))) fail("SORTIE : touche rouge attendue");
+  await page.evaluate(() => { window.__exit = []; const s = app.ws.send.bind(app.ws); app.ws.send = (m) => { window.__exit.push(JSON.parse(m)); s(m); }; });
+  await keyAt(page, 5, 4).click();
+  await waitFor(() => page.evaluate(() => window.__exit.some((m) => m.t === "press" && m.button === "sdk:v_emergency_exit")), "SORTIE : un simple appui part au PC");
+  if (await keyAt(page, 5, 4).evaluate((b) => b.classList.contains("holding"))) fail("SORTIE : aucun appui long attendu");
+  // Commande protégée (ÉJECTION, sur PILOTE) : appui long (barre qui se remplit), relâcher annule.
+  await page.click('#tabs button[data-deck="Flight"]');
+  const exit = keyAt(page, 4, 1);
+  await settle(() => keyText(page, 4, 1), (t) => /ÉJECTION/.test(t) && /MAINTENIR/.test(t), "touche ÉJECTION");
   const box = await exit.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  if (!(await exit.evaluate((b) => b.classList.contains("holding")))) fail("sortie de siège : appui long attendu");
+  if (!(await exit.evaluate((b) => b.classList.contains("holding")))) fail("ÉJECTION : appui long attendu");
   await page.mouse.up();
   if (await exit.evaluate((b) => b.classList.contains("holding"))) fail("relâcher doit arrêter l'appui long");
 

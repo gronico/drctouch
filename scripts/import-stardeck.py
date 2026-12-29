@@ -497,7 +497,7 @@ def arrange_ship(decks: list) -> None:
 
 
 def swap_exit(decks: list) -> None:
-    """Échange MODE OP et SORTIE URG sur PILOTE. La place de SORTIE URG était dans la zone Mode OP, où MODE OP disparaîtrait
+    """Échange MODE OP et SORTIE sur PILOTE. La place de SORTIE était dans la zone Mode OP, où MODE OP disparaîtrait
     en minage : la touche que chaque mode y mettait monte d'une rangée, à la place de SAS VERR."""
     for d in decks:
         flight = next(p for p in d["pages"] if p["name"] == "Flight")
@@ -616,6 +616,10 @@ def missing_icons(acts: dict, decks: list) -> list[str]:
     return sorted(w for w in want if not (ICONS / w).is_file())
 
 
+# Touches rouges qui agissent d'un simple appui (sortie du siège, portes).
+DIRECT = {"v_emergency_exit", "v_toggle_all_doors"}
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(__doc__)
@@ -630,10 +634,10 @@ def main() -> int:
     for a in load("actions.toml")["action"]:
         asset = labels.get(a["name"], {})
         x = {"label": asset.get("label", a["name"]), "category": asset.get("category", a["category"])}
-        if asset.get("hold_to_confirm"):
+        if asset.get("hold_to_confirm") and a["name"] not in DIRECT:
             x["hold_to_confirm"] = True
-        if asset.get("danger"):
-            x["danger"] = True  # icône en rouge (éjection, autodestruction)
+        if asset.get("danger") or a["name"] in DIRECT:
+            x["danger"] = True  # touche rouge (éjection, autodestruction, sortie, portes)
         if asset.get("glyph"):
             x["glyph"] = asset["glyph"]
         acts[a["name"]] = x

@@ -60,6 +60,8 @@ type Button struct {
 	Prefer  string `json:"prefer,omitempty"`
 	Mode    string `json:"mode,omitempty"`
 	Protect string `json:"protect,omitempty"`
+	// Danger donne au bouton l'aspect rouge d'un bouton protégé, sans exiger d'appui long.
+	Danger bool `json:"danger,omitempty"`
 	// HoldMs est la durée d'appui exigée pour Protect = hold/confirm.
 	HoldMs int `json:"hold_ms,omitempty"`
 	// TapMs est la durée d'une frappe simple (60 ms par défaut).

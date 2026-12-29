@@ -323,7 +323,7 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 **Touches de visée** (page BORD ; sur Mobile, page BORD et dossier RÉGLAGES). CARDANS, DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE ne servent qu'en mode CANONS, aux commandes comme dans une tourelle. Dans tous les autres modes, elles sont masquées et leurs places restent vides : les autres touches ne bougent pas. Elles suivent le mode 1 seconde après lui, et jamais sous un doigt. Sans mode connu (à pied, jeu pas connecté), elles sont affichées.
 
-**En tourelle habitée**, le jeu refuse les commandes du vaisseau : la page BORD ne garde que ces touches de visée (en mode CANONS), TOURELLE 1 à 3, AUTODESTR, SORTIE URG et les deux jauges GSF BST et FREIN, qui se lisent seulement. Sur Mobile, RÉGLAGES reste aussi, avec les siennes. Tout revient dès que tu quittes la tourelle. Une tourelle télécommandée est un autre poste pour le jeu : rien n'y est masqué, sauf la visée hors du mode CANONS.
+**En tourelle habitée**, le jeu refuse les commandes du vaisseau : la page BORD ne garde que ces touches de visée (en mode CANONS), TOURELLE 1 à 3, AUTODESTR, SORTIE et les deux jauges GSF BST et FREIN, qui se lisent seulement. Sur Mobile, RÉGLAGES reste aussi, avec les siennes. Tout revient dès que tu quittes la tourelle. Une tourelle télécommandée est un autre poste pour le jeu : rien n'y est masqué, sauf la visée hors du mode CANONS.
 
 ![Dossier SIGNES de la page À PIED](captures/deck-dossier-tablette.png)
 
@@ -345,7 +345,7 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 | Récupération | RÉC CARD (cardan), MOD G, MOD D, MOD STR (modificateurs), RÉC FRAC (fracture), RÉC DÉS (désintégration), ATC |
 | Scan | PING, SCAN, FOCUS +, FOCUS −, ATC, HÉLER, AMARRAGE |
 
-Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces : le moteur quantique, PRÊT VOL, VTOL, HÉLER, PING, le régulateur, SORTIE URG, AMPL LUM et ATC y laissent la place aux touches du mode, avec le faisceau de récupération en plus. ATC reste toujours en bas à droite. Un trait entoure les touches de la zone quand un mode les a changées. Elle change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui. Le ping automatique continue même quand la touche PING n'est pas affichée (minage et récupération sur Tablette, récupération sur Mobile) ; pour l'arrêter, reviens à un mode qui la montre, ou va sur À PIED (Tablette).
+Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces : le moteur quantique, PRÊT VOL, VTOL, HÉLER, PING, le régulateur, SORTIE, AMPL LUM et ATC y laissent la place aux touches du mode, avec le faisceau de récupération en plus. ATC reste toujours en bas à droite. Un trait entoure les touches de la zone quand un mode les a changées. Elle change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui. Le ping automatique continue même quand la touche PING n'est pas affichée (minage et récupération sur Tablette, récupération sur Mobile) ; pour l'arrêter, reviens à un mode qui la montre, ou va sur À PIED (Tablette).
 
 ![Zone Mode OP en mode minage](captures/deck-mode-minage.png)
 
@@ -362,14 +362,14 @@ Sur Mobile, la zone occupe neuf places, à gauche et à droite sous les pouces :
 | Cadre et nom orange (jaunes à bord d'un Anvil ou d'un Aegis, carré orange plein à bord d'un Argo, d'un Drake, d'un RSI ou d'un Banu, brun à cadre jaune-orange à bord d'un Gatac, carré clair à cadre jaune à bord d'un Consolidated Outland ou d'un Origin, jaune plein à bord d'un Kruger, d'un Mirai, d'un Crusader, d'un MISC, d'un Esperia, d'un Aopoa ou d'un Vanduul) | À surveiller |
 | Carré rouge plein | Grave |
 
-Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi d'ÉJECTION (appui long de 1,5 s), d'ESP, qui est aussi sur BORD, puis de RÉGUL, sous MODE, et de SORTIE URG, sous QUANTIQUE ; sur Mobile, le milieu de la page, avec ÉJECTION à sa droite.
+Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moitié gauche de la 2ᵉ ligne, suivi d'ÉJECTION (appui long de 1,5 s), d'ESP, qui est aussi sur BORD, puis de RÉGUL, sous MODE, et de SORTIE, sous QUANTIQUE ; sur Mobile, le milieu de la page, avec ÉJECTION à sa droite.
 
 **Les touches.** On les reconnaît sans les lire :
 
 - ce qui se **lit** est à plat, sur fond noir, la valeur en grand ;
 - ce qui se **bascule** est en relief, avec un voyant en bas : plein et vert (ON), creux (OFF) ;
 - ce qui se **déclenche** est en relief, avec une icône ;
-- ce qui est **dangereux** porte en plus des hachures, le panneau ⚠ et le mot MAINTENIR.
+- ce qui est **dangereux** porte en plus des hachures et le panneau ⚠, avec le mot MAINTENIR quand il faut garder le doigt. SORTIE (sortie du siège) et PORTES sont rouges aussi, mais agissent d'un simple appui.
 
 Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touches reprennent les types de StarDeck, avec les mêmes icônes, celles de l'interface du jeu que CIG fournit avec StarDeck (dossier `tools` de son dépôt). Tous les libellés (pages, actions, valeurs, états) sont en français ; ils viennent de `scripts/stardeck-fr.json`, appliqué à chaque import. Restent tels quels les sigles d'usage (ON, OFF, SCM, NAV, IFCS, ESP, G-SAFE, VTOL, HUD, QT, FPS, PING) :
 
@@ -403,7 +403,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 - **Teinte rouge** : le personnage est mort. Elle disparaît à la réapparition (ou au bout de 30 secondes).
 - **Mode Deck indisponible** : le PC n'a pas pu envoyer les profils (`deck.json` illisible, PC injoignable). La page le redemande toutes les 10 secondes.
 
-Les commandes dangereuses (éjection, sortie de siège, autodestruction, larguer la cargaison…) demandent un appui long ou une confirmation, comme partout dans DRCTouch.
+Les commandes dangereuses (éjection, autodestruction, verrous, larguer la cargaison…) demandent un appui long ou une confirmation, comme partout dans DRCTouch.
 
 ![Onglet Deck sur un téléphone debout : grille 3×9](captures/deck-telephone.png)
 
@@ -490,7 +490,7 @@ En dessous, la page montre en vrac tout ce que DRCTouch sait afficher ou déclen
 
 Sous le journal, le champ **Filtrer** garde seulement ce qui contient le texte tapé (nom, chemin, valeur, page…), et **Seulement les valeurs reçues** cache les valeurs que le jeu n'envoie pas. Les cartes du haut, elles, restent affichées.
 
-Les boutons de la page Diagnostic agissent vraiment dans le jeu. Les commandes dangereuses (autodestruction, éjection, larguer la cargaison, tout éteindre, ouvrir ou déverrouiller les portes…) gardent leur appui long ou leur confirmation. Les actions du jeu de cette page passent seulement par le jeu, jamais par le clavier.
+Les boutons de la page Diagnostic agissent vraiment dans le jeu. Les commandes dangereuses (autodestruction, éjection, larguer la cargaison, tout éteindre, déverrouiller les portes…) gardent leur appui long ou leur confirmation. Les actions du jeu de cette page passent seulement par le jeu, jamais par le clavier.
 
 Quand un patch ajoute des actions, elles apparaissent dans la page Diagnostic au démarrage suivant de DRCTouch (il garde la dernière liste du jeu dans `actions-du-jeu.json`).
 
