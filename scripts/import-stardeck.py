@@ -92,7 +92,7 @@ MOBILE_PAGES = {
     ],
     "Ship": [
         "pwr_shields pwr_engines pwr_weapons Settings . wpn_single_pip wpn_gimbal wpn_stagger wpn_magnified",
-        "pwr_all doors_open doors_lock v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
+        "pwr_all doors_open . v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
         "v_toggle_all_portlocks ifcs_coupled . v_emergency_exit . v_self_destruct ifcs_gravity_comp v_ifcs_speed_limiter_down v_ifcs_speed_limiter_up",
     ],
     "On Foot": [
@@ -128,9 +128,10 @@ LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
 LAMPS_BESIDE = ["v_eject", "ifcs_esp"]
 
 # BORD sur la Tablette (arrange_ship), 8×4 : armes, énergie, vol et tourelles, puis IFCS. SHIP_TO_FLIGHT : ses touches qui passent
-# sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO et JEU.
-SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status"}
-SHIP_TO_FLIGHT = ["doors_open", "doors_lock", "v_toggle_all_portlocks"]
+# sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO, JEU et VERROUS
+# (sans effet dans le jeu).
+SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock"}
+SHIP_TO_FLIGHT = ["doors_open", ".", "v_toggle_all_portlocks"]  # « . » : place vide
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified v_flight_advanced_hud_toggle",
     "pwr_all pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_wind_comp ifcs_g_safe_boost_off v_self_destruct",
@@ -484,8 +485,8 @@ def arrange_ship(decks: list) -> None:
         flight["keys"].remove(key)
         cruise = next(k for k in flight["keys"] if k.get("field") == "ifcs_cruise")
         cruise["x"], cruise["y"] = 6, 1
-        moved = [k for n in SHIP_TO_FLIGHT for k in ship["keys"] if n in (k.get("field"), k.get("game_action"))]
-        flight["keys"] += [{**k, "x": 5 + i, "y": 2} for i, k in enumerate(moved)]
+        flight["keys"] += [{**k, "x": 5 + i, "y": 2} for i, n in enumerate(SHIP_TO_FLIGHT) for k in ship["keys"]
+                           if n in (k.get("field"), k.get("game_action"))]
         flight["keys"].sort(key=lambda k: (k["y"], k["x"]))
         found = {k.get("field") or k.get("game_action") or k["kind"]: k for k in [*ship["keys"], key]}
         rows = [row.split() for row in SHIP_ROWS]

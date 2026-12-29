@@ -209,6 +209,7 @@ var previousDefaults = map[string][]string{
 		"fcf760307a827994b69971ce6cdd52c2d17dade4ddaf0682c71ab226a21509e0", // develop a407786 (écran Quantique de la page MFD)
 		"9e04758d768fdf64bf842c3c82ac1c58e5b135391024073742057ec119074651", // 40567b5 et develop 167b457 (avant l'onglet Cockpit)
 		"122799f86d7eda4ad153bc800a1909f2d6f069a7eb2a5844a7780a7ed0b168a0", // develop 817b95a à 063a50a (mesures de Diagnostic en cartes séparées)
+		"52974a61db1a0a9c7c4b2f43cbf96ce89c2411e8525661c2ce3625ab644fda05", // develop f147bec à 1b0cab5 (Verrous sur Vaisseau)
 	},
 	// deck.json : profils importés de StarDeck (feature/starDeck-import).
 	"deck.json": {
@@ -247,6 +248,7 @@ var previousDefaults = map[string][]string{
 		"8cbc78877f1b8b1a2c8211f522198bfea50be68833c09a211ba7f00e2616fd69", // develop, JEU dans le bandeau du bas (boucliers, coque et carburants séparés)
 		"86dc6f214d2da1b4c238c41e8cacb3df5e97a4ab43c57bd2d247d8698f7fbccd", // develop 8a1c3d7 (jauges d'À PIED séparées)
 		"b085fd2a9791833bc6bab64839a6d96d64372bce2ede383191c3fd4283a69b07", // develop e3e82f9 à faea7c1 (SORTIE URG à appui long)
+		"f61841b77d1a0f480c3f70346d9069e8a323dafe28ee26dc144ed85c05a0c873", // develop 1b0cab5 (touche VERROUS)
 	},
 }
 

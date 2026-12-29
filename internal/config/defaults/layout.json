@@ -222,7 +222,6 @@
         {"type": "power", "label": "Alimentation", "path": "vehicle.power", "w": 2},
         {"type": "button", "button": "power", "state_path": "vehicle.power.powerplants", "on": [true]},
         {"type": "button", "button": "doors_toggle", "state_path": "vehicle.doors.open_state", "on": ["OPENED"]},
-        {"type": "button", "button": "locks_toggle", "state_path": "vehicle.doors.lock_state", "on": ["LOCKED"]},
         {"type": "button", "button": "lights", "state_path": "vehicle.lights_enabled", "on": [true]},
         {"type": "button", "button": "atc_cargo"},
         {"type": "button", "button": "ports_lock"},

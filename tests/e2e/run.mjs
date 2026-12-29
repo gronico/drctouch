@@ -246,9 +246,9 @@ try {
   const dup = await page.evaluate(() => [...document.querySelectorAll(".w .lbl")].map((l) => l.textContent).filter((t) => ["Portes", "Verrous", "Feux", "Vision nocturne"].includes(t)));
   if (dup.length) fail("indicateurs en double sur la page Vaisseau : " + dup.join());
   const vbtn = await page.$$eval(".btn", (bs) => bs.map((b) => b.childNodes[0].textContent.trim()));
-  for (const gone of ["Allumer", "Tout éteindre", "Fermer les portes", "Verrouiller", "Ouvrir les portes", "Déverrouiller"])
+  for (const gone of ["Allumer", "Tout éteindre", "Fermer les portes", "Verrouiller", "Ouvrir les portes", "Déverrouiller", "Verrous"])
     if (vbtn.includes(gone)) fail("bouton en double sur la page Vaisseau : " + gone);
-  for (const keep of ["Portes", "Verrous", "Feux", "Vision nocturne", "Verrouiller les sas", "Déverrouiller les sas"])
+  for (const keep of ["Portes", "Feux", "Vision nocturne", "Verrouiller les sas", "Déverrouiller les sas"])
     if (!vbtn.includes(keep)) fail("bouton manquant sur la page Vaisseau : " + keep + " (" + vbtn.join(", ") + ")");
   const eject = page.locator(".btn", { hasText: "Éjection" });
   await eject.dispatchEvent("pointerdown", { pointerId: 2 });

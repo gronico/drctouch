@@ -87,7 +87,7 @@ Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur
 
 Le numéro de version est dans la page **Diagnostic**, sous le journal. Cette aide s'ouvre aussi par `https://<adresse du PC>:8443/docs/`.
 
-Sur la page Vaisseau, le modèle du vaisseau est à gauche et les commandes à droite, sous le doigt ; l'alimentation et la fiche, qui se lisent seulement, sont en dessous. Les boutons qui ont un état (Portes, Verrous, Feux, Vision nocturne...) sont des **check boutons**, comme sur l'écran Configuration du cockpit : leur nom à gauche, un **interrupteur** à droite. Interrupteur allumé, curseur à droite : le système est actif dans le jeu (portes ouvertes, feux allumés...) ; éteint, curseur à gauche. Touche le bouton pour basculer, l'interrupteur suit ce que dit le jeu. Les autres boutons (ATC zone de chargement, Mode suivant...) font une action à chaque appui. Un bouton **grisé** correspond à un système absent de ton vaisseau. Un ⌨ sur un bouton indique que l'action est passée par le clavier du PC plutôt que directement par le jeu.
+Sur la page Vaisseau, le modèle du vaisseau est à gauche et les commandes à droite, sous le doigt ; l'alimentation et la fiche, qui se lisent seulement, sont en dessous. Les boutons qui ont un état (Portes, Feux, Vision nocturne...) sont des **check boutons**, comme sur l'écran Configuration du cockpit : leur nom à gauche, un **interrupteur** à droite. Interrupteur allumé, curseur à droite : le système est actif dans le jeu (portes ouvertes, feux allumés...) ; éteint, curseur à gauche. Touche le bouton pour basculer, l'interrupteur suit ce que dit le jeu. Les autres boutons (ATC zone de chargement, Mode suivant...) font une action à chaque appui. Un bouton **grisé** correspond à un système absent de ton vaisseau. Un ⌨ sur un bouton indique que l'action est passée par le clavier du PC plutôt que directement par le jeu.
 
 Une valeur est en blanc cassé tant que tout va bien. Le vert, l'orange et le rouge vif ne servent qu'aux états ; le rouge sombre, celui du blason, n'en est pas un : il montre la page ouverte et les titres. Les valeurs passent en **orange** ou en **rouge** quand elles deviennent préoccupantes (carburant, santé, oxygène, température), avec les seuils du jeu.
 
@@ -403,7 +403,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 - **Teinte rouge** : le personnage est mort. Elle disparaît à la réapparition (ou au bout de 30 secondes).
 - **Mode Deck indisponible** : le PC n'a pas pu envoyer les profils (`deck.json` illisible, PC injoignable). La page le redemande toutes les 10 secondes.
 
-Les commandes dangereuses (éjection, autodestruction, verrous, larguer la cargaison…) demandent un appui long ou une confirmation, comme partout dans DRCTouch.
+Les commandes dangereuses (éjection, autodestruction, sas, larguer la cargaison…) demandent un appui long ou une confirmation, comme partout dans DRCTouch.
 
 ![Onglet Deck sur un téléphone debout : grille 3×9](captures/deck-telephone.png)
 
@@ -546,7 +546,7 @@ Ces données sont celles de l'équipement d'origine du vaisseau. DRCTouch les de
 
 ## Un bouton, pas de voyant en double
 
-Quand un bouton bascule existe (portes, verrous des portes, feux, vision nocturne, vaisseau on/off, modes), c'est lui qui montre l'état : il est allumé quand c'est activé. Il n'y a donc plus de case « oui / non » à côté, ni de boutons séparés « allumer », « éteindre », « fermer » ou « verrouiller » qui faisaient la même chose. Les sas extérieurs gardent deux boutons, **Verrouiller les sas** et **Déverrouiller les sas** (ce dernier en appui long), parce que le jeu ne donne pas leur état.
+Quand un bouton bascule existe (portes, feux, vision nocturne, vaisseau on/off, modes), c'est lui qui montre l'état : il est allumé quand c'est activé. Il n'y a donc plus de case « oui / non » à côté, ni de boutons séparés « allumer », « éteindre », « fermer » ou « verrouiller » qui faisaient la même chose. Les sas extérieurs gardent deux boutons, **Verrouiller les sas** et **Déverrouiller les sas** (ce dernier en appui long), parce que le jeu ne donne pas leur état.
 
 ## Portrait ou paysage
 

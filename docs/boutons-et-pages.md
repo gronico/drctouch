@@ -22,7 +22,6 @@ Affiche : Vaisseau, Modèle, Alimentation.
 | --- | --- | --- | --- |
 | Vaisseau on/off | `v_power_toggle` | natif, sinon touches `U` | check bouton : son interrupteur suit l'état du jeu |
 | Portes | `v_toggle_all_doors` | natif | check bouton : son interrupteur suit l'état du jeu |
-| Verrous | `v_toggle_all_doorlocks` | natif | check bouton : son interrupteur suit l'état du jeu |
 | Feux | `v_lights` | natif, sinon touches `L` | check bouton : son interrupteur suit l'état du jeu |
 | ATC zone de chargement | `v_atc_loading_area_request` | natif |  |
 | Verrouiller les sas | `v_lock_all_ports` | natif |  |
@@ -115,6 +114,7 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 | `doors_close` | Fermer les portes | `v_close_all_doors` | natif |  |
 | `doors_open` | Ouvrir les portes | `v_open_all_doors` | natif | appui long |
 | `doors_lock` | Verrouiller | `v_lock_all_doors` | natif |  |
+| `locks_toggle` | Verrous | `v_toggle_all_doorlocks` | natif |  |
 | `doors_unlock` | Déverrouiller | `v_unlock_all_doors` | natif | appui long |
 | `speed_limiter` | Limiteur de vitesse | `v_ifcs_speed_limiter_toggle` | natif |  |
 | `limiter_up` | Limiteur + | `v_ifcs_speed_limiter_up` | natif | maintenir le doigt |

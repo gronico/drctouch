@@ -391,7 +391,7 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		}
 		// PILOTE : touches serrées à gauche, portes au bout. BORD : aucune place vide.
 		for _, p := range m.Pages {
-			want := map[string]string{"Flight": "gear vtol transformation lights light_amp doors_open doors_lock v_toggle_all_portlocks"}[p.Name]
+			want := map[string]string{"Flight": "gear vtol transformation lights light_amp doors_open . v_toggle_all_portlocks"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
@@ -400,6 +400,12 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 				t.Errorf("BORD : %d touches à %d places, 32 attendues sans G-MÈTRE ni MODE OP", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
+				if id == "." { // place laissée vide par VERROUS
+					if places[[2]int{x, 2}] {
+						t.Errorf("%s : %d,2 doit rester vide", p.Name, x)
+					}
+					continue
+				}
 				if !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.Y == 2 && k.X == x && k.id() == id }) {
 					t.Errorf("%s : %s attendu en %d,2", p.Name, id, x)
 				}
@@ -534,8 +540,9 @@ func TestDeckLampBlock(t *testing.T) {
 					shown[[2]int{k.X, k.Y}] = k.id() // la touche du mode remplace celle de PILOTE
 					cells += max(k.W, 1)
 				}
-				if mode == "" && cells != m.Columns*m.Rows-3 { // places de JEU (bandeau du bas), de COQUE et de CARB QT (deux jauges par touche)
-					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows-3)
+				free := map[string]int{"tablette": 4, "mobile": 3}[m.ID] // JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette)
+				if mode == "" && cells != m.Columns*m.Rows-free {
+					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows-free)
 				}
 				seen := map[string]bool{}
 				for _, id := range shown {
@@ -846,6 +853,39 @@ func TestDeckDirectKeys(t *testing.T) {
 		if b := all[actions.DebugButtonID(name)]; b == nil || b.Protect == actions.ProtectNone {
 			t.Errorf("%s : protection attendue, %+v", name, b)
 		}
+	}
+}
+
+// VERROUS ne change rien dans le jeu : sur aucune page du Deck ni sur Vaisseau, et les autres touches n'ont pas bougé.
+func TestDoorLocksRemoved(t *testing.T) {
+	d := loadDeck(t)
+	for _, m := range d.Decks {
+		at := map[string]string{}
+		for _, p := range m.Pages {
+			for _, k := range p.all() {
+				if k.Field == "doors_lock" || k.id() == "v_toggle_all_doorlocks" {
+					t.Errorf("%s/%s : VERROUS encore là", m.ID, p.Name)
+				}
+			}
+			for _, k := range p.Keys {
+				at[fmt.Sprintf("%s %d,%d", p.Name, k.X, k.Y)] = k.id()
+			}
+		}
+		for place, id := range map[string]map[string]string{
+			"tablette": {"Flight 5,2": "doors_open", "Flight 6,2": "", "Flight 7,2": "v_toggle_all_portlocks"},
+			"mobile":   {"Ship 1,1": "doors_open", "Ship 2,1": "", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
+		}[m.ID] {
+			if at[place] != id {
+				t.Errorf("%s, %s : %q, attendu %q", m.ID, place, at[place], id)
+			}
+		}
+	}
+	layout, err := defaults.ReadFile("defaults/layout.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := string(layout); strings.Contains(s, "locks_toggle") || !strings.Contains(s, "doors_toggle") {
+		t.Error("Vaisseau : Portes attendu, sans Verrous")
 	}
 }
 
