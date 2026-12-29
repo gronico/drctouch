@@ -91,7 +91,7 @@ Sur la page Vaisseau, le modèle du vaisseau est à gauche et les commandes à d
 
 Une valeur est en blanc cassé tant que tout va bien. Le vert, l'orange et le rouge vif ne servent qu'aux états ; le rouge sombre, celui du blason, n'en est pas un : il montre la page ouverte et les titres. Les valeurs passent en **orange** ou en **rouge** quand elles deviennent préoccupantes (carburant, santé, oxygène, température), avec les seuils du jeu.
 
-Le changement de page selon ton mode dans le jeu (pilote, à pied, minage, salvage, scan) est automatique ; on le coupe en touchant la pastille **Jeu connecté** (voir plus bas).
+Le changement de page selon ta place dans le jeu (pilote, équipage, tourelle, à pied) est automatique ; on le coupe en touchant la pastille **Jeu connecté** (voir plus bas).
 
 Le détail de chaque page est dans [pages et boutons](boutons-et-pages.md).
 
@@ -332,9 +332,9 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 - siège pilote : PILOTE (dans l'atmosphère comme dans l'espace) ;
 - siège d'équipage ou d'artilleur : BORD ;
 - à pied ou en EVA : À PIED ;
-- en mode minage, récupération ou scan (pilote ou équipage) : PILOTE, avec les touches de ce mode dans la zone Mode OP.
+- assis dans un siège déjà en mode minage, récupération ou scan (pilote ou équipage) : PILOTE, avec les touches de ce mode dans la zone Mode OP.
 
-Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place ou de mode dans le jeu. La touche MODE OP, elle, ne change jamais la page : depuis À PIED, elle change le mode et tu restes sur À PIED (de même pour RAVITAIL). Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule ; la zone Mode OP, elle, suit toujours le jeu.
+Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmosphère ↔ espace), pour ne pas sauter de page à chaque hésitation. Une page ouverte à la main reste affichée jusqu'au prochain changement de place. Changer de mode opérateur, au clavier ou avec la touche MODE OP, ne change jamais la page : sur BORD, tu restes sur BORD. L'atmosphère, un siège ou une place vide un instant ne la changent pas non plus. Changement automatique coupé (« auto coupé » sous la pastille d'état) : la page ne change plus toute seule ; la zone Mode OP, elle, suit toujours le jeu.
 
 **La zone Mode OP** (page PILOTE). Une partie des touches change avec le mode opérateur du jeu, celui de la touche MODE OP ; tout le reste de la page ne bouge pas. Sur Tablette, ce sont les six premières touches de la 4ᵉ ligne, et la dernière de la 3ᵉ :
 

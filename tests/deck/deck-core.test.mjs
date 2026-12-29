@@ -264,23 +264,22 @@ test("délais de changement : 1 s, 3 s pour atmosphère ↔ espace", () => {
   assert.equal(t.published.regime, "vehicle_atmo");
   assert.equal(t.observe(space, 1000), false);
   assert.equal(t.observe(space, 3500), false, "traversée de l'atmosphère : 3 s");
-  assert.equal(t.observe(space, 4001), true);
+  assert.equal(t.observe(space, 4001), false, "même siège"); assert.equal(t.published.regime, "vehicle_space");
   assert.equal(t.observe({ "actor.state.locomotion": "ON_FOOT" }, 5000), false);
   assert.equal(t.observe({ "actor.state.locomotion": "ON_FOOT" }, 6000), true, "changement de place : 1 s");
 });
 
-test("MODE OP : le mode changé par une touche est reconnu, pas celui du jeu ni un changement de siège", () => {
-  for (const id of ["sdk:v_operator_mode_cycle_forward", "sdk:v_operator_mode_cycle_back", "sdk:v_set_refuel_mode", "sdk:v_set_mining_mode"]) assert.equal(D.isModeButton(id), true, id);
-  for (const id of ["", undefined, "sdk:v_master_mode_cycle", "sdk:v_salvage_toggle_gimbal_mode", "sdk:v_invoke_ping"]) assert.equal(D.isModeButton(id), false, id);
-  const t = new D.Tracker(deck.switch), foot = { "actor.state.locomotion": "ON_FOOT" };
-  t.observe(seat("PILOT", "FLIGHT"), 0);
-  const go = (values, now) => { t.observe(values, now); return [t.observe(values, now + 1000), t.byKey]; };
-  assert.deepEqual(go(seat("PILOT", "MINING"), 1000), [true, false], "mode changé dans le jeu");
-  t.modeKey(10000);
-  assert.deepEqual(go(seat("PILOT", "SALVAGE"), 10300), [true, true], "mode changé par la touche");
-  assert.deepEqual(go(seat("PILOT", "SCANNING"), 20000), [true, false], "plus tard, dans le jeu");
-  t.modeKey(30000);
-  assert.deepEqual(go(foot, 30100), [true, false], "levé juste après l'appui : la page suit");
+test("place suivie : le mode opérateur seul, un siège vide ou l'atmosphère ne sont pas une nouvelle place", () => {
+  const foot = { "actor.state.locomotion": "ON_FOOT" }, atmo = { "vehicle.flight.instruments.altitude": 100 }, space = { "vehicle.flight.instruments.speed": 100 };
+  const follow = (rules) => { const t = new D.Tracker(rules); let now = 0; return [t, (v) => { now += 10000; t.observe(v, now); return t.observe(v, now + 4000); }]; };
+  const [t, go] = follow(deck.switch);
+  t.observe(seat("PILOT", "FLIGHT", atmo), 0);
+  for (const op of ["MINING", "INACTIVE", "SCANNING", "GUNS"]) { assert.equal(go(seat("PILOT", op, atmo)), false, op); assert.equal(t.published.operator, op, "le mode est suivi"); }
+  assert.equal(go(seat("PILOT", "GUNS", space)), false, "sortie de l'atmosphère"); assert.equal(t.published.regime, "vehicle_space");
+  assert.equal(go(seat(null, "GUNS", space)), false, "siège vide"); assert.equal(go({}), false, "plus de valeurs"); assert.equal(go(seat("PILOT", "GUNS", space)), false, "même place au retour");
+  for (const [v, why] of [[seat("CREW", "FLIGHT"), "équipage"], [seat("GUNNER", "TURRET"), "tourelle"], [foot, "levé"], [seat("PILOT", "FLIGHT"), "assis"], [{ "actor.state.locomotion": "EVA" }, "EVA"]]) assert.equal(go(v), true, why);
+  const [own, goOwn] = follow({ ...deck.switch, space: "Espace" }); own.observe(seat("PILOT", "FLIGHT", atmo), 0);
+  assert.equal(goOwn(seat("PILOT", "FLIGHT", space)), true, "deck.json personnalisé avec une page pour l'espace");
 });
 
 test("texte d'une touche : police réduite, puis coupé avec …", () => {

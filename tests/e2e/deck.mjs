@@ -206,18 +206,23 @@ try {
   await waitFor(async () => (await page.locator(".dk-key.empty").count()) === 11 && !/CARDAN/.test(await page.textContent(".dk-grid")) && /BCL/.test(await keyText(page, 1, 1)), "Tablette, page BORD : touches de visée masquées hors du mode CANONS", 5000);
   if ((await page.locator(".dk-key").count()) !== 32 || !/G-SAFE/.test(await keyText(page, 1, 3))) fail("Tablette, page BORD : grille 8×4, IFCS en bas, " + (await keyText(page, 1, 3)));
   if (await page.locator(".dk-info").count()) fail("la ligne d'état du Deck doit avoir disparu");
-  // Mode minage dans le jeu : le Deck passe sur PILOTE (après le délai de 1 s), sa zone Mode OP sur le minage.
+  // Mode minage dans le jeu : BORD reste ouvert ; sur PILOTE, la zone Mode OP passe sur le minage (après le délai de 1 s).
   const setMode = (p, name) => p.evaluate((n) => send({ t: "press", button: "sdk:v_set_" + n + "_mode", id: ++app.reqId }), name);
   const zoneText = (p) => p.$$eval(".dk-key[data-zone]", (bs) => bs.map((b) => [...b.querySelectorAll("text")].map((t) => t.textContent).join(" ")).join(" | "));
   const zoneMode = (p) => p.$eval(".dk-key[data-zone]", (b) => b.dataset.zone);
+  await setMode(page, "scan");
+  await page.waitForTimeout(1800);
+  if ((await deckPageName(page)) !== "Ship") fail("mode changé dans le jeu : BORD doit rester ouvert, " + (await deckPageName(page)));
+  await page.click('#tabs button[data-deck="Flight"]');
+  await waitFor(async () => (await zoneMode(page)) === "SCANNING", "PILOTE : zone Mode OP sur le scan", 5000);
   const t0 = Date.now();
   await setMode(page, "mining");
-  await waitFor(async () => (await deckPageName(page)) === "Flight" && (await zoneMode(page)) === "MINING", "page PILOTE automatique, zone Mode OP sur le minage", 5000);
+  await waitFor(async () => (await zoneMode(page)) === "MINING", "zone Mode OP sur le minage", 5000);
   const delay = Date.now() - t0;
-  console.log("passage automatique sur PILOTE en mode minage :", delay, "ms");
+  console.log("zone Mode OP sur le minage :", delay, "ms");
   if ((await page.locator(".dk-key").count()) !== 29 || (await page.locator(".dk-key[data-zone]").count()) !== 7) fail("zone Mode OP : 7 touches sur 29");
   await instruments("mode minage");
-  if (delay < 900) fail("le changement de page doit attendre la seconde de StarDeck : " + delay + " ms");
+  if (delay < 900) fail("la zone Mode OP doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, "deck-mode-minage.png") });
   // Récupération et scan : seule la zone change ; ATC à la dernière place de RÉCUP.
