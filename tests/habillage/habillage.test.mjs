@@ -163,8 +163,8 @@ test("la page : attribut posé puis retiré sans recharger, chemins demandés su
   assert.ok(!("skin" in html.dataset), "à pied : plus d'attribut, donc plus aucune règle d'habillage");
 });
 
-test("thèmes : DRCTouch, puis chaque marque de la table, nommée et avec son logo (Vanduul n'en a pas)", () => {
-  assert.deepEqual(THEMES.map((t) => t.id), [BASE, ...Object.values(SKINS)]);
+test("thèmes : DRC, puis chaque marque de la table, nommée et avec son logo (Vanduul n'en a pas)", () => {
+  assert.deepEqual(THEMES[0], { id: "drctouch", name: "DRC", code: "" }, "renommé, sans perdre le choix gardé par les appareils"); assert.deepEqual(THEMES.map((t) => t.id), [BASE, ...Object.values(SKINS)]);
   const { makerLogo } = createRequire(import.meta.url)("../../internal/web/static/deck-core.js");
   for (const t of THEMES.slice(1)) assert.ok((t.name !== t.code || ["RSI", "MISC"].includes(t.code)) && (makerLogo("", t.code) !== "") === (t.code !== "VNCL"), t.id);
 });
@@ -221,7 +221,7 @@ test("sélecteur : bouton entre CrimeStat et solde, choix qui ferme, étoile qui
   assert.equal(foot.childNodes[1], button);
   assert.equal(panel.all("theme-row").length, THEMES.length + 1);
   assert.equal(panel.hidden, true);
-  assert.equal(label(), "Auto DRCTouch");
+  assert.equal(label(), "Auto DRC");
   board("DRAK_Clipper");
   assert.equal(label(), "Auto Drake"); assert.equal(html.dataset.skin, "drake");
   button.fire("click"); assert.equal(panel.hidden, false);
@@ -234,7 +234,7 @@ test("sélecteur : bouton entre CrimeStat et solde, choix qui ferme, étoile qui
   const { "drctouch.theme.date": date, ...kept } = saved;
   assert.deepEqual(kept, { "drctouch.theme.defaut": "argo", "drctouch.theme": "anvil" }); assert.ok(Number(date) > 0);
   assert.deepEqual(p.sent.filter((m) => m.t === "theme").at(-1).theme, { choice: "anvil", fallback: "argo", at: Number(date) }, "envoyé au PC à chaque choix");
-  row("DRCTouch").one("theme-pick").fire("click"); assert.ok(!("skin" in html.dataset));
+  row("DRC").one("theme-pick").fire("click"); assert.ok(!("skin" in html.dataset));
   board("ZZZZ_Inconnu"); row("Auto").one("theme-pick").fire("click");
   const real = Date.now; Date.now = () => real() + HOLD_MS; board("ZZZZ_Inconnu"); Date.now = real;
   assert.equal(label(), "Auto Argo", "marque non reconnue : le défaut");

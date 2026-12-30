@@ -816,6 +816,7 @@ const KEY_KINDS = {
     return { svg: box, title: "Boucliers", zones, update(rc) {
       const now = DeckCore.shieldFaces(rc.values["vehicle.shields.faces"]), all = rc.values["vehicle.shields.level"];
       setAttr(box, "data-faces", now.count);
+      setAttr(box, "data-aboard", rc.values["vehicle.class_name"] || rc.values["vehicle.name"] || now.count ? "1" : "0"); // à pied, ni « + » ni ↻
       DeckCore.FACES.forEach((id, i) => {
         const f = faces[i], a = DeckCore.shieldArc(now[id]);
         setAttr(f.arc, "stroke-dasharray", a.dash); setAttr(f.arc, "stroke-dashoffset", a.offset);

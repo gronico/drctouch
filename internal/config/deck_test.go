@@ -484,10 +484,11 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 			}
 			if p.Name == "Ship" {
 				for y, want := range map[int]string{
-					1: "pwr_all . . . weapon-rack . . .", // le bloc Circuit tient 4 places sur deux rangées ; à droite, la liste des armes
-					2: ". . . . v_target_hail v_toggle_docking_request ifcs_g_safe_boost_off+ifcs_spacebrake_boost v_self_destruct",
+					0: "mode-tabs . . . . . . . v_emergency_exit", // SORTIE, tout à droite
+					1: "pwr_all . . . weapon-rack . . . .", // le bloc Circuit tient 4 places sur deux rangées ; à droite, la liste des armes
+					2: ". . . . v_target_hail v_toggle_docking_request ifcs_g_safe_boost_off+ifcs_spacebrake_boost . v_self_destruct",
 				} {
-					row := make([]string, 8)
+					row := make([]string, 9)
 					for x := range row {
 						row[x] = "."
 						if i := slices.IndexFunc(p.Keys, func(k deckKey) bool { return k.X == x && k.Y == y }); i >= 0 {
@@ -578,7 +579,7 @@ func TestDeckModeRow(t *testing.T) {
 				}
 				continue
 			}
-			if p.Columns != m.Columns || p.Rows != m.Rows+1 || len(p.Dials) != 0 {
+			if columns := map[string]int{"tablette": 9, "mobile": m.Columns}[m.ID]; p.Columns != columns || p.Rows != m.Rows+1 || len(p.Dials) != 0 {
 				t.Errorf("%s/BORD : %d×%d, une rangée de plus que le modèle attendue", m.ID, p.Columns, p.Rows)
 			}
 			first, from, modes := "operator-mode "+aim, 1, p.Modes
@@ -588,7 +589,11 @@ func TestDeckModeRow(t *testing.T) {
 					t.Errorf("bloc MODE OP : %d×%d cases, %s, modes de la page %v", p.Keys[0].W, p.Keys[0].H, got, p.Modes)
 				}
 			}
-			if got := ids(p.Keys, 0, 0); got != first {
+			top := p.Keys
+			if m.ID == "tablette" { // SORTIE, au bout de la rangée, n'est pas du bloc
+				top = p.Keys[:1]
+			}
+			if got := ids(top, 0, 0); got != first {
 				t.Errorf("%s : rangée Mode OP %s", m.ID, got)
 			}
 			if len(modes) != 3 {
@@ -645,8 +650,8 @@ func TestDeckSwitchRow(t *testing.T) {
 	want := map[string]string{
 		"switch-row 0,2 4": "gear vtol transformation lights light_amp", // PILOTE
 		"action-row 0,3 3": "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3",
-		"switch-row 3,3 4": "v_set_refuel_mode ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp",
-		"switch-row 0,4 8": "ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
+		"switch-row 4,3 4": "v_set_refuel_mode ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp",
+		"switch-row 0,4 9": "ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 	}
 	all := strings.Fields(strings.Join(slices.Collect(maps.Values(want)), " "))
 	d, got := loadDeck(t), map[string]string{}
@@ -1168,7 +1173,7 @@ func TestDoorLocksRemoved(t *testing.T) {
 			}
 		}
 		for place, id := range map[string]map[string]string{
-			"tablette": {"Ship 5,2": "v_toggle_docking_request", "Ship 4,2": "v_target_hail", "Ship 7,3": "v_emergency_exit", "Ship 6,2": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 6,1": "v_toggle_all_portlocks", "Flight 7,1": "doors_open"},
+			"tablette": {"Ship 5,2": "v_toggle_docking_request", "Ship 4,2": "v_target_hail", "Ship 8,0": "v_emergency_exit", "Ship 6,2": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 6,1": "v_toggle_all_portlocks", "Flight 7,1": "doors_open"},
 			"mobile":   {"Ship 0,3": "pwr_weapons", "Ship 1,3": "pwr_engines", "Ship 2,3": "pwr_shields", "Ship 3,3": "Settings", "Ship 7,3": "v_toggle_docking_request", "Ship 8,3": "v_target_hail", "Settings 3,1": "", "Settings 4,1": "", "Ship 1,1": "doors_open", "Ship 2,1": "", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
 		}[m.ID] {
 			if at[place] != id {

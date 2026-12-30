@@ -432,7 +432,7 @@ test("bloc Circuit sur une rangée (deck.json personnalisé) : sans segments, le
 
 test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa propre action, position et mot d'après le jeu", () => {
   const all = allKeys.filter((x) => x.k.kind === "switch-row");
-  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Flight", 4], ["tablette", "Ship", 4], ["tablette", "Ship", 8]]);
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Flight", 4], ["tablette", "Ship", 4], ["tablette", "Ship", 9]]);
   const { k, ctx } = all[2], r = KEY_KINDS[k.kind](k, ctx), F = data.fields, S = "vehicle.flight.settings.";
   assert.equal(r.zones.length, 8); assert.ok(!r.press && !r.long, "le bloc lui-même ne fait rien");
   assert.deepEqual(r.zones.map((z) => z.press().button), k.fields.map((f) => "sdk:" + F[f].toggle)); assert.equal(new Set(r.zones.map((z) => z.press().button)).size, 8);
@@ -514,6 +514,8 @@ test("écran des boucliers (Tablette) : un arc et un « + » par face, ↻, nive
   assert.equal(show({ [F]: [0.8] }), "1 80% 80% 80% 80% 80%"); assert.equal(show({}), "0 — — — — —");
   assert.deepEqual(box.all("dk-shields-name").map((t) => t.textContent), ["AVANT", "ARRIÈRE", "GAUCHE", "DROITE", "TOTAL"]);
   r.update(reader({ "vehicle.class_name": "ANVL_Arrow", "vehicle.name": "Arrow" }).rc); assert.equal(tops.at(-1)[0], "ANVL_ArrowArrow", "le vaisseau piloté");
+  assert.equal(box.getAttribute("data-aboard"), "1"); r.update(reader({}).rc); assert.equal(box.getAttribute("data-aboard"), "0", "à pied : ni « + » ni ↻ (style.css)");
+  r.update(reader({ [F]: [0.5] }).rc); assert.equal(box.getAttribute("data-aboard"), "1", "des boucliers sans nom de vaisseau : à bord");
 });
 
 test("bloc des tourelles : trois touches dans un cadre, chacune sa tourelle", () => {

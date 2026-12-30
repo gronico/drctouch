@@ -120,7 +120,7 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "Flight", "page PILOT automatique");
   // Bandeau du haut : lieu et mission.
   await waitFor(async () => /Crusader.*Zone libre.*UEE.*Stanton.*Livraison vers Area18.*\d\/5/.test(await page.textContent("#band")), "bandeau : lieu, zone, juridiction et mission", 25000);
-  await settle(() => page.textContent("#foot"), (t) => /^CrimeStat0Auto ·DRCTouchJeuEN JEU\d+ (ms|FPS)Solde1\s284\s355 aUEC$/.test(t), "bandeau du bas : CrimeStat, thème, jeu et solde");
+  await settle(() => page.textContent("#foot"), (t) => /^CrimeStat0Auto ·DRCJeuEN JEU\d+ (ms|FPS)Solde1\s284\s355 aUEC$/.test(t), "bandeau du bas : CrimeStat, thème, jeu et solde");
   // La vitesse affiche « — » tant que la première télémétrie n'est pas arrivée :
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = /VITESSE \| m\/s \| \d+/.exec(await keyText(page, 0, 0)); return t && t[0]; }, "touche VITESSE chiffrée");
@@ -213,8 +213,8 @@ try {
   if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page BORD : aucune touche ne doit doubler un onglet");
   // Le faux jeu est en mode vol : les touches de visée, utiles en mode CANONS seulement, laissent leurs places vides.
-  await waitFor(async () => (await page.locator(".dk-key.empty").count()) === 0 && !/CARDAN/.test(await page.textContent(".dk-grid")) && /ÉNERGIE.*ARMES.*MOTEURS.*BCL/.test(await keyText(page, 0, 1)), "Tablette, page BORD : touches de visée masquées hors du mode CANONS", 5000);
-  if ((await page.locator(".dk-key").count()) !== 15 || !(await page.locator('.dk-mode-tab[aria-pressed="true"]').textContent()).includes("VOL") || !/AMARRAGE/.test(await keyText(page, 5, 2)) || !/HÉLER/.test(await keyText(page, 4, 2)) || !/GSF BST \| (ON|OFF) \| FREIN \| (ON|OFF)/.test(await keyText(page, 6, 2)) || !/G-SAFE.*RÉGUL.*PROX.*COMP VNT.*COMP GRV.*NOYAU.*SURFACES.*STAB/.test(await keyText(page, 0, 4)) || (await page.locator(".dk-switch").count()) !== 12 || !/RAVITAIL.*DÉCOUPLÉ.*HUD AVANCÉ.*PRÉCISION/.test(await keyText(page, 3, 3)) || !/TOURELLE 1.*TOURELLE 2.*TOURELLE 3/.test(await keyText(page, 0, 3))) fail("Tablette, page BORD : grille 8×5, blocs MODE OP et Circuit, AMARRAGE, HÉLER et la rangée, " + (await keyText(page, 6, 2)) + ", " + (await keyText(page, 0, 4)));
+  await waitFor(async () => (await page.locator(".dk-key.empty").count()) === 4 && !/CARDAN/.test(await page.textContent(".dk-grid")) && /ÉNERGIE.*ARMES.*MOTEURS.*BCL/.test(await keyText(page, 0, 1)), "Tablette, page BORD : touches de visée masquées hors du mode CANONS", 5000);
+  if ((await page.locator(".dk-key").count()) !== 19 || !(await page.locator('.dk-mode-tab[aria-pressed="true"]').textContent()).includes("VOL") || !/AMARRAGE/.test(await keyText(page, 5, 2)) || !/HÉLER/.test(await keyText(page, 4, 2)) || !/GSF BST \| (ON|OFF) \| FREIN \| (ON|OFF)/.test(await keyText(page, 6, 2)) || !/G-SAFE.*RÉGUL.*PROX.*COMP VNT.*COMP GRV.*NOYAU.*SURFACES.*STAB/.test(await keyText(page, 0, 4)) || (await page.locator(".dk-switch").count()) !== 12 || !/RAVITAIL.*DÉCOUPLÉ.*HUD AVANCÉ.*PRÉCISION/.test(await keyText(page, 4, 3)) || !/SORTIE/.test(await keyText(page, 8, 0)) || !/AUTODESTR/.test(await keyText(page, 8, 2)) || !/TOURELLE 1.*TOURELLE 2.*TOURELLE 3/.test(await keyText(page, 0, 3))) fail("Tablette, page BORD : grille 9×5, blocs MODE OP et Circuit, AMARRAGE, HÉLER et la rangée, " + (await keyText(page, 6, 2)) + ", " + (await keyText(page, 0, 4)));
   if (await page.locator(".dk-info").count()) fail("la ligne d'état du Deck doit avoir disparu");
   // Liste des armes : quatre modèles sur quatre lignes, rien ne dépasse du cadre, et un toucher la traverse.
   const rack = await page.$eval('.dk-key[data-kind="weapon-rack"]', (b) => { const r = b.getBoundingClientRect(), lines = [...b.querySelectorAll(".dk-rack-line:not([hidden])")]; return { head: b.querySelector(".dk-rack-head").textContent, lines: lines.map((l) => l.textContent), lit: b.querySelectorAll("i.lit").length, out: lines.some((l) => l.getBoundingClientRect().bottom > r.bottom || l.lastChild.getBoundingClientRect().right > r.right), events: getComputedStyle(b).pointerEvents }; });
@@ -232,7 +232,7 @@ try {
   await waitFor(async () => (await zoneMode(page)) === "MINING", "zone Mode OP sur le minage", 5000);
   const delay = Date.now() - t0;
   console.log("zone Mode OP sur le minage :", delay, "ms");
-  if ((await page.locator(".dk-key").count()) !== 21 || (await page.locator(".dk-modes-keys .dk-key").count()) !== 6) fail("bloc MODE OP : 6 touches de minage");
+  if ((await page.locator(".dk-key").count()) !== 25 || (await page.locator(".dk-modes-keys .dk-key").count()) !== 6) fail("bloc MODE OP : 6 touches de minage");
   // Bloc haut : des onglets d'au moins 44 px, des touches hautes comme les autres, et le bloc Circuit juste dessous, haut de deux rangées, son bas aligné sur HÉLER.
   const sizes = await page.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(), b = box('.dk-key[data-kind="mode-tabs"]'), next = box('.dk-key[data-kind="power-circuit"]'); return { onglet: box(".dk-mode-tab").height, touche: box(".dk-modes-keys .dk-key").height, tuile: box('.dk-key[data-x="4"][data-y="2"]').height, vide: next.top - b.bottom, haut: next.height, bas: next.bottom - box('.dk-key[data-x="4"][data-y="2"]').bottom, ecart: box('.dk-key[data-x="0"][data-y="4"]').top - box('.dk-key[data-x="0"][data-y="3"]').bottom }; });
   if (sizes.onglet < 43.5 || Math.abs(sizes.touche - sizes.tuile) > 1.5 || Math.abs(sizes.vide - sizes.ecart) > 1.5 || sizes.haut < 2.1 * sizes.tuile || Math.abs(sizes.bas) > 1.5) fail("bloc MODE OP : tailles " + JSON.stringify(sizes));
@@ -250,7 +250,7 @@ try {
     await page.waitForTimeout(300);
     await page.screenshot({ path: join(shots, `deck-mode-${shot}.png`) });
   }
-  if (!(await page.evaluate(() => window.__kept.length === 23 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
+  if (!(await page.evaluate(() => window.__kept.length === 27 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
   // Onglets du bloc MODE OP : commande directe, et MISSILES en deux appuis, le second quand le jeu annonce CANONS.
   await page.evaluate(() => { window.__modes = []; const s = app.ws.send.bind(app.ws); app.ws.send = (m) => { const x = JSON.parse(m); if (x.t === "press") window.__modes.push(x.button); s(m); }; });
   const tabOf = (name) => page.locator(".dk-mode-tab", { hasText: name }), litTab = async () => (await page.locator('.dk-mode-tab[aria-pressed="true"]').allTextContents()).join();
@@ -351,7 +351,7 @@ try {
   await page.click('#tabs button[data-deck="Flight"]');
   await page.waitForSelector(".dk-dial[data-dial]");
   await page.click('#tabs button[data-deck="Ship"]');
-  await waitFor(async () => (await page.locator(".dk-key:not(.dk-modes-keys .dk-key)").count()) === 15, "Tablette, page BORD : grille 8×5");
+  await waitFor(async () => (await page.locator(".dk-key:not(.dk-modes-keys .dk-key)").count()) === 19, "Tablette, page BORD : grille 9×5");
   if (await page.locator(".dk-dials").count()) fail("Tablette, page BORD : les bandes tactiles doivent avoir disparu");
   await settle(() => page.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.bottom > window.innerHeight + 1; }), (spill) => !spill, "Tablette, page BORD : la façade déborde de l'écran");
   await page.screenshot({ path: join(shots, "deck-bord-tablette.png") });
@@ -490,7 +490,7 @@ try {
 
   // ---------- Habillages : un autre faux jeu, à bord d'un Hornet, d'un Gladius, d'une MOLE, d'une Mustang, d'un Cutlass, d'un Wolf, d'une Fury, d'un 300i, d'une Aurora, d'un Defender, d'un Syulen, d'un Spirit, d'un Starlancer, d'un Glaive, d'un ROC, d'un San'tok.yāi, d'un Scythe puis d'un Storm ----------
   const skinOf = (p) => p.evaluate(() => document.documentElement.dataset.skin || "");
-  if ((await skinOf(page)) || (await skinOf(pp))) fail("thème DRCTouch choisi : attendu même à bord d'un RSI");
+  if ((await skinOf(page)) || (await skinOf(pp))) fail("thème DRC choisi : attendu même à bord d'un RSI");
   // Sélecteur de thème : choix à la main gardé au rechargement, étoile du défaut, Auto qui suit la marque (sans marque : tests/habillage).
   for (const [p, name] of [[page, "tablette"], [pp, "telephone"]]) {
     await p.click(".theme-button");
@@ -516,10 +516,10 @@ try {
   await pick("Auto");
   await waitFor(async () => (await skinOf(page)) === "rsi", "Auto : la marque du vaisseau, avant le défaut");
   await page.click(".theme-button");
-  await page.locator('.theme-star[aria-label="Par défaut : DRCTouch"]').click();
+  await page.locator('.theme-star[aria-label="Par défaut : DRC"]').click();
   await page.keyboard.press("Escape");
-  await pick("DRCTouch");
-  if (await skinOf(page)) fail("retour au thème DRCTouch");
+  await pick("DRC");
+  if (await skinOf(page)) fail("retour au thème DRC");
   for (const [skin, ship] of [["anvil", "ANVL_Hornet_F7C"], ["aegis", "AEGS_Gladius"], ["argo", "ARGO_MOLE"], ["consolidated", "CNOU_Mustang_Alpha"], ["drake", "DRAK_Cutlass_Black"], ["kruger", "KRIG_L21_Wolf"], ["mirai", "MRAI_Fury"], ["origin", "ORIG_300i"], ["rsi", "RSI_Aurora_MR"], ["banu", "BANU_Defender"], ["gatac", "GAMA_Syulen"], ["crusader", "CRUS_Spirit_C1"], ["misc", "MISC_Starlancer_MAX"], ["esperia", "ESPR_Glaive"], ["greycat", "GRIN_ROC"], ["aopoa", "XNAA_SanTokYai"], ["vanduul", "VNCL_Scythe"], ["tumbril", "TMBL_Storm"]]) {
     other = startServer(exe, mkdtempSync(join(tmpdir(), `drctouch-${skin}-`)), { DRCTOUCH_HORS_LIGNE: "1", DRCTOUCH_FAUX_VAISSEAU: ship });
     const otherAdmin = await waitFor(other.admin, "démarrage du faux jeu " + skin);

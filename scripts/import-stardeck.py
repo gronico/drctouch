@@ -161,6 +161,7 @@ FOCUS = {"kind": "trigger", "label": "FOCUS", "slide": {"up": "v_inc_scan_focus_
 # Touches de PILOTE qui passent sur la dernière rangée de BORD.
 SHIP_LAST = {"v_toggle_docking_request": (5, 1), "v_target_hail": (4, 1)}  # leur place sur la Tablette, avant que le bloc ÉNERGIE ne prenne sa 2e rangée
 
+SHIP_EDGE = {"v_emergency_exit": (8, 0), "v_self_destruct": (8, 2)}  # au bord droit de BORD, sur sa grille finale de neuf colonnes
 # Dossiers de Mobile que la Tablette n'a pas : page d'où ils s'ouvrent et icône.
 MOBILE_FOLDERS = {
     "Settings": ("Ship", None),
@@ -671,12 +672,15 @@ def ship_blocks(decks: list) -> None:
     circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "h": 2, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[:0:-1],  # ARMES d'abord
                "levels": [{s: f"{n}_{s}" for s in ("up", "down", "max", "min")} for n in ("weapons", "engines", "shields")], "reset": "power_reset"}
     ship["keys"] = [tabs, circuit, rack, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4] + third + switches)]
-    ship["keys"] += [{"x": 0, "y": 2, "kind": "action-row", "w": 3, "actions": ids[:3]}, {"x": 3, "y": 2, "kind": "switch-row", "w": 4, "fields": ids[3:]},
-                     {"x": 0, "y": 3, "kind": "switch-row", "w": 8, "fields": [k["field"] for k in switches]}]
+    ship["keys"] += [{"x": 0, "y": 2, "kind": "action-row", "w": 3, "actions": ids[:3]}, {"x": 4, "y": 2, "kind": "switch-row", "w": 4, "fields": ids[3:]},
+                     {"x": 0, "y": 3, "kind": "switch-row", "w": 9, "fields": [k["field"] for k in switches]}]
+    ship["columns"] = 9  # la neuvième : SORTIE et AUTODESTR (SHIP_EDGE)
     for k in ship["keys"]:
         if k.get("game_action") in SHIP_LAST:
             k["x"], k["y"] = SHIP_LAST[k["game_action"]]
         k["y"] += k not in (tabs, circuit, rack)  # une rangée de plus : ÉNERGIE en prend deux, la liste des armes est à sa droite
+        if k.get("game_action") in SHIP_EDGE:
+            k["x"], k["y"] = SHIP_EDGE[k["game_action"]]
     if len({(k["x"], k["y"]) for k in ship["keys"]}) != len(ship["keys"]):
         raise SystemExit("BORD : deux touches à la même place")
     ship["keys"].sort(key=lambda k: (k["y"], k["x"]))

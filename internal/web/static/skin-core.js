@@ -9,7 +9,7 @@
   const PATHS = [NAME, MAKER, CLASS];
   // Code du constructeur → data-skin. Un constructeur absent garde les couleurs de DRCTouch.
   const SKINS = { ANVL: "anvil", AEGS: "aegis", ARGO: "argo", CNOU: "consolidated", DRAK: "drake", KRIG: "kruger", MRAI: "mirai", ORIG: "origin", RSI: "rsi", BANU: "banu", GAMA: "gatac", CRUS: "crusader", MISC: "misc", ESPR: "esperia", GRIN: "greycat", XNAA: "aopoa", VNCL: "vanduul", TMBL: "tumbril" };
-  // Thèmes du sélecteur (theme.js) : celui de DRCTouch, puis un par marque de la table, avec son code pour son logo.
+  // Thèmes du sélecteur (theme.js) : DRC, celui de l'application (son identifiant reste « drctouch », gardé par les appareils), puis un par marque de la table, avec son code pour son logo.
   const BASE = "drctouch", AUTO = "auto";
   const NAMES = { ANVL: "Anvil", AEGS: "Aegis", ARGO: "Argo", CNOU: "Consolidated", DRAK: "Drake", KRIG: "Kruger", MRAI: "Mirai", ORIG: "Origin", RSI: "RSI", BANU: "Banu", GAMA: "Gatac", CRUS: "Crusader", MISC: "MISC", ESPR: "Esperia", GRIN: "Greycat", XNAA: "Aopoa", VNCL: "Vanduul", TMBL: "Tumbril" };
   // Textes du Deck dans chaque habillage (deck-svg.js) : police de polices.css, échelle des tailles, largeur moyenne d'un
@@ -38,7 +38,7 @@
   // Chiffres affichés par les mesures à zéros de tête (champs de deck.json).
   const ZEROS = { boost_reserves: 3, speed: 4, heading: 3, alt: 5, radar_alt: 4 };
   const leadingZeros = (field, text) => (ZEROS[field] && /^\d+%?$/.test(text) ? "0".repeat(Math.max(0, ZEROS[field] - text.replace("%", "").length)) : "");
-  const THEMES = [{ id: BASE, name: "DRCTouch", code: "" }, ...Object.entries(SKINS).map(([code, id]) => ({ id, name: NAMES[code] || code, code }))];
+  const THEMES = [{ id: BASE, name: "DRC", code: "" }, ...Object.entries(SKINS).map(([code, id]) => ({ id, name: NAMES[code] || code, code }))];
   const known = (id) => THEMES.some((t) => t.id === id);
   // Réglages gardés sur l'appareil : choix (« auto » ou un thème) et thème par défaut. Valeur inconnue : ceux d'origine.
   const settings = (choice, fallback) => ({ choice: known(choice) ? choice : AUTO, fallback: known(fallback) ? fallback : BASE });

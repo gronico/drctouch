@@ -326,9 +326,9 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-svg .dk-name { fill: var(--text); }
 /* Dessins des habillages (themes.css), posés par deck-svg.js : fond d'un nom, plaque d'une valeur, crans d'une jauge, médaillon d'une icône. */
 .dk-tag, .dk-plate, .dk-medal { display: none; } .dk-tag-top, .dk-bar-cut { fill: none; stroke: none; } .dk-logo { display: none; }
-/* Thèmes sans logo (DRCTouch, Vanduul) : leur nom en grand à la place, au centre des deux cases sur deux ; les cases vides n'y montrent plus leur bord. */
+/* Thèmes sans logo (DRC, Vanduul) : leur nom en grand à la place, au centre des deux cases sur deux ; les cases vides n'y montrent plus leur bord. */
 html:is(:not([data-skin]), [data-skin="vanduul"]) .dk-logo.high { display: grid; place-items: center; position: absolute; inset: 0 auto auto 0; width: calc(var(--k) * 2.12); height: calc(var(--k) * 2.12); pointer-events: none; }
-html:is(:not([data-skin]), [data-skin="vanduul"]) .dk-grid .dk-logo.high::before { content: "DRCTOUCH"; width: auto; height: auto; background: none; -webkit-mask: none; mask: none; opacity: 1; color: var(--brand-text); font: 700 calc(var(--k) * .38)/1 var(--font-num); letter-spacing: .03em; white-space: nowrap; }
+html:is(:not([data-skin]), [data-skin="vanduul"]) .dk-grid .dk-logo.high::before { content: "DRC"; width: auto; height: auto; background: none; -webkit-mask: none; mask: none; opacity: 1; color: var(--brand-text); font: 700 calc(var(--k) * .38)/1 var(--font-num); letter-spacing: .03em; white-space: nowrap; }
 html[data-skin="vanduul"] .dk-grid .dk-logo.high::before { content: "VANDUUL"; }
 html:not([data-skin]) .dk-key.has-logo { overflow: visible; } html:not([data-skin]) :has(> .has-logo > .dk-logo.high) > .dk-key.empty { box-shadow: none; }
 .dk-svg[data-level="warning"] .dk-value, .dk-svg[data-level="warn"] .dk-value { fill: var(--warn); }
@@ -357,6 +357,7 @@ html:not([data-skin]) .dk-key.has-logo { overflow: visible; } html:not([data-ski
 .dk-grid { --tabs: max(44px, calc(var(--k) * .6)); }
 .dk-grid.tabbed { grid-template-rows: calc(var(--tabs) + var(--k) + 2px + 2 * var(--bw, 1px)); }
 .dk-key[data-kind="mode-tabs"] { height: 100%; }
+.dk-grid.tabbed > .dk-key:not(.tall, [data-kind="mode-tabs"]) { align-self: end; } /* dans cette rangée plus haute, une touche seule s'aligne sur celles du mode */
 .dk-modes { display: grid; grid-template-rows: calc(var(--tabs) + 2px) minmax(0, 1fr); height: 100%; padding: var(--bw, 1px); }
 .dk-modes-bar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-bottom: 2px solid var(--gauge); }
 .dk-modes-keys { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); min-height: 0; }
@@ -542,6 +543,7 @@ html:not([data-skin]) .dk-key.has-logo { overflow: visible; } html:not([data-ski
 .dk-shields-ship canvas { width: 100%; height: 100%; } .dk-shields-ship [hidden] { display: none; } .dk-shields-ship svg { width: 100%; height: auto; } .dk-shields-ship .pp-ico { width: 62%; opacity: .55; }
 .dk-shields-key { position: absolute; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--brim, var(--edge)); border-radius: var(--sr, calc(var(--k) * .08)); background: var(--raised); color: var(--ink, var(--text)); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .dk-shields-key svg { display: block; width: 62%; height: 62%; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.dk-shields[data-aboard="0"] .dk-shields-key { display: none; }
 .dk-shields-key:is(.pressed, :active) { filter: brightness(1.4); } .dk-shields-key.flash-ok { box-shadow: inset 0 0 0 3px var(--ok); } .dk-shields-key.flash-warn { box-shadow: inset 0 0 0 3px var(--warn); } .dk-shields-key.flash-bad { box-shadow: inset 0 0 0 3px var(--bad); }
 /* Une seule face : son niveau tout autour, rien à renforcer. Deux faces : avant et arrière. */
 .dk-shields[data-faces="1"] :is(.dk-shields-note, .dk-shields-key), .dk-shields[data-faces="2"] .dk-shields-face:nth-of-type(n + 3), .dk-shields[data-faces="2"] .dk-shields-key:nth-of-type(n + 3):not(:last-child) { display: none; }

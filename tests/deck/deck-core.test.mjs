@@ -236,7 +236,7 @@ test("rangée Mode OP de BORD : MODE OP, puis les touches du mode ; PILOTE ne ch
   for (const m of [...deck.decks, tall]) {
     const p = m.pages.find((x) => x.name === "Ship"), flight = m.pages.find((x) => x.name === "Flight"), mobile = m.id === "mobile", folded = m === tall;
     const { columns, rows } = D.pageGrid(m, p), where = `${m.id} ${columns}×${rows}`, top = folded ? 2 : 1, noPower = ["v_toggle_docking_request", "v_target_hail"];
-    assert.equal(where, folded ? "mobile 5×8" : mobile ? "mobile 9×4" : "tablette 8×5");
+    assert.equal(where, folded ? "mobile 5×8" : mobile ? "mobile 9×4" : "tablette 9×5");
     // Sur Tablette, la rangée est un bloc : ses touches et ses modes sont les siens.
     const block = p.keys.find((k) => k.kind === "mode-tabs"), own = block ? { name: p.name, keys: block.keys, modes: block.modes } : p;
     assert.equal(!!block, m.id === "tablette", where); if (block) assert.deepEqual([block.x, block.y, block.w, p.modes], [0, 0, 8, undefined]);
