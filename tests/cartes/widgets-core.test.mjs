@@ -7,7 +7,9 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const W = require("../../internal/web/static/widgets-core.js");
 const { under } = require("../../internal/web/static/values-core.js");
-const layout = JSON.parse(readFileSync(new URL("../../internal/config/defaults/layout.json", import.meta.url), "utf8"));
+const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+// La disposition livrée, et une d'essai qui garde les cartes qu'elle n'a plus (vaisseau, jauges, contrat…).
+const shipped = json("../../internal/config/defaults/layout.json"), trial = json("../aide/layout-cartes.json");
 const m = (v, w = {}) => { const r = W.measure(v, w); return [r.text, r.unit, r.level]; };
 // Lecture d'un groupe : get("eta_seconds")…
 const from = (o) => (k) => o[k];
@@ -146,18 +148,20 @@ test("chemins d'une carte : les siens, ses lignes, ses cartes, et « enabled »"
 
 // Les chemins servent à l'abonnement et au dessin : un chemin lu mais pas annoncé ne se mettrait
 // jamais à jour. On note tout ce que lisent les cartes de layout.json, et on le compare.
-test("layout.json : aucun chemin lu sans être annoncé", () => {
+test("cartes de la disposition livrée et de celle d'essai : aucun chemin lu sans être annoncé", () => {
   const each = (ws, f) => { for (const w of ws || []) { f(w); each(w.widgets, f); } };
-  let read = 0;
-  for (const page of layout.pages) each(page.widgets, (w) => {
-    const needs = W.paths(w), used = [];
-    const get = (k) => { used.push(`${w.path}.${k}`); return "x"; };
-    if (w.type === "quantum") W.quantum((k) => (k === "state" ? (get(k), "ALIGNING") : (get(k), 1)));
-    if (w.type === "contract") W.contract((k) => { used.push(`${w.path}.details.${k}`); return 1; });
-    if (w.type === "location") get("hierarchy"), get("jurisdiction.display_name");
-    if (W.setting(w.state_path)) used.push(W.setting(w.state_path).enabled);
-    for (const p of [w.path, w.state_path, w.max_path, w.level, w.name_path]) if (p) used.push(p);
-    for (const p of used) { read++; assert.ok(needs.some((n) => under(p, n)), `${page.id}, ${w.type} « ${w.label || w.button} » lit ${p}`); }
-  });
-  assert.ok(read > 30, `trop peu de lectures vues : ${read}`);
+  for (const [layout, want] of [[shipped, 2], [trial, 32]]) {
+    let read = 0;
+    for (const page of layout.pages) each(page.widgets, (w) => {
+      const needs = W.paths(w), used = [];
+      const get = (k) => { used.push(`${w.path}.${k}`); return "x"; };
+      if (w.type === "quantum") W.quantum((k) => (k === "state" ? (get(k), "ALIGNING") : (get(k), 1)));
+      if (w.type === "contract") W.contract((k) => { used.push(`${w.path}.details.${k}`); return 1; });
+      if (w.type === "location") get("hierarchy"), get("jurisdiction.display_name");
+      if (W.setting(w.state_path)) used.push(W.setting(w.state_path).enabled);
+      for (const p of [w.path, w.state_path, w.max_path, w.level, w.name_path]) if (p) used.push(p);
+      for (const p of used) { read++; assert.ok(needs.some((n) => under(p, n)), `${page.id}, ${w.type} « ${w.label || w.button} » lit ${p}`); }
+    });
+    assert.equal(read, want, "lectures vues");
+  }
 });

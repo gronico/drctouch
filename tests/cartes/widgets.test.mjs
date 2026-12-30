@@ -9,7 +9,8 @@ import { runPage, writes } from "../aide/faux-dom.mjs";
 const require = createRequire(import.meta.url);
 const { under } = require("../../internal/web/static/values-core.js");
 const json = (name) => JSON.parse(readFileSync(new URL("../../internal/config/defaults/" + name, import.meta.url), "utf8"));
-const layout = json("layout.json");
+// Disposition d'essai : les cartes que la disposition livrée n'a plus (vaisseau, jauges, contrat…) restent contrôlées.
+const layout = json("../../../tests/aide/layout-cartes.json"), shipped = json("layout.json");
 const HELLO = { device: {}, buttons: { ...json("actions.json").buttons }, layout };
 const page = () => runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], HELLO, "makeWidget, get");
 
@@ -26,13 +27,13 @@ const FLYING = {
 };
 const every = (ws, f) => { for (const w of ws || []) { f(w); every(w.widgets, f); } };
 
-test("chaque carte de layout.json se dessine, et ne lit que les chemins qu'elle annonce", () => {
+for (const [name, tested, want] of [["livrée", shipped, 4], ["d'essai", layout, 52]]) test(`disposition ${name} : chaque carte se dessine, et ne lit que les chemins qu'elle annonce`, () => {
   const { app, makeWidget } = page();
   let read = new Set(), cards = 0;
   for (const values of [FLYING, {}]) {
     app.state.replace({ ...values });
     app.state.values = new Proxy(app.state.values, { get: (o, k) => { if (typeof k === "string") read.add(k); return o[k]; } });
-    for (const p of layout.pages) every(p.widgets, (w) => {
+    for (const p of tested.pages) every(p.widgets, (w) => {
       const name = `${p.id}, ${w.type} « ${w.label || w.button || ""} »`;
       read = new Set();
       const x = makeWidget(w);
@@ -42,7 +43,7 @@ test("chaque carte de layout.json se dessine, et ne lit que les chemins qu'elle 
       cards++;
     });
   }
-  assert.ok(cards > 100, `${cards} cartes`);
+  assert.equal(cards, 2 * want, "chaque carte, en vol puis sans valeur");
 });
 
 test("redessiner les mêmes valeurs n'écrit rien dans la page", () => {

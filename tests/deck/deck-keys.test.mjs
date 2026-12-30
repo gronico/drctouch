@@ -731,18 +731,17 @@ ${jsFn("deckToggleGroup")}
   assert.equal(p.touch("Mood"), ""); assert.equal(p.seen.join(), "relâche,dessine ", "refermé : rien à montrer");
 });
 
-test("KEEP ALIVE (DIVERS) : l'interrupteur dit l'état, le temps avant le prochain geste et un refus", () => {
+test("KEEP ALIVE (DIVERS) : l'interrupteur dit l'état, l'heure du prochain geste et un refus", () => {
   const all = allKeys.filter((x) => x.k.kind === "keepalive");
   assert.deepEqual(all.map((x) => x.ctx.model.id + " " + x.ctx.page.name + " " + x.k.w), ["tablette Misc 2", "mobile Misc 2"]);
   const r = KEY_KINDS.keepalive(), key = new Node("button");
   key.append(r.svg);
   const show = (st) => { page.app.modes.keepalive = st; r.update(); return [r.svg.one("dk-bascule").dataset.state, r.svg.one("dk-sub").textContent, r.svg.one("dk-energy").textContent, r.svg.dataset.level, key.getAttribute("aria-pressed")]; };
   assert.deepEqual(show(undefined), ["off", "arrêté", "", "", "false"], "avant la première nouvelle du PC");
-  const next = (s) => new Date(Date.now() + s * 1000 + 200).toISOString();
-  assert.deepEqual(show({ on: true, next: next(125) }), ["on", "prochain geste", "2:05", "", "true"]);
-  assert.deepEqual(show({ on: true, next: next(9), retry: true, result: "NOT_FOREGROUND", gesture: "crouch" }), ["on", "nouvel essai", "0:09", "warning", "true"]);
+  assert.deepEqual(show({ on: true, next: "2026-12-30T22:29:41.5+01:00" }), ["on", "prochain geste", "22:29", "", "true"]);
+  assert.deepEqual(show({ on: true, next: "2026-12-30T09:05:02+01:00", retry: true, result: "NOT_FOREGROUND", gesture: "crouch" }), ["on", "nouvel essai", "09:05", "warning", "true"]);
   assert.match(key.title, /Dernier geste : accroupi, jeu pas au premier plan/);
-  assert.equal(show({ on: true, next: next(-5) })[2], "0:00", "geste en cours");
+  assert.equal(show({ on: true })[2], "", "sans heure : rien");
   assert.deepEqual(show({ on: false, result: "OK" }), ["off", "arrêté", "", "", "false"]);
   asked.length = 0; r.press().local(); assert.deepEqual(asked, ["keepalive"]);
   delete page.app.modes.keepalive;

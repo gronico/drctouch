@@ -336,8 +336,8 @@ try {
   await page.evaluate(() => { window.__send = app.ws.send; window.__modes = []; app.ws.send = (m) => { const x = JSON.parse(m); if (x.t === "mode") window.__modes.push(x.name + " " + x.on); else window.__send.call(app.ws, m); }; });
   await keyAt(page, 4, 0).click();
   await settle(() => page.evaluate(() => window.__modes.join()), (t) => t === "keepalive true", "KEEP ALIVE : l'appui demande l'automatisme");
-  await page.evaluate(() => onMessage({ t: "mode", name: "keepalive", state: { on: true, next: new Date(Date.now() + 130000).toISOString(), result: "OK", gesture: "flashlight" } }));
-  await settle(() => keyText(page, 4, 0), (t) => /KEEP ALIVE/.test(t) && /prochain geste/.test(t) && /[12]:\d\d/.test(t), "KEEP ALIVE allumé : temps avant le prochain geste");
+  await page.evaluate(() => onMessage({ t: "mode", name: "keepalive", state: { on: true, next: "2026-12-30T22:29:41+01:00", result: "OK", gesture: "flashlight" } }));
+  await settle(() => keyText(page, 4, 0), (t) => /KEEP ALIVE/.test(t) && /prochain geste/.test(t) && /22:29/.test(t), "KEEP ALIVE allumé : heure du prochain geste");
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(shots, "deck-divers-tablette.png") });
   await page.evaluate(() => { onMessage({ t: "mode", name: "keepalive", state: { on: false } }); app.ws.send = window.__send; });
