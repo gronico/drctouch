@@ -15,6 +15,15 @@ const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":ro
 const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac", "crusader", "misc", "esperia", "greycat", "aopoa", "vanduul", "tumbril"], SKINS = { "": "" };
 const themes = file("themes.css").replace(/\/\*[\s\S]*?\*\//g, "");
 for (const n of NAMES) SKINS[n] = [...themes.matchAll(new RegExp(`^html\\[data-skin="${n}"\\] \\{([^}]*)\\}`, "gm"))].map((m) => m[1]).join(" ");
+test("HUD AVANCÉ : crochets épais, visibles éteints, sans masque ni couleur à part", () => {
+  const rule = css.match(/\.dk-icon:has\(image\[href\*="([^"]+)"\]\) \.dk-icon-ink \{([^}]*)\}/);
+  assert.ok(rule); assert.match(rule[2], /mask: none/); assert.doesNotMatch(rule[2], /fill|opacity/, "la couleur suit l'état, comme les autres icônes");
+  assert.match(JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url), "utf8")).actions.v_flight_advanced_hud_toggle.glyph, new RegExp(rule[1].slice(1)));
+  const pts = rule[2].match(/polygon\(([^)]*)\)/)[1].split(",").map((p) => p.trim().split(/\s+/).map(parseFloat));
+  assert.ok(pts.every((p) => p.length === 2 && p.every((v) => v >= 0 && v <= 100)));
+  const xs = [...new Set(pts.map((p) => p[0]))].sort((a, b) => a - b), ys = [...new Set(pts.map((p) => p[1]))].sort((a, b) => a - b);
+  assert.ok(xs[1] - xs[0] >= 10 && ys[1] - ys[0] >= 10, "traits d'au moins un dixième du dessin");
+});
 // Couleurs opaques d'un dégradé, écrites en entier.
 const stops = (paint) => [...paint.matchAll(/#[0-9a-f]{3,8}\b/gi)].map(([h]) => (h.length <= 5 ? "#" + [...h.slice(1)].map((c) => c + c).join("") : h)).filter((h) => h.length === 7);
 const painted = (name, skin) => { const m = SKINS[skin].match(new RegExp(`--${name}: ([^;]+);`)); assert.ok(m, `${skin} : --${name} absente`); return m[1]; };

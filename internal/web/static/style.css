@@ -419,6 +419,8 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 /* Icônes de CIG (sc-icons/, deck-svg.js svIcon) : silhouette teintée par .dk-icon-ink. */
 .dk-icon mask { mask-type: alpha; }
 .dk-icon-ink { fill: var(--text); }
+/* HUD AVANCÉ : les crochets de CIG, aux traits trop fins pour un interrupteur, découpés ici en plus épais dans le même carré, à la même couleur. */
+.dk-icon:has(image[href*="/v_flight_advanced_hud_toggle_"]) .dk-icon-ink { mask: none; clip-path: polygon(0 16%, 32% 16%, 68% 16%, 100% 16%, 100% 84%, 68% 84%, 68% 72%, 87% 72%, 87% 28%, 68% 28%, 68% 16%, 32% 16%, 32% 28%, 13% 28%, 13% 72%, 32% 72%, 32% 84%, 0 84%); }
 .dk-icon.danger .dk-icon-ink { fill: var(--bad); }
 .dk-sign { fill: var(--bad); }
 .dk-folder-tag { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-linejoin: round; }
