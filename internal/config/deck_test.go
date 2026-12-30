@@ -737,7 +737,7 @@ func TestDeckPowerCircuit(t *testing.T) {
 // vide, aucune touche en double. Sur Mobile, le repli par blocs de colonnes ne le coupe pas.
 func TestDeckLampBlock(t *testing.T) {
 	lamps := strings.Fields("ann_pwr ann_wpn ann_thr ann_shld ann_cool ann_qdrv ann_radr ann_prox ann_hit ann_misl")
-	at := map[string][3]int{"tablette": {0, 1, 4}, "mobile": {3, 1, 3}} // colonne, rangée, largeur
+	at := map[string][3]int{"tablette": {0, 1, 5}, "mobile": {3, 1, 3}} // colonne, rangée, largeur
 	for _, m := range loadDeck(t).Decks {
 		for _, p := range m.Pages {
 			blocks := 0
@@ -768,7 +768,7 @@ func TestDeckLampBlock(t *testing.T) {
 					shown[[2]int{k.X, k.Y}] = k.id() // la touche du mode remplace celle de PILOTE
 					cells += max(k.W, 1) * max(k.H, 1)
 				}
-				free := map[string]int{"tablette": 6, "mobile": 8}[m.ID] // Tablette : le logo de la marque (4) et deux places libres. Mobile : MODE OP, AMARRAGE et HÉLER (sur BORD), JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette), RÉGUL (sur BORD), ATC CARGO (sur ATC)
+				free := map[string]int{"tablette": 7, "mobile": 8}[m.ID] // Tablette : le logo de la marque (4) et trois places libres. Mobile : MODE OP, AMARRAGE et HÉLER (sur BORD), JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette), RÉGUL (sur BORD), ATC CARGO (sur ATC)
 				if all := cmp.Or(p.Columns, m.Columns) * cmp.Or(p.Rows, m.Rows); mode == "" && cells != all-free {
 					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, all-free)
 				}
@@ -788,12 +788,13 @@ func TestDeckLampBlock(t *testing.T) {
 // le logo de la marque. Mobile n'a ni rangée d'interrupteurs, ni écran des boucliers, ni contre-mesures.
 func TestDeckPilotTablet(t *testing.T) {
 	want := []string{
-		"shields+hull+h2_fuel+qt_fuel . . . . . v_eject v_emergency_exit",
-		"annunciators . . . . . v_toggle_all_portlocks doors_open",
-		"switch-row . . . shield-screen . . .",
-		"v_atc_request v_invoke_ping countermeasures . . . . .",
-		"master-mode quantum-drive pwr_all . . . . .",
+		"shields+hull+h2_fuel+qt_fuel . . . . . . v_eject v_emergency_exit",
+		"annunciators . . . . . . v_toggle_all_portlocks doors_open",
+		"switch-row . . . . shield-screen . . .",
+		"v_atc_request v_invoke_ping countermeasures . . . . . .",
+		"master-mode quantum-drive pwr_all . . . . . .",
 	}
+	wide := map[string]int{"flight-core": 5, "annunciators": 5, "switch-row": 5, "shield-screen": 4, "state-toggle": 2} // largeurs en cases ; ÉNERGIE est le seul interrupteur large
 	raw, err := defaults.ReadFile("defaults/actions.json")
 	if err != nil {
 		t.Fatal(err)
@@ -814,15 +815,18 @@ func TestDeckPilotTablet(t *testing.T) {
 			}
 			continue
 		}
-		if p.Columns != 8 || p.Rows != len(want) {
+		if p.Columns != 9 || p.Rows != len(want) {
 			t.Fatalf("PILOTE : %d×%d", p.Columns, p.Rows)
 		}
 		got := make([][]string, len(want))
 		for y := range got {
-			got[y] = slices.Repeat([]string{"."}, 8)
+			got[y] = slices.Repeat([]string{"."}, 9)
 		}
 		for _, k := range p.Keys {
 			got[k.Y][k.X] = k.id()
+			if w := wide[k.Kind]; k.W != w && k.id() != "doors_open" {
+				t.Errorf("PILOTE : %s sur %d cases, attendu %d", k.id(), k.W, w)
+			}
 			if k.Kind != "shield-screen" {
 				continue
 			}
@@ -879,7 +883,7 @@ func TestDeckPilotEject(t *testing.T) {
 			}
 			continue
 		}
-		for place, id := range map[[2]int]string{{6, 0}: "v_eject", {7, 0}: "v_emergency_exit"} {
+		for place, id := range map[[2]int]string{{7, 0}: "v_eject", {8, 0}: "v_emergency_exit"} {
 			if got := at["Flight"][place]; got != id {
 				t.Errorf("PILOTE %v : %s, attendu %s", place, got, id)
 			}
@@ -1173,7 +1177,7 @@ func TestDoorLocksRemoved(t *testing.T) {
 			}
 		}
 		for place, id := range map[string]map[string]string{
-			"tablette": {"Ship 5,2": "v_toggle_docking_request", "Ship 4,2": "v_target_hail", "Ship 8,0": "v_emergency_exit", "Ship 6,2": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 6,1": "v_toggle_all_portlocks", "Flight 7,1": "doors_open"},
+			"tablette": {"Ship 5,2": "v_toggle_docking_request", "Ship 4,2": "v_target_hail", "Ship 8,0": "v_emergency_exit", "Ship 6,2": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 7,1": "v_toggle_all_portlocks", "Flight 8,1": "doors_open"},
 			"mobile":   {"Ship 0,3": "pwr_weapons", "Ship 1,3": "pwr_engines", "Ship 2,3": "pwr_shields", "Ship 3,3": "Settings", "Ship 7,3": "v_toggle_docking_request", "Ship 8,3": "v_target_hail", "Settings 3,1": "", "Settings 4,1": "", "Ship 1,1": "doors_open", "Ship 2,1": "", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
 		}[m.ID] {
 			if at[place] != id {

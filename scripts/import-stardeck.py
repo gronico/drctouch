@@ -203,12 +203,13 @@ BASCULES = {
 # PILOTE de la Tablette (flight_screen) : la place de chaque touche sur cinq rangées ; les bascules de FLIGHT_SWITCHES sont réunies sur la troisième.
 FLIGHT_SWITCHES = "gear vtol transformation lights light_amp".split()
 FLIGHT_PLACES = {
-    "flight-core": (0, 0), "v_eject": (6, 0), "v_emergency_exit": (7, 0),
-    "annunciators": (0, 1), "v_toggle_all_portlocks": (6, 1), "doors_open": (7, 1),
+    "flight-core": (0, 0), "v_eject": (7, 0), "v_emergency_exit": (8, 0),
+    "annunciators": (0, 1), "v_toggle_all_portlocks": (7, 1), "doors_open": (8, 1),
     "v_atc_request": (0, 3), "v_invoke_ping": (1, 3),
     "master-mode": (0, 4), "quantum-drive": (1, 4), "pwr_all": (2, 4),
 }
 
+FLIGHT_COLUMNS, FLIGHT_WIDE = 9, {"flight-core": 5, "annunciators": 5, "pwr_all": 2}  # colonnes de la page, et blocs élargis
 # Automatisme du PC allumé ou éteint par un appui long sur une touche (« long », comme dans layout.json).
 LONG_PRESS = {"v_invoke_ping": "autoping"}
 # Touche qui en réunit deux : l'autre action part par un appui long, écrit sur la touche (« long_label »).
@@ -703,13 +704,13 @@ def flight_screen(decks: list) -> None:
     keys = {k["kind"] if k["kind"] == "flight-core" else k.get("field") or k.get("game_action") or k["kind"]: k for k in flight["keys"]}
     if set(keys) != set(FLIGHT_PLACES) | set(FLIGHT_SWITCHES):
         raise SystemExit(f"PILOTE : touches inattendues : {sorted(set(keys) ^ (set(FLIGHT_PLACES) | set(FLIGHT_SWITCHES)))}")
-    placed = [{**keys[n], "x": x, "y": y} for n, (x, y) in FLIGHT_PLACES.items()]
-    placed += [{"x": 0, "y": 2, "kind": "switch-row", "w": 4, "fields": FLIGHT_SWITCHES},
-               {"x": 4, "y": 2, "kind": "shield-screen", "w": 4, "h": 3,
+    placed = [{**keys[n], "x": x, "y": y, **({"w": FLIGHT_WIDE[n]} if n in FLIGHT_WIDE else {})} for n, (x, y) in FLIGHT_PLACES.items()]
+    placed += [{"x": 0, "y": 2, "kind": "switch-row", "w": 5, "fields": FLIGHT_SWITCHES},
+               {"x": 5, "y": 2, "kind": "shield-screen", "w": 4, "h": 3,
                 "raise": [f"shield_{n}" for n in ("front", "back", "left", "right")], "reset": "shield_reset"},
                {"x": 2, "y": 3, "kind": "countermeasures"}]
     rest = {n: flight.pop(n) for n in ("keys", "dials")}
-    flight.update({"columns": d["columns"], "rows": 5, "keys": sorted(placed, key=lambda k: (k["y"], k["x"])), "dials": rest["dials"]})
+    flight.update({"columns": FLIGHT_COLUMNS, "rows": 5, "keys": sorted(placed, key=lambda k: (k["y"], k["x"])), "dials": rest["dials"]})
 
 
 def flight_core(decks: list) -> None:

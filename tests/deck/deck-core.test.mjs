@@ -655,9 +655,9 @@ test("logo d'un habillage : deux cases vides voisines en haut de PILOTE, plus gr
   const { decks } = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
   const at = (m, page, more = []) => { const used = new Set([...page.keys.flatMap((k) => Array.from({ length: k.w || 1 }, (_, i) => k.x + i + "," + k.y)), ...more]); return D.logoPlace(page, page.columns || m.columns, (x, y) => !used.has(x + "," + y)); };
   const [tablet] = decks, flight = tablet.pages.find((p) => p.name === "Flight");
-  assert.deepEqual(at(tablet, flight), { x: 4, high: true });
-  assert.deepEqual(at(tablet, flight, ["5,1"]), { x: 4, high: false });
-  assert.equal(at(tablet, flight, ["5,0"]), null, "une touche prend la place : plus de logo");
+  assert.deepEqual(at(tablet, flight), { x: 5, high: true });
+  assert.deepEqual(at(tablet, flight, ["6,1"]), { x: 5, high: false });
+  assert.equal(at(tablet, flight, ["6,0"]), null, "une touche prend la place : plus de logo");
   assert.equal(at(tablet, tablet.pages.find((p) => p.name === "Ship")), null, "PILOTE seulement");
   assert.equal(D.logoPlace(flight, 3, () => true), null, "téléphone debout");
 });

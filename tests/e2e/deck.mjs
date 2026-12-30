@@ -52,7 +52,7 @@ async function waitFor(f, what, ms = 10000) {
 }
 const keyAt = (p, x, y) => p.locator(`.dk-key[data-x="${x}"][data-y="${y}"]`);
 const keyText = (p, x, y) => keyAt(p, x, y).evaluate((b) => [...b.querySelectorAll("text")].map((t) => t.textContent).join(" | "));
-const PILOTE_KEYS = 21; // PILOTE sur Tablette : ses touches, ses blocs et ses places vides
+const PILOTE_KEYS = 22; // PILOTE sur Tablette : ses touches, ses blocs et ses places vides
 const deckPageName = (p) => p.evaluate(() => deck.page);
 
 let browser;
@@ -111,7 +111,7 @@ try {
   if (await page.locator(".dk-model").count()) fail("deck.json livré : aucun choix du modèle attendu");
   const kept = await page.evaluate(() => [localStorage.getItem("drctouch.deck.modele"), localStorage.getItem("drctouch.deck.auto")]);
   if (kept[0] !== null || kept[1] !== "1") fail("ancien choix du modèle : " + JSON.stringify(kept));
-  // 8×5 touches, page PILOT choisie toute seule (siège pilote, mode vol).
+  // 9×5 touches, page PILOT choisie toute seule (siège pilote, mode vol).
   await page.waitForSelector(".dk-key[data-kind]");
   if ((await page.locator(".dk-key").count()) !== PILOTE_KEYS) fail("Tablette : cases de PILOTE, " + (await page.locator(".dk-key").count()));
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page PILOTE : aucune touche ne doit doubler un onglet");
@@ -125,7 +125,7 @@ try {
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = /VITESSE \| m\/s \| \d+/.exec(await keyText(page, 0, 0)); return t && t[0]; }, "touche VITESSE chiffrée");
   await waitFor(async () => !(await keyText(page, 0, 0)).includes(speed + " |"), "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[0, 0, /BOUCLIER \| \d+% \| COQUE \| 97%.*BOOST \| \d+%.*CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /ÉJECTION/], [7, 0, /SORTIE/], [6, 1, /PORTS/], [7, 1, /PORTES/], [0, 3, /ATC \| LONG : CARGO/], [1, 3, /PING/], [2, 3, /LEURRES \| \d+ \| BRUIT \| \d+/], [3, 3, /^$/], [0, 4, /MODE \| SCM/], [1, 4, /QUANTIQUE \| PRÊT/], [2, 4, /ÉNERGIE/], [3, 4, /^$/]]) {
+  for (const [x, y, re] of [[0, 0, /BOUCLIER \| \d+% \| COQUE \| 97%.*BOOST \| \d+%.*CARB H2 \| 82% \| CARB QT \| \d+%/], [7, 0, /ÉJECTION/], [8, 0, /SORTIE/], [7, 1, /PORTS/], [8, 1, /PORTES/], [0, 3, /ATC \| LONG : CARGO/], [1, 3, /PING/], [2, 3, /LEURRES \| \d+ \| BRUIT \| \d+/], [3, 3, /^$/], [0, 4, /MODE \| SCM/], [1, 4, /QUANTIQUE \| PRÊT/], [2, 4, /ÉNERGIE/], [4, 4, /^$/]]) {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   // Bloc de voyants : les dix, allumés, rien de coupé, sur la place prévue, et rien au toucher.
@@ -133,7 +133,7 @@ try {
     return { names: [...b.querySelectorAll(".dk-lampbox")].map((s) => s.textContent).join(" "), lit: b.querySelectorAll('[data-lamp="nominal"]').length, cut: [...b.querySelectorAll(".dk-lampbox")].some((s) => s.scrollWidth > s.clientWidth),
       wide: (r.width / k - 1) / 1.12 + 1, high: r.height / k, through: !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; }),
   (d) => d.names === "PWR WPN THR SHLD COOL QTM RADR PROX HIT MISL" && d.lit === 10 && !d.cut && Math.abs(d.wide - cells) < 0.05 && Math.abs(d.high - 1) < 0.05 && d.through, where + " : bloc de voyants");
-  await lampBlock(page, 4, "tablette");
+  await lampBlock(page, 5, "tablette");
   // Zone INSTRUMENTS : sept mesures sur toute la largeur des touches, rien de coupé, et rien au toucher.
   const instruments = (where) => settle(() => page.evaluate(() => { const r = (x) => x.getBoundingClientRect(), z = document.querySelector(".dk-instruments"), g = r(document.querySelector(".dk-grid")), f = r(document.querySelector(".dk-face")), b = r(z);
     return { n: document.querySelectorAll(".dk-dial").length, values: [...z.querySelectorAll(".dk-instr-v")].map((v) => v.textContent), wide: Math.abs(b.left - g.left) < 2 && Math.abs(b.right - g.right) < 2, inside: f.bottom <= innerHeight + 1,
@@ -330,8 +330,8 @@ try {
   if (await keyAt(page, 5, 4).evaluate((b) => b.classList.contains("holding"))) fail("SORTIE : aucun appui long attendu");
   // Commande protégée (ÉJECTION, sur PILOTE) : appui long (barre qui se remplit), relâcher annule.
   await page.click('#tabs button[data-deck="Flight"]');
-  const exit = keyAt(page, 6, 0);
-  await settle(() => keyText(page, 6, 0), (t) => /ÉJECTION/.test(t) && /MAINTENIR/.test(t), "touche ÉJECTION");
+  const exit = keyAt(page, 7, 0);
+  await settle(() => keyText(page, 7, 0), (t) => /ÉJECTION/.test(t) && /MAINTENIR/.test(t), "touche ÉJECTION");
   const box = await exit.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();

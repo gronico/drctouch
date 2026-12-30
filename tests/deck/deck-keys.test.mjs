@@ -334,7 +334,7 @@ test("VITESSE : appui long pour le limiteur, pastille LIM quand le jeu le dit al
 
 test("bloc de vol (Tablette) : jauges à regarder, un centre qui règle le limiteur, jamais le boost", () => {
   const all = allKeys.filter((x) => x.k.kind === "flight-core");
-  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Flight", 4]], "Mobile garde ses touches");
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Flight", 5]], "Mobile garde ses touches");
   const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), I = "vehicle.flight.instruments.", L = "vehicle.flight.settings.ifcs_speed_limiter";
   const [zone] = r.zones, svg = zone.node.childNodes[0], halves = r.svg.all("dk-half");
   assert.deepEqual([r.press, r.long, r.slide, zone.press], [undefined, undefined, undefined, undefined], "le cadre et les côtés ne se touchent pas");
@@ -432,7 +432,7 @@ test("bloc Circuit sur une rangée (deck.json personnalisé) : sans segments, le
 
 test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa propre action, position et mot d'après le jeu", () => {
   const all = allKeys.filter((x) => x.k.kind === "switch-row");
-  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Flight", 4], ["tablette", "Ship", 4], ["tablette", "Ship", 9]]);
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Flight", 5], ["tablette", "Ship", 4], ["tablette", "Ship", 9]]);
   const { k, ctx } = all[2], r = KEY_KINDS[k.kind](k, ctx), F = data.fields, S = "vehicle.flight.settings.";
   assert.equal(r.zones.length, 8); assert.ok(!r.press && !r.long, "le bloc lui-même ne fait rien");
   assert.deepEqual(r.zones.map((z) => z.press().button), k.fields.map((f) => "sdk:" + F[f].toggle)); assert.equal(new Set(r.zones.map((z) => z.press().button)).size, 8);

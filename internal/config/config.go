@@ -281,6 +281,7 @@ var previousDefaults = map[string][]string{
 		"75a66f4eee422f53cc1d11b471b5a130778602a4da487f9d768b2635b0bedbf0", // develop eeeb8a6 (BORD, Tablette : pas de liste d'armes, quatre places vides)
 		"379294ff27d07853266ba8bfc893794832bbad7957da36e02e7e6fb0d7669fb0", // develop 9e20dea (PILOTE en quatre rangées)
 		"de95a415b0d6cfbb000af1f8308c4989b29e5b58b986b350c3ab34f81167138d", // develop 5ea7a7b (PILOTE et BORD sur 8 colonnes)
+		"6198f4df9c8a1bb8d7a0a81b07cc5e14e92e58e4cd3bc312157afe1fb52d7dc1", // develop 5b9d2b3 (BORD sur 9 colonnes, PILOTE sur 8)
 	},
 }
 
