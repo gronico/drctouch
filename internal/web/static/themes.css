@@ -29,9 +29,6 @@ html[data-skin] .dk-key.danger::before { background: var(--risk-fill); }
 html[data-skin] .dk-key.danger .dk-svg text:not(.dk-state) { paint-order: stroke; stroke: var(--risk-dark); stroke-width: 5px; stroke-linejoin: round; }
 html[data-skin] .dk-key.danger:not(.unsigned) .dk-svg .dk-name { fill: #ffffff; } html[data-skin] .dk-key.danger:not(.unsigned) .dk-svg .dk-sub { fill: var(--risk-note); }
 html[data-skin] .dk-key.danger:not(.unsigned) .dk-icon-ink, html[data-skin] .dk-key.danger .dk-sign { fill: var(--risk-ink); }
-/* Ping automatique : orange. */
-html[data-skin] .dk-key.auto { background: #ff9d2e; } html[data-skin] .dk-key.auto::before { background: linear-gradient(#5c3406, #3a2004); }
-html[data-skin] .dk-key.auto .dk-icon-ink, html[data-skin] .dk-key.auto .dk-name { fill: #ffc27a; }
 html[data-skin] .dk-key.flash-ok { background: var(--ok); } html[data-skin] .dk-key.flash-warn { background: var(--warn); } html[data-skin] .dk-key.flash-bad { background: var(--bad); }
 html[data-skin] .dk-key:is(.flash-ok, .flash-warn, .flash-bad)::before { inset: 4px; }
 
@@ -51,6 +48,41 @@ html[data-skin] .dk-plate { display: inline; fill: none; } html[data-skin] .dk-t
 html[data-skin] :is(.dk-svg, .dk-half):is([data-level="danger"], [data-level="critical"], [data-level="bad"]) > .dk-plate { fill: var(--bad); }
 html[data-skin] :is(.dk-svg, .dk-half):is([data-level="danger"], [data-level="critical"], [data-level="bad"]) > .dk-value { fill: var(--on-state); }
 html[data-skin] .dk-zeros { opacity: .42; }
+
+/* ---------- Grandes touches (.cap) : une photo par marque, au repos ou enfoncée, et la même en rouge hachuré pour le danger, chez toutes les marques.
+   --face : l'image montrée ; --face-ink, --face-name, --face-note : l'icône, le nom et ce qui est écrit dessous. ---------- */
+html[data-skin="drctouch"] { --cap: url("/touches/drc-repos.webp"); --cap-on: url("/touches/drc-appui.webp"); --cap-risk: url("/touches/drc-danger-repos.webp"); --cap-risk-on: url("/touches/drc-danger-appui.webp"); --cap-ink: #ffb38a; }
+html[data-skin="anvil"] { --cap: url("/touches/anvl-repos.webp"); --cap-on: url("/touches/anvl-appui.webp"); --cap-risk: url("/touches/anvl-danger-repos.webp"); --cap-risk-on: url("/touches/anvl-danger-appui.webp"); --cap-ink: #a8fff0; }
+html[data-skin="aegis"] { --cap: url("/touches/aegs-repos.webp"); --cap-on: url("/touches/aegs-appui.webp"); --cap-risk: url("/touches/aegs-danger-repos.webp"); --cap-risk-on: url("/touches/aegs-danger-appui.webp"); --cap-ink: #ff9db1; }
+html[data-skin="argo"] { --cap: url("/touches/argo-repos.webp"); --cap-on: url("/touches/argo-appui.webp"); --cap-risk: url("/touches/argo-danger-repos.webp"); --cap-risk-on: url("/touches/argo-danger-appui.webp"); --cap-ink: #ffbf85; }
+html[data-skin="consolidated"] { --cap: url("/touches/cnou-repos.webp"); --cap-on: url("/touches/cnou-appui.webp"); --cap-risk: url("/touches/cnou-danger-repos.webp"); --cap-risk-on: url("/touches/cnou-danger-appui.webp"); --cap-ink: #a6f6ff; }
+html[data-skin="drake"] { --cap: url("/touches/drak-repos.webp"); --cap-on: url("/touches/drak-appui.webp"); --cap-risk: url("/touches/drak-danger-repos.webp"); --cap-risk-on: url("/touches/drak-danger-appui.webp"); --cap-ink: #ffd27a; }
+html[data-skin="kruger"] { --cap: url("/touches/krig-repos.webp"); --cap-on: url("/touches/krig-appui.webp"); --cap-risk: url("/touches/krig-danger-repos.webp"); --cap-risk-on: url("/touches/krig-danger-appui.webp"); --cap-ink: #fff0c4; }
+html[data-skin="mirai"] { --cap: url("/touches/mrai-repos.webp"); --cap-on: url("/touches/mrai-appui.webp"); --cap-risk: url("/touches/mrai-danger-repos.webp"); --cap-risk-on: url("/touches/mrai-danger-appui.webp"); --cap-ink: #a5eaff; }
+html[data-skin="origin"] { --cap: url("/touches/orig-repos.webp"); --cap-on: url("/touches/orig-appui.webp"); --cap-risk: url("/touches/orig-danger-repos.webp"); --cap-risk-on: url("/touches/orig-danger-appui.webp"); --cap-ink: #1b2230; --cap-name: #1b2230; }
+html[data-skin="rsi"] { --cap: url("/touches/rsi-repos.webp"); --cap-on: url("/touches/rsi-appui.webp"); --cap-risk: url("/touches/rsi-danger-repos.webp"); --cap-risk-on: url("/touches/rsi-danger-appui.webp"); --cap-ink: #ffc58a; }
+html[data-skin="banu"] { --cap: url("/touches/banu-repos.webp"); --cap-on: url("/touches/banu-appui.webp"); --cap-risk: url("/touches/banu-danger-repos.webp"); --cap-risk-on: url("/touches/banu-danger-appui.webp"); --cap-ink: #ffb58a; }
+html[data-skin="gatac"] { --cap: url("/touches/gama-repos.webp"); --cap-on: url("/touches/gama-appui.webp"); --cap-risk: url("/touches/gama-danger-repos.webp"); --cap-risk-on: url("/touches/gama-danger-appui.webp"); --cap-ink: #d9b8ff; }
+html[data-skin="crusader"] { --cap: url("/touches/crus-repos.webp"); --cap-on: url("/touches/crus-appui.webp"); --cap-risk: url("/touches/crus-danger-repos.webp"); --cap-risk-on: url("/touches/crus-danger-appui.webp"); --cap-ink: #b5e6ff; }
+html[data-skin="misc"] { --cap: url("/touches/misc-repos.webp"); --cap-on: url("/touches/misc-appui.webp"); --cap-risk: url("/touches/misc-danger-repos.webp"); --cap-risk-on: url("/touches/misc-danger-appui.webp"); --cap-ink: #ffe58a; }
+html[data-skin="esperia"] { --cap: url("/touches/espr-repos.webp"); --cap-on: url("/touches/espr-appui.webp"); --cap-risk: url("/touches/espr-danger-repos.webp"); --cap-risk-on: url("/touches/espr-danger-appui.webp"); --cap-ink: #ff9c90; }
+html[data-skin="greycat"] { --cap: url("/touches/grin-repos.webp"); --cap-on: url("/touches/grin-appui.webp"); --cap-risk: url("/touches/grin-danger-repos.webp"); --cap-risk-on: url("/touches/grin-danger-appui.webp"); --cap-ink: #ffd27a; }
+html[data-skin="aopoa"] { --cap: url("/touches/xnaa-repos.webp"); --cap-on: url("/touches/xnaa-appui.webp"); --cap-risk: url("/touches/xnaa-danger-repos.webp"); --cap-risk-on: url("/touches/xnaa-danger-appui.webp"); --cap-ink: #a6fff6; }
+html[data-skin="vanduul"] { --cap: url("/touches/vncl-repos.webp"); --cap-on: url("/touches/vncl-appui.webp"); --cap-risk: url("/touches/vncl-danger-repos.webp"); --cap-risk-on: url("/touches/vncl-danger-appui.webp"); --cap-ink: #ffa088; }
+html[data-skin="tumbril"] { --cap: url("/touches/tmbl-repos.webp"); --cap-on: url("/touches/tmbl-appui.webp"); --cap-risk: url("/touches/tmbl-danger-repos.webp"); --cap-risk-on: url("/touches/tmbl-danger-appui.webp"); --cap-ink: #ffe0a8; }
+html[data-skin] .dk-key.cap { --face: var(--cap); --face-ink: var(--cap-ink); --face-name: var(--cap-name, var(--name)); --face-note: var(--face-name); overflow: visible; background: none; clip-path: none; }
+html[data-skin] .dk-key.cap::before { inset: 0; border-radius: 0; clip-path: none; background: var(--face) center / contain no-repeat; }
+html[data-skin] .dk-key.cap.auto { --face-ink: #ffc27a; --face-name: #ffc27a; --glow: #ff9d2e; } /* ping automatique : orange */
+html[data-skin="origin"] .dk-key.cap.auto { --face-ink: #5c2c00; --face-name: #5c2c00; }
+html[data-skin] .dk-key.cap.danger { --face: var(--cap-risk); --face-ink: #ffe9e4; --face-name: #ffffff; --face-note: #ffc9c0; --risk-dark: #1c0a09; }
+html[data-skin] .dk-key.cap:not(.danger):is(.pressed, :active, .open) { --face: var(--cap-on); --face-ink: #160a06; --face-name: #160a06; }
+html[data-skin] .dk-key.cap.danger:is(.pressed, :active) { --face: var(--cap-risk-on); }
+html[data-skin] .dk-key.cap.flash-ok { --glow: var(--ok); } html[data-skin] .dk-key.cap.flash-warn { --glow: var(--warn); } html[data-skin] .dk-key.cap.flash-bad { --glow: var(--bad); }
+html[data-skin] .dk-key.cap:is(.auto, .flash-ok, .flash-warn, .flash-bad)::before { inset: 0; filter: drop-shadow(0 0 calc(2 * var(--u)) var(--glow)) drop-shadow(0 0 calc(4 * var(--u)) var(--glow)); }
+html[data-skin] .dk-key.cap.dk-key .dk-svg :is(.dk-icon-ink, .dk-sign, .dk-glyph-dot) { fill: var(--face-ink); } html[data-skin] .dk-key.cap :is(.dk-glyph, .dk-arrow) { stroke: var(--face-ink); }
+html[data-skin] .dk-key.cap.dk-key .dk-svg .dk-name { fill: var(--face-name); } html[data-skin] .dk-key.cap.dk-key .dk-svg .dk-sub { fill: var(--face-note); } html[data-skin] .dk-key.cap .dk-folder-tag { stroke: var(--face-note); }
+html[data-skin] .dk-key.cap .dk-toggle:is([data-state="off"], [data-state="na"], [data-state="unknown"]) .dk-state { fill: var(--face-name); } html[data-skin] .dk-key.cap .dk-toggle:is([data-state="off"], [data-state="na"], [data-state="unknown"]) .dk-lamp-box { stroke: var(--face-name); }
+html[data-skin] .dk-key.cap.danger .dk-svg text:not(.dk-state) { stroke-width: 2.4px; }
 
 /* ---------- Bloc de voyants : contour ::before, intérieur ::after. Allumé, à surveiller et grave ont chacun leur fond. ---------- */
 html[data-skin] .dk-key[data-kind="annunciators"] { background: var(--lamps-line); clip-path: none; } html[data-skin] .dk-key[data-kind="annunciators"]::before { background: var(--lamps-bg); clip-path: none; }
@@ -125,8 +157,7 @@ html[data-skin="drctouch"] {
 }
 html[data-skin="drctouch"], html[data-skin="drctouch"] .dk-face { --bw: max(1px, calc(1.5 * var(--u))); --r: calc(9 * var(--u)); --ri: calc(7.5 * var(--u)); --sr: calc(4 * var(--u)); --gr: calc(1 * var(--u)); --shape: none; --ishape: none; --tabshape: none; --lamp-shape: none; --lamp-bw: calc(2 * var(--u)); --lr: calc(7 * var(--u)); --lri: calc(5 * var(--u)); --lg: calc(8 * var(--u)); --title-shape: none; --title-r: 0px; --title-rt: calc(120 * var(--u)); --logo-w: calc(170 * var(--u)); }
 html[data-skin="drctouch"][data-nav="rail"] #bar { border-right: 2px solid #97181e; } html[data-skin="drctouch"][data-nav="bar"] #bar { border-top: 2px solid #97181e; }
-html[data-skin="drctouch"] .dk-key.auto { background: #ff6a2a; } html[data-skin="drctouch"] .dk-key.auto::before { background: #ff6a2a; } html[data-skin="drctouch"] .dk-key.auto .dk-icon-ink, html[data-skin="drctouch"] .dk-key.auto .dk-name { fill: #1a0806; } html[data-skin="drctouch"] .btn.auto { background: #ff6a2a; color: #1a0806; }
-html[data-skin="drctouch"] .dk-key.auto .dk-long-pill rect { fill: #1a0806; } html[data-skin="drctouch"] .dk-key.auto .dk-long-pill text { fill: #ffd0b8; } html[data-skin="drctouch"] .dk-key.auto .dk-long-ring { stroke: #1a0806; }
+html[data-skin="drctouch"] .btn.auto { background: #ff6a2a; color: #1a0806; }
 html[data-skin="drctouch"] .dk-bar-cut { stroke: #060708; stroke-dasharray: 1.7 9.3; stroke-dashoffset: -9.3; } html[data-skin="drctouch"] [data-level="warning"] > .dk-shields-fill { stroke: #ff8a3a; }
 
 /* Anvil : police Quantico. */
@@ -178,9 +209,8 @@ html[data-skin="drake"] {
   --u: 1px; --scale: 1.06; --tab-scale: 1; --panel-r: 0px; --panel-corners: linear-gradient(transparent, transparent); --btn-corners: linear-gradient(transparent, transparent); --font-num: "DRC Share Tech Mono", "Bahnschrift", "DIN Alternate", "Roboto Condensed", system-ui, sans-serif; --ls: .04em; --paint: repeating-linear-gradient(0deg, #00000047 0 1.6px, #0000 1.6px 4px), radial-gradient(70% 70% at 55% 45%, #7d5a24bf, #7d5a2400), linear-gradient(#2e2110, #2e2110); --decor: none; --logo-img: url("/sc-icons/11-makers/drak__icon_brand_drake.svg");
 }
 html[data-skin="drake"], html[data-skin="drake"] .dk-face { --bw: max(1px, calc(1.5 * var(--u))); --r: 0px; --ri: 0px; --sr: calc(3 * var(--u)); --gr: calc(2 * var(--u)); --shape: none; --ishape: none; --tabshape: none; --lamp-shape: none; --lamp-bw: calc(2 * var(--u)); --lr: calc(3 * var(--u)); --lri: calc(1 * var(--u)); --lg: calc(8 * var(--u)); --title-shape: none; --title-r: 0px; --title-rt: calc(120 * var(--u)); --logo-w: calc(170 * var(--u)); }
-html[data-skin="drake"] .dk-key:not(.passive):not(.danger):not(.auto):not(.empty)::before { box-shadow: inset 0 0 calc(22 * var(--u)) rgba(255, 122, 30, .33); }
-html[data-skin="drake"] .dk-key.auto::before { background: #ff9d2e; } html[data-skin="drake"] .dk-key.auto .dk-icon-ink, html[data-skin="drake"] .dk-key.auto .dk-name { fill: #241503; } html[data-skin="drake"] .btn.auto { background: #ff9d2e; color: #241503; }
-html[data-skin="drake"] .dk-key.auto .dk-long-pill rect { fill: #241503; } html[data-skin="drake"] .dk-key.auto .dk-long-pill text { fill: #ffd9a0; } html[data-skin="drake"] .dk-key.auto .dk-long-ring { stroke: #241503; }
+html[data-skin="drake"] .dk-key:not(.passive):not(.cap):not(.empty)::before { box-shadow: inset 0 0 calc(22 * var(--u)) rgba(255, 122, 30, .33); }
+html[data-skin="drake"] .btn.auto { background: #ff9d2e; color: #241503; }
 html[data-skin="drake"] .dk-bar-cut { stroke: #33250f; stroke-dasharray: 1.7 9.3; stroke-dashoffset: -9.3; } 
 html[data-skin="drake"] .dk-lampbox:not([data-lamp="minor"]):not([data-lamp="major"]), html[data-skin="drake"] .dk-instr-v { text-shadow: 0 0 8px rgba(255, 181, 60, .53); } html[data-skin="drake"] .dk-logo { filter: drop-shadow(0 0 8px rgba(255, 154, 60, .53)); }
 
@@ -194,8 +224,7 @@ html[data-skin="kruger"], html[data-skin="kruger"] .dk-face { --bw: max(1px, cal
 html[data-skin="kruger"] .dk-key[data-kind="annunciators"] { border-radius: calc(18 * var(--u)); }
 html[data-skin="kruger"] .dk-lamps { gap: calc(4 * var(--u)) 0; padding: calc(6 * var(--u)) calc(10 * var(--u)); } html[data-skin="kruger"] .dk-lampbox { font-size: calc(var(--k) * min(.105, var(--w, 1) * .05)); }
 html[data-skin="kruger"] .dk-lampbox::before, html[data-skin="kruger"] .dk-lampbox::after { inset: 50% auto auto 50%; width: min(100%, var(--k) * .43); aspect-ratio: 1; transform: translate(-50%, -50%); } html[data-skin="kruger"] .dk-lampbox::after { width: calc(min(100%, var(--k) * .43) - 2 * var(--lamp-bw)); }
-html[data-skin="kruger"] .dk-medal { display: inline; fill: #26332e; stroke: #f3eedb; stroke-width: 1.2; } html[data-skin="kruger"] .dk-key.auto .dk-medal { stroke: #ff9d2e; } html[data-skin="kruger"] .dk-trigger .dk-medal ~ .dk-icon { transform: translate(36px, 25px) scale(.58) translate(-36px, -25px); }
-html[data-skin="kruger"] .dk-key:not(.passive):not(.danger):not([data-kind="trigger"]):not([data-kind="annunciators"])::before { background: linear-gradient(90deg, #8f8a78 0 3px, #5e5a4e 3px 6px, #33312a 6px 9px, #141815 9px calc(100% - 9px), #33312a calc(100% - 9px) calc(100% - 6px), #5e5a4e calc(100% - 6px) calc(100% - 3px), #8f8a78 calc(100% - 3px)); }
+html[data-skin="kruger"] .dk-key:not(.passive):not(.danger):not(.cap):not([data-kind="annunciators"])::before { background: linear-gradient(90deg, #8f8a78 0 3px, #5e5a4e 3px 6px, #33312a 6px 9px, #141815 9px calc(100% - 9px), #33312a calc(100% - 9px) calc(100% - 6px), #5e5a4e calc(100% - 6px) calc(100% - 3px), #8f8a78 calc(100% - 3px)); }
 html[data-skin="kruger"] .dk-logo::after { content: ""; position: absolute; z-index: -1; width: calc(112 * var(--u)); height: calc(112 * var(--u)); border: 3px solid #f3eedb; border-radius: 50%; background: #2b3f39; } html[data-skin="kruger"] .dk-logo::before { height: calc(64 * var(--u)); } html[data-skin="kruger"] .dk-logo.high::after { content: none; }
 
 
@@ -217,7 +246,7 @@ html[data-skin="origin"] {
   --u: 1px; --scale: 1.17; --tab-scale: 1; --panel-r: 9px; --panel-corners: linear-gradient(transparent, transparent); --btn-corners: linear-gradient(transparent, transparent); --font-num: "DRC Barlow Condensed", "Bahnschrift", "DIN Alternate", "Roboto Condensed", system-ui, sans-serif; --ls: .035em; --paint: linear-gradient(165deg, #3a1820, #20131a 45%, #140f14); --decor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='92 48 1088 690' preserveAspectRatio='none' fill='none'%3E%3ClinearGradient id='r'%3E%3Cstop offset='0' stop-color='%23ff5a55'/%3E%3Cstop offset='.5' stop-color='%238f262c'/%3E%3Cstop offset='1' stop-color='%23ff5a55'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%238fc0ff' stop-opacity='.45'/%3E%3Cstop offset='1' stop-color='%238fc0ff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpath d='M140 780L230 120L300 120L160 780ZM150 780L420 200L470 200L175 780ZM1140 780L1050 120L980 120L1120 780ZM1130 780L860 200L810 200L1105 780Z' fill='url(%23b)' opacity='.5'/%3E%3Cpath d='M92 610Q190 560 400 556H880Q1090 560 1180 610V640Q1090 590 880 584H400Q190 590 92 640Z' fill='url(%23r)' opacity='.55'/%3E%3C/svg%3E"); --logo-img: url("/sc-icons/11-makers/orig__icon_brand_origin.svg");
 }
 html[data-skin="origin"], html[data-skin="origin"] .dk-face { --bw: max(1px, calc(1.5 * var(--u))); --r: calc(9 * var(--u)); --ri: calc(7.5 * var(--u)); --sr: calc(5 * var(--u)); --gr: calc(5 * var(--u)); --shape: none; --ishape: none; --tabshape: none; --lamp-shape: none; --lamp-bw: calc(2 * var(--u)); --lr: calc(8 * var(--u)); --lri: calc(6 * var(--u)); --lg: calc(8 * var(--u)); --title-shape: none; --title-r: 0 0 calc(9 * var(--u)) calc(9 * var(--u)); --title-rt: calc(180 * var(--u)); --logo-w: calc(170 * var(--u)); }
-html[data-skin="origin"] .dk-lampbox[data-lamp="minor"]::before { box-shadow: 0 0 14px #ffb84a; } html[data-skin="origin"] .dk-key:not(.passive):not(.danger):not(.empty)::before { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .33); }
+html[data-skin="origin"] .dk-lampbox[data-lamp="minor"]::before { box-shadow: 0 0 14px #ffb84a; } html[data-skin="origin"] .dk-key:not(.passive):not(.cap):not(.empty)::before { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .33); }
 
 /* RSI : police Goldman. */
 html[data-skin="rsi"] {
@@ -247,7 +276,6 @@ html[data-skin="gatac"] {
 }
 html[data-skin="gatac"], html[data-skin="gatac"] .dk-face { --bw: max(1px, calc(2 * var(--u))); --r: calc(12 * var(--u)); --ri: calc(10 * var(--u)); --sr: calc(9 * var(--u)); --gr: calc(5 * var(--u)); --shape: none; --ishape: none; --tabshape: none; --lamp-shape: polygon(calc(14 * var(--u)) 0, 100% 0, calc(100% - calc(14 * var(--u))) 100%, 0 100%); --lamp-bw: calc(2 * var(--u)); --lr: calc(12 * var(--u)); --lri: calc(10 * var(--u)); --lg: calc(8 * var(--u)); --title-shape: polygon(0 0, 100% 0, calc(100% - calc(30 * var(--u))) 100%, calc(30 * var(--u)) 100%); --title-r: 0px; --title-rt: calc(300 * var(--u)); --logo-w: calc(170 * var(--u)); }
 html[data-skin="gatac"] { --head: linear-gradient(#483472, #2e2150); --lamp-fit: .042; }
-html[data-skin="gatac"] .dk-key[data-kind="trigger"]:not(.danger, .two), html[data-skin="gatac"] .dk-key[data-kind="trigger"]:not(.danger, .two)::before { border-radius: 0; clip-path: polygon(calc(20 * var(--u)) 0, calc(100% - 20 * var(--u)) 0, 100% 50%, calc(100% - 20 * var(--u)) 100%, calc(20 * var(--u)) 100%, 0 50%); }
 
 html[data-skin="gatac"] .band-part { clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); padding: 0 24px; box-shadow: none; }
 
@@ -280,7 +308,7 @@ html[data-skin="esperia"] {
 }
 html[data-skin="esperia"], html[data-skin="esperia"] .dk-face { --bw: max(1px, calc(1.5 * var(--u))); --r: 0px; --ri: 0px; --sr: calc(3 * var(--u)); --gr: calc(2 * var(--u)); --shape: none; --ishape: none; --tabshape: none; --lamp-shape: none; --lamp-bw: calc(2 * var(--u)); --lr: 0px; --lri: 0px; --lg: calc(6 * var(--u)); --title-shape: none; --title-r: 0px; --title-rt: 0px; --logo-w: calc(170 * var(--u)); }
 html[data-skin="esperia"] .dk-lampbox:is([data-lamp="off"], [data-lamp="unknown"])::before { background: #ffd9d2; } html[data-skin="esperia"] .dk-lampbox:is([data-lamp="off"], [data-lamp="unknown"])::after { background: #0d0607; }
-html[data-skin="esperia"] .dk-lampbox::before { inset: 0; } html[data-skin="esperia"] .dk-key:not(.danger):not(.empty):not([data-kind="trigger"]):not([data-kind="annunciators"])::before { box-shadow: inset 0 -2px 0 #ff5a48; } html[data-skin="esperia"] .dk-instruments::before { box-shadow: inset 0 -2px 0 #ff5a48; }
+html[data-skin="esperia"] .dk-lampbox::before { inset: 0; } html[data-skin="esperia"] .dk-key:not(.cap):not(.empty):not([data-kind="annunciators"])::before { box-shadow: inset 0 -2px 0 #ff5a48; } html[data-skin="esperia"] .dk-instruments::before { box-shadow: inset 0 -2px 0 #ff5a48; }
 html[data-skin="esperia"] .dk-lampbox[data-lamp="major"]::after { inset: calc(4 * var(--u)); }
 
 /* Greycat : police Orbitron. */

@@ -21,6 +21,14 @@ test("images : chacune existe, aucune ne traîne, toutes ensemble légères", ()
   assert.ok(files.reduce((n, f) => n + statSync(new URL("interrupteurs/" + f, DIR)).size, 0) < 1e6);
 });
 
+test("grandes touches : quatre images par marque (repos, appui, et les deux du danger), chacune existe, aucune ne traîne, moins de 1 Mo", () => {
+  const used = B.MAKERS.flatMap(B.caps), files = readdirSync(new URL("touches/", DIR));
+  assert.equal(new Set(used).size, 4 * 19);
+  assert.deepEqual(files.map((f) => "/touches/" + f).sort(), [...used].sort());
+  assert.ok(files.reduce((n, f) => n + statSync(new URL("touches/" + f, DIR)).size, 0) < 1e6);
+  for (const none of ["", "XXXX", undefined]) assert.deepEqual(B.caps(none), B.caps("DRC"), "marque inconnue : celles de DRC");
+});
+
 for (const maker of B.MAKERS) test("interrupteur " + maker + " : allumé, éteint, en mouvement et sans donnée se distinguent, icône et mot dans le cadre", () => {
   const image = (s) => B.layers(maker, s).map((l) => l.image);
   assert.equal(new Set([...image("on"), ...image("off"), ...image("unknown")]).size, 3);

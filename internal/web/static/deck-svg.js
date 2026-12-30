@@ -98,6 +98,7 @@ function deckSkinChanged() {
   const look = deckLook(), redraw = () => { if (deckLook() === look && document.querySelectorAll) for (const n of document.querySelectorAll(".dk-svg text, .dk-logo")) if (n.fit) drawText(n, look); else if (n.redraw) n.redraw(); };
   redraw();
   if (document.querySelectorAll) for (const n of document.querySelectorAll(".dk-bascule, .dk-shields-ship, .dk-holo")) if (n.redraw) n.redraw(); // dessins propres à la marque, ou à sa couleur
+  if (typeof loadSwitches === "function") loadSwitches(switchMaker()); // deck-keys.js
   if (look && document.fonts && document.fonts.load) document.fonts.load(`600 20px "DRC ${look.font}"`).then(redraw, () => {});
 }
 // Icône de CIG (sc-icons/, copie de tools/sc-icons de StarDeck), teintée :

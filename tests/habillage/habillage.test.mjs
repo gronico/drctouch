@@ -139,6 +139,15 @@ test("police de chaque marque : la même dans la table, la feuille des thèmes e
   assert.ok(page.indexOf("/style.css") < page.indexOf("/themes.css") && page.indexOf("/themes.css") < page.indexOf("/theme-debut.js"));
 });
 
+test("grandes touches : les noms et la seconde action en entier, dans la largeur de chaque marque", () => {
+  const { fitText } = createRequire(import.meta.url)("../../internal/web/static/deck-core.js");
+  for (const [skin, look] of Object.entries(LOOKS)) {
+    const fit = (text, base, room, min) => fitText(text, base, Math.min(60, room || 60), { scale: look.scale, em: (s) => [...s].length * (look.char + look.ls) }, min);
+    for (const t of ["AUTODESTR", "TOURELLE 1", "AMARRAGE", "PRÉCISION"]) assert.equal(fit(t, 13, look.name).text, t, skin);
+    for (const t of ["LONG : CARGO", "LONG : VERROU"]) assert.equal(fit(t, 9, look.long, 6).text, t, skin); // note, deck-keys.js
+  }
+});
+
 test("RSI : zéros de tête selon la mesure, jamais sur un texte, un signe ou une valeur absente", () => {
   assert.deepEqual([["speed", "68"], ["speed", "1234"], ["speed", "25k"], ["boost_reserves", "90%"], ["boost_reserves", "100%"], ["alt", "133"], ["heading", "—"], ["heading", "-5"], ["inconnu", "5"]].map(([f, t]) => leadingZeros(f, t)), ["00", "", "", "0", "", "00", "", "", ""]);
 });

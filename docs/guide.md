@@ -120,9 +120,9 @@ Toute la page prend l'allure du cockpit de ton vaisseau : couleurs, formes, **po
 
 À bord d'un **Consolidated Outland** : gris bleuté dans un cadre de métal clair, touches sombres à trait turquoise, valeurs vert-jaune, jauges et onglet ouvert turquoise. À surveiller, un voyant devient **blanc à cadre clair**.
 
-À bord d'un **Drake** : vieil écran ambré à lignes de balayage, police de terminal, touches qui rougeoient, état quantique entre chevrons. À surveiller, un voyant devient **crème plein** ; le ping automatique est un **aplat orange**.
+À bord d'un **Drake** : vieil écran ambré à lignes de balayage, police de terminal, commandes qui rougeoient, état quantique entre chevrons. À surveiller, un voyant devient **crème plein**.
 
-À bord d'un **Kruger** : noir épuré, traits ivoire arrondis, valeurs turquoise, icônes dans un médaillon et voyants **ronds**. À surveiller, un voyant devient **jaune plein**.
+À bord d'un **Kruger** : noir épuré, traits ivoire arrondis, valeurs turquoise et voyants **ronds**. À surveiller, un voyant devient **jaune plein**.
 
 À bord d'un **Mirai** : indigo profond, coins coupés, noms roses, valeurs bleu ciel, onglet ouvert magenta, jauges et voyants penchés. À surveiller, un voyant devient **jaune plein**.
 
@@ -132,7 +132,7 @@ Toute la page prend l'allure du cockpit de ton vaisseau : couleurs, formes, **po
 
 À bord d'un **Banu** : brun-rouge, touches rouges à trait jaune citron, valeurs, jauges et onglet ouvert jaune citron, voyants en **hexagones**. À surveiller, un voyant devient **rouge orangé** ; grave, il est **rose vif**.
 
-À bord d'un **Gatac** : violets et lavande, touches à action en hexagone, états allumés cyan clair, voyants penchés à bout clair. À surveiller, un voyant passe au **jaune-orange sur fond brun**.
+À bord d'un **Gatac** : violets et lavande, touches en hexagone, états allumés cyan clair, voyants penchés à bout clair. À surveiller, un voyant passe au **jaune-orange sur fond brun**.
 
 À bord d'un **Crusader** : écrans ardoise, touches bleu vif, noms en italique, valeurs et jauges bleu très clair. À surveiller, un voyant devient **jaune plein**.
 
@@ -148,7 +148,9 @@ Au volant d'un **Greycat** : noir et kaki, touches à trait jaune-orangé et coi
 
 Au volant d'un **Tumbril** : touches vert olive, écrans bronze doré, valeurs ivoire, jauges et états allumés ivoire doré. À surveiller, un voyant devient **ocre plein**.
 
-Rien ne change de place, de taille ni de nom. Un voyant grave est rouge vif (sauf exceptions ci-dessus), une valeur grave est sur une plaque rouge et le ping automatique est orange. Les commandes dangereuses sont hachurées de rouge, ou de **jaune** chez Banu, Esperia et Vanduul, dont le décor est déjà rouge. Les onglets de test gardent leurs rubans rouges.
+Rien ne change de place, de taille ni de nom. Un voyant grave est rouge vif (sauf exceptions ci-dessus), une valeur grave est sur une plaque rouge et le ping automatique est cerné d'orange. Sur le Deck, les touches dangereuses sont hachurées de rouge dans tous les thèmes ; ailleurs, les boutons dangereux sont hachurés de rouge, ou de **jaune** chez Banu, Esperia et Vanduul, dont le décor est déjà rouge. Les onglets de test gardent leurs rubans rouges.
+
+**Les touches de chaque marque.** Tout ce qui se presse sans interrupteur (CARTE, HÉLER, AMARRAGE, LAMPE, les tourelles, les touches du mode, les groupes d'émotes et, sur Mobile, les touches à voyant) est une grande touche de cockpit à la marque du thème : sombre au repos, avec l'icône et le nom dessus ; elle s'enfonce et s'allume tant que ton doigt est posé. Elle est en aluminium clair chez Origin, en hexagone chez Gatac, à pans coupés chez Aopoa, penchée chez Mirai et déchiquetée chez Vanduul. Une touche dangereuse est la même, en rouge hachuré. Un groupe d'émotes ouvert reste allumé. Après un appui, un liseré dit la réponse du jeu.
 
 **Les interrupteurs de chaque marque** (Tablette). Sur PILOTE et BORD, chaque thème a son interrupteur. Un **levier** se lève pour allumer et se baisse pour éteindre ; un **basculeur** ou un **curseur** va de gauche à droite ; les autres sont des touches qui s'éclairent. Allumé, le voyant est vif et porte le mot ON ; éteint, il est sombre avec OFF. En mouvement (le train qui sort), l'interrupteur est déjà dans la position demandée et son voyant clignote. Grisé avec « - - - », le jeu ne donne pas l'état ; avec N/I, le système n'est pas installé.
 
@@ -414,9 +416,9 @@ Il clignote quand le jeu fait clignoter le voyant. Sur Tablette, il prend la moi
 **Les touches.** On les reconnaît sans les lire :
 
 - ce qui se **lit** est à plat, sur fond noir, la valeur en grand ;
-- ce qui se **bascule** est en relief, avec un voyant en bas : plein et vert (ON), creux (OFF) ;
-- ce qui se **déclenche** est en relief, avec une icône ;
-- ce qui est **dangereux** porte en plus des hachures, avec le mot MAINTENIR quand il faut garder le doigt. SORTIE (sortie du siège) et PORTES sont rouges aussi, mais agissent d'un simple appui (PORTES : au relâchement). Leur texte et leur icône sont aux couleurs du thème.
+- ce qui se **bascule** est un interrupteur, ou une grande touche avec un voyant en bas : plein (ON), creux (OFF) ;
+- ce qui se **déclenche** est une grande touche de cockpit, avec une icône et un nom, qui s'enfonce et s'allume sous le doigt ;
+- ce qui est **dangereux** porte en plus des hachures, avec le mot MAINTENIR quand il faut garder le doigt. SORTIE (sortie du siège) et PORTES sont rouges aussi, mais agissent d'un simple appui (PORTES : au relâchement). Leur texte et leur icône sont clairs, dans tous les thèmes.
 
 Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touches reprennent les types de StarDeck, avec les mêmes icônes, celles de l'interface du jeu que CIG fournit avec StarDeck (dossier `tools` de son dépôt). Tous les libellés (pages, actions, valeurs, états) sont en français ; ils viennent de `scripts/stardeck-fr.json`, appliqué à chaque import. Restent tels quels les sigles d'usage (ON, OFF, SCM, NAV, IFCS, G-SAFE, VTOL, HUD, QT, FPS, PING) :
 
@@ -446,7 +448,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | CRIMESTAT, MISSION, LIEU (dans un `deck.json` personnalisé ; les pages livrées ont les bandeaux) | Sceau CrimeStat du jeu avec le niveau de recherche (gris à 0, orange à 1 et 2, rouge à partir de 3) et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
 | JEU (dans un `deck.json` personnalisé ; les pages livrées ont le bandeau du bas) | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), dans la couleur de l'état, avec les FPS quand le jeu les envoie, sur l'emblème de StarDeck en filigrane | Rien |
 | KEEP ALIVE (DIVERS, deux cases) | Un interrupteur à bascule ON ou OFF ; allumé, l'heure du prochain geste, en orange après un refus | Allume ou coupe l'automatisme du PC, pour tous les appareils |
-| Groupe d'émotes (À PIED) | Le nom du groupe, son icône et une petite flèche ; tout allumé quand il est ouvert | Ouvre ses émotes sous les touches, ou les referme |
+| Groupe d'émotes (À PIED) | Le nom du groupe, son icône et une petite flèche ; la touche reste allumée quand il est ouvert | Ouvre ses émotes sous les touches, ou les referme |
 | Dossier, retour (Mobile, RÉGLAGES) | Le nom du dossier, un dessin de dossier et l’étiquette DOSSIER | Change de page sur cet appareil |
 
 **Le limiteur de vitesse.** Sur PILOTE, garde le doigt 0,7 s sur **VITESSE** (sur Tablette, tout le centre du bloc de vol), le temps que le contour se remplisse : le limiteur s'allume ou se coupe. Allumé, la touche porte la pastille **LIM**, à côté de la vitesse sur Tablette, dessous sur Mobile. Un appui court ne fait rien ; glisser le doigt de côté hors de la touche annule. Pour le régler, glisse sur **VITESSE** : vers le haut il augmente, vers le bas il diminue. Le réglage continue tant que tu gardes le doigt, même immobile, et sa vitesse dépend de la distance : près du départ, de petits coups espacés ; plus loin, des coups rapprochés ; à une hauteur de touche ou plus, ils s'enchaînent presque sans pause. **LIM +** à **LIM +++** (ou **−**) s'affiche à la place de la pastille pendant le geste. Reviens au point de départ pour arrêter, passe de l'autre côté pour inverser, lève le doigt pour finir. Le jeu ne donne pas la vitesse réglée : la touche ne peut pas l'afficher. Le réglage s'arrête au plus un tiers de seconde après le doigt. Essayé dans le jeu : il réagit bien. Pour aller toujours vite, `"steady": true` dans `slide` (`deck.json`) donne la cadence la plus rapide à toute distance.
@@ -459,7 +461,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 
 **Les verrous des portes.** Un appui court sur **PORTES** les ouvre ou les ferme ; son voyant dit OUVERT ou FERMÉ, et la touche rappelle dessous l'appui long : **LONG : VERROU**. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC demande au jeu de les verrouiller, ou de les déverrouiller si elles l'étaient, sans les ouvrir ni les fermer. Quand le jeu les dit verrouillées, un petit cadenas s'affiche à droite de l'icône. Essai du 29 décembre 2026 : la demande ne change pas l'état du verrouillage dans le jeu ; la fonction est gardée au cas où elle remarcherait.
 
-**Le ping automatique.** Un appui court sur **PING** envoie un ping, au relâchement. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC envoie alors un ping toutes les 3 secondes. La touche passe à l'orange avec la pastille **AUTO**, sur toutes les pages et tous les appareils, et son contour se vide jusqu'au ping suivant. Un nouvel appui long l'arrête ; un appui court envoie toujours un ping en plus. Glisser le doigt hors de la touche annule. Si le jeu refuse un ping (à pied, par exemple), l'automatique reste allumé et réessaie 3 secondes plus tard, sans message ; le dernier résultat est dans **Diagnostic**.
+**Le ping automatique.** Un appui court sur **PING** envoie un ping, au relâchement. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC envoie alors un ping toutes les 3 secondes. La touche est cernée d'orange, avec la pastille **AUTO**, sur toutes les pages et tous les appareils, et son contour se vide jusqu'au ping suivant. Un nouvel appui long l'arrête ; un appui court envoie toujours un ping en plus. Glisser le doigt hors de la touche annule. Si le jeu refuse un ping (à pied, par exemple), l'automatique reste allumé et réessaie 3 secondes plus tard, sans message ; le dernier résultat est dans **Diagnostic**.
 
 **Les boucliers** (Tablette, page PILOTE). En bas à droite, comme sur l'écran SHIELDS du jeu : ton vaisseau vu de dessus, le nez en haut, et autour de lui un arc par bouclier, avec son nom (AVANT, ARRIÈRE, GAUCHE, DROITE) et son pourcentage. Un arc plein est un bouclier plein ; il se vide de ses deux bouts vers son milieu, jusqu'à une petite barre au centre, puis plus rien à zéro. Il passe à l'orange sous 70 % et au rouge sous 25 %. Le jeu limite à 100 % la valeur qu'il envoie, même pour un bouclier renforcé au-delà : à 100 %, un bouclier affiche donc **MAX** (sauf s'il est seul ; le TOTAL reste en pourcentage).
 

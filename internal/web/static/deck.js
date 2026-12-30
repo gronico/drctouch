@@ -313,7 +313,7 @@ function deckKey(k, x, y, ctx) {
   b.dataset.kind = k.kind;
   if (r.danger) b.classList.add("danger");
   if (r.danger && !r.sign) b.classList.add("unsigned"); // hachures, mais lettrage du thème
-  if (k.long_action || k.long_label || k.kind === "keepalive" || (k.slide && k.kind === "trigger") || (k.settings && k.settings.toggle_style === "bascule")) b.classList.add("two"); // deux textes, ou un interrupteur à bascule : pas d'hexagone sur Gatac
+  if (r.cap) b.classList.add("cap"); // grande touche en photo (themes.css)
   b.append(r.svg);
   b.title = r.title || "";
   b.setAttribute("aria-label", r.title || k.kind);

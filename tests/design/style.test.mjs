@@ -8,7 +8,8 @@ import { createRequire } from "node:module";
 
 const DIR = new URL("../../internal/web/static/", import.meta.url);
 const file = (n) => readFileSync(new URL(n, DIR), "utf8");
-const { room } = createRequire(import.meta.url)("../../internal/web/static/layout-core.js");
+const require = createRequire(import.meta.url), { room } = require("../../internal/web/static/layout-core.js");
+const { caps } = require("../../internal/web/static/bascule-core.js"), { SKINS: MAKERS } = require("../../internal/web/static/skin-core.js");
 const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 // Couleurs de chaque habillage : ses blocs de variables (themes.css), et celles de :root pour le reste.
@@ -94,6 +95,23 @@ for (const skin of NAMES) test(`habillage ${skin} : noms, valeurs, titres et ét
   if (skin !== "gatac") readable(s("on-title"), s("title"), "titre des instruments"); // Gatac : deux traits au-dessus du titre, pas de fond
   readable([color("soft", skin), color("text", skin)], [...s("rail-bg"), ...s("band-bg")], "onglets et bandeaux");
 });
+for (const skin of NAMES) test(`habillage ${skin} : grande touche en photo, ses quatre images, son icône et son nom lisibles au repos, enfoncée et en danger`, () => {
+  const code = skin === "drctouch" ? "DRC" : Object.entries(MAKERS).find(([, id]) => id === skin)[0];
+  assert.deepEqual(["cap", "cap-on", "cap-risk", "cap-risk-on"].map((n) => painted(n, skin).match(/^url\("([^"]+)"\)$/)[1]), caps(code), "les images de sa marque, celles chargées d'avance");
+  // Dessus de la touche au repos, ses zones les plus claires et les plus sombres : anthracite, ou aluminium chez Origin.
+  const light = skin === "origin", face = light ? ["#adb0b8", "#c6cacf"] : ["#2d2d2d", skin === "misc" ? "#4e4a42" : "#46454c"], [name] = stops(painted(light ? "cap-name" : "name", skin));
+  for (const bg of face) for (const ink of [painted("cap-ink", skin), name, light ? "#5c2c00" : "#ffc27a"]) assert.ok(contrast(ink, bg) >= 4.5, `${ink} sur ${bg}`);
+});
+test("grande touche : l'image change à l'appui et dans un groupe ouvert, danger rouge chez toutes les marques, ni cadre ni agrandissement", () => {
+  const rule = (selector) => { const i = themes.indexOf(selector + " {"); assert.ok(i >= 0, selector); return themes.slice(i, themes.indexOf("}", i)); }, cap = "html[data-skin] .dk-key.cap";
+  assert.match(rule(cap), /--face: var\(--cap\);.*background: none; clip-path: none;/);
+  assert.match(rule(cap + "::before"), /background: var\(--face\) center \/ contain no-repeat;/);
+  assert.match(rule(cap + ":not(.danger):is(.pressed, :active, .open)"), /--face: var\(--cap-on\); --face-ink: #160a06; --face-name: #160a06;/);
+  assert.match(rule(cap + ".danger"), /--face: var\(--cap-risk\);.*--face-name: #ffffff;/); assert.match(rule(cap + ".danger:is(.pressed, :active)"), /var\(--cap-risk-on\)/);
+  assert.match(css, /\.dk-key\.cap:is\(\.pressed, :active\):not\(\.empty\) \{ transform: none; filter: none;/);
+  assert.match(css, /\.dk-face:is\(\.offline, \.stale\) \.dk-key\.cap::before \{ filter: grayscale/, "hors ligne ou figé : grise aussi");
+  for (const [, selector] of themes.matchAll(/([^{}]+)\{/g)) if (/key\.cap\b/.test(selector) && !/data-skin\]/.test(selector)) assert.match(selector, /data-skin="origin"\] \.dk-key\.cap\.auto/, "mêmes règles pour toutes : " + selector.trim());
+});
 test("RSI : noms sombres sur une plaque claire", () => {
   const rule = themes.match(/html\[data-skin="rsi"\] \.dk-tag, [^{]*\{ fill: (#[0-9a-f]{3,6})/);
   assert.ok(rule, "plaque");
@@ -115,14 +133,14 @@ test("habillages : une valeur grave est sur une plaque, le danger est hachuré, 
   assert.match(themes, /:is\(\[data-level="danger"\], \[data-level="critical"\], \[data-level="bad"\]\) > \.dk-plate \{ fill: var\(--bad\); \}/);
   assert.match(themes, /\[data-skin="banu"\], \[data-skin="esperia"\], \[data-skin="vanduul"\]\) \{ --risk: #ffd84a; --risk-fill: repeating-linear-gradient/);
   assert.match(themes, /\.dk-key\.danger::before \{ background: var\(--risk-fill\)/);
-  assert.match(themes, /\.dk-key\.auto \{ background: #ff9d2e; \}/, "ping automatique : orange");
+  assert.match(themes, /\.dk-key\.cap\.auto \{[^}]*--glow: #ff9d2e;/, "ping automatique : orange");
   for (const [ink, note, dark] of [["#ff7466", "#ffc4bd", "#1c0a09"], ["#ffe27a", "#ffe9a0", "#141004"]]) for (const c of ["#ffffff", ink, note]) assert.ok(themes.includes(`--risk-dark: ${dark}`) && contrast(c, dark) >= 4.5, "noms détourés de sombre");
   assert.ok(!/animation: (?!dk-pulse)|@keyframes|backdrop-filter/.test(themes), "aucune animation de décor ni flou coûteux");
 });
 
 test("habillages : rien ne change de place, seules la taille du texte et la peau d'une touche varient", () => {
   for (const [, selector, props] of themes.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (/::(before|after)|\.dk-(logo|lamps|instruments|instr|lampbox|medal|zeros|level)|\.bar|\.val|\.grp-val|\.heading|#band|\.son-pct|\.mfd/.test(selector)) continue; // dessins, et zones dont la grille ne bouge pas
+    if (/::(before|after)|\.dk-(logo|lamps|instruments|instr|lampbox|zeros|level)|\.bar|\.val|\.grp-val|\.heading|#band|\.son-pct|\.mfd/.test(selector)) continue; // dessins, et zones dont la grille ne bouge pas
     for (const [, prop] of props.matchAll(/(?:^|;)\s*([a-z-]+):/g)) if (!prop.startsWith("--")) assert.ok(!/^(width|height|min-|max-|margin|grid|flex|top|left|right|bottom|transform)/.test(prop), selector.trim() + " : " + prop);
   }
 });

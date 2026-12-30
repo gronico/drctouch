@@ -382,7 +382,7 @@ test("bloc MODE OP (Tablette) : l'onglet allumé suit le jeu, les touches du mod
   assert.equal(r.zones.length, 8); assert.equal(r.press, undefined, "le cadre ne se touche pas");
   const lit = () => r.zones.filter((z) => z.node.getAttribute("aria-pressed") === "true").map((z) => z.mode);
   const show = (op, seat = "pilot") => { const changed = r.setMode(op, seat, false, make); r.update(reader(op ? { "actor.state.operator_mode": op } : {}).rc); return changed; };
-  const row = r.svg.one("dk-modes-keys"), names = () => row.all("dk-wide-name").map((n) => n.textContent);
+  const row = r.svg.one("dk-modes-keys"), names = () => row.all("dk-name").map((n) => n.textContent);
   show("MINING");
   assert.deepEqual(lit(), ["MINING"]); assert.equal(names().length, 6); assert.equal(r.keys().length, 6); assert.equal(row.dataset.zone, "MINING");
   const kept = row.childNodes.slice(); assert.equal(show("MINING"), false, "même mode : rien n'est refait"); assert.deepEqual(row.childNodes, kept);
@@ -593,6 +593,27 @@ test("ÉNERGIE : appui court prêt au vol, appui long énergie, dont le voyant d
     }
     assert.match(key.title, /Énergie du vaisseau : coupé, appui long pour allumer/);
   }
+});
+
+test("grande touche en photo : ce qui se presse sans interrupteur ; ce qui se lit, les blocs et les interrupteurs à bascule gardent leur dessin", () => {
+  const always = ["trigger", "group", "folder", "back"];
+  for (const { k, ctx } of [...allKeys, { k: { kind: "back" }, ctx: allKeys[0].ctx }]) {
+    const r = KEY_KINDS[ctx.draw || k.kind](k, ctx), rocker = !!k.settings && k.settings.toggle_style === "bascule";
+    const cap = !!ctx.draw || always.includes(k.kind) || (k.kind === "state-toggle" && !rocker), where = ctx.model.id + ", " + ctx.page.name + " : " + (k.game_action || k.field || k.target || k.kind);
+    assert.equal(!!r.cap, cap, where);
+    if (!cap) continue;
+    // Une marge autour du dessin, et tout ce qui est écrit reste sur le dessus de la touche.
+    assert.equal(r.svg.getAttribute("viewBox"), ctx.draw ? "-5 -5 88 82" : "-5 -5 82 82", where);
+    for (const t of [...r.svg.all("dk-name"), ...r.svg.all("dk-sub")]) if (t.fit) assert.ok(t.fit[2] <= 60, where + " : " + t.textContent);
+    assert.equal(r.svg.all("dk-name").length, 1, where + " : un nom, à la couleur de la touche"); assert.equal(r.svg.all("dk-label").length, 0, where);
+  }
+  // deckKey pose la classe que lit themes.css, les tourelles la leur ; ÉNERGIE du bloc Circuit reste dans son cadre, sans photo.
+  const { deckKey } = run(["dom.js"], { KEY_KINDS, keyNeeds, keyRunsOnClock }, `const bindPress = () => {};\n${jsFn("deckKey")}({ deckKey });`);
+  const first = (kind) => allKeys.find((x) => x.k.kind === kind), made = (kind) => { const { k, ctx } = first(kind); return deckKey(k, 0, 0, ctx).b; };
+  for (const kind of ["trigger", "group", "folder"]) assert.match(made(kind).className, /\bcap\b/, kind);
+  for (const kind of ["gauge", "action-row", "power-circuit", "switch-row", "mode-tabs"]) assert.doesNotMatch(made(kind).className, /\bcap\b/, kind);
+  const zones = (kind) => { const { k, ctx } = first(kind); return KEY_KINDS[kind](k, ctx).svg.all("dk-key").map((b) => b.className); };
+  assert.deepEqual(zones("action-row"), ["dk-key cap", "dk-key cap", "dk-key cap"]); assert.deepEqual(zones("power-circuit"), ["dk-key"]);
 });
 
 test("ATC : appui court ATC, appui long ATC CARGO, écrit sur la touche, même sans énergie", () => {

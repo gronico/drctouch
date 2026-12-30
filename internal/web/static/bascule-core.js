@@ -193,7 +193,10 @@
   // Images d'une marque, à charger avant le premier appui.
   const images = (maker) => [...new Set(Object.values((MAKERS[maker] || MAKERS.DRC).states).map(([image]) => file(image)))];
 
-  const api = { MAKERS: Object.keys(MAKERS), layers, images };
+  // Grandes touches de la même marque (themes.css) : au repos et enfoncée, puis les deux d'une action dangereuse.
+  const caps = (maker) => ["repos", "appui", "danger-repos", "danger-appui"].map((name) => `/touches/${(MAKERS[maker] ? maker : "DRC").toLowerCase()}-${name}.webp`);
+
+  const api = { MAKERS: Object.keys(MAKERS), layers, images, caps };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.BasculeCore = api;
 })(typeof self !== "undefined" ? self : this);

@@ -299,16 +299,12 @@ html.narrow .dk-below { width: 100%; } /* téléphone debout : trois colonnes de
 .dk-key.danger { background: var(--hazard-dim), linear-gradient(180deg, var(--raised-hi), var(--raised) 55%, var(--raised-lo)); }
 .dk-key.danger::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7%; background: var(--hazard); }
 .dk-key.pressed, .dk-key:active:not(.empty):not(.passive) { transform: scale(.96); filter: brightness(1.35); box-shadow: inset 0 2px 8px #000; }
+.dk-key.cap:is(.pressed, :active):not(.empty) { transform: none; filter: none; box-shadow: none; } /* l'image enfoncée montre l'appui (themes.css) */
 .dk-key.flash-ok { box-shadow: inset 0 0 0 4px var(--ok); } .dk-key.flash-warn { box-shadow: inset 0 0 0 4px var(--warn); } .dk-key.flash-bad { box-shadow: inset 0 0 0 4px var(--bad); }
 .dk-key.holding::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 9%; background: var(--text); transform-origin: left; animation: dk-hold var(--hold, 1.5s) linear forwards; }
 /* Touche à appui long (PING) : contour, et touche orange tant que l'automatisme tourne (longState, deck-keys.js). */
-.dk-key.has-long.holding::after { content: none; }
+.dk-key.cap.holding::after { left: 14%; bottom: 8%; width: 72%; height: 5%; } .dk-key.has-long.holding::after { content: none; }
 .dk-long-ring { fill: none; stroke: none; stroke-width: 3; stroke-dasharray: 100; } .dk-long-pill { display: none; }
-.dk-key.auto { background: linear-gradient(var(--warn-dim), var(--warn-dim)), var(--well); }
-.dk-key.auto .dk-icon-ink, .dk-key.auto .dk-name { fill: var(--warn); }
-/* Groupe d'émotes ouvert : fond plein, texte sombre, comme l'onglet choisi du bloc MODE OP. */
-.dk-key.open { background: var(--name, var(--text)) !important; } .dk-key.open::before { background: none !important; }
-.dk-key.open :is(.dk-icon-ink, .dk-name) { fill: var(--well) !important; } .dk-key.open .dk-arrow { stroke: var(--well) !important; }
 .dk-key.auto .dk-long-body { transform: translate(5px, 0) scale(.86); }
 .dk-key.auto .dk-long-pill { display: inline; } .dk-long-pill rect { fill: var(--warn); } .dk-svg .dk-long-pill text { fill: var(--on-state); font-weight: 800; }
 .dk-hold-pill { display: none; } [data-hold="on"] .dk-hold-pill { display: inline; } .dk-hold-pill rect { fill: var(--ok); } .dk-svg .dk-hold-pill text { fill: var(--on-state); font-weight: 800; }
@@ -328,8 +324,8 @@ html.narrow .dk-below { width: 100%; } /* téléphone debout : trois colonnes de
 .dk-svg .dk-sub { fill: var(--muted); }
 .dk-svg .dk-value { fill: var(--value, var(--text)); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .dk-svg .dk-name { fill: var(--text); }
-/* Dessins des habillages (themes.css), posés par deck-svg.js : fond d'un nom, plaque d'une valeur, crans d'une jauge, médaillon d'une icône. */
-.dk-tag, .dk-plate, .dk-medal { display: none; } .dk-tag-top, .dk-bar-cut { fill: none; stroke: none; } .dk-logo { display: none; }
+/* Dessins des habillages (themes.css), posés par deck-svg.js : fond d'un nom, plaque d'une valeur, crans d'une jauge. */
+.dk-tag, .dk-plate { display: none; } .dk-tag-top, .dk-bar-cut { fill: none; stroke: none; } .dk-logo { display: none; }
 .dk-svg[data-level="warning"] .dk-value, .dk-svg[data-level="warn"] .dk-value { fill: var(--warn); }
 .dk-svg[data-level="danger"] .dk-value, .dk-svg[data-level="critical"] .dk-value, .dk-svg[data-level="bad"] .dk-value { fill: var(--bad); }
 .dk-svg[data-level="ok"] .dk-value { fill: var(--ok); }
@@ -368,7 +364,7 @@ html.narrow .dk-below { width: 100%; } /* téléphone debout : trois colonnes de
 .dk-mode-tab[aria-pressed="true"] { background: var(--name, var(--text)); color: var(--well); }
 /* Bloc Circuit : ÉNERGIE, puis le trait et une boîte par système. Allumé : trait et contour vifs, point plein ; coupé : point creux. */
 /* Rangée d'interrupteurs à bascule : une zone chacun, sur toute la hauteur du bloc. */
-:is(.dk-switches, .dk-actions) { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); height: 100%; padding: var(--bw, 1px); }
+:is(.dk-switches, .dk-actions) { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); height: 100%; padding: var(--bw, 1px); }
 .dk-actions .dk-key:last-child { border-right: 0; }
 .dk-switch { height: 100%; overflow: hidden; } .dk-switch + .dk-switch { border-left: 1px solid var(--sep, var(--line)); }
 .dk-circuit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 100%; padding: var(--bw, 1px); }
@@ -547,7 +543,7 @@ html.narrow .dk-below { width: 100%; } /* téléphone debout : trois colonnes de
 .dk-instr-v { color: var(--value, var(--text)); font-size: calc(var(--k) * .22); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .dk-instr-v.long { font-size: calc(var(--k) * .17); }
 
 /* Façade hors ligne, figée (gris) ; personnage mort (teinte rouge). */
-.dk-face.offline .dk-key:not(.empty) .dk-svg, .dk-face.stale .dk-key:not(.empty) .dk-svg, .dk-face.offline .dk-lamps, .dk-face.stale .dk-lamps { filter: grayscale(1) brightness(.6); }
+.dk-face.offline .dk-key:not(.empty) .dk-svg, .dk-face.stale .dk-key:not(.empty) .dk-svg, .dk-face.offline .dk-lamps, .dk-face.stale .dk-lamps, .dk-face:is(.offline, .stale) .dk-key.cap::before { filter: grayscale(1) brightness(.6); }
 .dk-face.offline::after, .dk-face.stale::after { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 4px; background: var(--warn); color: var(--on-state); font: 800 14px/1.2 var(--font-num); letter-spacing: .08em; }
 .dk-face.offline::after { content: "HORS LIGNE"; } .dk-face.stale::after { content: "FIGÉ"; }
 .dk-face.dead .dk-key:not(.empty) .dk-svg, .dk-face.dead .dk-lamps { background: rgba(200, 0, 0, .38); }
