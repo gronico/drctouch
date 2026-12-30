@@ -137,7 +137,9 @@ test("couleurs des touches : style.css ne vise que des états qui existent", () 
   assert.deepEqual(states("\\.dk-qd", "state").sort(), ["aligning", "idle", "traveling"], "prêt, alignement et trajet ont chacun leur couleur");
   for (const s of states("\\.dk-qd", "state")) assert.ok(quantum.includes(s), `moteur quantique : ${s}`);
   const toggle = ["on", "off", "deploying", "retracting", "na", "unknown"];
-  for (const s of states("\\.dk-toggle", "state")) assert.ok(toggle.includes(s), `interrupteur : ${s}`);
+  for (const sel of ["\\.dk-toggle", "\\.dk-bascule"]) for (const s of states(sel, "state")) assert.ok(toggle.includes(s), `interrupteur : ${s}`);
+  const drawn = css.split("\n").filter((l) => l.includes(".dk-bascule")).join("\n");
+  for (const s of toggle) assert.ok(drawn.includes(`[data-state="${s}"]`), `interrupteur à bascule : ${s} a son dessin`);
   const lamps = ["NOMINAL", "OFF", "MINOR_ON", "MAJOR_ON", "?"].map((v) => D.annunciator({ t: "enum", v }).lamp);
   for (const s of states("\\.dk-ann", "lamp")) assert.ok(lamps.includes(s), `voyant : ${s}`);
   const levels = ["ok", "warn", "bad", "warning", "danger", "critical"]; // liaison (deck.js), puis seuils (DeckCore.level)
@@ -474,8 +476,8 @@ const ICONS = new URL("../../internal/web/static/sc-icons/", import.meta.url);
 const iconFile = (href) => new URL(decodeURIComponent(href.replace(/^\/sc-icons\//, "")), ICONS);
 
 test("icônes : adresse servie, et rien hors du dossier", () => {
-  assert.equal(D.iconHref("3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg"),
-    "/sc-icons/3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg");
+  assert.equal(D.iconHref("3-ship/v_lights__icon_common_ship_headlight.svg"),
+    "/sc-icons/3-ship/v_lights__icon_common_ship_headlight.svg");
   assert.equal(D.iconHref("1-logo/plugin_icon+category_icon__emblem.svg"), "/sc-icons/1-logo/plugin_icon%2Bcategory_icon__emblem.svg");
   for (const bad of ["../config.json", "3-ship/../../x.svg", "/etc/x.svg", "a//b.svg", "x.png", "x.svg?y", "", null, undefined, 3, "a b.svg", "./x.svg"]) {
     assert.equal(D.iconHref(bad), "", String(bad));
@@ -484,7 +486,8 @@ test("icônes : adresse servie, et rien hors du dossier", () => {
 
 test("icônes : chaque action, interrupteur et dossier de deck.json a son fichier", () => {
   const A = deck.actions;
-  assert.equal(D.actionGlyph(A, "v_lights"), "/sc-icons/3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg");
+  assert.equal(D.actionGlyph(A, "v_lights"), "/sc-icons/3-ship/v_lights__icon_common_ship_headlight.svg");
+  assert.equal(D.actionGlyph(A, "v_set_refuel_mode"), "/sc-icons/5-modes/v_set_refuel_mode__icon_services_ship2ship_refuel.svg");
   assert.equal(D.actionGlyph(A, "action_inconnue"), "");
   assert.equal(D.actionGlyph(undefined, "v_lights"), "");
   assert.ok(A.v_self_destruct.danger && A.v_eject.danger, "éjection et autodestruction en rouge");
@@ -557,6 +560,14 @@ test("touches de visée : montrées en mode CANONS ou sans mode connu, masquées
   for (const k of [{ field: "pwr_weapons" }, { game_action: "v_flightready" }, { field: "constructor" }, {}]) assert.equal(D.keyShown(k, "FLIGHT"), true, "les autres touches restent");
   // Chacune existe sur les deux modèles, dans BORD ou son dossier RÉGLAGES.
   for (const m of deck.decks) for (const field of aim) assert.ok(m.pages.some((p) => ["Ship", "Settings"].includes(p.name) && D.pageKeys(p).some((k) => k.field === field)), m.id + ", " + field);
+});
+
+test("RAVITAIL et HUD AVANCÉ : leur état, lu dans le mode opérateur et dans le HUD du mode maître en cours", () => {
+  const at = (name, values) => D.ACTION_STATE[name].state({ values, present: D.presence(values) }), op = "actor.state.operator_mode", H = "vehicle.flight.settings.", M = "vehicle.master_mode.current";
+  assert.deepEqual([{ [op]: "REFUEL" }, { [op]: "FLIGHT" }, {}].map((v) => at("v_set_refuel_mode", v)), ["on", "off", "unknown"]);
+  const hud = (v) => at("v_flight_advanced_hud_toggle", v), scm = H + "advanced_hud_enabled_scm", nav = H + "advanced_hud_enabled_nav", labels = H + "advanced_hud_labels";
+  assert.deepEqual([{ [M]: "SCM", [scm]: true }, { [M]: "SCM", [nav]: true }, { [M]: "NAVIGATION", [nav]: true }, { [M]: "NAVIGATION", [scm]: true }].map(hud), ["on", "off", "on", "off"]);
+  assert.equal(hud({ [M]: "SCM", [labels]: true }), "off", "le jeu omet une valeur fausse"); assert.equal(hud({ [M]: "SCM" }), "unknown", "aucune donnée");
 });
 
 test("bloc MODE OP : une commande directe par onglet, l'onglet du mode en cours ne fait rien", () => {

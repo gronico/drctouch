@@ -582,6 +582,44 @@ func TestDeckModeRow(t *testing.T) {
 	}
 }
 
+// RAVITAIL et FEUX : les icônes choisies par Nicolas. Interrupteurs à bascule : sur Tablette seulement, sur des touches qui s'allument et se coupent.
+func TestDeckBascules(t *testing.T) {
+	raw := map[string]any{}
+	s, _ := Open(t.TempDir(), secret.Plain{})
+	data, err := s.Deck()
+	if err != nil || json.Unmarshal(data, &raw) != nil {
+		t.Fatal(err)
+	}
+	for name, glyph := range map[string]string{
+		"v_set_refuel_mode": "5-modes/v_set_refuel_mode__icon_services_ship2ship_refuel.svg", "v_lights": "3-ship/v_lights__icon_common_ship_headlight.svg",
+	} {
+		if got := raw["actions"].(map[string]any)[name].(map[string]any)["glyph"]; got != glyph {
+			t.Errorf("%s : icône %v", name, got)
+		}
+	}
+	n := map[string]int{}
+	d := loadDeck(t)
+	for _, m := range d.Decks {
+		for _, p := range m.Pages {
+			for _, k := range p.all() {
+				if k.Settings["toggle_style"] != "bascule" {
+					continue
+				}
+				n[m.ID+" "+p.Name]++
+				if k.Kind == "trigger" && (k.GameAction == "v_set_refuel_mode" || k.GameAction == "v_flight_advanced_hud_toggle") {
+					continue
+				}
+				if f := d.Fields[k.Field]; k.Kind != "state-toggle" || f.Toggle == "" && f.Cycle == nil {
+					t.Errorf("%s/%s : %s en interrupteur à bascule sans bascule", m.ID, p.Name, k.id())
+				}
+			}
+		}
+	}
+	if !maps.Equal(n, map[string]int{"tablette Flight": 6, "tablette Ship": 12}) {
+		t.Errorf("interrupteurs à bascule : %v", n)
+	}
+}
+
 // BORD de la Tablette : ÉNERGIE et les trois systèmes qu'elle alimente en un bloc de quatre cases, plus en touches séparées. Mobile garde les siennes.
 func TestDeckPowerCircuit(t *testing.T) {
 	d := loadDeck(t)

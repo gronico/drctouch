@@ -289,6 +289,16 @@
     return s;
   }
 
+  // État d'une action sans champ à elle, pour son interrupteur à bascule : RAVITAIL allumé dans ce mode ; HUD AVANCÉ, réglé
+  // à part par le jeu en SCM et en NAV : celui du mode maître en cours.
+  const ACTION_STATE = {
+    v_set_refuel_mode: { needs: ["actor.state.operator_mode"], state: ({ values }) => { const m = values["actor.state.operator_mode"]; return m ? (m === "REFUEL" ? "on" : "off") : "unknown"; } },
+    v_flight_advanced_hud_toggle: { needs: ["vehicle.master_mode", "vehicle.flight.settings"], state: (ctx) => {
+      const path = "vehicle.flight.settings.advanced_hud_enabled_" + (ctx.values["vehicle.master_mode.current"] === "NAVIGATION" ? "nav" : "scm");
+      return toggleState({}, read({ path, kind: "Bool" }, ctx));
+    } },
+  };
+
   // Voyant (annonciateur) : off, nominal, minor, major ; flash pour les états clignotants.
   function annunciator(raw) {
     const v = raw && raw.t === "enum" ? raw.v : "UNSPECIFIED";
@@ -699,7 +709,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

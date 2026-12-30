@@ -448,6 +448,19 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-toggle[data-state="deploying"] .dk-state, .dk-toggle[data-state="retracting"] .dk-state { fill: var(--on-state); }
 .dk-toggle[data-state="na"], .dk-toggle[data-state="unknown"] { opacity: .5; }
 .dk-toggle[data-state="na"] .dk-lamp-box, .dk-toggle[data-state="unknown"] .dk-lamp-box { stroke-dasharray: 3 3; }
+/* Interrupteur à bascule (bascule, deck-keys.js) : l'état se lit à la place du basculeur et au mot, pas seulement à la couleur. */
+.dk-bascule-case { fill: var(--well); stroke: var(--edge); stroke-width: 1; }
+.dk-bascule-move { transform: translateY(11.5px); transition: transform .12s ease-out; }
+.dk-bascule-knob { fill: var(--raised-hi); stroke: var(--edge); stroke-width: .6; } .dk-bascule-shine { fill: #fff; opacity: .1; } .dk-bascule-dot { fill: var(--muted); }
+.dk-bascule-edge { opacity: 0; } .dk-bascule-edge.on { fill: #000; } .dk-bascule-edge.off { fill: #fff; }
+.dk-svg .dk-bascule .dk-icon-ink { fill: var(--soft); } .dk-svg .dk-bascule .dk-bascule-word { fill: var(--soft); }
+.dk-bascule[data-state="on"] .dk-bascule-move { transform: none; } .dk-bascule[data-state="off"] .dk-bascule-move { transform: translateY(23px); }
+.dk-bascule[data-state="on"] .dk-bascule-knob { fill: var(--on, var(--ok)); stroke: none; filter: drop-shadow(0 0 2.5px var(--on, var(--ok))); }
+.dk-bascule[data-state="on"] .dk-bascule-shine { opacity: .22; } .dk-bascule[data-state="on"] .dk-bascule-edge.on { opacity: .35; } .dk-bascule[data-state="off"] .dk-bascule-edge.off { opacity: .3; }
+.dk-svg .dk-bascule[data-state="on"] .dk-icon-ink { fill: var(--on-ink, var(--on-state)); } .dk-bascule[data-state="on"] .dk-bascule-dot { fill: var(--on-ink, var(--on-state)); }
+.dk-svg .dk-bascule[data-state="on"] .dk-bascule-word { fill: var(--text); }
+.dk-bascule:is([data-state="deploying"], [data-state="retracting"]) .dk-bascule-knob { fill: var(--warn); animation: dk-pulse .8s steps(2) infinite; } .dk-svg .dk-bascule:is([data-state="deploying"], [data-state="retracting"]) .dk-icon-ink { fill: var(--on-state); }
+.dk-bascule:is([data-state="na"], [data-state="unknown"]) .dk-bascule-case { stroke-dasharray: 3 2.5; } .dk-bascule:is([data-state="na"], [data-state="unknown"]) .dk-bascule-move { opacity: .75; }
 /* Interrupteur à glissière, pour une bascule sans icône. */
 .dk-track { fill: var(--well); stroke: var(--edge); stroke-width: 1.5; } .dk-knob { fill: var(--muted); transition: cx .15s; }
 .dk-toggle[data-state="on"] .dk-knob { fill: var(--text); }

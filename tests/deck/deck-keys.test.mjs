@@ -472,6 +472,27 @@ test("TRAIN : ON sorti, OFF rentré, DÉPLOIE et RENTRE pendant le mouvement", (
   }
 });
 
+test("interrupteurs à bascule (Tablette) : la position et le mot disent l'état, les gestes ne changent pas", () => {
+  const isB = (x) => x.k.settings && x.k.settings.toggle_style === "bascule", all = allKeys.filter(isB), id = (k) => k.field || k.game_action;
+  assert.ok(all.every((x) => x.ctx.model.id === "tablette"), "Mobile garde ses touches");
+  assert.deepEqual(["Flight", "Ship"].map((p) => all.filter((x) => x.ctx.page.name === p).map((x) => id(x.k)).sort().join(" ")), [
+    "gear light_amp lights pwr_all transformation vtol",
+    "ifcs_command_behaviour ifcs_core ifcs_coupled ifcs_cruise ifcs_esp ifcs_g_safe ifcs_gravity_comp ifcs_prox_assist ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle v_set_refuel_mode"]);
+  assert.equal(all.length, 18);
+  for (const { k, ctx } of all) {
+    const r = KEY_KINDS[k.kind](k, ctx), plain = KEY_KINDS[k.kind]({ ...k, settings: {} }, ctx);
+    r.update(reader({}).rc); plain.update(reader({}).rc);
+    assert.equal(r.svg.all("dk-bascule").length, 1, id(k)); assert.equal(r.svg.one("dk-bascule").dataset.state, "unknown"); assert.equal(r.svg.one("dk-state").textContent, "---");
+    assert.equal(r.svg.all("dk-icon").length, 1, id(k) + " : icône sur le basculeur"); assert.equal(r.svg.all("dk-lamp-box").length, 0);
+    assert.deepEqual(r.press(), plain.press(), id(k) + " : même action"); assert.deepEqual(r.long && r.long(), plain.long && plain.long(), id(k) + " : même appui long");
+    assert.equal(plain.svg.all("dk-bascule").length, 0);
+  }
+  const pick = (name) => { const { k, ctx } = all.find((x) => id(x.k) === name), r = KEY_KINDS[k.kind](k, ctx); return (v) => { r.update(reader(v).rc); const b = r.svg.one("dk-bascule"), w = b.one("dk-state"); return [b.dataset.state, w.textContent, Number(w.getAttribute("y"))]; }; };
+  const refuel = pick("v_set_refuel_mode"), on = refuel({ "actor.state.operator_mode": "REFUEL" }), off = refuel({ "actor.state.operator_mode": "FLIGHT" });
+  assert.deepEqual([on.slice(0, 2), off.slice(0, 2)], [["on", "ON"], ["off", "OFF"]]); assert.ok(on[2] > 23 && off[2] < 23, "le mot est dans la moitié libre");
+  assert.deepEqual(pick("gear")({ "vehicle.flight.state.gear": "DEPLOYING" }).slice(0, 2), ["deploying", "DÉPLOIE"]);
+});
+
 test("PORTES : appui court pour ouvrir ou fermer, appui long pour verrouiller ou déverrouiller", () => {
   const all = allKeys.filter((x) => x.k.field === "doors_open");
   assert.equal(all.length, 2, "PILOTE sur Tablette, BORD sur Mobile");

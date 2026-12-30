@@ -95,6 +95,31 @@ const MODE_SHORT = { INACTIVE: "OFF", FLIGHT: "VOL", COMBAT: "CANONS", TURRET: "
 // État d'une bascule, en un mot.
 const stateWord = (f, s) => ({ on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---", ...f.words }[s]);
 
+// Interrupteur à bascule (« toggle_style » : « bascule ») : un boîtier, et dedans un basculeur qui porte l'icône. En haut allumé, en bas
+// éteint, au milieu en mouvement ou sans état ; le mot est dans la moitié libre. x, y : coin du boîtier ; rend set(état, mot).
+const BASCULE = { w: 38, h: 46 };
+function bascule(parent, glyph, x, y) {
+  const { w, h } = BASCULE, half = h / 2, g = sv("g", { class: "dk-bascule", transform: `translate(${x} ${y})` }, parent);
+  sv("rect", { width: w, height: h, rx: 3.5, class: "dk-bascule-case" }, g);
+  const word = svText(g, w / 2, 0, 12, "dk-state dk-bascule-word"), move = sv("g", { class: "dk-bascule-move" }, g);
+  word.wide = true; word.min = 6;
+  sv("rect", { x: 1, y: 1, width: w - 2, height: half - 1, rx: 2.8, class: "dk-bascule-knob" }, move);
+  sv("rect", { x: 1, y: 1, width: w - 2, height: half / 2, rx: 2.8, class: "dk-bascule-shine" }, move);
+  sv("rect", { x: 1, y: half - 2.9, width: w - 2, height: 2.9, rx: 1.4, class: "dk-bascule-edge on" }, move);
+  sv("rect", { x: 1, y: 1, width: w - 2, height: 2.9, rx: 1.4, class: "dk-bascule-edge off" }, move);
+  if (glyph) svIcon(move, glyph, w / 2 - 8.1, 2.6, 16.2, "");
+  else sv("circle", { cx: w / 2, cy: half / 2, r: 4, class: "dk-bascule-dot" }, move);
+  return (state, text) => {
+    const set = state === "on" || state === "off";
+    g.dataset.state = state;
+    setAttr(word, "y", state === "on" ? half * 1.5 + 4.3 : state === "off" ? half / 2 + 4.3 : h - 2.6);
+    fitText(word, text, set ? 12 : 8, w - 4);
+  };
+}
+// Touche avec son interrupteur à bascule : le nom en haut, l'interrupteur dessous.
+const isBascule = (k) => !!k.settings && k.settings.toggle_style === "bascule";
+function basculeKey(svg, label, glyph) { keyLabel(svg, label); return bascule(svg, glyph, 36 - BASCULE.w / 2, 21.5); }
+
 const KEY_KINDS = {
   // Déclencher : une icône et le nom de l'action. long_action (ATC) : une autre action par un appui long, écrite sous le nom.
   // slide sans game_action (FOCUS) : deux actions en glissant, un simple appui ne fait rien.
@@ -102,6 +127,10 @@ const KEY_KINDS = {
     const frame = keyFrame("dk-trigger"), svg = k.long ? sv("g", { class: "dk-long-body" }, frame) : frame;
     const name = k.game_action || (k.slide && k.slide.up);
     const label = k.label || actionLabel(name);
+    if (isBascule(k) && DeckCore.ACTION_STATE[name]) { // l'action ne change pas ; son état se lit ailleurs
+      const set = basculeKey(frame, label, DeckCore.actionGlyph(deck.data.actions, name));
+      return { svg: frame, title: label, press: () => ({ button: sdkButton(name) }), update(rc) { const s = DeckCore.ACTION_STATE[name].state(rc); set(s, stateWord({}, s)); } };
+    }
     const { danger, sign, held } = keyDanger(name), low = danger && !held ? 5 : 0, two = !!(k.long_action || k.slide); // sans « MAINTENIR », tout descend un peu
     // Icône de l'action (assets.toml de StarDeck), en rouge avec le panneau ⚠ ;
     // sans icône, un rond.
@@ -132,18 +161,25 @@ const KEY_KINDS = {
   // l'état affiché, qui donne l'icône, se bascule par un appui long.
   "state-toggle"(k) {
     const f = fieldOf(k.field) || {};
-    const svg = keyFrame("dk-toggle");
-    keyLabel(svg, k.label || f.label || k.field);
+    const rocker = isBascule(k), svg = keyFrame(rocker ? "" : "dk-toggle"), label = k.label || f.label || k.field;
     const { danger, sign } = keyDanger(f.toggle || (f.cycle && f.cycle.forward));
     // Icône de l'action liée (comme les images d'état de StarDeck), teinte selon
     // l'état ; sans icône, l'interrupteur à glissière.
-    const glyph = DeckCore.toggleGlyph(f, deck.data.actions);
-    if (!glyph) sv("rect", { x: 16, y: 22, width: 40, height: 20, rx: 10, class: "dk-track" }, svg);
-    const knob = glyph ? null : sv("circle", { cx: 26, cy: 32, r: 7, class: "dk-knob" }, svg);
-    if (glyph) svIcon(svg, glyph, 23, 18, 27, "dk-toggle-icon");
+    const glyph = DeckCore.toggleGlyph(f, deck.data.actions), set = rocker ? basculeKey(svg, label, glyph) : lamp();
     if (sign) svSign(svg, 4, 22, 13);
-    sv("rect", { x: 7, y: 48, width: 58, height: 17, rx: 3, class: "dk-lamp-box" }, svg);
-    const st = svText(svg, 36, 61, 13, "dk-state");
+    // Sans interrupteur à bascule : l'icône, et le voyant du bas.
+    function lamp() {
+      keyLabel(svg, label);
+      if (!glyph) sv("rect", { x: 16, y: 22, width: 40, height: 20, rx: 10, class: "dk-track" }, svg);
+      const knob = glyph ? null : sv("circle", { cx: 26, cy: 32, r: 7, class: "dk-knob" }, svg);
+      if (glyph) svIcon(svg, glyph, 23, 18, 27, "dk-toggle-icon");
+      sv("rect", { x: 7, y: 48, width: 58, height: 17, rx: 3, class: "dk-lamp-box" }, svg);
+      const st = svText(svg, 36, 61, 13, "dk-state");
+      return (s, w) => {
+        if (knob) setAttr(knob, "cx", s === "on" ? 46 : s === "deploying" || s === "retracting" ? 36 : 26);
+        fitText(st, w, /[À-Ý]/.test(w) ? 11 : 13, 56); // plus petit avec un accent, qui toucherait le cadre du voyant
+      };
+    }
     const hold = k.tap ? holdState(svg, actionLabel(k.tap), k.field, null, true) : k.hold ? holdState(svg, f.long || f.label, k.hold, DeckCore.toggleGlyph(fieldOf(k.hold) || {}, deck.data.actions)) : null;
     let state = "unknown";
     return {
@@ -156,9 +192,7 @@ const KEY_KINDS = {
         state = s;
         if (hold) hold.update(rc);
         svg.dataset.state = s;
-        if (knob) setAttr(knob, "cx", s === "on" ? 46 : s === "deploying" || s === "retracting" ? 36 : 26);
-        const w = stateWord(f, s);
-        fitText(st, w, /[À-Ý]/.test(w) ? 11 : 13, 56); // plus petit avec un accent, qui toucherait le cadre du voyant
+        set(s, stateWord(f, s));
       },
     };
   },
@@ -693,6 +727,7 @@ function keyNeeds(k) {
   switch (k.kind) {
     case "gauge": case "state-toggle": return k.hold ? [...f(k.field), ...f(k.hold)] : f(k.field);
     case "gauge-pair": case "gauge-list": return (k.gauges || []).flatMap((g) => f(g.field));
+    case "trigger": return (isBascule(k) && (DeckCore.ACTION_STATE[k.game_action] || {}).needs) || [];
     case "annunciator": return f(k.field);
     case "annunciators": return (k.fields || []).flatMap(f);
     case "flight-core": return [...f(k.field), ...f(k.hold), ...(k.gauges || []).flatMap((g) => f(g.field)), "vehicle.flight.instruments.boost"];

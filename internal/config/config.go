@@ -269,6 +269,7 @@ var previousDefaults = map[string][]string{
 		"1f0a14a3b8effc6fff988aa8f216990c4092d3cfda05987c4017ed39602e3a43", // develop 6661363 (MODE OP et ses touches sur PILOTE)
 		"7a32248517fa71a1cf1245806fa8f4321919db647b5835f5e4cd782a2b9ffbe5", // develop c75c0cf (rangée Mode OP en bas de BORD)
 		"5b3db2915a5a0fad850a020a06bd58755e090ac1a7bcd9ec26bd106e99acc765", // develop af1b5fc (rangées Mode OP et ÉNERGIE de BORD en touches séparées, Tablette)
+		"6b2f41e8255ad0d0a1e40d56b3c42a78d247083878fcedde4b2d27474e3c278f", // develop 1c89f70 (anciennes icônes de RAVITAIL et FEUX, pas d'interrupteur à bascule)
 	},
 }
 

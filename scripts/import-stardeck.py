@@ -190,6 +190,18 @@ MOBILE_EXTRA = [
     {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_increase_beam_spacing"},
 ]
 
+# Icônes choisies par Nicolas parmi celles de StarDeck, à la place de celles d'assets.toml.
+GLYPHS = {
+    "v_set_refuel_mode": "5-modes/v_set_refuel_mode__icon_services_ship2ship_refuel.svg",
+    "v_lights": "3-ship/v_lights__icon_common_ship_headlight.svg",
+}
+# Touches de la Tablette dessinées en interrupteur à bascule (« toggle_style » : « bascule »), par page. Mobile garde le voyant.
+BASCULES = {
+    "Flight": "gear vtol transformation lights light_amp pwr_all".split(),
+    "Ship": ("ifcs_coupled ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability "
+             "ifcs_wind_comp ifcs_esp v_set_refuel_mode v_flight_advanced_hud_toggle").split(),
+}
+
 # Automatisme du PC allumé ou éteint par un appui long sur une touche (« long », comme dans layout.json).
 LONG_PRESS = {"v_invoke_ping": "autoping"}
 # Touche qui en réunit deux : l'autre action part par un appui long, écrit sur la touche (« long_label »).
@@ -645,6 +657,15 @@ def ship_blocks(decks: list) -> None:
     ship["keys"] = [tabs, circuit, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4])]
 
 
+def place_bascules(decks: list) -> None:
+    """Tablette : interrupteurs à bascule (BASCULES), une touche chacun, à sa place."""
+    pages = {p["name"]: p for d in decks if d["id"] == "tablette" for p in d["pages"]}
+    for page, names in BASCULES.items():
+        keys = {k.get("field") or k.get("game_action"): k for k in pages[page]["keys"] if k["kind"] in ("state-toggle", "trigger")}
+        for n in names:
+            keys[n]["settings"] = {**keys[n].get("settings", {}), "toggle_style": "bascule"}
+
+
 def flight_core(decks: list) -> None:
     """Tablette : BOOST, VITESSE et les deux touches de jauges en un bloc de quatre cases ; le boost ne s'y touche plus."""
     flight = next(p for d in decks if d["id"] == "tablette" for p in d["pages"] if p["name"] == "Flight")
@@ -753,7 +774,7 @@ def main() -> int:
         if asset.get("danger") or a["name"] in DIRECT:
             x["danger"] = True  # touche rouge (éjection, autodestruction, sortie, portes)
         if asset.get("glyph"):
-            x["glyph"] = asset["glyph"]
+            x["glyph"] = GLYPHS.get(a["name"], asset["glyph"])
         acts[a["name"]] = x
 
     dropped: list[str] = []
@@ -811,6 +832,7 @@ def main() -> int:
                 k["slide"] = SLIDE_PRESS[k["field"]]
     flight_core(decks)
     ship_blocks(decks)
+    place_bascules(decks)
     n_icons = copy_icons(src)
     lost = missing_icons(acts, decks)
     apply_overrides(fields)
