@@ -55,7 +55,7 @@ test("image vue de dessus : le vaisseau entier, centré, et le contexte WebGL re
   const e = top(), picture = e.draw(), { c, s, nose } = e.seen.uniforms;
   assert.deepEqual([picture.width, picture.height, e.seen.draws, e.seen.copied, e.seen.lost], [512, 512, 1, 1, 1]);
   assert.deepEqual(c, [0, 0.5, 0]); assert.ok(Math.abs(s[2] * 5 - 0.86) < 1e-9 && s[0] === s[2] && s[0] * 2 < 1, "mêmes proportions, dans l'image");
-  assert.equal(nose, e.HOLO_NOSE);
+  assert.equal(nose, e.HOLO_NOSE); assert.equal(nose, -1, "nez en haut : côté des Z négatifs dans les modèles de RSI");
   const bad = top({ link: false }); assert.throws(bad.draw, /shader refusé/); assert.equal(bad.seen.lost, 1);
   assert.throws(top({ webgl: false }).draw, /WebGL/);
 });

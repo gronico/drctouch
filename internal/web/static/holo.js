@@ -117,8 +117,8 @@ function holoView(canvas, mesh) {
 
 // Le même modèle vu de dessus, nez en haut, immobile (écran des boucliers) : dessiné une seule fois, en blanc plus ou moins opaque, et rendu
 // dans un simple canevas ; le contexte WebGL est rendu tout de suite, rien ne tourne ensuite.
-// Dans les modèles de RSI, Y monte ; NOSE : 1 si le nez est du côté des Z positifs, -1 sinon.
-const HOLO_NOSE = 1;
+// Dans les modèles de RSI, Y monte ; le nez est du côté des Z négatifs (vu dans le jeu) : -1 ; 1 pour l'autre sens.
+const HOLO_NOSE = -1;
 const TOP_VS = `attribute vec3 p; attribute vec3 n; uniform vec3 c, s; uniform float nose; varying vec3 m;
 void main() { vec3 q = (p - c) * s; m = n * vec3(nose, 1.0, nose); gl_Position = vec4(-q.x * nose, q.z * nose, -q.y, 1.0); }`;
 const TOP_FS = `precision mediump float; varying vec3 m;
