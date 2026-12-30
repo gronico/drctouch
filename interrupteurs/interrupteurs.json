@@ -1,0 +1,2795 @@
+{
+ "DRC": {
+  "nom": "DRC",
+  "genre": "garde-epee",
+  "police": "Barlow Semi Condensed",
+  "etats": {
+   "off": {
+    "image": "drc-off.webp",
+    "icone": {
+     "x": 77,
+     "y": 29.5,
+     "taille": 24,
+     "couleur": "rgb(200, 189, 180)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77,
+     "y": 53.5,
+     "taille": 17,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(200, 189, 180)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "drc-on.webp",
+    "icone": {
+     "x": 77,
+     "y": 29.5,
+     "taille": 24,
+     "couleur": "rgb(42, 11, 2)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77,
+     "y": 53.5,
+     "taille": 17,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(42, 11, 2)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "drc-on.webp",
+    "icone": {
+     "x": 77,
+     "y": 29.5,
+     "taille": 24,
+     "couleur": "rgb(42, 11, 2)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77,
+     "y": 53.5,
+     "taille": 17,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(42, 11, 2)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "drc-vers-on-eteint.webp",
+    "icone": {
+     "x": 77,
+     "y": 29.5,
+     "taille": 24,
+     "couleur": "rgb(200, 189, 180)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77,
+     "y": 53.5,
+     "taille": 17,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(200, 189, 180)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "drc-vers-off-allume.webp",
+    "icone": {
+     "x": 77,
+     "y": 29.5,
+     "taille": 24,
+     "couleur": "rgb(42, 11, 2)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77,
+     "y": 53.5,
+     "taille": 17,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(42, 11, 2)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "drc-off.webp",
+    "icone": {
+     "x": 77,
+     "y": 29.5,
+     "taille": 24,
+     "couleur": "rgb(200, 189, 180)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77,
+     "y": 53.5,
+     "taille": 17,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(200, 189, 180)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "drc-sans-donnee.webp",
+    "icone": {
+     "x": 77,
+     "y": 29.5,
+     "taille": 24,
+     "couleur": "rgb(200, 189, 180)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 77,
+     "y": 53.5,
+     "taille": 17,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(200, 189, 180)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "ANVL": {
+  "nom": "Anvil",
+  "genre": "levier",
+  "police": "Quantico",
+  "etats": {
+   "off": {
+    "image": "anvl-off.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(165, 206, 202)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 15.98,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(165, 206, 202)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "anvl-on.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(7, 20, 19)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 15.98,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(7, 20, 19)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "anvl-on.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(7, 20, 19)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 15.98,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(7, 20, 19)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "anvl-vers-on-eteint.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(165, 206, 202)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 15.98,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(165, 206, 202)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "anvl-vers-off-allume.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(7, 20, 19)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 15.98,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(7, 20, 19)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "anvl-off.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(165, 206, 202)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 15.98,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(165, 206, 202)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "anvl-sans-donnee.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(165, 206, 202)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 15.45,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(165, 206, 202)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "AEGS": {
+  "nom": "Aegis",
+  "genre": "basculeur",
+  "police": "Saira Semi Condensed",
+  "etats": {
+   "off": {
+    "image": "aegs-off.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(188, 142, 152)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 15.3,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(175, 175, 171)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "aegs-on.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(18, 5, 8)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 15.3,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(255, 171, 191)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "aegs-on.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(18, 5, 8)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 15.3,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(255, 171, 191)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "aegs-vers-on-eteint.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(188, 142, 152)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 15.3,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(175, 175, 171)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "aegs-vers-off-allume.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(18, 5, 8)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 15.3,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(255, 171, 191)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "aegs-off.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(188, 142, 152)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 15.3,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(175, 175, 171)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "aegs-sans-donnee.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(188, 142, 152)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 15.3,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(175, 175, 171)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "ARGO": {
+  "nom": "Argo",
+  "genre": "basculeur",
+  "police": "Barlow Condensed",
+  "etats": {
+   "off": {
+    "image": "argo-off.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(188, 161, 139)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 16.8,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(179, 179, 174)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "argo-on.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(18, 10, 4)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 16.8,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(255, 206, 166)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "argo-on.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(18, 10, 4)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 16.8,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(255, 206, 166)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "argo-vers-on-eteint.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(188, 161, 139)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 16.8,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(179, 179, 174)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "argo-vers-off-allume.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(18, 10, 4)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 16.8,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(255, 206, 166)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "argo-off.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(188, 161, 139)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 16.8,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(179, 179, 174)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "argo-sans-donnee.webp",
+    "icone": {
+     "x": 69.6,
+     "y": 40.8,
+     "taille": 26,
+     "couleur": "rgb(188, 161, 139)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 31.5,
+     "y": 39.8,
+     "taille": 16.8,
+     "graisse": "600",
+     "largeurMax": 28,
+     "couleur": "rgb(179, 179, 174)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "CNOU": {
+  "nom": "Consolidated Outland",
+  "genre": "levier",
+  "police": "Chakra Petch",
+  "etats": {
+   "off": {
+    "image": "cnou-off.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(163, 206, 206)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 16.1,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(163, 206, 206)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "cnou-on.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(7, 20, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 16.66,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(7, 20, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "cnou-on.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(7, 20, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 16.66,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(7, 20, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "cnou-vers-on-eteint.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(163, 206, 206)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 16.66,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(163, 206, 206)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "cnou-vers-off-allume.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(7, 20, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 16.1,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(7, 20, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "cnou-off.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(163, 206, 206)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 16.1,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(163, 206, 206)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "cnou-sans-donnee.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(163, 206, 206)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 16.1,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(163, 206, 206)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "DRAK": {
+  "nom": "Drake",
+  "genre": "levier",
+  "police": "Share Tech Mono",
+  "etats": {
+   "off": {
+    "image": "drak-off.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(206, 184, 158)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 18.02,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(206, 184, 158)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "drak-on.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(20, 14, 5)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 18.02,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(20, 13, 5)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "drak-on.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(20, 14, 5)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 18.02,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(20, 13, 5)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "drak-vers-on-eteint.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(206, 184, 158)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 18.02,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(206, 184, 158)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "drak-vers-off-allume.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(20, 14, 5)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 18.02,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(20, 13, 5)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "drak-off.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(206, 184, 158)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 18.02,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(206, 184, 158)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "drak-sans-donnee.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(206, 184, 158)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 10.66,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(206, 184, 158)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "KRIG": {
+  "nom": "Kruger",
+  "genre": "bouton",
+  "police": "Aldrich",
+  "etats": {
+   "off": {
+    "image": "krig-off.webp",
+    "icone": {
+     "x": 50,
+     "y": 29,
+     "taille": 23,
+     "couleur": "rgb(205, 205, 203)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 50,
+     "y": 48.5,
+     "taille": 13.8,
+     "graisse": "400",
+     "largeurMax": 38,
+     "couleur": "rgb(205, 205, 203)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "krig-on.webp",
+    "icone": {
+     "x": 50,
+     "y": 29,
+     "taille": 23,
+     "couleur": "rgb(253, 253, 248)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 50,
+     "y": 48.5,
+     "taille": 13.8,
+     "graisse": "400",
+     "largeurMax": 38,
+     "couleur": "rgb(253, 253, 248)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "krig-on.webp",
+    "icone": {
+     "x": 50,
+     "y": 29,
+     "taille": 23,
+     "couleur": "rgb(253, 253, 248)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 50,
+     "y": 48.5,
+     "taille": 13.8,
+     "graisse": "400",
+     "largeurMax": 38,
+     "couleur": "rgb(253, 253, 248)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "krig-off.webp",
+    "icone": {
+     "x": 50,
+     "y": 29,
+     "taille": 23,
+     "couleur": "rgb(205, 205, 203)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 50,
+     "y": 48.5,
+     "taille": 13.8,
+     "graisse": "400",
+     "largeurMax": 38,
+     "couleur": "rgb(205, 205, 203)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "krig-on.webp",
+    "icone": {
+     "x": 50,
+     "y": 29,
+     "taille": 23,
+     "couleur": "rgb(253, 253, 248)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 50,
+     "y": 48.5,
+     "taille": 13.8,
+     "graisse": "400",
+     "largeurMax": 38,
+     "couleur": "rgb(253, 253, 248)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "krig-off.webp",
+    "icone": {
+     "x": 50,
+     "y": 29,
+     "taille": 23,
+     "couleur": "rgb(205, 205, 203)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 50,
+     "y": 48.5,
+     "taille": 13.8,
+     "graisse": "400",
+     "largeurMax": 38,
+     "couleur": "rgb(205, 205, 203)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "krig-sans-donnee.webp",
+    "icone": {
+     "x": 50,
+     "y": 29,
+     "taille": 23,
+     "couleur": "rgb(205, 205, 203)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 50,
+     "y": 48.5,
+     "taille": 13.8,
+     "graisse": "400",
+     "largeurMax": 38,
+     "couleur": "rgb(205, 205, 203)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "MRAI": {
+  "nom": "Mirai",
+  "genre": "bouton",
+  "police": "Bai Jamjuree",
+  "etats": {
+   "off": {
+    "image": "mrai-off.webp",
+    "icone": {
+     "x": 32.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(170, 205, 206)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 15.43,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(170, 205, 206)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "mrai-on.webp",
+    "icone": {
+     "x": 32.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(9, 20, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 18.62,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(9, 20, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "mrai-on.webp",
+    "icone": {
+     "x": 32.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(9, 20, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 18.62,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(9, 20, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "mrai-off.webp",
+    "icone": {
+     "x": 32.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(170, 205, 206)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 18.62,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(170, 205, 206)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "mrai-on.webp",
+    "icone": {
+     "x": 32.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(9, 20, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 15.43,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(9, 20, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "mrai-off.webp",
+    "icone": {
+     "x": 32.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(170, 205, 206)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 15.43,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(170, 205, 206)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "mrai-sans-donnee.webp",
+    "icone": {
+     "x": 32.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(170, 205, 206)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 16.36,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(170, 205, 206)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "ORIG": {
+  "nom": "Origin",
+  "genre": "bouton",
+  "police": "Barlow Condensed",
+  "etats": {
+   "off": {
+    "image": "orig-off.webp",
+    "icone": {
+     "x": 35,
+     "y": 39.5,
+     "taille": 19,
+     "couleur": "rgb(18, 19, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 70.5,
+     "y": 41.3,
+     "taille": 13.79,
+     "graisse": "600",
+     "largeurMax": 18,
+     "couleur": "rgb(178, 200, 206)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "orig-on.webp",
+    "icone": {
+     "x": 35,
+     "y": 39.5,
+     "taille": 19,
+     "couleur": "rgb(18, 19, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 70.5,
+     "y": 41.3,
+     "taille": 14.56,
+     "graisse": "600",
+     "largeurMax": 18,
+     "couleur": "rgb(11, 19, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "orig-on.webp",
+    "icone": {
+     "x": 35,
+     "y": 39.5,
+     "taille": 19,
+     "couleur": "rgb(18, 19, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 70.5,
+     "y": 41.3,
+     "taille": 14.56,
+     "graisse": "600",
+     "largeurMax": 18,
+     "couleur": "rgb(11, 19, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "orig-off.webp",
+    "icone": {
+     "x": 35,
+     "y": 39.5,
+     "taille": 19,
+     "couleur": "rgb(18, 19, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 70.5,
+     "y": 41.3,
+     "taille": 14.56,
+     "graisse": "600",
+     "largeurMax": 18,
+     "couleur": "rgb(178, 200, 206)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "orig-on.webp",
+    "icone": {
+     "x": 35,
+     "y": 39.5,
+     "taille": 19,
+     "couleur": "rgb(18, 19, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 70.5,
+     "y": 41.3,
+     "taille": 13.79,
+     "graisse": "600",
+     "largeurMax": 18,
+     "couleur": "rgb(11, 19, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "orig-off.webp",
+    "icone": {
+     "x": 35,
+     "y": 39.5,
+     "taille": 19,
+     "couleur": "rgb(18, 19, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 70.5,
+     "y": 41.3,
+     "taille": 13.79,
+     "graisse": "600",
+     "largeurMax": 18,
+     "couleur": "rgb(178, 200, 206)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "orig-sans-donnee.webp",
+    "icone": {
+     "x": 35,
+     "y": 39.5,
+     "taille": 19,
+     "couleur": "rgb(18, 19, 20)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 70.5,
+     "y": 41.3,
+     "taille": 13.1,
+     "graisse": "600",
+     "largeurMax": 18,
+     "couleur": "rgb(178, 200, 206)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "RSI": {
+  "nom": "RSI",
+  "genre": "bouton",
+  "police": "Goldman",
+  "etats": {
+   "off": {
+    "image": "rsi-off.webp",
+    "icone": {
+     "x": 31.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(206, 188, 162)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 66,
+     "y": 41.2,
+     "taille": 12.15,
+     "graisse": "400",
+     "largeurMax": 27,
+     "couleur": "rgb(206, 188, 162)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "rsi-on.webp",
+    "icone": {
+     "x": 31.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(20, 15, 6)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 66,
+     "y": 41.2,
+     "taille": 16.2,
+     "graisse": "400",
+     "largeurMax": 27,
+     "couleur": "rgb(20, 15, 6)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "rsi-on.webp",
+    "icone": {
+     "x": 31.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(20, 15, 6)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 66,
+     "y": 41.2,
+     "taille": 16.2,
+     "graisse": "400",
+     "largeurMax": 27,
+     "couleur": "rgb(20, 15, 6)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "rsi-off.webp",
+    "icone": {
+     "x": 31.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(206, 188, 162)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 66,
+     "y": 41.2,
+     "taille": 16.2,
+     "graisse": "400",
+     "largeurMax": 27,
+     "couleur": "rgb(206, 188, 162)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "rsi-on.webp",
+    "icone": {
+     "x": 31.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(20, 15, 6)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 66,
+     "y": 41.2,
+     "taille": 12.15,
+     "graisse": "400",
+     "largeurMax": 27,
+     "couleur": "rgb(20, 15, 6)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "rsi-off.webp",
+    "icone": {
+     "x": 31.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(206, 188, 162)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 66,
+     "y": 41.2,
+     "taille": 12.15,
+     "graisse": "400",
+     "largeurMax": 27,
+     "couleur": "rgb(206, 188, 162)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "rsi-sans-donnee.webp",
+    "icone": {
+     "x": 31.5,
+     "y": 40.5,
+     "taille": 22,
+     "couleur": "rgb(206, 188, 162)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 66,
+     "y": 41.2,
+     "taille": 14.58,
+     "graisse": "400",
+     "largeurMax": 27,
+     "couleur": "rgb(206, 188, 162)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "BANU": {
+  "nom": "Banu",
+  "genre": "bouton",
+  "police": "Tektur",
+  "etats": {
+   "off": {
+    "image": "banu-off.webp",
+    "icone": {
+     "x": 35,
+     "y": 40.3,
+     "taille": 24,
+     "couleur": "rgb(206, 178, 160)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 68.3,
+     "y": 42.3,
+     "taille": 10.46,
+     "graisse": "600",
+     "largeurMax": 18.5,
+     "couleur": "rgb(206, 178, 160)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "banu-on.webp",
+    "icone": {
+     "x": 35,
+     "y": 40.3,
+     "taille": 24,
+     "couleur": "rgb(20, 11, 6)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 68.3,
+     "y": 42.3,
+     "taille": 13,
+     "graisse": "600",
+     "largeurMax": 18.5,
+     "couleur": "rgb(255, 192, 154)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "banu-on.webp",
+    "icone": {
+     "x": 35,
+     "y": 40.3,
+     "taille": 24,
+     "couleur": "rgb(20, 11, 6)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 68.3,
+     "y": 42.3,
+     "taille": 13,
+     "graisse": "600",
+     "largeurMax": 18.5,
+     "couleur": "rgb(255, 192, 154)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "banu-off.webp",
+    "icone": {
+     "x": 35,
+     "y": 40.3,
+     "taille": 24,
+     "couleur": "rgb(206, 178, 160)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 68.3,
+     "y": 42.3,
+     "taille": 13,
+     "graisse": "600",
+     "largeurMax": 18.5,
+     "couleur": "rgb(206, 178, 160)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "banu-on.webp",
+    "icone": {
+     "x": 35,
+     "y": 40.3,
+     "taille": 24,
+     "couleur": "rgb(20, 11, 6)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 68.3,
+     "y": 42.3,
+     "taille": 10.46,
+     "graisse": "600",
+     "largeurMax": 18.5,
+     "couleur": "rgb(255, 192, 154)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "banu-off.webp",
+    "icone": {
+     "x": 35,
+     "y": 40.3,
+     "taille": 24,
+     "couleur": "rgb(206, 178, 160)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 68.3,
+     "y": 42.3,
+     "taille": 10.46,
+     "graisse": "600",
+     "largeurMax": 18.5,
+     "couleur": "rgb(206, 178, 160)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "banu-sans-donnee.webp",
+    "icone": {
+     "x": 35,
+     "y": 40.3,
+     "taille": 24,
+     "couleur": "rgb(206, 178, 160)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 68.3,
+     "y": 42.3,
+     "taille": 12.03,
+     "graisse": "600",
+     "largeurMax": 18.5,
+     "couleur": "rgb(206, 178, 160)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "GAMA": {
+  "nom": "Gatac",
+  "genre": "bouton",
+  "police": "Montserrat",
+  "etats": {
+   "off": {
+    "image": "gama-off.webp",
+    "icone": {
+     "x": 50,
+     "y": 32.5,
+     "taille": 21,
+     "couleur": "rgb(197, 180, 206)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 50,
+     "y": 51.5,
+     "taille": 12.76,
+     "graisse": "600",
+     "largeurMax": 27,
+     "couleur": "rgb(197, 180, 206)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "gama-on.webp",
+    "icone": {
+     "x": 50,
+     "y": 32.5,
+     "taille": 21,
+     "couleur": "rgb(18, 12, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 50,
+     "y": 51.5,
+     "taille": 12.76,
+     "graisse": "600",
+     "largeurMax": 27,
+     "couleur": "rgb(17, 12, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "gama-on.webp",
+    "icone": {
+     "x": 50,
+     "y": 32.5,
+     "taille": 21,
+     "couleur": "rgb(18, 12, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 50,
+     "y": 51.5,
+     "taille": 12.76,
+     "graisse": "600",
+     "largeurMax": 27,
+     "couleur": "rgb(17, 12, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "gama-off.webp",
+    "icone": {
+     "x": 50,
+     "y": 32.5,
+     "taille": 21,
+     "couleur": "rgb(197, 180, 206)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 50,
+     "y": 51.5,
+     "taille": 12.76,
+     "graisse": "600",
+     "largeurMax": 27,
+     "couleur": "rgb(197, 180, 206)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "gama-on.webp",
+    "icone": {
+     "x": 50,
+     "y": 32.5,
+     "taille": 21,
+     "couleur": "rgb(18, 12, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 50,
+     "y": 51.5,
+     "taille": 12.76,
+     "graisse": "600",
+     "largeurMax": 27,
+     "couleur": "rgb(17, 12, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "gama-off.webp",
+    "icone": {
+     "x": 50,
+     "y": 32.5,
+     "taille": 21,
+     "couleur": "rgb(197, 180, 206)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 50,
+     "y": 51.5,
+     "taille": 12.76,
+     "graisse": "600",
+     "largeurMax": 27,
+     "couleur": "rgb(197, 180, 206)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "gama-sans-donnee.webp",
+    "icone": {
+     "x": 50,
+     "y": 32.5,
+     "taille": 21,
+     "couleur": "rgb(197, 180, 206)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 50,
+     "y": 51.5,
+     "taille": 12.76,
+     "graisse": "600",
+     "largeurMax": 27,
+     "couleur": "rgb(197, 180, 206)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "CRUS": {
+  "nom": "Crusader",
+  "genre": "levier",
+  "police": "Barlow Condensed",
+  "etats": {
+   "off": {
+    "image": "crus-off.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(172, 202, 206)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 19.04,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(172, 202, 206)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "crus-on.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(10, 19, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 19.04,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(10, 19, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "crus-on.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(10, 19, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 19.04,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(10, 19, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "crus-vers-on-eteint.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(172, 202, 206)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 19.04,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(172, 202, 206)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "crus-vers-off-allume.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(10, 19, 20)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 19.04,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(10, 19, 20)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "crus-off.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(172, 202, 206)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 19.04,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(172, 202, 206)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "crus-sans-donnee.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(172, 202, 206)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 19.04,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(172, 202, 206)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "MISC": {
+  "nom": "MISC",
+  "genre": "bouton",
+  "police": "Barlow Condensed",
+  "etats": {
+   "off": {
+    "image": "misc-off.webp",
+    "icone": {
+     "x": 30.5,
+     "y": 40.5,
+     "taille": 23,
+     "couleur": "rgb(206, 204, 164)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 22.4,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(206, 204, 164)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "misc-on.webp",
+    "icone": {
+     "x": 30.5,
+     "y": 40.5,
+     "taille": 23,
+     "couleur": "rgb(20, 20, 7)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 22.4,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(20, 20, 7)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "misc-on.webp",
+    "icone": {
+     "x": 30.5,
+     "y": 40.5,
+     "taille": 23,
+     "couleur": "rgb(20, 20, 7)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 22.4,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(20, 20, 7)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "misc-off.webp",
+    "icone": {
+     "x": 30.5,
+     "y": 40.5,
+     "taille": 23,
+     "couleur": "rgb(206, 204, 164)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 22.4,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(206, 204, 164)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "misc-on.webp",
+    "icone": {
+     "x": 30.5,
+     "y": 40.5,
+     "taille": 23,
+     "couleur": "rgb(20, 20, 7)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 22.4,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(20, 20, 7)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "misc-off.webp",
+    "icone": {
+     "x": 30.5,
+     "y": 40.5,
+     "taille": 23,
+     "couleur": "rgb(206, 204, 164)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 22.4,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(206, 204, 164)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "misc-sans-donnee.webp",
+    "icone": {
+     "x": 30.5,
+     "y": 40.5,
+     "taille": 23,
+     "couleur": "rgb(206, 204, 164)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 65.5,
+     "y": 41.2,
+     "taille": 20.95,
+     "graisse": "600",
+     "largeurMax": 29,
+     "couleur": "rgb(206, 204, 164)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "ESPR": {
+  "nom": "Esperia",
+  "genre": "bouton",
+  "police": "Rajdhani",
+  "etats": {
+   "off": {
+    "image": "espr-off.webp",
+    "icone": {
+     "x": 50,
+     "y": 33,
+     "taille": 23,
+     "couleur": "rgb(206, 165, 162)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 50,
+     "y": 53,
+     "taille": 16.8,
+     "graisse": "700",
+     "largeurMax": 36,
+     "couleur": "rgb(206, 165, 162)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "espr-on.webp",
+    "icone": {
+     "x": 50,
+     "y": 33,
+     "taille": 23,
+     "couleur": "rgb(20, 8, 6)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 50,
+     "y": 53,
+     "taille": 16.8,
+     "graisse": "700",
+     "largeurMax": 36,
+     "couleur": "rgb(20, 7, 6)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "espr-on.webp",
+    "icone": {
+     "x": 50,
+     "y": 33,
+     "taille": 23,
+     "couleur": "rgb(20, 8, 6)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 50,
+     "y": 53,
+     "taille": 16.8,
+     "graisse": "700",
+     "largeurMax": 36,
+     "couleur": "rgb(20, 7, 6)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "espr-off.webp",
+    "icone": {
+     "x": 50,
+     "y": 33,
+     "taille": 23,
+     "couleur": "rgb(206, 165, 162)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 50,
+     "y": 53,
+     "taille": 16.8,
+     "graisse": "700",
+     "largeurMax": 36,
+     "couleur": "rgb(206, 165, 162)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "espr-on.webp",
+    "icone": {
+     "x": 50,
+     "y": 33,
+     "taille": 23,
+     "couleur": "rgb(20, 8, 6)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 50,
+     "y": 53,
+     "taille": 16.8,
+     "graisse": "700",
+     "largeurMax": 36,
+     "couleur": "rgb(20, 7, 6)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "espr-off.webp",
+    "icone": {
+     "x": 50,
+     "y": 33,
+     "taille": 23,
+     "couleur": "rgb(206, 165, 162)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 50,
+     "y": 53,
+     "taille": 16.8,
+     "graisse": "700",
+     "largeurMax": 36,
+     "couleur": "rgb(206, 165, 162)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "espr-sans-donnee.webp",
+    "icone": {
+     "x": 50,
+     "y": 33,
+     "taille": 23,
+     "couleur": "rgb(206, 165, 162)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 50,
+     "y": 53,
+     "taille": 16.8,
+     "graisse": "700",
+     "largeurMax": 36,
+     "couleur": "rgb(206, 165, 162)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "GRIN": {
+  "nom": "Greycat",
+  "genre": "curseur",
+  "police": "Orbitron",
+  "etats": {
+   "off": {
+    "image": "grin-off.webp",
+    "icone": {
+     "x": 29.5,
+     "y": 39.8,
+     "taille": 21,
+     "couleur": "rgb(20, 15, 5)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 70.4,
+     "y": 41.6,
+     "taille": 12.8,
+     "graisse": "700",
+     "largeurMax": 33,
+     "couleur": "rgb(188, 176, 143)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "grin-on.webp",
+    "icone": {
+     "x": 70.5,
+     "y": 39.8,
+     "taille": 21,
+     "couleur": "rgb(20, 15, 5)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 30,
+     "y": 41.6,
+     "taille": 12.8,
+     "graisse": "700",
+     "largeurMax": 33,
+     "couleur": "rgb(18, 14, 5)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "grin-on.webp",
+    "icone": {
+     "x": 70.5,
+     "y": 39.8,
+     "taille": 21,
+     "couleur": "rgb(20, 15, 5)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 30,
+     "y": 41.6,
+     "taille": 12.8,
+     "graisse": "700",
+     "largeurMax": 33,
+     "couleur": "rgb(18, 14, 5)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "grin-vers-on-eteint.webp",
+    "icone": {
+     "x": 70.5,
+     "y": 39.8,
+     "taille": 21,
+     "couleur": "rgb(20, 15, 5)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 30,
+     "y": 41.6,
+     "taille": 12.8,
+     "graisse": "700",
+     "largeurMax": 33,
+     "couleur": "rgb(188, 176, 143)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "grin-vers-off-allume.webp",
+    "icone": {
+     "x": 29.5,
+     "y": 39.8,
+     "taille": 21,
+     "couleur": "rgb(20, 15, 5)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 70.4,
+     "y": 41.6,
+     "taille": 12.8,
+     "graisse": "700",
+     "largeurMax": 33,
+     "couleur": "rgb(18, 14, 5)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "grin-off.webp",
+    "icone": {
+     "x": 29.5,
+     "y": 39.8,
+     "taille": 21,
+     "couleur": "rgb(20, 15, 5)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 70.4,
+     "y": 41.6,
+     "taille": 12.8,
+     "graisse": "700",
+     "largeurMax": 33,
+     "couleur": "rgb(188, 176, 143)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "grin-sans-donnee.webp",
+    "icone": {
+     "x": 50,
+     "y": 39.8,
+     "taille": 21,
+     "couleur": "rgb(217, 214, 189)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 80,
+     "y": 41.6,
+     "taille": 6.86,
+     "graisse": "700",
+     "largeurMax": 15,
+     "couleur": "rgb(188, 176, 143)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "TMBL": {
+  "nom": "Tumbril",
+  "genre": "levier",
+  "police": "Electrolize",
+  "etats": {
+   "off": {
+    "image": "tmbl-off.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(206, 200, 173)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 15.43,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(206, 200, 173)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "tmbl-on.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(20, 19, 10)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 16.49,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(20, 18, 10)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "tmbl-on.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(20, 19, 10)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 16.49,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(20, 18, 10)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "tmbl-vers-on-eteint.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(206, 200, 173)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 16.49,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(206, 200, 173)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "tmbl-vers-off-allume.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(20, 19, 10)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 15.43,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(20, 18, 10)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "tmbl-off.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(206, 200, 173)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 15.43,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(206, 200, 173)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "tmbl-sans-donnee.webp",
+    "icone": {
+     "x": 77.5,
+     "y": 29,
+     "taille": 24,
+     "couleur": "rgb(206, 200, 173)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 77.5,
+     "y": 55.5,
+     "taille": 14.49,
+     "graisse": "400",
+     "largeurMax": 29,
+     "couleur": "rgb(206, 200, 173)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "XNAA": {
+  "nom": "Aopoa",
+  "genre": "bouton",
+  "police": "Jura",
+  "etats": {
+   "off": {
+    "image": "xnaa-off.webp",
+    "icone": {
+     "x": 76.5,
+     "y": 33,
+     "taille": 19,
+     "couleur": "rgb(165, 199, 196)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 76.5,
+     "y": 53,
+     "taille": 13.46,
+     "graisse": "700",
+     "largeurMax": 25,
+     "couleur": "rgb(165, 199, 196)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "xnaa-on.webp",
+    "icone": {
+     "x": 76.5,
+     "y": 33,
+     "taille": 19,
+     "couleur": "rgb(164, 239, 232)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 76.5,
+     "y": 53,
+     "taille": 14,
+     "graisse": "700",
+     "largeurMax": 25,
+     "couleur": "rgb(164, 239, 232)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "xnaa-on.webp",
+    "icone": {
+     "x": 76.5,
+     "y": 33,
+     "taille": 19,
+     "couleur": "rgb(164, 239, 232)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 76.5,
+     "y": 53,
+     "taille": 14,
+     "graisse": "700",
+     "largeurMax": 25,
+     "couleur": "rgb(164, 239, 232)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "xnaa-off.webp",
+    "icone": {
+     "x": 76.5,
+     "y": 33,
+     "taille": 19,
+     "couleur": "rgb(165, 199, 196)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 76.5,
+     "y": 53,
+     "taille": 14,
+     "graisse": "700",
+     "largeurMax": 25,
+     "couleur": "rgb(165, 199, 196)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "xnaa-on.webp",
+    "icone": {
+     "x": 76.5,
+     "y": 33,
+     "taille": 19,
+     "couleur": "rgb(164, 239, 232)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 76.5,
+     "y": 53,
+     "taille": 13.46,
+     "graisse": "700",
+     "largeurMax": 25,
+     "couleur": "rgb(164, 239, 232)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "xnaa-off.webp",
+    "icone": {
+     "x": 76.5,
+     "y": 33,
+     "taille": 19,
+     "couleur": "rgb(165, 199, 196)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 76.5,
+     "y": 53,
+     "taille": 13.46,
+     "graisse": "700",
+     "largeurMax": 25,
+     "couleur": "rgb(165, 199, 196)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "xnaa-sans-donnee.webp",
+    "icone": {
+     "x": 76.5,
+     "y": 33,
+     "taille": 19,
+     "couleur": "rgb(165, 199, 196)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 76.5,
+     "y": 53,
+     "taille": 11.67,
+     "graisse": "700",
+     "largeurMax": 25,
+     "couleur": "rgb(165, 199, 196)",
+     "opacite": 0.75
+    }
+   }
+  }
+ },
+ "VNCL": {
+  "nom": "Vanduul",
+  "genre": "bouton",
+  "police": "Iceberg",
+  "etats": {
+   "off": {
+    "image": "vncl-off.webp",
+    "icone": {
+     "x": 34.5,
+     "y": 72.3,
+     "taille": 15,
+     "couleur": "rgb(206, 170, 159)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 60.5,
+     "y": 72.9,
+     "taille": 16.24,
+     "graisse": "400",
+     "largeurMax": 30,
+     "couleur": "rgb(206, 170, 159)",
+     "opacite": 1
+    }
+   },
+   "on": {
+    "image": "vncl-on.webp",
+    "icone": {
+     "x": 34.5,
+     "y": 72.3,
+     "taille": 15,
+     "couleur": "rgb(255, 175, 150)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 60.5,
+     "y": 72.9,
+     "taille": 16.24,
+     "graisse": "400",
+     "largeurMax": 30,
+     "couleur": "rgb(255, 175, 150)",
+     "opacite": 1
+    }
+   },
+   "vers-on-allume": {
+    "image": "vncl-on.webp",
+    "icone": {
+     "x": 34.5,
+     "y": 72.3,
+     "taille": 15,
+     "couleur": "rgb(255, 175, 150)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 60.5,
+     "y": 72.9,
+     "taille": 16.24,
+     "graisse": "400",
+     "largeurMax": 30,
+     "couleur": "rgb(255, 175, 150)",
+     "opacite": 1
+    }
+   },
+   "vers-on-eteint": {
+    "image": "vncl-off.webp",
+    "icone": {
+     "x": 34.5,
+     "y": 72.3,
+     "taille": 15,
+     "couleur": "rgb(206, 170, 159)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "ON",
+     "x": 60.5,
+     "y": 72.9,
+     "taille": 16.24,
+     "graisse": "400",
+     "largeurMax": 30,
+     "couleur": "rgb(206, 170, 159)",
+     "opacite": 1
+    }
+   },
+   "vers-off-allume": {
+    "image": "vncl-on.webp",
+    "icone": {
+     "x": 34.5,
+     "y": 72.3,
+     "taille": 15,
+     "couleur": "rgb(255, 175, 150)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 60.5,
+     "y": 72.9,
+     "taille": 16.24,
+     "graisse": "400",
+     "largeurMax": 30,
+     "couleur": "rgb(255, 175, 150)",
+     "opacite": 1
+    }
+   },
+   "vers-off-eteint": {
+    "image": "vncl-off.webp",
+    "icone": {
+     "x": 34.5,
+     "y": 72.3,
+     "taille": 15,
+     "couleur": "rgb(206, 170, 159)",
+     "opacite": 1
+    },
+    "mot": {
+     "texte": "OFF",
+     "x": 60.5,
+     "y": 72.9,
+     "taille": 16.24,
+     "graisse": "400",
+     "largeurMax": 30,
+     "couleur": "rgb(206, 170, 159)",
+     "opacite": 1
+    }
+   },
+   "sans-donnee": {
+    "image": "vncl-sans-donnee.webp",
+    "icone": {
+     "x": 34.5,
+     "y": 72.3,
+     "taille": 15,
+     "couleur": "rgb(206, 170, 159)",
+     "opacite": 0.42
+    },
+    "mot": {
+     "texte": "- - -",
+     "x": 60.5,
+     "y": 72.9,
+     "taille": 16.24,
+     "graisse": "400",
+     "largeurMax": 30,
+     "couleur": "rgb(206, 170, 159)",
+     "opacite": 0.75
+    }
+   }
+  }
+ }
+}
