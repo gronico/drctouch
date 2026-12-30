@@ -441,7 +441,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-toggle[data-state="deploying"] .dk-state, .dk-toggle[data-state="retracting"] .dk-state { fill: var(--on-state); }
 .dk-toggle[data-state="na"], .dk-toggle[data-state="unknown"] { opacity: .5; }
 .dk-toggle[data-state="na"] .dk-lamp-box, .dk-toggle[data-state="unknown"] .dk-lamp-box { stroke-dasharray: 3 3; }
-/* Interrupteur à bascule (bascule, deck-keys.js) : l'état se lit à la place du basculeur et au mot, pas seulement à la couleur. */
+/* Interrupteur à bascule (bascule, deck-keys.js) : l'état se lit à la position, au voyant et au mot, pas seulement à la couleur. */
 /* En mouvement : l'image au voyant allumé clignote sur celle au voyant éteint. */
 .dk-lit { animation: dk-lit 1s steps(1) infinite; } @keyframes dk-lit { 50% { opacity: 0; } }
 .dk-bascule:not([data-state="on"]) + .dk-wide-name { opacity: .78; }
