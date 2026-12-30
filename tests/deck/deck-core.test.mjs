@@ -639,6 +639,11 @@ test("boucliers par face : ordre du jeu, deux faces, une seule, rien ; l'arc se 
   assert.deepEqual([1, 0.7, 0.696, 0.69, 0.25, 0.24, 0, null].map((v) => D.shieldArc(v).level), ["", "", "", "warning", "warning", "danger", "danger", ""], "seuils sur le nombre affiché");
 });
 
+test("niveau d'un bouclier : MAX à 100 %, sauf avec un seul bouclier", () => {
+  assert.deepEqual([1, 0.996, 0.99, 0.5, 0, null].map((v) => D.shieldText(v, 4)), ["MAX", "MAX", "99%", "50%", "0%", D.NO_DATA]);
+  assert.equal(D.shieldText(1, 2), "MAX"); assert.equal(D.shieldText(1, 1), "100%"); assert.equal(D.shieldText(null, 0), D.NO_DATA); assert.equal(D.shieldArc(1).dash, "100 200", "arc plein");
+});
+
 test("contre-mesures : leurres et bruit restants, null sans donnée", () => {
   const c = (type, amount) => ({ type, amount });
   assert.deepEqual(D.countermeasures([c("DECOY", 24), c("NOISE", 2)]), { decoy: 24, noise: 2 });

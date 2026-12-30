@@ -196,7 +196,7 @@ try {
   await settle(() => page.evaluate(() => { const r = (x) => x.getBoundingClientRect(), box = r(document.querySelector(".dk-shields")), keys = [...document.querySelectorAll(".dk-shields-key")].map(r);
     const notes = [...document.querySelectorAll(".dk-shields-note, .dk-shields-total")].map(r), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
     return { n: keys.length, small: keys.some((k) => k.width < 44 || k.height < 44), out: [...keys, ...notes].some((k) => k.left < box.left - 1 || k.right > box.right + 1 || k.top < box.top - 1 || k.bottom > box.bottom + 1),
-      over: keys.some((k) => notes.some((n) => hit(k, n))), values: [...document.querySelectorAll(".dk-shields-value")].filter((t) => /^\d+%$/.test(t.textContent)).length }; }),
+      over: keys.some((k) => notes.some((n) => hit(k, n))), values: [...document.querySelectorAll(".dk-shields-value")].filter((t) => /^(\d+%|MAX)$/.test(t.textContent)).length }; }),
   (s) => s.n === 5 && !s.small && !s.out && !s.over && s.values === 5, "écran des boucliers");
   const shieldKeys = await page.evaluate(async () => { const ws = app.ws, send = ws.send, out = []; ws.send = (m) => { out.push(JSON.parse(m)); };
     try { for (const b of document.querySelectorAll(".dk-shields-key")) { b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 7 })); b.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 7 })); b.click(); await new Promise((f) => setTimeout(f, 60)); } } finally { ws.send = send; }

@@ -810,7 +810,7 @@ const KEY_KINDS = {
     const reset = key(466, 8, 48, "Boucliers : tout remettre à égalité", k.reset);
     reset.node.style.setProperty("left", "auto"); reset.node.style.setProperty("right", "1.5%"); // garde son coin quand elle fait 44 px sur un petit écran
     sv("path", { d: "M18.6 8.2A8 8 0 1 0 20 12M19.4 3.4V8.6H14.2" }, reset.icon);
-    const zones = [...faces.map((f) => f.plus), reset], percent = (v) => (v === null ? DeckCore.NO_DATA : Math.round(v * 100) + "%");
+    const zones = [...faces.map((f) => f.plus), reset];
     stage.append(ship.node, svg, ...zones.map((z) => z.node));
     box.append(stage);
     return { svg: box, title: "Boucliers", zones, update(rc) {
@@ -820,11 +820,11 @@ const KEY_KINDS = {
         const f = faces[i], a = DeckCore.shieldArc(now[id]);
         setAttr(f.arc, "stroke-dasharray", a.dash); setAttr(f.arc, "stroke-dashoffset", a.offset);
         setAttr(f.g, "data-level", a.level);
-        fitText(f.val, percent(now[id]), 25, 88);
-        setAttr(f.plus.node, "aria-label", `Bouclier ${f.word} : ${percent(now[id])}, renforcer`);
+        fitText(f.val, DeckCore.shieldText(now[id], now.count), 25, 88);
+        setAttr(f.plus.node, "aria-label", `Bouclier ${f.word} : ${DeckCore.shieldText(now[id], now.count)}, renforcer`);
       });
       const level = typeof all === "number" ? Math.max(0, Math.min(1, all)) : now.count === 1 ? now.front : null;
-      fitText(value, percent(level), 27, 78);
+      fitText(value, DeckCore.shieldText(level, 1), 27, 78); // le total reste en pourcentage
       setAttr(total, "data-level", DeckCore.shieldArc(level).level);
       ship.update(rc.values["vehicle.class_name"], rc.values["vehicle.name"]);
     } };

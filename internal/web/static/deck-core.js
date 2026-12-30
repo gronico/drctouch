@@ -323,6 +323,12 @@
     const v = (Array.isArray(list) ? list : []).slice(0, 4).map((x) => (typeof x === "number" && Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : null));
     return { count: v.length, ...Object.fromEntries(FACES.map((f, i) => [f, v.length === 1 ? v[0] : v[i] ?? null])) };
   }
+  // Niveau d'un bouclier, écrit : le jeu s'arrête à 1, même renforcé au-delà ; « MAX » donc, sauf avec un seul bouclier, où rien ne se répartit.
+  function shieldText(v, count) {
+    if (v === null) return NO_DATA;
+    const p = Math.round(v * 100);
+    return p >= 100 && count > 1 ? "MAX" : p + "%";
+  }
   // Un arc se vide de ses deux bouts vers son milieu : « stroke-dasharray » et « stroke-dashoffset » d'un tracé long de 100. Presque vide, il
   // reste une petite barre au centre ; clair, puis orange sous 70 %, rouge sous 25 %.
   function shieldArc(v) {
@@ -725,7 +731,7 @@
   }
 
   const api = { NO_DATA, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, FACES, shieldFaces, shieldArc, countermeasures, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, hasTabs, keySize, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, FACES, shieldFaces, shieldText, shieldArc, countermeasures, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, hasTabs, keySize, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

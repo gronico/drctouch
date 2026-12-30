@@ -507,10 +507,11 @@ test("écran des boucliers (Tablette) : un arc et un « + » par face, ↻, nive
   assert.ok(!r.press && !r.long, "le cadre ne fait rien"); assert.deepEqual([...r.zones].map((z) => z.press().button), ["shield_front", "shield_back", "shield_left", "shield_right", "shield_reset"]);
   assert.ok(r.zones.every((z) => !z.long && !z.slide && z.node.getAttribute("aria-label")));
   const show = (v) => { r.update(reader(v).rc); return [box.getAttribute("data-faces"), ...box.all("dk-shields-value").map((t) => t.textContent)].join(" "); };
-  assert.equal(show({ [F]: [1, 0.62, 0.2, 0], [L]: 0.455 }), "4 100% 62% 20% 0% 46%", "avant, arrière, gauche, droite, total");
+  assert.equal(show({ [F]: [1, 0.62, 0.2, 0], [L]: 0.455 }), "4 MAX 62% 20% 0% 46%", "avant, arrière, gauche, droite, total");
   assert.deepEqual(box.all("dk-shields-face").map((g) => g.getAttribute("data-level")), ["", "warning", "danger", "danger"]);
   assert.match(r.zones[1].node.getAttribute("aria-label"), /arrière : 62%/);
-  assert.equal(show({ [F]: [0.5, 0.4], [L]: 0.45 }), "2 50% 40% — — 45%"); assert.equal(show({ [F]: [0.8] }), "1 80% 80% 80% 80% 80%"); assert.equal(show({}), "0 — — — — —");
+  assert.equal(show({ [F]: [0.5, 0.4], [L]: 0.45 }), "2 50% 40% — — 45%"); assert.equal(show({ [F]: [1], [L]: 1 }), "1 100% 100% 100% 100% 100%", "un seul bouclier"); assert.equal(show({ [F]: [1, 1], [L]: 1 }), "2 MAX MAX — — 100%", "le total reste en pourcentage");
+  assert.equal(show({ [F]: [0.8] }), "1 80% 80% 80% 80% 80%"); assert.equal(show({}), "0 — — — — —");
   assert.deepEqual(box.all("dk-shields-name").map((t) => t.textContent), ["AVANT", "ARRIÈRE", "GAUCHE", "DROITE", "TOTAL"]);
   r.update(reader({ "vehicle.class_name": "ANVL_Arrow", "vehicle.name": "Arrow" }).rc); assert.equal(tops.at(-1)[0], "ANVL_ArrowArrow", "le vaisseau piloté");
 });
