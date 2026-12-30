@@ -355,7 +355,7 @@ test("geste repris par le système (pointercancel) : annulé", () => {
   assert.equal(result(p), "annulé sdk:eject");
 });
 
-test("boutons hors du Deck (Vaisseau, Diagnostic) : mêmes règles", () => {
+test("boutons hors du Deck (Diagnostic) : mêmes règles", () => {
   const p = open();
   let b = p.button({ button: "eject" });
   b.down();

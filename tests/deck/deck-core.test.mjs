@@ -392,6 +392,8 @@ test("repli de Mobile page debout : 3×9, chaque bloc de trois colonnes sous le 
   for (const [i, p] of tall.pages.entries()) {
     const at = new Set(p.keys.map((k) => k.x + "," + k.y));
     assert.equal(at.size, mobile.pages[i].keys.length, p.name);
+    assert.deepEqual([p.cards, p.groups], [mobile.pages[i].cards, mobile.pages[i].groups], p.name + " : cartes et groupes gardés");
+    if (p.cards) assert.deepEqual([D.gridRows(tall, p), ...p.keys.map((k) => k.x + "," + k.y)], [3, "0,0", "1,0", "2,0", "0,1", "1,1", "2,2"], p.name + " : les cartes juste sous les touches");
     assert.deepEqual(D.pageGrid(tall, p), p.name === "Ship" ? { columns: 5, rows: 8 } : { columns: 3, rows: 9 }, p.name); // BORD, avec sa rangée Mode OP : deux blocs de cinq colonnes
     if (p.folder) assert.ok(!at.has("0,0"), `${p.name} : RETOUR`);
   }
@@ -408,9 +410,10 @@ test("page gardée d'un modèle à l'autre : la même, sinon celle d'où vient l
   for (const p of model("tablette").pages) assert.equal(page("mobile", p.name), p.name);
   assert.equal(page("mobile", "Settings"), "Settings");
   assert.equal(page("tablette", "Settings"), "Ship", "RÉGLAGES n'est que sur Mobile : BORD");
-  assert.equal(page("tablette", "Emotes"), "On Foot");
   for (const id of ["tablette", "mobile"]) {
     assert.equal(page(id, "Social"), "On Foot", "SOCIAL, retirée mais gardée par l'appareil");
+    for (const gone of ["Emotes", "Signal", "Happy", "Hostile", "Mood"]) assert.equal(page(id, gone), "On Foot", gone + ", sous les touches d'À PIED");
+    assert.equal(page(id, "VR"), "Misc", "VR, sur DIVERS");
     for (const gone of ["Mining", "Salvage", "Scanning"]) assert.equal(page(id, gone), "Ship", gone + ", réunie avec BORD");
   }
   assert.equal(D.pageOf([plus], plus, "Mining").name, "Mining", "deck.json personnalisé qui l'a encore");
@@ -420,13 +423,31 @@ test("page gardée d'un modèle à l'autre : la même, sinon celle d'où vient l
 
 test("onglet allumé : la page, ou celle d'où vient le dossier, même imbriqué", () => {
   const tab = (id, name) => { const m = deck.decks.find((d) => d.id === id); return D.tabOf(m, m.pages.find((p) => p.name === name)); };
-  assert.equal(tab("mobile", "Signal"), "On Foot", "ÉMOTES > SIGNES");
-  assert.equal(tab("mobile", "VR"), "On Foot");
-  assert.equal(tab("tablette", "Signal"), "On Foot");
+  const own = { pages: [{ name: "A" }, { name: "B", folder: true, parent: "A" }, { name: "C", folder: true, parent: "B" }] };
+  assert.equal(D.tabOf(own, own.pages[2]), "A", "dossier dans un dossier (deck.json personnalisé)");
+  for (const id of ["tablette", "mobile"]) assert.equal(tab(id, "Misc"), "Misc", "DIVERS a son onglet");
   assert.equal(tab("mobile", "Settings"), "Ship");
   assert.equal(tab("mobile", "Flight"), "Flight");
   const loop = { pages: [{ name: "A", folder: true, parent: "B" }, { name: "B", folder: true, parent: "A" }] };
   assert.ok(D.tabOf(loop, loop.pages[0]), "deck.json personnalisé en boucle : pas de blocage");
+});
+
+test("groupes d'émotes et cartes : les rangées dessinées et la place des touches", () => {
+  for (const m of deck.decks) for (const portrait of m.fold ? [false, true] : [false]) {
+    const model = D.fold(m, portrait), foot = model.pages.find((p) => p.name === "On Foot"), misc = model.pages.find((p) => p.name === "Misc"), size = D.pageGrid(model, foot);
+    const top = D.keyRows(foot), taken = new Set(foot.keys.map((k) => k.y));
+    assert.equal(top, Math.max(...taken) + 1);
+    assert.equal(D.gridRows(model, foot), size.rows, "À PIED garde sa grille");
+    assert.ok(D.gridRows(model, misc) < D.pageGrid(model, misc).rows, "DIVERS : les cartes suivent ses touches");
+    assert.deepEqual(foot.groups.map((g) => g.name + " " + g.keys.length), ["Signal 11", "Happy 9", "Hostile 6", "Mood 8"]);
+    for (const g of foot.groups) {
+      const keys = D.groupKeys(foot, size.columns, g);
+      assert.deepEqual(keys.map((k) => k.x + "," + k.y), g.keys.map((_, i) => i % size.columns + "," + (top + Math.floor(i / size.columns))), g.name);
+      if (m.id === "tablette") assert.ok(keys.at(-1).y < size.rows, g.name + " : dans l'écran, sans défiler");
+      assert.equal(g.keys[0].x, undefined, "deck.json n'est pas modifié");
+    }
+  }
+  assert.equal(D.keyRows({ keys: [] }), 1); assert.equal(D.keyRows({ keys: [{ y: 1, h: 2 }] }), 3, "touche haute");
 });
 
 test("performance : une page entière lue et mise en forme en moins de 2 ms", () => {
@@ -466,7 +487,7 @@ test("libellés en français (scripts/stardeck-fr.json appliqué à deck.json)",
     assert.equal(a.label, fr.actions[name], `action ${name}`);
     assert.ok(Object.values(fr.categories).includes(a.category), `catégorie ${a.category}`);
   }
-  for (const m of deck.decks) for (const p of m.pages) assert.equal(p.label, fr.pages[p.name], `page ${p.name}`);
+  for (const m of deck.decks) for (const p of m.pages) for (const x of [p, ...(p.groups || [])]) assert.equal(x.label, fr.pages[x.name], `page ou groupe ${x.name}`);
   // Un libellé de touche tient sur la touche (fitText réduit la police au-delà).
   for (const t of [...Object.values(fr.actions), ...Object.values(fr.fields).map((x) => x.label)]) assert.ok(t.length <= 10, `libellé trop long : ${t}`);
 });
@@ -484,7 +505,7 @@ test("icônes : adresse servie, et rien hors du dossier", () => {
   }
 });
 
-test("icônes : chaque action, interrupteur et dossier de deck.json a son fichier", () => {
+test("icônes : chaque action, interrupteur, dossier et groupe d'émotes de deck.json a son fichier", () => {
   const A = deck.actions;
   assert.equal(D.actionGlyph(A, "v_lights"), "/sc-icons/3-ship/v_lights__icon_common_ship_headlight.svg");
   assert.equal(D.actionGlyph(A, "v_set_refuel_mode"), "/sc-icons/5-modes/v_set_refuel_mode__icon_services_ship2ship_refuel.svg");
@@ -504,14 +525,15 @@ test("icônes : chaque action, interrupteur et dossier de deck.json a son fichie
   assert.notEqual(D.toggleGlyph(F.gear, A), "");
   assert.equal(D.toggleGlyph({}, A), "");
   assert.equal(D.toggleGlyph(undefined, A), "");
-  let folders = 0;
+  let folders = 0, groups = 0;
   for (const d of deck.decks) for (const p of d.pages) {
+    for (const g of p.groups || []) { groups++; assert.ok(existsSync(iconFile(D.iconHref(g.icon))), `${d.id}/${g.name} : ${g.icon}`); }
     if (!p.folder) { assert.equal(p.icon, undefined, `${d.id}/${p.name}`); continue; }
     folders++;
     if (p.name === "Settings") { assert.equal(p.icon, undefined, "RÉGLAGES : dossier de DRCTouch, dessin de dossier sans icône"); continue; }
     assert.ok(p.icon && existsSync(iconFile(D.iconHref(p.icon))), `${d.id}/${p.name} : ${p.icon}`);
   }
-  assert.ok(folders >= 4, `${folders} dossiers`);
+  assert.deepEqual([folders, groups], [1, 8], "RÉGLAGES sur Mobile, quatre groupes sur chaque modèle");
   for (const f of [D.EMBLEM, D.CRIME_SEAL]) assert.ok(existsSync(iconFile(D.iconHref(f))), f);
   assert.ok(existsSync(new URL("LICENSE.md", ICONS)), "licence des visuels de CIG gardée avec les fichiers");
 });

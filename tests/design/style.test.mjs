@@ -136,20 +136,6 @@ test("couleurs de DRCTouch : ni cyan ni bleu, une couleur froide n'existe que da
   }
 });
 
-test("onglets de test : rayures sous le nom, qui reste lisible, onglet ouvert compris", () => {
-  const [, alpha] = css.match(/--test-stripes: repeating-linear-gradient\(135deg, rgba\(255, 88, 71, ([.\d]+)\)/);
-  const over = (bg) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(color("bad").slice(i, i + 2), 16) * alpha + parseInt(bg.slice(i, i + 2), 16) * (1 - alpha)).toString(16).padStart(2, "0")).join("");
-  assert.equal(color("bad").toLowerCase(), "#ff5847", "même rouge que --bad");
-  assert.ok(contrast(color("soft"), over(color("surface"))) >= 4.5, "onglet fermé");
-  assert.ok(contrast(color("on-brand"), over(color("brand"))) >= 4.5, "onglet ouvert");
-  // Habillages : rubans rouges francs, les mêmes partout, nom blanc cerné de noir.
-  const [, ribbon] = themes.match(/button\.tab-test \{ background: repeating-linear-gradient\(135deg, (#[0-9a-f]{6}) 0 7px, transparent 7px 17px\) var\(--rail-bg\); color: #ffffff; text-shadow: 0 0 2px #0b0b0d/);
-  assert.ok(contrast("#ffffff", ribbon) >= 4.5, "nom sur un ruban");
-  for (const skin of NAMES) assert.ok(far(ribbon, stops(painted("rail-bg", skin))[0]) > 100, "rubans visibles : " + skin);
-  const at = (rule) => { const i = css.indexOf(rule); assert.ok(i >= 0, rule); return i; };
-  assert.ok(at("#bar #tabs button.tab-test {") > at('#bar #tabs button[aria-current="page"] {'), "après la règle de l'onglet ouvert, qui effacerait les rayures");
-});
-
 test("aucune ressource distante : les polices des thèmes viennent de DRCTouch", () => {
   const fonts = file("polices.css");
   assert.ok(!/@import|@font-face/.test(css) && !/@import|https?:/.test(fonts));

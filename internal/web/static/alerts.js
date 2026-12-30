@@ -1,5 +1,5 @@
 // DRCTouch : alertes du vaisseau sur tout l'écran et à voix haute, sur toutes les pages (calculs dans
-// alerts-core.js). Réglées par appareil, dans l'onglet Son. Le rouge ne prend aucun toucher : les
+// alerts-core.js). Réglées par appareil, sur DIVERS. Le rouge ne prend aucun toucher : les
 // boutons dessous marchent toujours. La voix est celle de l'appareil : rien ne vient d'Internet.
 "use strict";
 
@@ -57,29 +57,31 @@ function setAlertOption(key, name, on) {
   render();
 }
 
-// Carte de réglage, sous le mélangeur de l'onglet Son.
+// Carte de réglage, en bas de DIVERS : le texte, un interrupteur à la marque du thème pour l'écran et pour la voix, et l'essai.
 function makeAlertSettings() {
   const node = el("div", "w span4");
   node.dataset.type = "alertes";
-  const row = el("div", "alert-row");
-  const toggle = (label, key, name) => {
-    const b = el("button", "btn check", label), sw = el("span", "sw");
-    sw.setAttribute("aria-hidden", "true");
-    b.append(sw);
+  const row = el("div", "alert-row"), about = el("div", "alert-text");
+  const toggle = (label, icon, key, name) => {
+    const b = el("button", "alert-switch"), svg = keyFrame(""), set = basculeKey(svg, label, DeckCore.iconHref(icon), false);
+    b.append(svg);
+    setAttr(b, "aria-label", label);
     b.addEventListener("click", () => setAlertOption(key, name, !alerts[name]));
     row.append(b);
-    return () => { b.classList.toggle("on", alerts[name]); setAttr(b, "aria-pressed", alerts[name]); };
+    return () => { const on = alerts[name]; set(on ? "on" : "off", on ? "ON" : "OFF"); setAttr(b, "aria-pressed", on); };
   };
-  const draw = [toggle("Écran rouge", ALERT_SCREEN_KEY, "screen"), toggle("Voix", ALERT_VOICE_KEY, "voice")];
-  const tryIt = el("button", "btn", "Essayer");
+  const draw = [toggle("ÉCRAN ROUGE", "3-ship/v_self_destruct__icon_common_warning_destroyed.svg", ALERT_SCREEN_KEY, "screen"), toggle("VOIX", "2-player/foip_pushtotalk__icon_common_comms_audio.svg", ALERT_VOICE_KEY, "voice")];
+  const tryIt = el("button", "btn alert-try", "ESSAYER");
+  tryIt.prepend(svgIcon("lecture"));
   tryIt.addEventListener("click", () => {
     alerts.tryUntil = Date.now() + ALERT_TRY_MS;
     alertSpeak(AlertsCore.alertOf("missile").say);
     render();
   });
   row.append(tryIt);
-  node.append(el("div", "lbl", "Alertes du vaisseau, sur cet appareil"), row,
+  about.append(el("div", "lbl", "Alertes du vaisseau, sur cet appareil"),
     el("p", "alert-note", canSpeak() ? "Missile en approche, collision, coque critique, boucliers tombés. Sur iPad et iPhone, la voix marche après un premier toucher de la page."
       : "Missile en approche, collision, coque critique, boucliers tombés. Ce navigateur ne sait pas parler : seul l'écran rouge marche."));
+  node.append(about, row);
   return { node, needs: [], update() { for (const f of draw) f(); } };
 }

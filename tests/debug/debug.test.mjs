@@ -10,7 +10,7 @@ const HELLO = {
   debug: {
     telemetry: [{ path: "vehicle.speed", kind: "number" }, { path: "vehicle.gear", kind: "enum", enum: ["DEPLOYED", "RETRACTED"] }, { path: "vehicle.name", kind: "string" }, { path: "weapons.list", kind: "list" }, { path: "zone", kind: "number", optional: true }],
     actions: [{ name: "v_gear", category: "spaceship_general", button: "sdk:v_gear" }, { name: "v_eject", category: "seat_general", button: "sdk:v_eject" }],
-    game_actions: [{ name: "v_gear" }, { name: "v_nouvelle", category: "seat_general" }], modes: ["keepalive"],
+    game_actions: [{ name: "v_gear" }, { name: "v_nouvelle", category: "seat_general" }], modes: ["keepalive", "autoping"],
   },
 };
 
@@ -125,13 +125,17 @@ test("un message sans rapport n'écrit rien dans les sections de boutons", () =>
   assert.equal(writes.n, before);
 });
 
-test("automatisme : l'appui demande l'inverse de l'état connu", () => {
+test("automatisme : l'appui demande l'inverse de l'état connu ; Keep Alive n'y est pas, il a sa touche sur DIVERS", () => {
   const d = open({});
-  const b = d.all("btn").find((x) => x.textContent.startsWith("Keep Alive"));
+  const modes = d.debug.widgets.find((w) => w.node.className.includes("dbg-modes")).node;
+  assert.equal(modes.all("dbg-cell").length, 1);
+  assert.ok(!modes.textContent.includes("Keep Alive"));
+  const b = modes.one("btn");
+  assert.match(b.textContent, /^Ping radar automatique/);
   b.fire("click");
-  d.app.modes.keepalive = { on: true };
+  d.app.modes.autoping = { on: true };
   b.fire("click");
-  assert.equal(d.sent.map((m) => `${m.t} ${m.name} ${m.on}`).join("|"), "mode keepalive true|mode keepalive false");
+  assert.equal(d.sent.map((m) => `${m.t} ${m.name} ${m.on}`).join("|"), "mode autoping true|mode autoping false");
 });
 
 test("automatisme : refus et nouvel essai en clair", () => {

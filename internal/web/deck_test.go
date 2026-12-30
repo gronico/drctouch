@@ -111,8 +111,8 @@ func TestDeckTabServed(t *testing.T) {
 	}
 	nav := pageFile(t, "nav.js")
 	// Le Deck est l'affichage principal : ses pages dans la barre des onglets,
-	// puis seulement Personnage, Vaisseau et Diagnostic ; plus de suivi des pages de layout.json.
-	for _, want := range []string{"DECK_PAGE", `const DECK_APP_PAGES = ["perso", "vaisseau", "diag"];`, "deckPageTabs()", "deckOpenPage(t.name, true)",
+	// puis Diagnostic et Son ; plus de suivi des pages de layout.json.
+	for _, want := range []string{"DECK_PAGE", `const DECK_APP_PAGES = ["diag"];`, "deckPageTabs()", "deckOpenPage(t.name, true)",
 		`return DECK_PAGE.id;`} {
 		if !strings.Contains(nav, want) {
 			t.Errorf("nav.js : %s absent", want)
@@ -181,8 +181,11 @@ func TestDeckIconsServed(t *testing.T) {
 		Decks []struct {
 			ID    string `json:"id"`
 			Pages []struct {
-				Name string `json:"name"`
-				Icon string `json:"icon"`
+				Name   string `json:"name"`
+				Icon   string `json:"icon"`
+				Groups []struct {
+					Name, Icon string
+				} `json:"groups"`
 			} `json:"pages"`
 		} `json:"decks"`
 	}
@@ -199,6 +202,9 @@ func TestDeckIconsServed(t *testing.T) {
 		for _, p := range dk.Pages {
 			if p.Icon != "" {
 				want[p.Icon] = "dossier " + dk.ID + "/" + p.Name
+			}
+			for _, g := range p.Groups {
+				want[g.Icon] = "groupe " + dk.ID + "/" + g.Name
 			}
 		}
 	}

@@ -160,13 +160,13 @@ func (w *writer) sendValues(ctx context.Context) error {
 	return w.out(ctx, map[string]any{"t": "delta", "seq": snap.Seq, "time_ms": snap.TimeMs, "values": d})
 }
 
-// sendMemory, sur la page Diagnostic seulement : mémoire vive du jeu, à
+// sendMemory, sur la page DIVERS seulement : mémoire vive du jeu, à
 // l'ouverture de la page puis quand elle change.
 func (w *writer) sendMemory(ctx context.Context) error {
 	if w.c.h.opt.GameMemory == nil {
 		return nil
 	}
-	if sub := w.c.sub.Load(); sub == nil || sub.page != DiagPage {
+	if sub := w.c.sub.Load(); sub == nil || sub.page != PerfPage {
 		w.diag = false
 		return nil
 	}

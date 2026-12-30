@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Zone « Performances et serveur » de Diagnostic : perf-core.js sans DOM, puis perf.js après
+// Zone « Performances et serveur » de DIVERS : perf-core.js sans DOM, puis perf.js après
 // widgets.js, dont il complète la liste de cartes. Le titre des groupes laisse la main aux thèmes.
 func TestPerfServed(t *testing.T) {
 	order := " " + strings.Join(pageScripts(t), " ") + " "

@@ -208,14 +208,14 @@ const KEY_KINDS = {
   },
 
   // Basculer : le nom, l'icône, et en bas un voyant qui dit l'état. Avec tap (ÉNERGIE), l'appui court lance cette action ;
-  // l'état affiché, qui donne l'icône, se bascule par un appui long.
+  // l'état affiché, qui donne l'icône, se bascule par un appui long. long_label (PORTES) : ce que fait l'appui long, sous l'état.
   "state-toggle"(k) {
     const f = fieldOf(k.field) || {};
     const rocker = isBascule(k), svg = keyFrame(rocker ? "" : "dk-toggle"), low = k.tall ? 80 : 0, label = k.label || f.label || k.field;
     const { danger, sign } = keyDanger(f.toggle || (f.cycle && f.cycle.forward));
     // Icône de l'action liée (comme les images d'état de StarDeck), teinte selon
     // l'état ; sans icône, l'interrupteur à glissière.
-    const glyph = DeckCore.toggleGlyph(f, deck.data.actions), set = rocker ? basculeKey(svg, label, glyph, k.w === 2) : lamp();
+    const glyph = DeckCore.toggleGlyph(f, deck.data.actions), noted = !!k.long_label && !low && !rocker, set = rocker ? basculeKey(svg, label, glyph, k.w === 2) : lamp();
     if (sign) svSign(svg, 4, 22, 13);
     // Sans interrupteur à bascule : l'icône, et le voyant du bas.
     function lamp() {
@@ -223,12 +223,13 @@ const KEY_KINDS = {
       keyLabel(svg, label);
       if (!glyph) sv("rect", { x: 16, y: 22, width: 40, height: 20, rx: 10, class: "dk-track" }, svg);
       const knob = glyph ? null : sv("circle", { cx: 26, cy: 32, r: 7, class: "dk-knob" }, svg);
-      if (glyph) svIcon(svg, glyph, low ? 13 : 23, low ? 46 : 18, low ? 46 : 27, "dk-toggle-icon");
-      sv("rect", { x: 7, y: 48 + low, width: 58, height: 17, rx: 3, class: "dk-lamp-box" }, svg);
-      const st = svText(svg, 36, 61 + low, 13, "dk-state");
+      if (glyph) svIcon(svg, glyph, low ? 13 : noted ? 26 : 23, low ? 46 : noted ? 19 : 18, low ? 46 : noted ? 20 : 27, "dk-toggle-icon");
+      sv("rect", { x: 7, y: (noted ? 41 : 48) + low, width: 58, height: noted ? 14 : 17, rx: 3, class: "dk-lamp-box" }, svg);
+      const st = svText(svg, 36, (noted ? 52 : 61) + low, noted ? 11 : 13, "dk-state");
+      if (noted) fitText(svText(svg, 36, 65, 9, "dk-sub dk-other"), "LONG : " + k.long_label, 9, 64); // PORTES : l'autre action, écrite comme sur ATC
       return (s, w) => {
         if (knob) setAttr(knob, "cx", s === "on" ? 46 : s === "deploying" || s === "retracting" ? 36 : 26);
-        fitText(st, w, /[À-Ý]/.test(w) ? 11 : 13, 56); // plus petit avec un accent, qui toucherait le cadre du voyant
+        fitText(st, w, noted || /[À-Ý]/.test(w) ? 11 : 13, 56); // plus petit avec un accent, qui toucherait le cadre du voyant
       };
     }
     const hold = k.tap ? holdState(svg, actionLabel(k.tap), k.field, null, true, { width: !rocker ? 72 : k.w === 2 ? WIDE_SWITCH : 78, height: 72 + low }) : k.hold ? holdState(svg, f.long || f.label, k.hold, DeckCore.toggleGlyph(fieldOf(k.hold) || {}, deck.data.actions)) : null;
@@ -416,6 +417,37 @@ const KEY_KINDS = {
     const t = svText(svg, 36, 62, 13, "dk-name");
     fitText(t, target ? target.label : k.target, 13, 66);
     return { svg, title: "Dossier " + k.target, press: () => ({ local: () => deckOpenPage(k.target, true) }), update() {} };
+  },
+
+  // Groupe d'émotes (À PIED) : ses touches s'ouvrent sous la page (deckToggleGroup) ; ouvert, la touche reste allumée, flèche vers le haut.
+  group(k, ctx) {
+    const svg = keyFrame("dk-folder"), g = (ctx.page.groups || []).find((x) => x.name === k.target) || {}, label = g.label || k.target;
+    const arrow = sv("path", { class: "dk-arrow" }, svg), icon = DeckCore.iconHref(g.icon);
+    if (icon) svIcon(svg, icon, 21, 14, 30, "");
+    fitText(svText(svg, 36, 62, 13, "dk-name"), label, 13, 66);
+    return { svg, title: "Émotes : " + label, press: () => ({ local: () => deckToggleGroup(k.target) }), update() {
+      const open = deck.group === k.target, key = svg.parentNode;
+      setAttr(arrow, "d", open ? "M56 13l4.5-4.5L65 13" : "M56 8.5l4.5 4.5L65 8.5");
+      if (key) { key.classList.toggle("open", open); setAttr(key, "aria-expanded", open); }
+    } };
+  },
+
+  // Keep Alive (DIVERS) : l'automatisme du PC, sur un interrupteur à la marque du thème, avec le temps qui reste avant le prochain geste.
+  keepalive() {
+    const svg = keyFrame(""), title = "Keep Alive : lampe ou accroupi, au hasard, toutes les 2 à 3 minutes";
+    setAttr(svg, "viewBox", `0 0 ${WIDE_SWITCH} 72`);
+    const set = bascule(svg, DeckCore.iconHref("4-seat/v_light_amplification__icon_eye.svg"), 104.3, 2.1, 0.807);
+    const text = (y, size, cls) => { const t = svText(svg, 34, y, size, cls); t.wide = true; return t; };
+    const name = text(24, 12, "dk-wide-name"), note = text(41, 9.5, "dk-sub"), time = text(60, 18, "dk-energy");
+    fitText(name, "KEEP ALIVE", 12, 56);
+    return { svg, title, press: () => ({ local: () => toggleMode("keepalive") }), update() {
+      const st = app.modes.keepalive || {}, key = svg.parentNode, left = Math.max(0, Math.round((Date.parse(st.next) - Date.now()) / 1000)) || 0, { text: last, bad } = modeResult(st);
+      set(st.on ? "on" : "off", st.on ? "ON" : "OFF");
+      fitText(note, !st.on ? "arrêté" : st.retry ? "nouvel essai" : "prochain geste", 9.5, 60);
+      fitText(time, st.on ? Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") : "", 18, 56);
+      svg.dataset.level = st.on && bad ? "warning" : "";
+      if (key) { setAttr(key, "aria-pressed", !!st.on); setAttr(key, "title", title + (st.on && last ? ". Dernier geste : " + [GESTURE_FR[st.gesture], last].filter(Boolean).join(", ") : "")); }
+    } };
   },
 
   back(k, ctx) {
@@ -955,5 +987,5 @@ function keyNeeds(k) {
 // Touche qui change aussi sans nouvelle valeur du jeu : liaison et latence, compte à rebours du
 // contrat, courbe qui avance.
 function keyRunsOnClock(k) {
-  return ["status", "game", "mission"].includes(k.kind) || (k.kind === "gauge" && !!k.settings && k.settings.visual === "graph");
+  return ["status", "game", "mission", "keepalive"].includes(k.kind) || (k.kind === "gauge" && !!k.settings && k.settings.visual === "graph");
 }

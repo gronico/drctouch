@@ -1,4 +1,4 @@
-// Zone « Performances et serveur » de Diagnostic (perf-core.js, perf.js), sous Node : node --test tests/perf/
+// Zone « Performances et serveur » de DIVERS (perf-core.js, perf.js), sous Node : node --test tests/perf/
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -6,8 +6,8 @@ import { createRequire } from "node:module";
 import { runPage, writes } from "../aide/faux-dom.mjs";
 
 const { LIMITS, HINT, health, groups, hint } = createRequire(import.meta.url)("../../internal/web/static/perf-core.js");
-const layout = JSON.parse(readFileSync(new URL("../../internal/config/defaults/layout.json", import.meta.url), "utf8"));
-const PERF = layout.pages.find((p) => p.id === "diag").widgets[0];
+// La carte telle que DIVERS la pose sous ses touches (DECK_CARDS, deck.js).
+const source = readFileSync(new URL("../../internal/web/static/deck.js", import.meta.url), "utf8").match(/^const PERF_PATHS = .*\nconst DECK_CARDS = \{[\s\S]*?^\};/m)[0];
 
 const FULL = {
   fps: 72.4, frame_time_ms: 13.81, main_thread_ms: 11.2, render_thread_ms: 8.6, gpu_ms: 12.9,
@@ -65,10 +65,11 @@ test("phrase d'aide : seulement si le jeu envoie des trames sans ces mesures", (
   assert.equal(hint(() => false, false), ""); assert.equal(hint(() => true, true), "");
 });
 
-test("carte : dessinée, mise à jour sans rien réécrire pour les mêmes valeurs, mémoire reçue à part", () => {
-  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], { device: {}, buttons: {}, layout }, "makeWidget");
-  const w = p.makeWidget(PERF), row = (name) => w.node.all("grp-row").find((r) => r.one("grp-name").textContent === name);
-  assert.deepEqual([...w.needs].sort(), ["game.debug", "header.game_time_unix_ms"]);
+test("carte de DIVERS : dessinée, mise à jour sans rien réécrire pour les mêmes valeurs, mémoire reçue à part", () => {
+  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], { device: {}, buttons: {} }, `card: (() => { const makeAlertSettings = () => null;\n${source}\nreturn DECK_CARDS.perf(); })()`);
+  const w = p.card, row = (name) => w.node.all("grp-row").find((r) => r.one("grp-name").textContent === name);
+  assert.deepEqual([...w.paths].sort(), ["game.debug", "header.game_time_unix_ms"], "chemins demandés au PC");
+  for (const p of w.paths) assert.ok(w.needs.some((n) => p === n || p.startsWith(n + ".")), p + " redessine la carte");
   p.app.link = { state: "connected" };
   p.onMessage({ t: "state", values: { "header.game_time_unix_ms": Date.UTC(2026, 11, 29, 19, 5, 7), "game.state": "IN_GAME" } });
   w.update();

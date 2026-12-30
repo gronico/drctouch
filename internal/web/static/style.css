@@ -23,7 +23,6 @@
   /* Danger, lisible sans la couleur : hachures et panneau ⚠ (dessiné, pour ne pas devenir un émoji). */
   --hazard: repeating-linear-gradient(135deg, rgba(255, 88, 71, .85) 0 6px, transparent 6px 12px);
   --hazard-dim: repeating-linear-gradient(135deg, rgba(255, 88, 71, .13) 0 7px, transparent 7px 14px);
-  --test-stripes: repeating-linear-gradient(135deg, rgba(255, 88, 71, .3) 0 6px, transparent 6px 12px); /* onglets de test, rouge de --bad */
   --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff5847' fill-rule='evenodd' d='M12 2.5L23 21.5H1zM11 9v6.5h2V9zm0 8v2h2v-2z'/%3E%3C/svg%3E");
   /* Relief d'une commande : lumière en haut, tranche en bas. */
   --relief: inset 0 1px 0 rgba(255, 255, 255, .10), 0 2px 0 #000, 0 3px 6px rgba(0, 0, 0, .5);
@@ -72,9 +71,6 @@ html[data-nav="bar"] #bar { border-top: 2px solid var(--brand); }
 #bar #tabs.tabs-compact button { font-size: 0; gap: 0; }
 #bar #tabs button:active { background: var(--raised); }
 #bar #tabs button[aria-current="page"] { background: var(--brand); color: var(--on-brand); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
-/* Onglets de test (TEST_TABS, nav.js) : ruban de chantier sous l'icône et le nom ; ouvert, un cadre clair en plus. */
-#bar #tabs button.tab-test { background-image: var(--test-stripes); }
-#bar #tabs button.tab-test[aria-current="page"] { box-shadow: inset 0 0 0 2px var(--text); }
 /* Onglet Son tout à droite des onglets, contre l'état du jeu. */
 #tabs button.tab-son { margin-left: auto; }
 /* Deux lignes (téléphone debout) : des onglets assez larges pour le doigt et pour leur nom. */
@@ -269,7 +265,7 @@ html.short .w[data-type="ship"] canvas.holo { height: 62vh; }
 .w[data-type="ship_stats"] .grp-val { font-size: 17px; text-align: right; }
 .w[data-type="ship_stats"] .grp-row { padding: 4px 0; }
 .w:where([data-type="ship_stats"], [data-type="perf"]) .grp-title { padding-bottom: 2px; border-bottom: 2px solid var(--brand); color: var(--soft); font: 700 13px/1.3 var(--font-num); letter-spacing: .07em; text-transform: uppercase; }
-/* Diagnostic : performances et serveur. Valeurs à droite et chiffres de même largeur : rien ne bouge quand elles changent. */
+/* DIVERS : performances et serveur. Valeurs à droite et chiffres de même largeur : rien ne bouge quand elles changent. */
 .perf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 28px; margin-top: 8px; }
 html[data-size="tablet"][data-orient="portrait"] .perf, html.short .perf { grid-template-columns: repeat(2, minmax(0, 1fr)); } html.narrow .perf { grid-template-columns: minmax(0, 1fr); }
 .perf .grp { align-content: start; margin: 0; }
@@ -285,6 +281,11 @@ html[data-size="tablet"][data-orient="portrait"] .perf, html.short .perf { grid-
      déclencher   en relief, avec une icône (.dk-trigger) ; hachures et ⚠ si c'est dangereux (.danger). */
 #page[data-page="deck"] { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; align-content: stretch; padding: 4px; }
 body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 0; }
+/* Cartes sous les touches (DIVERS) : larges comme la grille, hautes de deux rangées et d'une au moins ; la page défile sur un téléphone. */
+#page[data-page="deck"]:has(> .dk-below) { align-content: start; gap: 0; }
+.dk-below { justify-self: center; width: calc(var(--k) * (var(--cols) * 1.12 - .12)); max-width: 100%; margin-bottom: calc(var(--k) * .12); }
+html.narrow .dk-below { width: 100%; } /* téléphone debout : trois colonnes de touches seraient trop étroites pour les mesures */
+.dk-below[data-type="perf"] { min-height: calc(var(--k) * 2.12); }
 .dk-wrap { display: flex; flex-direction: column; align-items: center; padding: 0; }
 .dk-loading { color: var(--muted); }
 /* Choix du modèle : seulement avec un deck.json personnalisé. */
@@ -305,6 +306,9 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-long-ring { fill: none; stroke: none; stroke-width: 3; stroke-dasharray: 100; } .dk-long-pill { display: none; }
 .dk-key.auto { background: linear-gradient(var(--warn-dim), var(--warn-dim)), var(--well); }
 .dk-key.auto .dk-icon-ink, .dk-key.auto .dk-name { fill: var(--warn); }
+/* Groupe d'émotes ouvert : fond plein, texte sombre, comme l'onglet choisi du bloc MODE OP. */
+.dk-key.open { background: var(--name, var(--text)) !important; } .dk-key.open::before { background: none !important; }
+.dk-key.open :is(.dk-icon-ink, .dk-name) { fill: var(--well) !important; } .dk-key.open .dk-arrow { stroke: var(--well) !important; }
 .dk-key.auto .dk-long-body { transform: translate(5px, 0) scale(.86); }
 .dk-key.auto .dk-long-pill { display: inline; } .dk-long-pill rect { fill: var(--warn); } .dk-svg .dk-long-pill text { fill: var(--on-state); font-weight: 800; }
 .dk-hold-pill { display: none; } [data-hold="on"] .dk-hold-pill { display: inline; } .dk-hold-pill rect { fill: var(--ok); } .dk-svg .dk-hold-pill text { fill: var(--on-state); font-weight: 800; }
@@ -395,7 +399,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-circuit-sys.has-slide { touch-action: none; }
 .dk-circuit-wire { position: absolute; inset: 0 0 auto; height: calc(var(--k) * .31); overflow: visible; }
 .tall .dk-circuit-box { inset: calc(var(--k) * .31) 3% calc(var(--k) * .06); display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--k) * .25); gap: calc(var(--k) * .04); padding: calc(var(--k) * .06); }
-.dk-energy { fill: var(--gauge); font-weight: 700; } .dk-circuit-sys:not([data-lit="1"]) .dk-energy { fill: var(--muted); }
+.dk-energy { fill: var(--gauge); font-weight: 700; } [data-level="warning"] > .dk-energy { fill: var(--warn); } .dk-circuit-sys:not([data-lit="1"]) .dk-energy { fill: var(--muted); }
 .dk-level-bars { display: flex; flex-direction: column-reverse; gap: calc(var(--k) * .025); min-height: 0; }
 .dk-level-bars i { flex: 1; min-height: 0; border-radius: var(--gr, 2px); background: var(--well); box-shadow: inset 0 0 0 1px var(--edge); }
 .dk-level-bars i.lit { background: var(--gauge); box-shadow: none; }
@@ -742,10 +746,14 @@ html.fs-ios[data-nav="bar"] #jump { padding-left: 72px; }
 #page.editing > [data-panel] > * { pointer-events: none; opacity: .4; }
 #page.editing > [data-panel]::after { content: "Masquer"; position: absolute; left: 50%; top: 50%; z-index: 2; transform: translate(-50%, -50%); padding: 8px 12px; border-radius: 6px; background: var(--warn); color: var(--on-state); font: 800 13px/1 var(--font-num); }
 
-/* Alertes : réglage de l'appareil, sous le mélangeur de l'onglet Son. */
-.alert-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--gap); margin-top: 8px; }
-html.narrow .alert-row .btn:last-child { grid-column: 1 / -1; }
-.alert-note { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+/* Alertes : réglage de l'appareil, en bas de DIVERS. Le texte à gauche, les interrupteurs et l'essai à droite ; dessous quand la carte est étroite. */
+.w[data-type="alertes"] { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: var(--k); padding-block: 4px; }
+.alert-text { flex: 1 1 260px; min-width: 0; }
+.alert-row { display: flex; flex: 0 1 auto; align-items: center; gap: calc(var(--k) * .12); }
+.alert-switch { flex: none; width: calc(var(--k) * .97); height: calc(var(--k) * .9); margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.alert-switch:active { filter: brightness(1.35); }
+.alert-try { gap: 8px; min-height: 48px; } .alert-try svg { width: 18px; height: 18px; }
+.alert-note { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 
 /* ---------- 11. Pages d'aide : installation, administration, documentation ---------- */
 body.doc { height: auto; min-height: 100%; padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); border-top: 4px solid var(--brand); font-size: 16px; line-height: 1.5; overscroll-behavior: auto; }

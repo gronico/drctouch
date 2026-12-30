@@ -1,22 +1,19 @@
 // Panneaux masqués au doigt (panels-core.js), sous Node : node --test tests/panneaux/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { key, label, parse, toggle, grow } = require("../../internal/web/static/panels-core.js");
 const { zones } = require("../../internal/web/static/layout-core.js");
-const layout = JSON.parse(readFileSync(new URL("../../internal/config/defaults/layout.json", import.meta.url), "utf8"));
+// Aucune page livrée n'a plus de panneaux à masquer : une page de décor, avec chaque sorte de panneau.
+const cards = [{ type: "group", label: "Santé", items: [{ path: "a" }] }, { type: "gauge", label: "Faim", path: "b" }, { type: "gauge", label: "Soif", path: "c" }, { type: "stack", widgets: [{ type: "panel", label: "Position" }, { type: "panel", label: "Communication" }] },
+  { type: "panel", label: "Interface", widgets: [{ type: "button", button: "mobiglas" }] }, { type: "button", button: "gear", label: "Train" }, { type: "button", button: "lights", label: "Feux" }];
 
-test("chaque panneau de layout.json a une clé à lui et un nom", () => {
-  for (const id of ["perso", "vaisseau"]) {
-    const w = layout.pages.find((p) => p.id === id).widgets;
-    const parts = zones(w.map((x) => x.type)).map((z) => w.slice(z.from, z.to));
-    const keys = parts.map(key);
-    assert.equal(new Set(keys).size, keys.length, keys.join(" "));
-    for (const p of parts) assert.ok(label(p, {}), key(p));
-  }
+test("chaque panneau d'une page a une clé à lui et un nom", () => {
+  const parts = zones(cards.map((x) => x.type)).map((z) => cards.slice(z.from, z.to)), keys = parts.map(key);
+  assert.equal(new Set(keys).size, keys.length, keys.join(" "));
+  for (const p of parts) assert.ok(label(p, {}), key(p));
 });
 
 test("la clé ne dépend pas de l'ordre des panneaux", () => {

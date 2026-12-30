@@ -19,7 +19,7 @@ const CATEGORY_FR = {
   player_input_optical_tracking: "Suivi de la tête",
 };
 
-// Où chaque chemin et chaque bouton sert déjà, d'après layout.json.
+// Où chaque chemin et chaque bouton sert déjà, d'après layout.json, et la carte des performances de DIVERS.
 function layoutUsage() {
   const paths = [], buttons = {}, states = {};
   const addPath = (p, title) => { if (p) paths.push([p, title]); };
@@ -35,6 +35,7 @@ function layoutUsage() {
     for (const x of w.widgets || []) walk(x, title);
   };
   for (const p of pages()) for (const w of p.widgets || []) walk(w, p.title);
+  for (const p of ["game.debug", "header.game_time_unix_ms"]) addPath(p, "DIVERS");
   // Un widget peut lire tout un groupe (« vehicle.power ») : un chemin est
   // utilisé par une page si elle lit ce chemin ou l'un de ses parents.
   const pagesOf = (path) => {
@@ -188,12 +189,12 @@ function debugInfo({ dbg, ids, live }, shown) {
   return { node: info.node, update() { for (const x of lines) setText(x.val, x.f()); } };
 }
 
-// Automatismes du PC.
-const MODE_FR = { keepalive: "Keep Alive (lampe / accroupi toutes les 2 à 3 min)", autoping: "Ping radar automatique (toutes les 3 s)" };
+// Automatismes du PC, sauf Keep Alive : il a sa touche sur DIVERS.
+const MODE_FR = { autoping: "Ping radar automatique (toutes les 3 s)" };
 function debugModes({ dbg, filter }) {
   const sec = debugSection("Automatismes du PC", "dbg-modes"), grid = el("div", "dbg-grid");
   sec.node.append(grid);
-  const parts = (dbg.modes || []).map((name) => {
+  const parts = (dbg.modes || []).filter((name) => name !== "keepalive").map((name) => {
     const cell = el("div", "dbg-cell"), b = el("button", "btn", MODE_FR[name] || name), st = el("div", "dbg-meta");
     b.addEventListener("click", () => toggleMode(name));
     cell.append(b, st, el("div", "dbg-meta", `mode « ${name} »`));

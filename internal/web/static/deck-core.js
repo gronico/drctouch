@@ -523,6 +523,16 @@
   const pageKeys = (page) => [...(page.keys || []), ...Object.values(page.modes || {}).flat()].flatMap((k) => (k.modes ? [k, ...pageKeys(k)] : [k]));
   const zonePlaces = (page) => new Set(Object.values(page.modes || {}).flat().map(placeOf));
 
+  // Dernière rangée qui a une touche, plus une.
+  const keyRows = (page) => Math.max(1, ...page.keys.map((k) => k.y + (k.h || 1)));
+  // Rangées dessinées : celles de la grille ; sous les touches d'une page à cartes (« cards » : DIVERS), les cartes prennent la suite.
+  const gridRows = (m, page) => (page.cards ? keyRows(page) : pageGrid(m, page).rows);
+  // Touches d'un groupe (« groups » d'une page : les émotes d'À PIED), posées à la suite sous celles de la page.
+  function groupKeys(page, columns, group) {
+    const top = keyRows(page);
+    return group.keys.map((k, i) => ({ ...k, x: i % columns, y: top + Math.floor(i / columns) }));
+  }
+
   // Onglets du bloc MODE OP (BORD, Tablette) : le mode du jeu et sa commande directe. MISSILES n'en a pas.
   const MODE_TABS = [
     { mode: "FLIGHT", action: "v_set_flight_mode" }, { mode: "COMBAT", action: "v_set_guns_mode" },
@@ -647,7 +657,7 @@
     return {
       ...m, ...turned(m, m.fold),
       pages: m.pages.map((p) => {
-        const n = p.fold > 0 ? p.fold : m.fold, g = pageGrid(m, p), top = zonePlaces(p).size && [...zonePlaces(p)].every((at) => at.endsWith(",0")) ? 1 : 0, base = g.rows - top, blocks = Math.ceil(g.columns / n);
+        const n = p.fold > 0 ? p.fold : m.fold, g = pageGrid(m, p), top = zonePlaces(p).size && [...zonePlaces(p)].every((at) => at.endsWith(",0")) ? 1 : 0, base = p.cards ? keyRows(p) : g.rows - top, blocks = Math.ceil(g.columns / n);
         const row = (k, part) => (k.y < top ? part : blocks * top + part * base + k.y - top);
         const move = (keys) => keys.map((k) => ({ ...k, x: k.x % n, y: row(k, Math.floor(k.x / n)) }));
         const modes = p.modes && { modes: Object.fromEntries(Object.entries(p.modes).map(([mode, keys]) => [mode, move(keys)])) };
@@ -659,14 +669,14 @@
   // Page à montrer sur un modèle : celle qui porte ce nom, sinon la page d'où s'ouvre ce dossier
   // sur un autre modèle (RÉGLAGES n'existe que sur Mobile : BORD sur Tablette), sinon la page qui a repris une page
   // retirée (gardée par l'appareil), sinon la première.
-  const MERGED = { Social: "On Foot", Mining: "Ship", Salvage: "Ship", Scanning: "Ship" };
+  const MERGED = { Social: "On Foot", Signal: "On Foot", Happy: "On Foot", Hostile: "On Foot", Mood: "On Foot", Emotes: "On Foot", VR: "Misc", Mining: "Ship", Salvage: "Ship", Scanning: "Ship" };
   function pageOf(decks, m, name) {
     const has = (n) => m.pages.find((p) => p.name === n);
     const parents = decks.flatMap((d) => d.pages).filter((p) => p.name === name && p.parent).map((p) => p.parent);
     return has(name) || parents.map(has).find(Boolean) || has(MERGED[name]) || m.pages[0];
   }
 
-  // Onglet d'une page : elle-même, ou pour un dossier, même dans un autre dossier (ÉMOTES > SIGNES), la page d'où il s'ouvre.
+  // Onglet d'une page : elle-même, ou pour un dossier, même dans un autre dossier, la page d'où il s'ouvre.
   function tabOf(m, page) {
     let p = page;
     for (let i = 0; i < 5 && p.folder && p.parent; i++) p = m.pages.find((x) => x.name === p.parent) || { name: p.parent };
@@ -731,7 +741,7 @@
   }
 
   const api = { NO_DATA, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, FACES, shieldFaces, shieldText, shieldArc, countermeasures, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, hasTabs, keySize, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, FACES, shieldFaces, shieldText, shieldArc, countermeasures, quantum, place, Tracker, faceState, resolve, pickPage, keyRows, gridRows, groupKeys, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, hasTabs, keySize, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

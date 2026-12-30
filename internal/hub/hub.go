@@ -61,7 +61,7 @@ type Options struct {
 	// Audio est le mélangeur de volume (onglet Son) ; nil = pas d'onglet Son.
 	Audio AudioSource
 	// GameMemory donne la mémoire vive du jeu en octets, 0 si elle est inconnue ;
-	// demandée pour la page Diagnostic seulement. nil = rien n'est envoyé.
+	// demandée pour la page DIVERS seulement. nil = rien n'est envoyé.
 	GameMemory func() uint64
 	// SetTheme garde le thème choisi sur un appareil ; nil = rien n'est gardé.
 	SetTheme func(device string, t security.Theme) error
@@ -70,8 +70,9 @@ type Options struct {
 	SkipRequestCheck bool
 }
 
-// DiagPage est la page Diagnostic, la seule qui reçoit la mémoire du jeu.
-const DiagPage = "diag"
+// PerfPage est la page du Deck qui montre les performances (DIVERS, makeDeckPage dans deck.js), la seule
+// qui reçoit la mémoire du jeu.
+const PerfPage = "divers"
 
 // Mode est un automatisme : son état et de quoi l'allumer ou l'éteindre.
 type Mode struct {

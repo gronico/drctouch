@@ -101,8 +101,8 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 	if err := json.Unmarshal(raw, &layout); err != nil {
 		t.Fatal(err)
 	}
-	if len(layout.Pages) != 3 {
-		t.Fatalf("%d pages, Personnage, Vaisseau et Diagnostic attendues", len(layout.Pages))
+	if len(layout.Pages) != 1 {
+		t.Fatalf("%d pages, Diagnostic seulement attendue", len(layout.Pages))
 	}
 	for _, p := range layout.Pages {
 		for _, w := range flattenWidgets(p.Widgets) {
@@ -350,9 +350,9 @@ func TestOldLayoutsKnown(t *testing.T) {
 	}
 }
 
-// Diagnostic : la zone « Performances et serveur » en tête, sans répéter ses mesures dans d'autres
-// cartes ; liaison, état du jeu, mode et journal restent. L'ancienne version livrée est reconnue.
-func TestDiagPerfZone(t *testing.T) {
+// Diagnostic : liaison, état du jeu, mode et journal ; les performances sont sur DIVERS (deck.json). Les versions livrées avant
+// sont reconnues.
+func TestDiagCards(t *testing.T) {
 	b, err := defaults.ReadFile("defaults/layout.json")
 	if err != nil {
 		t.Fatal(err)
@@ -374,12 +374,18 @@ func TestDiagPerfZone(t *testing.T) {
 			}
 		}
 	}
-	if want := []string{"perf game.debug header.game_time_unix_ms", "link", "enum game.state", "value game.game_mode", "events"}; !slices.Equal(got, want) {
+	if want := []string{"link", "enum game.state", "value game.game_mode", "events"}; !slices.Equal(got, want) {
 		t.Errorf("cartes de Diagnostic : %q, attendu %q", got, want)
 	}
-	const before = "122799f86d7eda4ad153bc800a1909f2d6f069a7eb2a5844a7780a7ed0b168a0"
-	if !slices.Contains(previousDefaults["layout.json"], before) {
-		t.Errorf("layout.json %s absent de previousDefaults", before)
+	for file, before := range map[string][]string{
+		"layout.json": {"122799f86d7eda4ad153bc800a1909f2d6f069a7eb2a5844a7780a7ed0b168a0", "088e953a442188552c92aa774a98232825e867dac2a3c305b3b3a4d9ea0b7660"},
+		"deck.json":   {"ede30168ebbf15be71d717cbaa326349eadf72f568215fa1c20b4b757b6eaae6"},
+	} {
+		for _, sum := range before {
+			if !slices.Contains(previousDefaults[file], sum) {
+				t.Errorf("%s %s absent de previousDefaults", file, sum)
+			}
+		}
 	}
 }
 
@@ -534,77 +540,6 @@ func TestAllPreviousDefaultsKnown(t *testing.T) {
 				t.Errorf("%s : version du commit %s absente de previousDefaults (%x)", name, c[:7], sum)
 			}
 		}
-	}
-}
-
-// Page Personnage : la lampe est rangée avec l'interface (mobiGlas, carte
-// stellaire), la radio et la proximité ont leur propre zone Communication,
-// empilée sous Position (moitié de hauteur chacune) ; la zone Interactions ne
-// garde que les gestes du personnage. Keep Alive tient sur une colonne et
-// Interface sur trois.
-func TestCharacterPageZones(t *testing.T) {
-	s, err := Open(t.TempDir(), secret.Plain{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw, err := s.Layout()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var layout struct {
-		Pages []struct {
-			ID      string
-			Widgets []layoutWidget
-		}
-	}
-	if err := json.Unmarshal(raw, &layout); err != nil {
-		t.Fatal(err)
-	}
-	zones := map[string]string{}
-	widths := map[string]int{}
-	stacked := ""
-	for _, p := range layout.Pages {
-		if p.ID != "perso" {
-			continue
-		}
-		for _, w := range p.Widgets {
-			widths[w.Label] = w.W
-			if w.Type == "stack" {
-				for _, x := range w.Widgets {
-					stacked += x.Label + ","
-				}
-			}
-		}
-		for _, w := range flattenWidgets(p.Widgets) {
-			if w.Type != "panel" {
-				continue
-			}
-			ids := []string{}
-			for _, x := range w.Widgets {
-				ids = append(ids, x.Button)
-			}
-			zones[w.Label] = strings.Join(ids, ",")
-		}
-	}
-	if zones["Interface"] != "mobiglas,starmap,flashlight" {
-		t.Errorf("zone Interface : %s", zones["Interface"])
-	}
-	if zones["Communication"] != "ptt,ptt_proximity" {
-		t.Errorf("zone Communication : %s", zones["Communication"])
-	}
-	for _, id := range []string{"flashlight", "ptt", "ptt_proximity"} {
-		if slices.Contains(strings.Split(zones["Interactions"], ","), id) {
-			t.Errorf("%s ne doit plus être dans la zone Interactions", id)
-		}
-	}
-	if stacked != "Position,Communication," {
-		t.Errorf("pile sous Position : %q", stacked)
-	}
-	if widths["Keep Alive"] > 1 || widths["Interface"] != 3 {
-		t.Errorf("largeurs : Keep Alive %d, Interface %d", widths["Keep Alive"], widths["Interface"])
-	}
-	if !strings.HasPrefix(zones["Interactions"], "crouch,") {
-		t.Errorf("zone Interactions : %s", zones["Interactions"])
 	}
 }
 

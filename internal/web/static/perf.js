@@ -1,4 +1,4 @@
-// DRCTouch : carte « Performances et serveur », en haut de Diagnostic. Calculs, seuils et textes dans
+// DRCTouch : carte « Performances et serveur », sous les touches de DIVERS (DECK_CARDS, deck.js). Calculs, seuils et textes dans
 // perf-core.js. Ajoute sa carte à WIDGETS. path : les mesures du jeu ; clock_path : l'heure du serveur.
 "use strict";
 

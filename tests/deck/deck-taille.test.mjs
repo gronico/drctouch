@@ -25,19 +25,20 @@ const listen = read("deck.js").match(/^window\.addEventListener\(.*deckScreenCha
 // L'écran prévient par deckScreenChanged, comme dans la page ; ici, le modèle et le sens ne changent pas.
 // head : hauteur du choix du modèle, 0 avec le deck.json livré.
 function open(m, w, h, pad = [4, 4, 4, 4], shown = undefined, head = 0) {
-  const listeners = {}, view = { w, h, pad }, props = {}, classes = new Set();
+  const listeners = {}, view = { w, h, pad }, props = {}, below = {}, classes = new Set();
   const side = (k) => { const i = ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"].indexOf(k); return i < 0 ? "" : view.pad[i] + "px"; };
   const app = { page: "deck" };
   const page = run(["dom.js"], {
     DeckCore, app, window: { addEventListener: (type, f) => { listeners[type] = f; } }, getComputedStyle: () => new Proxy({}, { get: (_, k) => side(k) }), view,
     face: { style: { setProperty: (k, v) => { props[k] = v; } }, classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } }, model: m, shown, head,
+    card: { style: { setProperty: (k, v) => { below[k] = v; } } }, // une carte sous les touches (DIVERS)
   }, `Object.defineProperties($("#page"), { clientWidth: { get: () => view.w }, clientHeight: { get: () => view.h } });
 const deckFollowScreen = () => false;
 ${fn(read("deck.js"), "fitDeck")}${fn(read("deck.js"), "deckScreenChanged")}
 ${listen}
-fitDeck(face, model, shown, head);
+fitDeck([face, card], model, shown, head);
 ({ fitDeck });`);
-  return { ...page, app, view, tight: () => classes.has("tight"), k: () => parseFloat(props["--k"]), fire: (type) => listeners[type]() };
+  return { ...page, app, view, tight: () => classes.has("tight"), k: () => { assert.equal(below["--k"], props["--k"], "la carte suit la taille des touches"); return parseFloat(props["--k"]); }, fire: (type) => listeners[type]() };
 }
 // Place prise par la façade et le choix du modèle.
 const used = (m, k, page, head = 0) => { const u = DeckCore.faceUnits(m, page); return { w: u.across * k, h: (DeckCore.hasTabs(page) ? (u.down - 0.6) * k + Math.max(44, 0.6 * k) + 10 : u.down * k) + head }; }; // onglets du bloc MODE OP : 44 px au moins
@@ -126,11 +127,21 @@ test("choix gardé par l'appareil : modèle retiré remplacé d'après l'écran,
   assert.equal(pick("xl", 1080, 820, [...decks, { id: "xl", columns: 7, rows: 4, pages: [] }]), "xl", "deck.json personnalisé");
 });
 
+test("DIVERS : touches de la taille de PILOTE et de BORD, sur Tablette comme sur Mobile", () => {
+  for (const [id, portrait, w, h] of [["tablette", false, 1084, 744], ["tablette", false, 820, 1000], ["mobile", false, 836, 290], ["mobile", true, 390, 660]]) {
+    const m = DeckCore.fold(decks.find((d) => d.id === id), portrait), k = (name) => open(m, w, h, [4, 4, 4, 4], m.pages.find((p) => p.name === name)).k();
+    // BORD sur Mobile a une rangée de plus : ses touches sont plus petites, comme avant. PILOTE sur Tablette laisse la place de ses instruments.
+    if (id === "tablette") assert.ok(Math.abs(k("Misc") - k("On Foot")) < 1 && k("Misc") >= k("Flight"), `${id} ${w} × ${h}`);
+    else assert.equal(k("Misc"), k("Flight"), `${id} ${w} × ${h}`);
+  }
+});
+
 // Page du Deck avec le vrai makeDeckPage ; touches et molettes de décor.
 test("choix du modèle : absent avec le deck.json livré, « Automatique » en tête avec un deck.json personnalisé", () => {
-  const page = (list, phone, model = "") => run(["dom.js"], { DeckCore, LayoutCore, list, phone, model }, `
+  const page = (list, phone, model = "", at = "") => run(["dom.js"], { DeckCore, LayoutCore, list, phone, model, at }, `
 const kept = { m: model }, localStorage = { setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } }, DECK_MODEL_KEY = "m", DECK_HEAD_H = ${HEAD};
-const calls = [], heads = [], app = { page: "deck" }, deck = { model, data: { decks: list }, page: "", shape: "" };
+const calls = [], heads = [], app = { page: "deck" }, deck = { model, data: { decks: list }, page: at, shape: "", group: "Signal" };
+const DECK_CARDS = { perf: () => ({ node: el("div", "perf"), paths: ["game.debug"], update() {} }), alertes: () => ({ node: el("div", "alertes"), update() {} }) };
 const window = { matchMedia: () => ({ matches: true }), screen: phone ? { width: 390, height: 844 } : { width: 1180, height: 820 } }, viewSize = () => ({ w: window.screen.width, h: window.screen.height });
 ${read("deck.js").match(/^const deckPhone = [\s\S]*?^};/m)[0]}
 ${read("deck.js").match(/^const deckPortrait = .*$/m)[0]}
@@ -138,7 +149,8 @@ ${read("deck.js").match(/^const deckPage = .*$/m)[0]}
 const deckNoPower = () => false, deckKeys = () => ({ grid: el("div", "dk-grid"), keys: [], setMode: () => false }), keyNeeds = () => [], deckDials = () => ({ row: null, dials: [] }), deckHistory = () => () => {};
 const buildTabs = () => calls.push("onglets"), showPage = (id) => calls.push(id), fitDeck = (face, m, page, head) => heads.push(m.id + " " + head);
 ${["deckShape", "makeDeckPage", "deckModelSelect"].map((n) => fn(read("deck.js"), n)).join("")}
-({ node: makeDeckPage().widgets[0].node, heads, calls, kept, deck });`);
+const made = makeDeckPage();
+({ made, node: made.widgets[0].node, heads, calls, kept, deck });`);
   for (const phone of [true, false]) {
     const p = page(decks, phone);
     assert.equal(p.node.one("dk-model"), undefined);
@@ -158,6 +170,17 @@ ${["deckShape", "makeDeckPage", "deckModelSelect"].map((n) => fn(read("deck.js")
   const forced = page([...decks, plus], false, "mobile");
   assert.equal(forced.heads.join(), "mobile " + HEAD, "choix à la main respecté sur une tablette");
   assert.equal(forced.node.one("dk-model").childNodes.find((o) => o.selected).value, "mobile");
+  // DIVERS : ses deux cartes sous les touches, larges comme la grille ; le PC sait que cette page montre les performances.
+  for (const phone of [false, true]) {
+    const misc = page(decks, phone, "", "Misc");
+    assert.equal(misc.deck.page, "Misc");
+    assert.equal(misc.made.widgets.slice(1).map((w) => w.node.className).join(), "perf dk-below,alertes dk-below");
+    assert.equal(misc.made.widgets[1].node.style["--cols"], phone ? "3" : "9");
+    assert.equal(misc.made.id, "divers"); assert.ok(misc.made.paths.includes("game.debug"));
+    assert.equal(misc.deck.group, "", "groupe d'émotes refermé en quittant À PIED");
+    const foot = page(decks, phone, "", "On Foot");
+    assert.equal(foot.made.id + " " + foot.made.widgets.length + " " + foot.deck.group, "deck 1 Signal");
+  }
 });
 
 // Écran tourné : deckFollowScreen, avec une page et un écran de décor.

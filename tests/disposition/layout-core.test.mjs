@@ -98,6 +98,5 @@ test("layout.json livré : chaque carte est posée une seule fois, dans l'ordre"
     }
     assert.equal(next, p.widgets.length, p.id);
   }
-  const ship = layout.pages.find((p) => p.id === "vaisseau").widgets.map((w) => w.type);
-  assert.equal(zones(ship).filter((z) => z.cmds).length, 2, "Vaisseau : commandes, puis commandes protégées");
+  assert.deepEqual(layout.pages.map((p) => p.id), ["diag"], "Personnage et Vaisseau n'y sont plus");
 });

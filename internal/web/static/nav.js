@@ -5,14 +5,10 @@
 // ---------- Pages ----------
 
 function pages() { return (app.hello && app.hello.layout && app.hello.layout.pages) || []; }
-// Le Deck (deck.js) est l'affichage principal : de layout.json ne restent que les pages Personnage, Vaisseau et
-// Diagnostic, puis l'onglet Son (son.js). Diagnostic est toujours là, même retirée de layout.json : elle montre aussi tout ce que
+// Le Deck (deck.js) est l'affichage principal : de layout.json ne reste que la page Diagnostic, puis l'onglet Son (son.js).
+// Diagnostic est toujours là, même retirée de layout.json : elle montre aussi tout ce que
 // DRCTouch reçoit et sait faire (debug.js).
-// Nom trop long pour un onglet de téléphone ; le titre entier reste en info-bulle.
-const TAB_SHORT = { perso: "Perso" };
-const DECK_APP_PAGES = ["perso", "vaisseau", "diag"];
-// Onglets de test : rayures rouges sur leur bouton (tab-test, style.css). Seule liste à modifier.
-const TEST_TABS = ["perso", "vaisseau"];
+const DECK_APP_PAGES = ["diag"];
 function tabs() {
   const out = [DECK_PAGE, ...pages().filter((p) => DECK_APP_PAGES.includes(p.id))];
   if (!out.some((p) => p.id === DIAG_PAGE.id)) out.push(DIAG_PAGE);
@@ -26,7 +22,7 @@ function pickPage() {
   return DECK_PAGE.id;
 }
 
-// Onglets : les pages du Deck (PILOT … SALV, SCAN selon le modèle), puis Personnage, Vaisseau, Diagnostic
+// Onglets : les pages du Deck (PILOTE, BORD, À PIED, DIVERS), puis Diagnostic
 // et Son en dernier. Reconstruite quand les profils du Deck
 // arrivent ou que le modèle change (deck.js appelle buildTabs).
 function buildTabs() {
@@ -44,10 +40,9 @@ function buildTabs() {
   }
   for (const p of tabs()) {
     if (deckTabs.length && p === DECK_PAGE) continue; // remplacé par ses pages
-    const b = el("button", p.id === "son" ? "tab-son" : "", TAB_SHORT[p.id] || p.title);
+    const b = el("button", p.id === "son" ? "tab-son" : "", p.title);
     b.title = p.title; // nom caché quand la barre est compacte
     b.dataset.page = p.id;
-    if (TEST_TABS.includes(p.id)) { b.classList.add("tab-test"); b.setAttribute("aria-label", p.title + ", onglet de test"); }
     if (PP_ICONS[p.icon || p.id]) b.prepend(svgIcon(p.icon || p.id));
     b.addEventListener("click", () => showPage(p.id));
     nav.append(b);
@@ -133,7 +128,7 @@ function showPage(id) {
     const d = special();
     app.widgets = d.widgets;
     for (const w of app.widgets) root.append(w.node);
-    send({ t: "subscribe", page: id, paths: [...new Set([...d.paths, ...everywhere()])] });
+    send({ t: "subscribe", page: d.id || id, paths: [...new Set([...d.paths, ...everywhere()])] });
     render();
     renderEvents();
     return;

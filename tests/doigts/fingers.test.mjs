@@ -87,7 +87,7 @@ test("la page défile : le navigateur arrête les événements pointer, le rond 
   assert.equal(place(p.down()[0]), "translate(10px, 120px)");
 });
 
-// Dossiers, RETOUR et touches de page dans le Deck : la page est refaite dès pointerdown, avant touchstart.
+// Dossier, RETOUR, groupes d'émotes et touches de page dans le Deck : la page est refaite dès pointerdown, avant touchstart.
 test("touche de page du Deck, retirée avant touchstart : le rond est là, suit le doigt et s'efface", () => {
   const p = open("1"), key = new Node("button"), page = new Node("main");
   p.pointer("pointerdown", key, at(1, 40, 60), { isPrimary: true });

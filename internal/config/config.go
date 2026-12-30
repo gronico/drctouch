@@ -215,6 +215,7 @@ var previousDefaults = map[string][]string{
 		"de34398ece18ca22001bf1a2f42897ef915cfea547bfbb4a1ba83586df2faddf", // develop 9e20dea (pages Cockpit et MFD, et pages d'avant le Deck jamais montrées)
 		"122799f86d7eda4ad153bc800a1909f2d6f069a7eb2a5844a7780a7ed0b168a0", // develop 817b95a à 063a50a (mesures de Diagnostic en cartes séparées)
 		"52974a61db1a0a9c7c4b2f43cbf96ce89c2411e8525661c2ce3625ab644fda05", // develop f147bec à 1b0cab5 (Verrous sur Vaisseau)
+		"088e953a442188552c92aa774a98232825e867dac2a3c305b3b3a4d9ea0b7660", // develop 8886962 (pages Personnage et Vaisseau, performances sur Diagnostic)
 	},
 	// deck.json : profils importés de StarDeck (feature/starDeck-import).
 	"deck.json": {
@@ -282,6 +283,7 @@ var previousDefaults = map[string][]string{
 		"379294ff27d07853266ba8bfc893794832bbad7957da36e02e7e6fb0d7669fb0", // develop 9e20dea (PILOTE en quatre rangées)
 		"de95a415b0d6cfbb000af1f8308c4989b29e5b58b986b350c3ab34f81167138d", // develop 5ea7a7b (PILOTE et BORD sur 8 colonnes)
 		"6198f4df9c8a1bb8d7a0a81b07cc5e14e92e58e4cd3bc312157afe1fb52d7dc1", // develop 5b9d2b3 (BORD sur 9 colonnes, PILOTE sur 8)
+		"ede30168ebbf15be71d717cbaa326349eadf72f568215fa1c20b4b757b6eaae6", // develop 8886962 (émotes et VR en dossiers, MODE OP, PARLER et commandes de vaisseau sur À PIED)
 	},
 }
 

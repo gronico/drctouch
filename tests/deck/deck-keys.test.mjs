@@ -18,17 +18,20 @@ const page = {
   app: { link: { state: "connected" }, hello: { device: {}, buttons: {} }, modes: {} }, LINK_TEXT: {}, deckData: data,
 };
 // Vaisseau vu de dessus et chasseur (ship.js, chasseur.js, testés dans tests/vaisseau) : ici, ce que l'écran des boucliers lui donne.
-const tops = [], holos = [];
-const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], { ...page, tops, holos }, `
+const tops = [], holos = [], asked = [];
+const modeResult = readFileSync(new URL("../../internal/web/static/buttons.js", import.meta.url), "utf8").match(/^function modeResult[\s\S]*?^}/m)[0];
+const { deckState, KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], { ...page, tops, holos, asked, RESULT_TEXT: { NOT_FOREGROUND: ["jeu pas au premier plan"] } }, `
 function makeShipTop(changed) { const seen = []; seen.changed = changed; seen.ready = false; tops.push(seen); return { node: el("div", "dk-shields-ship"), update(c, n) { if (c + n !== seen[0]) { seen[0] = c + n; changed(seen.ready); } } }; }
 function makeHologram(makerOf) { const seen = { maker: makerOf() }; holos.push(seen); return { node: el("canvas", "dk-holo"), show(mode) { seen.mode = mode; } }; }
-const deck = { data: deckData, dialTabs: {}, history: new Map() };
+const deck = { data: deckData, dialTabs: {}, history: new Map(), group: "" };
+const toggleMode = (name) => asked.push(name), deckToggleGroup = (name) => asked.push(name), GESTURE_FR = { flashlight: "torche", crouch: "accroupi" }; // buttons.js, deck.js, widgets.js
+${modeResult}
 const { ENUM_FR } = WidgetsCore;
 function render() {} // app.js
 function onPointerEnd() {} // buttons.js : les appuis ne sont pas testés ici
 const modeOn = (name) => !!(app.modes[name] && app.modes[name].on);
 const fieldOf = (id) => deckData.fields[id], actionLabel = (n) => n, sdkButton = (n) => (n ? "sdk:" + n : ""), deckStale = () => false;
-({ KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs, levels: energy });`);
+({ deckState: deck, KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs, levels: energy });`);
 
 // Zone Mode OP : le vrai deckKeys (deck.js), et une page dont on suit les mises à jour.
 const deckSource = readFileSync(new URL("../../internal/web/static/deck.js", import.meta.url), "utf8");
@@ -284,6 +287,7 @@ test("touches qui avancent avec l'heure : liaison, contrat, courbe", () => {
   assert.equal(keyRunsOnClock({ kind: "status" }), true);
   assert.equal(keyRunsOnClock({ kind: "game" }), true);
   assert.equal(keyRunsOnClock({ kind: "mission" }), true);
+  assert.equal(keyRunsOnClock({ kind: "keepalive" }), true, "temps qui reste");
   assert.equal(keyRunsOnClock({ kind: "gauge", settings: { visual: "graph" } }), true);
   assert.equal(keyRunsOnClock({ kind: "gauge", settings: { visual: "ring" } }), false);
   assert.equal(keyRunsOnClock({ kind: "gauge" }), false);
@@ -593,7 +597,7 @@ test("ÉNERGIE : appui court prêt au vol, appui long énergie, dont le voyant d
 
 test("ATC : appui court ATC, appui long ATC CARGO, écrit sur la touche, même sans énergie", () => {
   const all = allKeys.filter((x) => x.k.long_action);
-  assert.ok(all.length >= 4, "PILOTE sur chaque modèle, À PIED sur Tablette, RÉGLAGES sur Mobile");
+  assert.deepEqual(all.map((x) => x.ctx.model.id + " " + x.ctx.page.name), ["tablette Flight", "mobile Flight", "mobile Settings"], "plus sur À PIED");
   for (const { k, ctx } of all) {
     const r = KEY_KINDS[k.kind](k, ctx);
     assert.equal(r.press().button, "sdk:v_atc_request"); assert.equal(r.long().button, "sdk:v_atc_loading_area_request");
@@ -674,8 +678,74 @@ test("PORTES : appui court pour ouvrir ou fermer, appui long pour verrouiller ou
       assert.equal(r.svg.one("dk-state").textContent, word);
       assert.equal(r.press().button, "sdk:v_toggle_all_doors");
       assert.equal(r.long().button, "sdk:v_toggle_all_doorlocks", "dans les deux sens");
+      assert.equal(r.svg.one("dk-sub").textContent, "LONG : VERROU", "ce que fait l'appui long, écrit sous l'état");
     }
   }
+});
+
+test("groupes d'émotes d'À PIED : ouverts sous les touches, un à la fois, la touche du groupe ouvert allumée", () => {
+  for (const base of data.decks) for (const portrait of base.fold ? [false, true] : [false]) {
+    const model = page.DeckCore.fold(base, portrait), open = model.pages.find((p) => p.name === "On Foot"), columns = page.DeckCore.pageGrid(model, open).columns, where = `${model.id}, ${columns} colonnes`;
+    const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, open, deck: deckState }, `
+const bindPress = () => {}, deckOperator = () => null, deckSeat = () => null, makeLogo = () => el("span", "dk-logo");
+${["deckKey", "deckKeys"].map(jsFn).join("")}
+deckKeys(model, open);`);
+    const cells = () => g.grid.childNodes.slice(), emotes = () => cells().filter((b) => b.dataset.group), lit = () => { for (const x of g.keys) x.r.update(reader({}).rc); return cells().filter((b) => b.classList.contains("open")).map((b) => b.getAttribute("aria-label")); };
+    const closed = cells(), size = closed.length;
+    assert.deepEqual([emotes().length, lit().length], [0, 0], where + " : fermé d'abord");
+    const show = (name) => { deckState.group = name; return g.setMode(null, null); };
+    for (const { name, label, keys } of open.groups) {
+      assert.equal(show(name), true, where);
+      assert.equal(emotes().length, keys.length, `${where}, ${name}`);
+      assert.ok(emotes().every((b) => b.dataset.group === name && b.dataset.kind === "trigger"));
+      assert.deepEqual(lit(), ["Émotes : " + label]);
+      assert.equal(show(name), false, "déjà ouvert : rien à refaire");
+      const places = cells().map((b) => b.dataset.x + "," + b.dataset.y);
+      assert.equal(new Set(places).size, places.length, where + " : une touche par place");
+      if (model.id === "tablette") assert.equal(places.length, size, "la grille ne change pas de taille");
+      for (const b of closed) if (b.dataset.kind) assert.ok(cells().includes(b), where + " : les touches de la page restent en place");
+    }
+    assert.equal(show(""), true);
+    assert.deepEqual([cells().length, emotes().length, lit().length], [size, 0, 0], where + " : refermé, comme avant");
+    assert.equal(show("Inconnu"), false, "groupe gardé d'une autre page : rien");
+  }
+  deckState.group = "";
+  const { k, ctx } = allKeys.find((x) => x.k.kind === "group"), r = KEY_KINDS.group(k, ctx), key = new Node("button");
+  key.append(r.svg); r.update();
+  const arrow = () => r.svg.one("dk-arrow").getAttribute("d"), down = arrow();
+  assert.equal(key.getAttribute("aria-expanded"), "false"); assert.equal(r.svg.one("dk-name").textContent, "SIGNES");
+  asked.length = 0; r.press().local(); assert.deepEqual(asked, ["Signal"], "l'appui ouvre le groupe, rien ne part au jeu");
+  deckState.group = "Signal"; r.update();
+  assert.notEqual(arrow(), down, "flèche vers le haut"); assert.equal(key.getAttribute("aria-expanded"), "true");
+  deckState.group = "";
+});
+
+test("groupe touché : le même se referme, un autre le remplace, et le téléphone défile jusqu'à lui", () => {
+  const p = run(["dom.js"], {}, `
+const seen = [], frames = [], deck = { group: "" }, held = { endAll: () => seen.push("relâche") }, render = () => seen.push("dessine " + deck.group), requestAnimationFrame = (f) => frames.push(f);
+document.querySelectorAll = () => [{ scrollIntoView: () => seen.push("première") }, { scrollIntoView: () => seen.push("dernière en vue") }];
+${jsFn("deckToggleGroup")}
+({ seen, touch(name) { seen.length = 0; deckToggleGroup(name); for (const f of frames.splice(0)) f(); return deck.group; } });`);
+  assert.equal(p.touch("Signal"), "Signal"); assert.equal(p.seen.join(), "relâche,dessine Signal,dernière en vue");
+  assert.equal(p.touch("Mood"), "Mood");
+  assert.equal(p.touch("Mood"), ""); assert.equal(p.seen.join(), "relâche,dessine ", "refermé : rien à montrer");
+});
+
+test("KEEP ALIVE (DIVERS) : l'interrupteur dit l'état, le temps avant le prochain geste et un refus", () => {
+  const all = allKeys.filter((x) => x.k.kind === "keepalive");
+  assert.deepEqual(all.map((x) => x.ctx.model.id + " " + x.ctx.page.name + " " + x.k.w), ["tablette Misc 2", "mobile Misc 2"]);
+  const r = KEY_KINDS.keepalive(), key = new Node("button");
+  key.append(r.svg);
+  const show = (st) => { page.app.modes.keepalive = st; r.update(); return [r.svg.one("dk-bascule").dataset.state, r.svg.one("dk-sub").textContent, r.svg.one("dk-energy").textContent, r.svg.dataset.level, key.getAttribute("aria-pressed")]; };
+  assert.deepEqual(show(undefined), ["off", "arrêté", "", "", "false"], "avant la première nouvelle du PC");
+  const next = (s) => new Date(Date.now() + s * 1000 + 200).toISOString();
+  assert.deepEqual(show({ on: true, next: next(125) }), ["on", "prochain geste", "2:05", "", "true"]);
+  assert.deepEqual(show({ on: true, next: next(9), retry: true, result: "NOT_FOREGROUND", gesture: "crouch" }), ["on", "nouvel essai", "0:09", "warning", "true"]);
+  assert.match(key.title, /Dernier geste : accroupi, jeu pas au premier plan/);
+  assert.equal(show({ on: true, next: next(-5) })[2], "0:00", "geste en cours");
+  assert.deepEqual(show({ on: false, result: "OK" }), ["off", "arrêté", "", "", "false"]);
+  asked.length = 0; r.press().local(); assert.deepEqual(asked, ["keepalive"]);
+  delete page.app.modes.keepalive;
 });
 
 test("deux jauges dans une touche : chacune sa valeur, sa barre et son niveau, rien à toucher", () => {

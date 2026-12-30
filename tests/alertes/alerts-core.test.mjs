@@ -76,7 +76,9 @@ test("liaison coupée, vaisseau quitté ou changé : aucune vieille alerte", () 
 // La page : écran rouge, voix, réglages de l'appareil. saved : réglages gardés.
 function open(saved = {}) {
   const spoken = [];
-  const p = runPage(["alerts-core.js", "alerts.js"], { device: {}, buttons: {} }, `alerts, makeAlertSettings, speech(list) {
+  // Décor : l'interrupteur à la marque du thème, dessiné par deck-keys.js, dit ici son nom, son état et son mot.
+  const p = runPage(["deck-core.js", "alerts-core.js", "alerts.js"], { device: {}, buttons: {} }, `alerts, makeAlertSettings, speech(list) {
+    globalThis.keyFrame = () => el("b"); globalThis.basculeKey = (svg, label, icon) => { if (!icon) throw new Error(label + " : sans icône"); return (state, word) => setText(svg, label + " " + state + " " + word); };
     globalThis.SpeechSynthesisUtterance = function (text) { this.text = text; };
     globalThis.speechSynthesis = { speaking: false, getVoices: () => [{ lang: "en-US" }, { lang: "fr-FR" }], speak: (u) => list.push(u), cancel() {} };
   }`);
@@ -110,15 +112,18 @@ test("page : écran et voix se coupent séparément", () => {
   assert.equal(dark.spoken.length, 1);
 });
 
-test("réglages : interrupteurs et bouton Essayer", () => {
+test("réglages : deux interrupteurs à bascule nommés, à droite du texte, et bouton Essayer", () => {
   const p = open(), card = p.makeAlertSettings();
   card.update();
-  const [screen, voice, tryIt] = card.node.one("alert-row").childNodes;
-  assert.ok(card.node instanceof Node && screen.classList.contains("on") && voice.classList.contains("on"));
+  assert.deepEqual(card.node.childNodes.map((n) => n.className), ["alert-text", "alert-row"]);
+  const [screen, voice, tryIt] = card.node.one("alert-row").childNodes, seen = (b) => [b.getAttribute("aria-label"), b.getAttribute("aria-pressed"), b.childNodes[0].textContent];
+  assert.ok(card.node instanceof Node);
+  assert.deepEqual([screen, voice].map(seen), [["ÉCRAN ROUGE", "true", "ÉCRAN ROUGE on ON"], ["VOIX", "true", "VOIX on ON"]]);
+  assert.equal(tryIt.textContent, "ESSAYER"); assert.ok(tryIt.one("pp-ico").innerHTML, "icône de lecture");
   voice.fire("click");
   card.update();
   assert.equal(p.alerts.voice, false);
-  assert.equal(voice.getAttribute("aria-pressed"), "false");
+  assert.deepEqual([screen, voice].map(seen), [["ÉCRAN ROUGE", "true", "ÉCRAN ROUGE on ON"], ["VOIX", "false", "VOIX off OFF"]]);
   tryIt.fire("click");
   p.show({});
   assert.equal(p.text(), "MISSILE");
