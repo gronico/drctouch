@@ -13,26 +13,27 @@ function setup(answers) {
   class Canvas extends Node { getContext() { return { drawImage: (p) => paints.push(p), fillRect() {}, set fillStyle(c) { paints.push(c); } }; } }
   const look = { color: "rgb(1, 2, 3)" }, node = (tag) => { const n = tag === "canvas" ? new Canvas(tag) : new Node(tag); n.isConnected = true; return n; };
   const makeShipTop = run(["ship.js"], {
-    get: () => null, el: (tag, cls) => { const n = node(tag); if (cls) n.className = cls; return n; }, setAttr: (n, k, v) => n.setAttribute(k, v), svgIcon: () => node("svg"),
+    get: () => null, el: (tag, cls) => { const n = node(tag); if (cls) n.className = cls; return n; }, setAttr: (n, k, v) => n.setAttribute(k, v),
     getComputedStyle: () => look, requestAnimationFrame() {}, console: { warn() {} }, setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, answers, asked, drawn,
   }, `var fetch = (url) => { asked.push(url); return Promise.resolve({ ok: true, json: () => answers(asked.length) }); };
 var loadShipMesh = (ctm) => Promise.resolve("maille " + ctm);
 var holoTop = (mesh) => { drawn.push(mesh); return "image de " + mesh; };
 makeShipTop;`);
-  return { makeShipTop, asked, drawn, timers, paints, look };
+  const make = () => { const ready = [], t = makeShipTop((r) => ready.push(r)); return { ...t, ready }; };
+  return { makeShipTop: make, asked, drawn, timers, paints, look };
 }
 
-test("vu de dessus : l'icône d'abord, puis le modèle, dessiné une fois par vaisseau et à la couleur du thème", async () => {
-  const e = setup(() => ({ ctm: "a.ctm" })), top = e.makeShipTop(), [canvas, icon] = top.node.childNodes;
-  top.update("ANVL_Arrow", "Arrow"); assert.ok(canvas.hidden && !icon.hidden);
-  await wait(); assert.ok(!canvas.hidden && icon.hidden); assert.equal(e.asked.length, 1); assert.match(e.asked[0], /modele.*ANVL_Arrow/); assert.deepEqual(e.paints, ["image de maille a.ctm", "rgb(1, 2, 3)"]);
+test("vu de dessus : rien d'abord, puis le modèle, dessiné une fois par vaisseau et à la couleur du thème", async () => {
+  const e = setup(() => ({ ctm: "a.ctm" })), top = e.makeShipTop(), [canvas] = top.node.childNodes;
+  top.update("ANVL_Arrow", "Arrow"); assert.ok(canvas.hidden); assert.equal(top.ready.at(-1), false, "le chasseur prend la place");
+  await wait(); assert.ok(!canvas.hidden); assert.equal(top.ready.at(-1), true); assert.equal(e.asked.length, 1); assert.match(e.asked[0], /modele.*ANVL_Arrow/); assert.deepEqual(e.paints, ["image de maille a.ctm", "rgb(1, 2, 3)"]);
   top.update("ANVL_Arrow", "Arrow"); assert.equal(e.paints.length, 2, "même vaisseau : rien à refaire");
   e.look.color = "red"; top.node.redraw(); assert.equal(e.paints.at(-1), "red", "autre thème : reteinté"); assert.equal(e.drawn.length, 1);
   const again = e.makeShipTop(); again.update("ANVL_Arrow", "Arrow"); assert.ok(!again.node.childNodes[0].hidden, "déjà dessiné"); assert.equal(e.asked.length, 1);
-  top.update("", ""); assert.ok(canvas.hidden && !icon.hidden, "à pied : l'icône"); await wait(); assert.equal(e.asked.length, 1);
+  top.update("", ""); assert.ok(canvas.hidden, "à pied"); assert.equal(top.ready.at(-1), false); await wait(); assert.equal(e.asked.length, 1);
 });
 
-test("vu de dessus : une panne garde l'icône et se retente ; un vaisseau quitté entre-temps est oublié", async () => {
+test("vu de dessus : une panne se retente ; un vaisseau quitté entre-temps est oublié", async () => {
   const e = setup((n) => (n === 1 ? { error: "hors ligne" } : { ctm: "b.ctm" })), top = e.makeShipTop(), canvas = top.node.childNodes[0];
   top.update("MISC_Hull", "Hull"); await wait(); assert.ok(canvas.hidden); assert.equal(e.timers[0][1], 35e3);
   e.timers[0][0](); await wait(); assert.ok(!canvas.hidden); assert.equal(e.asked.length, 2);

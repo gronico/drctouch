@@ -338,7 +338,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-core .dk-core-touch.dk-key::before { inset: 0; border-radius: 0; clip-path: none; }
 .dk-core .dk-core-touch.dk-key.pressed, .dk-core .dk-core-touch.dk-key:active { transform: none; }
 /* Touches et zones d'un bloc (MODE OP, Circuit, tourelles) : collées dans le cadre du bloc, un filet entre elles. */
-.dk-key.wide { grid-column: span var(--w, 1); width: auto; }
+.dk-key.wide { grid-column: span var(--w, 1); width: auto; } .dk-key.wide.centered { justify-self: center; width: calc(100% * var(--slots) / var(--w)); }
 :is(.dk-modes, .dk-circuit, .dk-actions) .dk-key { width: 100%; height: 100%; border: 0 solid var(--sep, var(--line)); border-right-width: 1px; border-radius: 0 !important; clip-path: none !important; }
 :is(.dk-modes, .dk-circuit, .dk-actions) .dk-key:not([class*="flash-"]) { box-shadow: none; }
 :is(.dk-modes, .dk-circuit, .dk-actions) .dk-key:is(.pressed, :active) { transform: none; }
@@ -517,18 +517,19 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-key[data-kind="shield-screen"] { background: var(--well); box-shadow: inset 0 0 0 1px var(--line); cursor: default; }
 .dk-key[data-kind="shield-screen"]:active { transform: none; filter: none; }
 .dk-shields { container-type: size; display: grid; place-items: center; width: 100%; height: 100%; padding: calc(var(--k) * .05); }
-.dk-shields-stage { position: relative; width: 100%; width: min(100cqw, 145cqh); aspect-ratio: 522 / 360; }
+.dk-shields-stage { position: relative; width: 100%; width: min(100cqw, 129.8cqh); aspect-ratio: 466 / 359; }
 .dk-shields-svg { position: absolute; inset: 0; pointer-events: none; }
 .dk-shields-svg path { fill: none; } .dk-shields-edge { stroke: var(--edge); stroke-width: 14; } .dk-shields-bed { stroke: var(--well); stroke-width: 11; }
 .dk-shields-fill { stroke: var(--gauge); stroke-width: 11; transition: stroke-dasharray .2s linear, stroke-dashoffset .2s linear; }
 .dk-svg .dk-shields-name { fill: var(--label, var(--soft)); } .dk-svg .dk-shields-value { fill: var(--value, var(--text)); font-variant-numeric: tabular-nums; }
 [data-level="warning"] > .dk-shields-fill { stroke: var(--warn); } [data-level="danger"] > .dk-shields-fill { stroke: var(--bad-gauge, var(--bad)); }
 .dk-svg [data-level="warning"] .dk-shields-value { fill: var(--warn); } .dk-svg [data-level="danger"] .dk-shields-value { fill: var(--bad-gauge, var(--bad)); }
-.dk-shields-ship { position: absolute; left: 50%; top: 50%; width: 37.5%; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; color: var(--gauge); }
-.dk-shields-ship canvas { width: 100%; height: 100%; } .dk-shields-ship [hidden] { display: none; } .dk-shields-ship svg { width: 100%; height: auto; } .dk-shields-ship .pp-ico { width: 62%; opacity: .55; }
+.dk-shields-ship { position: absolute; left: 50%; top: 50%; width: 40.8%; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; color: var(--gauge); }
+.dk-shields-ship canvas { width: 100%; height: 100%; } .dk-holo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .dk-shields-key { position: absolute; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--brim, var(--edge)); border-radius: var(--sr, calc(var(--k) * .08)); background: var(--raised); color: var(--ink, var(--text)); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .dk-shields-key svg { display: block; width: 62%; height: 62%; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.dk-shields[data-aboard="0"] .dk-shields-key { display: none; }
+.dk-shields[data-aboard="0"] :is(.dk-shields-key, .dk-shields-face, .dk-shields-total), .dk-shields:not([data-aboard="0"]) .dk-shields-off { display: none; }
+.dk-svg .dk-shields-off { fill: var(--label, var(--soft)); letter-spacing: .06em; }
 .dk-shields-key:is(.pressed, :active) { filter: brightness(1.4); } .dk-shields-key.flash-ok { box-shadow: inset 0 0 0 3px var(--ok); } .dk-shields-key.flash-warn { box-shadow: inset 0 0 0 3px var(--warn); } .dk-shields-key.flash-bad { box-shadow: inset 0 0 0 3px var(--bad); }
 /* Une seule face : son niveau tout autour, rien à renforcer. Deux faces : avant et arrière. */
 .dk-shields[data-faces="1"] :is(.dk-shields-note, .dk-shields-key), .dk-shields[data-faces="2"] .dk-shields-face:nth-of-type(n + 3), .dk-shields[data-faces="2"] .dk-shields-key:nth-of-type(n + 3):not(:last-child) { display: none; }

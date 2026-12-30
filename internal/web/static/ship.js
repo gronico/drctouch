@@ -172,17 +172,18 @@ function makeShipStats(w) {
 }
 
 // Vaisseau vu de dessus, à la couleur du thème (écran des boucliers de PILOTE) : le modèle 3D de RSI, comme sur la page Vaisseau, dessiné
-// une fois par vaisseau ; l'icône d'un vaisseau tant qu'il n'est pas là. Une panne est retentée comme sur la page Vaisseau.
+// une fois par vaisseau. changed(vrai ou faux) : il est là, ou non. Une panne est retentée comme sur la page Vaisseau.
 const shipTops = new Map(), SHIP_TOP_PX = 512, SHIP_TOP_RETRY = [35e3, 120e3, 600e3];
-function makeShipTop() {
-  const node = el("div", "dk-shields-ship"), canvas = el("canvas"), icon = svgIcon("vaisseau");
+function makeShipTop(changed) {
+  const node = el("div", "dk-shields-ship"), canvas = el("canvas");
   let cls, gen = 0, picture = null, timer = 0;
   canvas.width = canvas.height = SHIP_TOP_PX; canvas.hidden = true;
   setAttr(node, "aria-hidden", "true");
-  node.append(canvas, icon);
+  node.append(canvas);
   // Teinte : la couleur du texte de la case (style.css), relue quand le thème change (deckSkinChanged).
   node.redraw = () => {
-    canvas.hidden = !picture; icon.hidden = !!picture;
+    canvas.hidden = !picture;
+    changed(!!picture);
     if (!picture) return;
     if (!node.isConnected) { requestAnimationFrame(() => { if (node.isConnected) node.redraw(); }); return; }
     const c = canvas.getContext("2d");

@@ -750,9 +750,13 @@ const KEY_KINDS = {
   },
 
   // Écran des boucliers (PILOTE, Tablette), comme celui du jeu : le vaisseau vu de dessus, un arc par face qui se vide de ses bouts vers son
-  // milieu, « + » pour renforcer une face (« raise » : avant, arrière, gauche, droite) et ↻ pour tout remettre à égalité (« reset »).
+  // milieu, « + » pour renforcer une face (« raise » : avant, arrière, gauche, droite) et ↻ pour tout remettre à égalité (« reset »). Sans
+  // modèle 3D, un chasseur vu de dessus ; hors d'un vaisseau, le même en hologramme, seul (chasseur.js).
   "shield-screen"(k) {
-    const box = el("div", "dk-shields"), stage = el("div", "dk-shields-stage"), svg = keyFrame("dk-shields-svg"), ship = makeShipTop(), W = 522, H = 360;
+    const box = el("div", "dk-shields"), stage = el("div", "dk-shields-stage"), svg = keyFrame("dk-shields-svg"), W = 466, H = 359;
+    const holo = makeHologram(switchMaker), ship = makeShipTop((ready) => { model = ready; showShip(); });
+    let model = false, aboard = false;
+    function showShip() { holo.show(!aboard ? "hors" : model ? "" : "plan"); }
     setAttr(svg, "viewBox", `0 0 ${W} ${H}`);
     const text = (parent, x, y, size, cls) => { const t = svText(parent, x, y, size, cls); t.wide = true; return t; };
     const key = (x, y, size, title, name) => {
@@ -761,8 +765,9 @@ const KEY_KINDS = {
       node.title = title; setAttr(node, "aria-label", title);
       return { node, icon, press: () => ({ button: name }) };
     };
-    const FACE = [["AVANT", "M112,34 Q261,-2 411,34", 228, 66, 283, 38, "avant"], ["ARRIÈRE", "M112,326 Q261,362 411,326", 228, 294, 283, 266, "arrière"],
-      ["GAUCHE", "M36,76 Q-4,180 36,284", 72, 202, 44, 114, "gauche"], ["DROITE", "M487,76 Q527,180 487,284", 451, 202, 423, 114, "droit"]];
+    // Nom, arc, milieu du nom et de la valeur, coin du « + ».
+    const FACE = [["AVANT", "M96,34 Q233,-2 370,34", 200, 66, 251, 38, "avant"], ["ARRIÈRE", "M96,325 Q233,361 370,325", 200, 293, 251, 265, "arrière"],
+      ["GAUCHE", "M32,75.5 Q-6,179.5 32,283.5", 64, 201, 36, 113, "gauche"], ["DROITE", "M434,75.5 Q472,179.5 434,283.5", 402, 201, 374, 113, "droit"]];
     const faces = FACE.map(([label, d, x, y, kx, ky, word], i) => {
       const g = sv("g", { class: "dk-shields-face" }, svg);
       for (const cls of ["edge", "bed"]) sv("path", { d, class: "dk-shields-" + cls }, g);
@@ -775,16 +780,20 @@ const KEY_KINDS = {
     const total = sv("g", { class: "dk-shields-total" }, svg), value = text(total, 8, 45, 27, "dk-shields-value"), name = text(total, 8, 19, 13, "dk-shields-name");
     for (const t of [name, value]) setAttr(t, "text-anchor", "start");
     fitText(name, "TOTAL", 13, 60);
-    const reset = key(466, 8, 48, "Boucliers : tout remettre à égalité", k.reset);
+    const reset = key(410, 8, 48, "Boucliers : tout remettre à égalité", k.reset);
     reset.node.style.setProperty("left", "auto"); reset.node.style.setProperty("right", "1.5%"); // garde son coin quand elle fait 44 px sur un petit écran
     sv("path", { d: "M18.6 8.2A8 8 0 1 0 20 12M19.4 3.4V8.6H14.2" }, reset.icon);
+    const off = text(svg, 26, 24, 15, "dk-shields-off");
+    setAttr(off, "text-anchor", "start");
+    fitText(off, "HORS VAISSEAU", 15, 200);
     const zones = [...faces.map((f) => f.plus), reset];
-    stage.append(ship.node, svg, ...zones.map((z) => z.node));
+    stage.append(ship.node, holo.node, svg, ...zones.map((z) => z.node));
     box.append(stage);
     return { svg: box, title: "Boucliers", zones, update(rc) {
       const now = DeckCore.shieldFaces(rc.values["vehicle.shields.faces"]), all = rc.values["vehicle.shields.level"];
       setAttr(box, "data-faces", now.count);
-      setAttr(box, "data-aboard", rc.values["vehicle.class_name"] || rc.values["vehicle.name"] || now.count ? "1" : "0"); // à pied, ni « + » ni ↻
+      aboard = !!(rc.values["vehicle.class_name"] || rc.values["vehicle.name"] || now.count);
+      setAttr(box, "data-aboard", aboard ? "1" : "0"); // à pied : l'hologramme et son titre, seuls (style.css)
       DeckCore.FACES.forEach((id, i) => {
         const f = faces[i], a = DeckCore.shieldArc(now[id]);
         setAttr(f.arc, "stroke-dasharray", a.dash); setAttr(f.arc, "stroke-dashoffset", a.offset);
@@ -796,6 +805,7 @@ const KEY_KINDS = {
       fitText(value, DeckCore.shieldText(level, 1), 27, 78); // le total reste en pourcentage
       setAttr(total, "data-level", DeckCore.shieldArc(level).level);
       ship.update(rc.values["vehicle.class_name"], rc.values["vehicle.name"]);
+      showShip();
     } };
   },
 

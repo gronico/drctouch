@@ -17,10 +17,11 @@ const page = {
   DeckCore: require("../../internal/web/static/deck-core.js"), BasculeCore: require("../../internal/web/static/bascule-core.js"), LevelsCore: require("../../internal/web/static/levels-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
   app: { link: { state: "connected" }, hello: { device: {}, buttons: {} }, modes: {} }, LINK_TEXT: {}, deckData: data,
 };
-// Vaisseau vu de dessus (ship.js, testé dans tests/vaisseau) : ici, ce que l'écran des boucliers lui donne.
-const tops = [];
-const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], { ...page, tops }, `
-function makeShipTop() { const seen = []; tops.push(seen); return { node: el("div", "dk-shields-ship"), update(c, n) { if (c + n !== seen[0]) seen[0] = c + n; } }; }
+// Vaisseau vu de dessus et chasseur (ship.js, chasseur.js, testés dans tests/vaisseau) : ici, ce que l'écran des boucliers lui donne.
+const tops = [], holos = [];
+const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], { ...page, tops, holos }, `
+function makeShipTop(changed) { const seen = []; seen.changed = changed; seen.ready = false; tops.push(seen); return { node: el("div", "dk-shields-ship"), update(c, n) { if (c + n !== seen[0]) { seen[0] = c + n; changed(seen.ready); } } }; }
+function makeHologram(makerOf) { const seen = { maker: makerOf() }; holos.push(seen); return { node: el("canvas", "dk-holo"), show(mode) { seen.mode = mode; } }; }
 const deck = { data: deckData, dialTabs: {}, history: new Map() };
 const { ENUM_FR } = WidgetsCore;
 function render() {} // app.js
@@ -127,6 +128,7 @@ const made = deckKeys(model, open);
     const where = model.id + ", " + open.name, keys = () => g.keys.map((x) => id(x.k)).sort(), places = () => g.grid.childNodes.map((b) => b.dataset.x + "," + b.dataset.y).join(" ");
     g.step(seat("COMBAT", "PILOT"), 0);
     const pilot = keys(), at = places();
+    for (const b of g.grid.childNodes) if (b.dataset.kind === "switch-row") { const k = open.keys.find((x) => x.x === Number(b.dataset.x) && x.y === Number(b.dataset.y)), less = k.fields.length < k.w; assert.equal(b.className.includes("centered"), less, where); assert.equal(b.style["--slots"], less ? String(k.fields.length) : "", "moins d'interrupteurs que de cases : la rangée se centre"); }
     touch.down = true; g.step(seat("COMBAT", "GUNNER"), 5000); g.step(seat("COMBAT", "GUNNER"), 6100); assert.deepEqual(keys(), pilot, where + " : pas sous un doigt");
     touch.down = false; g.step(seat("COMBAT", "GUNNER"), 6200); g.step(seat("COMBAT", "GUNNER"), 7300);
     const guns = keys();
@@ -526,8 +528,12 @@ test("écran des boucliers (Tablette) : un arc et un « + » par face, ↻, nive
   assert.equal(show({ [F]: [0.8] }), "1 80% 80% 80% 80% 80%"); assert.equal(show({}), "0 — — — — —");
   assert.deepEqual(box.all("dk-shields-name").map((t) => t.textContent), ["AVANT", "ARRIÈRE", "GAUCHE", "DROITE", "TOTAL"]);
   r.update(reader({ "vehicle.class_name": "ANVL_Arrow", "vehicle.name": "Arrow" }).rc); assert.equal(tops.at(-1)[0], "ANVL_ArrowArrow", "le vaisseau piloté");
-  assert.equal(box.getAttribute("data-aboard"), "1"); r.update(reader({}).rc); assert.equal(box.getAttribute("data-aboard"), "0", "à pied : ni « + » ni ↻ (style.css)");
+  assert.equal(box.getAttribute("data-aboard"), "1"); r.update(reader({}).rc); assert.equal(box.getAttribute("data-aboard"), "0", "à pied : l'hologramme et son titre, seuls (style.css)"); assert.equal(box.one("dk-shields-off").textContent, "HORS VAISSEAU");
   r.update(reader({ [F]: [0.5] }).rc); assert.equal(box.getAttribute("data-aboard"), "1", "des boucliers sans nom de vaisseau : à bord");
+  const holo = holos.at(-1), top = tops.at(-1); assert.deepEqual([holo.maker, holo.mode], ["DRC", "plan"], "à bord sans modèle : le chasseur vu de dessus");
+  r.update(reader({ "vehicle.class_name": "RSI_Zeus" }).rc); top.changed(true); assert.equal(holo.mode, "", "le modèle est là"); top.changed(false); assert.equal(holo.mode, "plan");
+  r.update(reader({}).rc); assert.equal(holo.mode, "hors", "à pied : l'hologramme");
+  assert.equal(r.svg.one("dk-shields-svg").getAttribute("viewBox"), "0 0 466 359", "quatre cases");
 });
 
 test("bloc des tourelles : trois touches dans un cadre, chacune sa tourelle", () => {

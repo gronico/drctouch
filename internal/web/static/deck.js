@@ -330,6 +330,8 @@ function deckKeys(m, page) {
       if (old && old.k === byPos.get(at)) { if (zone.has(at)) old.b.dataset.zone = mode || "defaut"; continue; }
       const cell = deckKey(byPos.get(at), x, y, ctx);
       if (span.has(at)) { cell.b.style.setProperty("--w", span.get(at)); cell.b.classList.add("wide"); } // garde sa largeur, même vide
+      const row = byPos.get(at), slots = row && row.kind === "switch-row" ? row.fields.length : 0;
+      if (slots && slots < span.get(at)) { cell.b.style.setProperty("--slots", slots); cell.b.classList.add("centered"); } // une case par interrupteur, pas plus
       if (tall.has(at)) { cell.b.style.setProperty("--h", tall.get(at)); cell.b.classList.add("tall"); } // et sa hauteur
       if (zone.has(at)) cell.b.dataset.zone = mode || "defaut";
       if (old) old.b.replaceWith(cell.b); else grid.append(cell.b);
