@@ -392,13 +392,17 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 :is(.dk-mode-tab, .dk-circuit-sys, .dk-switch):is(.pressed, :active) { filter: brightness(1.35); }
 :is(.dk-mode-tab, .dk-circuit-sys, .dk-switch).flash-ok { box-shadow: inset 0 0 0 3px var(--ok); } :is(.dk-mode-tab, .dk-circuit-sys, .dk-switch).flash-warn { box-shadow: inset 0 0 0 3px var(--warn); } :is(.dk-mode-tab, .dk-circuit-sys, .dk-switch).flash-bad { box-shadow: inset 0 0 0 3px var(--bad); }
 .dk-svg .dk-wide-name { fill: var(--name, var(--text)); }
-/* Bloc MODE OP : un onglet par mode, et dessous les touches du mode, une par septième de la largeur. */
-.dk-modes { display: grid; grid-template-rows: 32.5% minmax(0, 1fr); height: 100%; padding: var(--bw, 1px); }
-.dk-modes-bar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-bottom: 1px solid var(--sep, var(--line)); }
-.dk-modes-keys { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.dk-key.tall { grid-row: span var(--h, 1); height: auto; }
+/* Bloc MODE OP : un onglet par mode, et dessous les touches du mode, à la taille des autres touches, une par huitième. Il occupe deux
+   rangées sans les remplir : ce qui reste dessous est vide, et se réduit en premier. */
+.dk-key.tall[data-kind="mode-tabs"] { --tabs: max(44px, calc(var(--k) * .6)); align-self: start; height: calc(var(--tabs) + var(--k) + 2px + 2 * var(--bw, 1px)); }
+.dk-modes { display: grid; grid-template-rows: calc(var(--tabs) + 2px) minmax(0, 1fr); height: 100%; padding: var(--bw, 1px); }
+.dk-modes-bar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-bottom: 2px solid var(--gauge); }
+.dk-modes-keys { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .dk-modes-name { align-self: center; padding-left: calc(var(--k) * .12); color: var(--soft); font: 700 calc(var(--k) * .16 * var(--scale, 1))/1 var(--font-num); text-align: left; }
-.dk-mode-tab { display: flex; align-items: center; justify-content: center; gap: calc(var(--k) * .04); border-right: 1px solid var(--sep, var(--line)); font: 700 calc(var(--k) * .13 * var(--scale, 1))/1 var(--font-num); white-space: nowrap; }
-.dk-mode-tab-icon { flex: none; width: calc(var(--k) * .15); height: calc(var(--k) * .15); }
+.dk-mode-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--k) * .055); border-right: 1px solid var(--sep, var(--line)); font: 700 calc(var(--k) * .13 * var(--scale, 1))/1 var(--font-num); white-space: nowrap; }
+.dk-mode-tab:last-child { border-right: 0; }
+.dk-mode-tab-icon { flex: none; width: calc(var(--k) * .26); height: calc(var(--k) * .26); }
 .dk-mode-tab .dk-icon-ink { fill: currentColor !important; }
 .dk-mode-tab[aria-pressed="true"] { background: var(--name, var(--text)); color: var(--well); }
 /* Bloc Circuit : ÉNERGIE, puis le trait et une boîte par système. Allumé : trait et contour vifs, point plein ; coupé : point creux. */

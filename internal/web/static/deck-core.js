@@ -320,14 +320,15 @@
   // Places de la grille : les touches larges (« w » cases, bloc de voyants), par place, et les places
   // qu'elles couvrent. Coupées au bord de la grille ; une touche de la zone Mode OP a toujours une case.
   function wideKeys(keys, columns, zone) {
-    const span = new Map(), covered = new Set();
+    const span = new Map(), tall = new Map(), covered = new Set();
     for (const k of keys) {
-      const n = Math.min(Math.floor(Number(k.w)) || 1, columns - k.x);
-      if (n < 2 || zone.has(placeOf(k))) continue;
-      span.set(placeOf(k), n);
-      for (let i = 1; i < n; i++) covered.add(placeOf({ x: k.x + i, y: k.y }));
+      const n = Math.min(Math.floor(Number(k.w)) || 1, columns - k.x), h = Math.max(1, Math.floor(Number(k.h)) || 1);
+      if ((n < 2 && h < 2) || zone.has(placeOf(k))) continue;
+      if (n > 1) span.set(placeOf(k), n);
+      if (h > 1) tall.set(placeOf(k), h);
+      for (let j = 0; j < h; j++) for (let i = 0; i < n; i++) if (i || j) covered.add(placeOf({ x: k.x + i, y: k.y + j }));
     }
-    return { span, covered };
+    return { span, tall, covered };
   }
 
   // ---------- Place du joueur (context.rs) ----------

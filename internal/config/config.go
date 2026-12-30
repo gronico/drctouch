@@ -272,6 +272,7 @@ var previousDefaults = map[string][]string{
 		"6b2f41e8255ad0d0a1e40d56b3c42a78d247083878fcedde4b2d27474e3c278f", // develop 1c89f70 (anciennes icônes de RAVITAIL et FEUX, pas d'interrupteur à bascule)
 		"a4ac538ec9efd4995d2f7c7ad0df4e3d053b5422f75841c4eac1a9da7ea6451a", // develop 7c27140 (BORD, Tablette : DÉCOUPLÉ au début de la 4e rangée, COMP VNT dans la 2e)
 		"8459a87a7647d7ee12262c222e865f1f448fc029f644ccc9564f32499605b8f6", // develop 022709b (BORD, Tablette : contrôle de vol en touches séparées, AMARRAGE et HÉLER sur la dernière rangée)
+		"428f3b08050736ef41f635df2bc2d70450191231c87a7189846448a9a8509e3e", // develop 59f91ee (BORD, Tablette : bloc MODE OP sur une rangée, la dernière vide)
 	},
 }
 

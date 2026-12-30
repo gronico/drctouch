@@ -360,7 +360,7 @@ ${jsFn("deckKey")}
 
 test("bloc MODE OP (Tablette) : l'onglet allumé suit le jeu, les touches du mode dessous, le nom d'un mode sans onglet", () => {
   const all = allKeys.filter((x) => x.k.kind === "mode-tabs");
-  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Ship", 8]], "Mobile garde ses touches");
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w, x.k.h]), [["tablette", "Ship", 8, 2]], "Mobile garde ses touches");
   const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), make = (key, draw) => { const live = KEY_KINDS[draw](key, ctx), b = new Node("button"); b.append(live.svg); return { b, k: key, live: { r: live, k: key } }; };
   assert.equal(r.zones.length, 8); assert.equal(r.press, undefined, "le cadre ne se touche pas");
   const lit = () => r.zones.filter((z) => z.node.getAttribute("aria-pressed") === "true").map((z) => z.mode);
@@ -370,7 +370,7 @@ test("bloc MODE OP (Tablette) : l'onglet allumé suit le jeu, les touches du mod
   assert.deepEqual(lit(), ["MINING"]); assert.equal(names().length, 6); assert.equal(r.keys().length, 6); assert.equal(row.dataset.zone, "MINING");
   const kept = row.childNodes.slice(); assert.equal(show("MINING"), false, "même mode : rien n'est refait"); assert.deepEqual(row.childNodes, kept);
   show("COMBAT"); assert.deepEqual(lit(), ["COMBAT"]); assert.equal(names().length, 7); assert.ok(names().includes("CARDANS"));
-  show("SCANNING"); assert.match(names().join(" "), /^v_scanning_trig\S* FOCUS$/); assert.equal(row.one("dk-sub").textContent, "SLIDE");
+  show("SCANNING"); assert.match(names().join(" "), /^v_scanning\S* FOCUS$/); assert.equal(row.one("dk-sub").textContent, "SLIDE");
   show("REFUEL"); assert.deepEqual(lit(), ["REFUEL"]); assert.equal(row.childNodes.length, 0, "aucune touche : la place reste vide, dans le cadre");
   for (const [op, name] of [["TURRET", "TOUR"], ["INACTIVE", "OFF"]]) { show(op); assert.deepEqual(lit(), []); assert.equal(row.textContent, name); }
   show("INCONNU"); assert.deepEqual(lit(), []); assert.equal(row.textContent, "");

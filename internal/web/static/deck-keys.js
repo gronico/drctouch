@@ -577,26 +577,27 @@ const KEY_KINDS = {
     };
   },
 
-  // Touche du bloc MODE OP, plus large que haute : l'icône, puis le nom, et dessous l'état d'une bascule ou le geste attendu.
+  // Touche du bloc MODE OP, à la taille des autres touches : l'icône, le nom dessous, puis l'état d'une bascule ou le geste attendu.
   "mode-key"(k) {
     const f = k.field && (fieldOf(k.field) || {}), name = f ? f.toggle : k.game_action || k.slide.up, label = k.label || (f ? f.label : actionLabel(name));
     const svg = keyFrame(f ? "dk-toggle" : "dk-trigger"), { danger, sign, held } = keyDanger(name), sub = k.slide ? "SLIDE" : held ? "MAINTENIR" : "";
-    setAttr(svg, "viewBox", "0 0 134 72");
+    setAttr(svg, "viewBox", "0 0 78 72");
     const glyph = f ? DeckCore.toggleGlyph(f, deck.data.actions) : DeckCore.actionGlyph(deck.data.actions, name);
-    if (glyph) svIcon(svg, glyph, 9, 19, 34, f ? "dk-toggle-icon" : "");
-    else { sv("circle", { cx: 26, cy: 36, r: 12, class: "dk-glyph" }, svg); sv("circle", { cx: 26, cy: 36, r: 4, class: "dk-glyph-dot" }, svg); }
-    const text = (y, size, cls, t, room) => { const n = svText(svg, 90, y, size, cls); n.wide = true; fitText(n, t, size, room); return n; };
-    text(f || sub ? 32 : 41, 15, "dk-wide-name", label, 82);
-    if (sub) text(50, 10, "dk-sub", sub, 78);
+    const top = f ? 4 : sub ? 7 : 11, side = f ? 26 : 30; // la place de l'icône, d'après ce qui est écrit sous le nom
+    if (glyph) svIcon(svg, glyph, 39 - side / 2, top, side, f ? "dk-toggle-icon" : "");
+    else { sv("circle", { cx: 39, cy: top + side / 2, r: 12, class: "dk-glyph" }, svg); sv("circle", { cx: 39, cy: top + side / 2, r: 4, class: "dk-glyph-dot" }, svg); }
+    const text = (y, size, cls, t, room) => { const n = svText(svg, 39, y, size, cls); n.wide = true; fitText(n, t, size, room); return n; };
+    text(f ? 42.5 : sub ? 50.5 : 57, 13, "dk-wide-name", label, 71);
+    if (sub) text(62.5, 9.5, "dk-sub", sub, 70);
     if (!f) {
       const title = label + (k.slide ? " (glisser vers le haut : +, vers le bas : −)" : "");
-      return { svg, title, danger, sign, press: k.slide ? null : () => ({ button: sdkButton(name) }), slide: k.slide && slideState(svg, k.slide, "", { transform: "translate(54 -14)" }), update() {} };
+      return { svg, title, danger, sign, press: k.slide ? null : () => ({ button: sdkButton(name) }), slide: k.slide && slideState(svg, k.slide, "", { transform: "translate(3 0)" }), update() {} };
     }
-    sv("rect", { x: 62, y: 42, width: 56, height: 17, rx: 3, class: "dk-lamp-box" }, svg);
-    const st = svText(svg, 90, 55, 13, "dk-state");
+    sv("rect", { x: 14, y: 48.5, width: 50, height: 16.5, rx: 3, class: "dk-lamp-box" }, svg);
+    const st = svText(svg, 39, 61.2, 13, "dk-state");
     return {
       svg, title: f.long || f.label, danger, sign, press: () => ({ button: sdkButton(f.toggle) }),
-      update(rc) { const s = DeckCore.toggleState(f, DeckCore.read(f, rc)); svg.dataset.state = s; fitText(st, stateWord(f, s), 13, 52); },
+      update(rc) { const s = DeckCore.toggleState(f, DeckCore.read(f, rc)); svg.dataset.state = s; fitText(st, stateWord(f, s), 13, 46); },
     };
   },
 

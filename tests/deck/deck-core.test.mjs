@@ -547,6 +547,9 @@ test("bloc de voyants : noms du cockpit, touche large coupée au bord et ses pla
   assert.equal(wide({ x: 6, y: 1, w: 5 }), "7,1", "coupée au bord");
   assert.equal(wide({ x: 0, y: 0 }) + wide({ x: 0, y: 0, w: 1 }) + wide({ x: 0, y: 0, w: "x" }), "", "une case");
   assert.equal(wide({ x: 0, y: 3, w: 3 }, new Set(["0,3"])), "", "zone Mode OP : toujours une case");
+  assert.equal(wide({ x: 6, y: 1, w: 2, h: 2 }), "7,1 6,2 7,2", "large et haute"); assert.equal(wide({ x: 0, y: 0, h: 2 }), "0,1");
+  const { span, tall } = D.wideKeys([{ x: 0, y: 0, w: 8, h: 2 }, { x: 0, y: 2, w: 4 }, { x: 4, y: 2 }], 8, new Set());
+  assert.deepEqual([[...span], [...tall]], [[["0,0", 8], ["0,2", 4]], [["0,0", 2]]]);
   assert.equal(D.lampName(undefined), "");
 });
 

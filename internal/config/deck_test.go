@@ -64,7 +64,7 @@ type deckKey struct {
 	GameAction          string                     `json:"game_action"`
 	Slide               *struct{ Up, Down string } // actions tenues en glissant vers le haut ou le bas
 	Also                []string
-	W                   int                      // largeur en cases ; 0 : une
+	W, H                int                      // largeur et hauteur en cases ; 0 : une
 	Fields              []string                 // bloc de voyants
 	Gauges              []struct{ Field string } // plusieurs jauges dans une touche
 	Settings            map[string]any
@@ -179,8 +179,8 @@ func TestDeckProfiles(t *testing.T) {
 			seen := map[string]bool{}
 			columns, rows := cmp.Or(p.Columns, m.Columns), cmp.Or(p.Rows, m.Rows)
 			for _, k := range p.Keys {
-				for x := k.X; x < k.X+max(k.W, 1); x++ { // une touche large occupe toutes ses cases
-					at := fmt.Sprintf("%d,%d", x, k.Y)
+				for i := range max(k.W, 1) * max(k.H, 1) { // une touche large ou haute occupe toutes ses cases
+					at := fmt.Sprintf("%d,%d", k.X+i%max(k.W, 1), k.Y+i/max(k.W, 1))
 					if seen[at] {
 						t.Errorf("%s : deux touches en %s", where, at)
 					}
@@ -189,7 +189,7 @@ func TestDeckProfiles(t *testing.T) {
 			}
 			for _, k := range p.all() {
 				at := fmt.Sprintf("%d,%d", k.X, k.Y)
-				if k.X < 0 || k.Y < 0 || k.X+max(k.W, 1) > columns || k.Y >= rows {
+				if k.X < 0 || k.Y < 0 || k.X+max(k.W, 1) > columns || k.Y+max(k.H, 1) > rows {
 					t.Errorf("%s : touche %s hors de la grille", where, at)
 				}
 				if !deckKinds[k.Kind] {
@@ -459,7 +459,7 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, PORTS et PORTES au bout. BORD : rangées 2, 3 et 5 dans l'ordre voulu, « . » pour une place vide ; la 4e est un bloc (TestDeckSwitchRow).
+		// PILOTE : touches serrées à gauche, PORTS et PORTES au bout. BORD : rangées 3 et 4 dans l'ordre voulu, « . » pour une place vide ; la 1re et la 2e sont au bloc MODE OP, la 5e est un bloc (TestDeckSwitchRow).
 		for _, p := range m.Pages {
 			want := map[string]string{"Flight": "gear vtol transformation lights light_amp . v_toggle_all_portlocks doors_open"}[p.Name]
 			places := map[[2]int]bool{}
@@ -468,9 +468,8 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 			}
 			if p.Name == "Ship" {
 				for y, want := range map[int]string{
-					1: "pwr_all . . . v_set_refuel_mode v_toggle_docking_request ifcs_g_safe_boost_off+ifcs_spacebrake_boost v_self_destruct", // le bloc Circuit tient 4 places
-					2: "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_target_hail ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp v_emergency_exit",
-					4: ". . . . . . . .",
+					2: "pwr_all . . . v_set_refuel_mode v_toggle_docking_request ifcs_g_safe_boost_off+ifcs_spacebrake_boost v_self_destruct", // le bloc Circuit tient 4 places
+					3: "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_target_hail ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp v_emergency_exit",
 				} {
 					row := make([]string, 8)
 					for x := range row {
@@ -580,8 +579,8 @@ func TestDeckModeRow(t *testing.T) {
 			first, from, modes := "operator-mode "+aim, 1, p.Modes
 			if m.ID == "tablette" { // un seul bloc sur la rangée, qui a ses touches
 				first, from, modes = "mode-tabs", 0, p.Keys[0].Modes
-				if got := ids(p.Keys[0].Keys, 0, 0); got != aim || p.Keys[0].W != 8 || len(p.Modes) != 0 {
-					t.Errorf("bloc MODE OP : %d cases, %s, modes de la page %v", p.Keys[0].W, got, p.Modes)
+				if got := ids(p.Keys[0].Keys, 0, 0); got != aim || p.Keys[0].W != 8 || p.Keys[0].H != 2 || len(p.Modes) != 0 {
+					t.Errorf("bloc MODE OP : %d×%d cases, %s, modes de la page %v", p.Keys[0].W, p.Keys[0].H, got, p.Modes)
 				}
 			}
 			if got := ids(p.Keys, 0, 0); got != first {
@@ -652,7 +651,7 @@ func TestDeckSwitchRow(t *testing.T) {
 					continue
 				}
 				n++
-				if m.ID != "tablette" || p.Name != "Ship" || k.X != 0 || k.Y != 3 || k.W != 8 || strings.Join(k.Fields, " ") != want {
+				if m.ID != "tablette" || p.Name != "Ship" || k.X != 0 || k.Y != 4 || k.W != 8 || strings.Join(k.Fields, " ") != want {
 					t.Errorf("%s/%s : rangée %+v", m.ID, p.Name, k)
 				}
 				for _, f := range k.Fields {
@@ -680,7 +679,7 @@ func TestDeckPowerCircuit(t *testing.T) {
 				if k.Kind != "power-circuit" {
 					continue
 				}
-				if m.ID != "tablette" || p.Name != "Ship" || k.X != 0 || k.Y != 1 || k.W != 4 || k.Field != "pwr_all" || k.Tap != "v_flightready" || strings.Join(k.Fields, " ") != "pwr_shields pwr_engines pwr_weapons" {
+				if m.ID != "tablette" || p.Name != "Ship" || k.X != 0 || k.Y != 2 || k.W != 4 || k.Field != "pwr_all" || k.Tap != "v_flightready" || strings.Join(k.Fields, " ") != "pwr_shields pwr_engines pwr_weapons" {
 					t.Errorf("%s/%s : bloc Circuit %+v", m.ID, p.Name, k)
 				}
 				for _, f := range append([]string{k.Field}, k.Fields...) {
@@ -1073,7 +1072,7 @@ func TestDoorLocksRemoved(t *testing.T) {
 			}
 		}
 		for place, id := range map[string]map[string]string{
-			"tablette": {"Flight 5,2": "", "Ship 5,1": "v_toggle_docking_request", "Ship 3,2": "v_target_hail", "Ship 5,2": "v_flight_advanced_hud_toggle", "Ship 6,2": "ifcs_esp", "Ship 6,1": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 6,2": "v_toggle_all_portlocks", "Flight 7,2": "doors_open"},
+			"tablette": {"Flight 5,2": "", "Ship 5,2": "v_toggle_docking_request", "Ship 3,3": "v_target_hail", "Ship 5,3": "v_flight_advanced_hud_toggle", "Ship 6,3": "ifcs_esp", "Ship 6,2": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 6,2": "v_toggle_all_portlocks", "Flight 7,2": "doors_open"},
 			"mobile":   {"Ship 0,3": "pwr_shields", "Ship 3,3": "Settings", "Ship 7,3": "v_toggle_docking_request", "Ship 8,3": "v_target_hail", "Settings 3,1": "", "Settings 4,1": "", "Ship 1,1": "doors_open", "Ship 2,1": "", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
 		}[m.ID] {
 			if at[place] != id {
@@ -1141,7 +1140,7 @@ func TestDeckFlightReadyPower(t *testing.T) {
 				}
 			}
 		}
-		if want := map[string][]string{"tablette": {"Flight 7,3", "Ship 0,1"}, "mobile": {"Flight 8,2"}}[m.ID]; !slices.Equal(got, want) {
+		if want := map[string][]string{"tablette": {"Flight 7,3", "Ship 0,2"}, "mobile": {"Flight 8,2"}}[m.ID]; !slices.Equal(got, want) {
 			t.Errorf("%s : %q, attendu %q", m.ID, got, want)
 		}
 	}

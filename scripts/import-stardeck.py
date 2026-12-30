@@ -130,7 +130,7 @@ LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
 LAMPS_BESIDE = ["v_eject"]
 
 # BORD sur la Tablette (arrange_ship) : armes (remplacées par la rangée Mode OP), énergie, tourelles et vol, puis IFCS, qui devient la
-# rangée d'interrupteurs à bascule (ship_blocks). AMARRAGE et HÉLER (SHIP_LAST) y ont leur place ; la 5e rangée reste vide. SHIP_TO_FLIGHT : ses touches qui passent
+# rangée d'interrupteurs à bascule (ship_blocks). AMARRAGE et HÉLER (SHIP_LAST) y ont leur place. SHIP_TO_FLIGHT : ses touches qui passent
 # sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO, JEU et VERROUS
 # (sans effet dans le jeu). La place de FREIN (ifcs_spacebrake_boost) se libère quand GAUGE_GROUPS le réunit avec GSF BST.
 SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock", "pwr_all",
@@ -159,7 +159,7 @@ SHIP_FOLD = 5
 # FOCUS + et FOCUS − en une touche : glisser vers le haut ou le bas.
 FOCUS = {"kind": "trigger", "label": "FOCUS", "slide": {"up": "v_inc_scan_focus_level", "down": "v_dec_scan_focus_level"}}
 # Touches de PILOTE qui passent sur la dernière rangée de BORD.
-SHIP_LAST = {"v_toggle_docking_request": (5, 1), "v_target_hail": (3, 2)}  # leur place sur la Tablette
+SHIP_LAST = {"v_toggle_docking_request": (5, 1), "v_target_hail": (3, 2)}  # leur place sur la Tablette, avant que le bloc MODE OP ne prenne sa 2e rangée
 
 # Dossiers de Mobile que la Tablette n'a pas : page d'où ils s'ouvrent et icône.
 MOBILE_FOLDERS = {
@@ -640,7 +640,7 @@ def group_gauges(decks: list) -> None:
 
 
 def ship_blocks(decks: list) -> None:
-    """Tablette, BORD : la rangée Mode OP en un bloc à onglets (ses touches et ses modes sont les siens), ÉNERGIE avec ses trois systèmes
+    """Tablette, BORD : la rangée Mode OP en un bloc à onglets haut de deux rangées (ses touches et ses modes sont les siens), ÉNERGIE avec ses trois systèmes
     en un autre, et la 4e rangée en une rangée d'interrupteurs à bascule. AMARRAGE et HÉLER vont à leur place (SHIP_LAST)."""
     ship = next(p for d in decks if d["id"] == "tablette" for p in d["pages"] if p["name"] == "Ship")
 
@@ -651,7 +651,7 @@ def ship_blocks(decks: list) -> None:
     names = [k.get("field") for k in rows[1][:4]]
     if rows[0][0]["kind"] != "operator-mode" or names != ["pwr_all", "pwr_shields", "pwr_engines", "pwr_weapons"]:
         raise SystemExit(f"BORD : MODE OP, puis ÉNERGIE et ses systèmes attendus à gauche des deux premières rangées, {names}")
-    tabs = {"x": 0, "y": 0, "kind": "mode-tabs", "w": 8, "keys": inside(rows[0][1:]),
+    tabs = {"x": 0, "y": 0, "kind": "mode-tabs", "w": 8, "h": 2, "keys": inside(rows[0][1:]),
             "modes": {mode: inside(keys) for mode, keys in ship.pop("modes").items()}}
     switches = sorted((k for k in ship["keys"] if k["y"] == 3), key=lambda k: k["x"])
     if len(switches) != 8 or any(k["kind"] != "state-toggle" for k in switches):
@@ -662,6 +662,7 @@ def ship_blocks(decks: list) -> None:
     for k in ship["keys"]:
         if k.get("game_action") in SHIP_LAST:
             k["x"], k["y"] = SHIP_LAST[k["game_action"]]
+        k["y"] += k is not tabs  # le bloc MODE OP prend deux rangées, tout descend d'une
     if len({(k["x"], k["y"]) for k in ship["keys"]}) != len(ship["keys"]):
         raise SystemExit("BORD : deux touches à la même place")
     ship["keys"].sort(key=lambda k: (k["y"], k["x"]))

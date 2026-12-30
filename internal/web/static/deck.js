@@ -305,7 +305,7 @@ function deckKey(k, x, y, ctx) {
 // aux autres ; il renvoie true si une touche a changé. Un bloc qui a ses propres touches (setMode, keys : bloc MODE OP) refait les siennes.
 function deckKeys(m, page) {
   const grid = el("div", "dk-grid"), keys = [], cells = new Map(), ctx = { model: m, page };
-  const { columns, rows } = DeckCore.pageGrid(m, page), zone = DeckCore.zonePlaces(page), { span, covered } = DeckCore.wideKeys(page.keys, columns, zone);
+  const { columns, rows } = DeckCore.pageGrid(m, page), zone = DeckCore.zonePlaces(page), { span, tall, covered } = DeckCore.wideKeys(page.keys, columns, zone);
   const back = { x: 0, y: 0, kind: "back" };
   let mode = null, hidden = "";
   const lives = () => [...cells.values()].map((c) => c.live).filter(Boolean);
@@ -329,6 +329,7 @@ function deckKeys(m, page) {
       if (old && old.k === byPos.get(at)) { if (zone.has(at)) old.b.dataset.zone = mode || "defaut"; continue; }
       const cell = deckKey(byPos.get(at), x, y, ctx);
       if (span.has(at)) { cell.b.style.setProperty("--w", span.get(at)); cell.b.classList.add("wide"); } // garde sa largeur, même vide
+      if (tall.has(at)) { cell.b.style.setProperty("--h", tall.get(at)); cell.b.classList.add("tall"); } // et sa hauteur
       if (zone.has(at)) cell.b.dataset.zone = mode || "defaut";
       if (old) old.b.replaceWith(cell.b); else grid.append(cell.b);
       cells.set(at, cell);
