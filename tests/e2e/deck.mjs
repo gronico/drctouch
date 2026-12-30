@@ -496,6 +496,10 @@ try {
     await p.click(".theme-button");
     await waitFor(() => p.locator(".theme-box").isVisible(), name + " : panneau des thèmes");
     if (await p.evaluate(() => { const b = document.querySelector(".theme-box").getBoundingClientRect(); return b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight || [...document.querySelectorAll(".theme-pick, .theme-star")].some((x) => x.offsetHeight < 44 || x.offsetWidth < 44); })) fail(name + " : panneau des thèmes hors de l'écran, ou bouton de moins de 44 px");
+    // Capture : logos des marques chargés, message de l'appui précédent parti.
+    await p.evaluate(() => Promise.all([...document.querySelectorAll(".theme-logo")].map((n) => { const i = new Image(), u = n.style.getPropertyValue("--logo").match(/"(.+)"/); if (!u) return null; i.src = u[1]; return i.decode().catch(() => null); })));
+    await waitFor(() => p.evaluate(() => !document.querySelector("#toast").classList.contains("show")), name + " : message parti");
+    await p.waitForTimeout(400);
     await p.screenshot({ path: join(shots, `theme-panneau-${name}.png`) });
     await p.keyboard.press("Escape");
     if (await p.locator("#themes").isVisible()) fail(name + " : Échap doit fermer le panneau des thèmes");
