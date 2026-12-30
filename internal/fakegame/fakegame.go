@@ -511,8 +511,7 @@ func ScenarioState(i int, st map[string]bool) string {
     "quantumTravel": %s
   }},
   "weapons": {"presetIndex": 1, "presetName": "Groupe 1",
-    "weapons": [{"name": "BEHR_LaserCannon_S2_1", "isPowered": %v, "readyToFire": %v, "containedInPreset": true},
-                {"name": "BEHR_LaserCannon_S2_2", "isPowered": %v, "readyToFire": %v, "containedInPreset": true}],
+    "weapons": %s,
     "countermeasures": [{"type": "COUNTERMEASURE_TYPE_DECOY", "amount": 24}, {"type": "COUNTERMEASURE_TYPE_NOISE", "amount": 2}]},
   "actor": {
     "vitals": {"health": {"current": 100, "max": 100}, "oxygen": {"current": 1, "max": 1}, "hunger": {"current": 72, "max": 100},
@@ -535,10 +534,24 @@ func ScenarioState(i int, st map[string]bool) string {
 		gearState, avail(st["coupled"]), avail(st["esp"]), avail(st["gsafe"]), avail(st["gravity"]), avail(st["limiter"]), speed, alt, alt-4, 3*math.Cos(t/5), heading,
 		power, power, power, power, power, power, power,
 		shield, shield, shield*0.9, shield*0.95, shield,
-		masterMode(st), quantumJSON(i, st["quantum"]), power, power, power, power,
+		masterMode(st), quantumJSON(i, st["quantum"]), weaponsJSON(power),
 		72+5*math.Sin(t), operatorMode(st), contractJSON(i),
 		time.Now().AddDate(965, 0, 0).UnixMilli(),
 	)
+}
+
+// weaponsJSON : neuf armes de quatre modèles, dont deux jamais prêtes, sous les deux formes de nom (affiché et code).
+func weaponsJSON(power bool) string {
+	list := []string{}
+	for _, w := range []struct {
+		name         string
+		count, ready int
+	}{{"CF-227 Badger Laser Repeater", 4, 3}, {"BEHR_LaserCannon_S2_%d", 2, 2}, {"KLWE_LaserRepeater_S3_%d", 2, 2}, {"BEHR_LaserCannon_S3_%d", 1, 0}} {
+		for i := range w.count {
+			list = append(list, fmt.Sprintf(`{"name": %q, "isPowered": %v, "readyToFire": %v, "containedInPreset": true}`, strings.Replace(w.name, "%d", fmt.Sprint(i+1), 1), power, power && i < w.ready))
+		}
+	}
+	return "[" + strings.Join(list, ", ") + "]"
 }
 
 // quantumJSON : moteur prêt, ou saut en boucle vers Hurston : 10 s d'alignement,

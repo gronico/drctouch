@@ -419,6 +419,23 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-circuit-sys[data-lit="1"] .dk-circuit-box { background: var(--bfill, linear-gradient(180deg, var(--raised-hi), var(--raised-lo))); box-shadow: inset 0 0 0 2px var(--gauge); }
 .dk-circuit-sys:is([data-state="na"], [data-state="unknown"]) .dk-circuit-box { box-shadow: none; border: 1.5px dashed var(--edge); }
 .dk-circuit-line { fill: none; stroke: var(--edge); stroke-width: 2; }
+/* Liste des armes du groupe actif : un bandeau et quatre lignes, sur une rangée. */
+.dk-key[data-kind="weapon-rack"] { pointer-events: none; } .dk-key.absent { visibility: hidden; }
+.dk-rack { display: grid; grid-template-rows: calc(var(--k) * .2) minmax(0, 1fr); height: 100%; padding: calc(var(--k) * .01) var(--rack-pad, calc(var(--k) * .1)); font: 700 calc(var(--k) * .14 * var(--scale, 1))/1 var(--font-num); text-align: left; white-space: nowrap; }
+.dk-rack-head { display: flex; align-items: center; gap: calc(var(--k) * .1); min-width: 0; border-bottom: 1px solid var(--sep, var(--line)); }
+.dk-rack-title { color: var(--name, var(--text)); } .dk-rack-group { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--soft); font-size: .92em; } .dk-rack-count { color: var(--gauge); }
+.dk-rack-list { display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: calc(var(--k) * .14); min-height: 0; }
+.dk-rack-line { display: grid; grid-template-columns: calc(var(--k) * .25) calc(var(--k) * 1.5) minmax(0, 1fr) auto; align-items: center; column-gap: calc(var(--k) * .05); min-width: 0; color: var(--text); }
+.dk-rack-list[data-columns="2"] .dk-rack-line { grid-template-columns: calc(var(--k) * .23) minmax(0, 1fr) auto; font-size: .92em; } .dk-rack-list[data-columns="2"] .dk-rack-sort { display: none; }
+.dk-rack-line[hidden], .dk-rack-none, .dk-rack[data-state="none"] .dk-rack-list { display: none; }
+.dk-rack-line + .dk-rack-line:not(:nth-child(5)) { border-top: 1px solid color-mix(in srgb, var(--sep, var(--line)) 45%, transparent); }
+.dk-rack-n { color: var(--gauge); font-size: 1.08em; } .dk-rack-name, .dk-rack-sort { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.dk-rack-sort { color: var(--soft); font-size: .84em; } .dk-rack-more { grid-column: 1 / -1; color: var(--soft); }
+.dk-rack-pips { display: flex; gap: calc(var(--k) * .036); color: var(--gauge); }
+.dk-rack-pips i { width: calc(var(--k) * .127); height: calc(var(--k) * .09); border-radius: 1px 50% 50% 1px; box-shadow: inset 0 0 0 1.5px var(--edge); } .dk-rack-pips i.lit { background: var(--gauge); box-shadow: none; }
+.dk-rack-list[data-columns="2"] i { width: calc(var(--k) * .082); }
+.dk-rack-line.dim { opacity: .55; }
+.dk-rack[data-state="none"] .dk-rack-none { display: flex; align-items: center; justify-content: center; color: var(--soft); }
 /* Bloc Circuit sur deux rangées (.tall) : le trait en haut, puis une boîte par système, avec sa colonne de segments. */
 .dk-circuit-sys.has-slide { touch-action: none; }
 .dk-circuit-wire { position: absolute; inset: 0 0 auto; height: calc(var(--k) * .31); overflow: visible; }

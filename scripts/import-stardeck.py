@@ -659,15 +659,16 @@ def ship_blocks(decks: list) -> None:
     ids = [k.get("field") or k["game_action"] for k in third]
     if len(ids) != 7 or not all(n.startswith("v_enter_remote_turret_") for n in ids[:3]):
         raise SystemExit(f"BORD : trois tourelles puis quatre bascules attendues sur la 3e rangée, {ids}")
+    rack = {"x": 4, "y": 1, "kind": "weapon-rack", "w": 4}  # les armes du groupe actif, à lire seulement
     circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "h": 2, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[:0:-1],  # ARMES d'abord
                "levels": [{s: f"{n}_{s}" for s in ("up", "down", "max", "min")} for n in ("weapons", "engines", "shields")], "reset": "power_reset"}
-    ship["keys"] = [tabs, circuit, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4] + third + switches)]
+    ship["keys"] = [tabs, circuit, rack, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4] + third + switches)]
     ship["keys"] += [{"x": 0, "y": 2, "kind": "action-row", "w": 3, "actions": ids[:3]}, {"x": 3, "y": 2, "kind": "switch-row", "w": 4, "fields": ids[3:]},
                      {"x": 0, "y": 3, "kind": "switch-row", "w": 8, "fields": [k["field"] for k in switches]}]
     for k in ship["keys"]:
         if k.get("game_action") in SHIP_LAST:
             k["x"], k["y"] = SHIP_LAST[k["game_action"]]
-        k["y"] += k not in (tabs, circuit)  # une rangée de plus : ÉNERGIE en prend deux, et 4 places restent libres à sa droite
+        k["y"] += k not in (tabs, circuit, rack)  # une rangée de plus : ÉNERGIE en prend deux, la liste des armes est à sa droite
     if len({(k["x"], k["y"]) for k in ship["keys"]}) != len(ship["keys"]):
         raise SystemExit("BORD : deux touches à la même place")
     ship["keys"].sort(key=lambda k: (k["y"], k["x"]))

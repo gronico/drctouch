@@ -252,7 +252,7 @@ test("rangée Mode OP de BORD : MODE OP, puis les touches du mode ; PILOTE ne ch
       for (const k of p.keys) if (k.y >= top) assert.ok(all.includes(k), `${where}, ${op} : ${id(k)} ne bouge pas`);
       assert.deepEqual(row(op, "pilot", true), [], `${where}, ${op} : rangée vide sans énergie`);
       assert.equal(new Set(D.modeKeys(own, op).map((k) => k.x + "," + k.y)).size, D.modeKeys(own, op).length);
-      for (const k of p.keys) if (k.y >= top) assert.equal(D.keyShown(k, op, "pilot", p, true), !noPower.includes(k.game_action), `${where} : ${id(k)}, seules AMARRAGE et HÉLER partent sans énergie`);
+      for (const k of p.keys) if (k.y >= top) assert.equal(D.keyShown(k, op, "pilot", p, true), !noPower.includes(k.game_action) && k.kind !== "weapon-rack", `${where} : ${id(k)}, seules la liste des armes, AMARRAGE et HÉLER partent sans énergie`);
       for (const a of noPower) assert.ok(p.keys.some((k) => k.game_action === a && D.keyShown(k, op, "pilot", p, false)), `${where}, ${op} : ${a} dans tous les modes`);
       assert.deepEqual(row(op, "gunner"), got, `${where}, ${op} : même rangée en tourelle`);
       assert.equal(D.modeKeys(flight, op), flight.keys, `${where}, ${op} : PILOTE ne change pas`);

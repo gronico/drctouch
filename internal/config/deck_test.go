@@ -127,7 +127,7 @@ func loadDeck(t testing.TB) deckFile {
 var deckKinds = map[string]bool{
 	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
 	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
-	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "mode-tabs": true, "power-circuit": true, "switch-row": true, "action-row": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
+	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "mode-tabs": true, "power-circuit": true, "switch-row": true, "action-row": true, "weapon-rack": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
 }
 
 // Molettes que deck.js sait dessiner.
@@ -390,7 +390,7 @@ func TestDeckMobile(t *testing.T) {
 		}
 	}
 	for id := range keys["tablette"] {
-		if !keys["mobile"][id] {
+		if !keys["mobile"][id] && id != "weapon-rack" { // la liste des armes n'est que sur la Tablette
 			t.Errorf("%s : sur la Tablette, absent de Mobile", id)
 		}
 	}
@@ -484,7 +484,7 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 			}
 			if p.Name == "Ship" {
 				for y, want := range map[int]string{
-					1: "pwr_all . . . . . . .", // le bloc Circuit tient 4 places sur deux rangées ; à droite, 4 places libres
+					1: "pwr_all . . . weapon-rack . . .", // le bloc Circuit tient 4 places sur deux rangées ; à droite, la liste des armes
 					2: ". . . . v_target_hail v_toggle_docking_request ifcs_g_safe_boost_off+ifcs_spacebrake_boost v_self_destruct",
 				} {
 					row := make([]string, 8)
@@ -499,8 +499,8 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 					}
 				}
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 10 || len(places) != 10 || slices.Contains(where["g_current"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 10 attendues sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 11 || len(places) != 11 || slices.Contains(where["g_current"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 11 attendues sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
 				if id == "." { // place laissée vide

@@ -670,6 +670,41 @@ const KEY_KINDS = {
     };
   },
 
+  // Armes du groupe actif (BORD, Tablette), à lire seulement : une ligne par modèle, leur nombre, et une munition par arme, pleine si elle
+  // est prête (WidgetsCore.weaponRack). Une ligne n'est refaite que si elle change ; rien reçu sur les armes : le cadre disparaît.
+  "weapon-rack"() {
+    const box = el("div", "dk-rack"), head = el("div", "dk-rack-head"), group = el("span", "dk-rack-group"), count = el("b", "dk-rack-count"), list = el("div", "dk-rack-list"), none = el("div", "dk-rack-none", "AUCUNE ARME ACTIVE");
+    head.append(el("b", "dk-rack-title", "ARMES"), group, count);
+    box.append(head, list, none);
+    const lines = Array.from({ length: 8 }, () => {
+      const node = el("div", "dk-rack-line");
+      list.append(node);
+      return { node, show: onChange((key) => {
+        const r = key ? JSON.parse(key) : null;
+        node.hidden = !r;
+        node.classList.toggle("dim", !!r && !r.more && !r.ready);
+        if (!r) return node.replaceChildren();
+        if (r.more) return node.replaceChildren(el("span", "dk-rack-more", `+${r.more} modèles`));
+        const pips = el("span", "dk-rack-pips", r.pips ? "" : `${r.ready} / ${r.total}`);
+        if (r.pips) for (let i = 0; i < r.total; i++) pips.append(el("i", i < r.ready ? "lit" : ""));
+        node.replaceChildren(el("b", "dk-rack-n", "×" + r.total), el("span", "dk-rack-name", r.name), el("span", "dk-rack-sort", r.sort), pips);
+      }) };
+    });
+    const state = onChange((s) => { box.dataset.state = s; if (box.parentNode) box.parentNode.classList.toggle("absent", s === "absent"); });
+    const wide = onChange((n) => { list.dataset.columns = n; }), name = onChange((t) => { group.textContent = t; }), total = onChange((t) => { count.textContent = t; });
+    return {
+      svg: box, title: "Armes du groupe actif",
+      update(rc) {
+        const power = DeckCore.read({ path: "vehicle.power.weapons", kind: "Bool" }, rc), rack = WidgetsCore.weaponRack(rc.values["weapons.weapons"], !!power && power.v === false);
+        state(!rc.present.has("weapons") ? "absent" : rack.total ? "on" : "none");
+        name(rc.values["weapons.preset_name"] || "");
+        total(rack.total ? `${rack.ready} / ${rack.total} PRÊTES` : "");
+        wide(rack.columns);
+        lines.forEach((l, i) => l.show(rack.rows[i] ? JSON.stringify(rack.rows[i]) : ""));
+      },
+    };
+  },
+
   // Des actions dans un même cadre (TOURELLE 1 à 3), une touche chacune, dessinée comme celles du bloc MODE OP.
   "action-row"(k, ctx) {
     const box = el("div", "dk-actions");
@@ -803,6 +838,7 @@ function keyNeeds(k) {
     case "operator-mode": case "mode-tabs": return ["actor.state.operator_mode"]; // les touches du bloc annoncent les leurs
     case "power-circuit": return [...[k.field, ...(k.fields || [])].flatMap(f), ...(k.levels ? ["vehicle.class_name"] : [])];
     case "switch-row": return k.fields.flatMap((id) => (DeckCore.ACTION_STATE[id] || {}).needs || f(id));
+    case "weapon-rack": return ["weapons", "vehicle.power"];
     case "quantum-drive": return ["vehicle.quantum_travel"];
     case "pilot": return ["actor.state.crime_stat", "actor.state.player_name"];
     case "mission": return ["actor.state.tracked_contract"];

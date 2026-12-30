@@ -276,6 +276,7 @@ var previousDefaults = map[string][]string{
 		"c160451cb720b70c124fd5966a3455d9ba29e6f0f2f1974a6208df1cff17b9e3", // develop 6174d94 (BORD, Tablette : tourelles et quatre interrupteurs en touches séparées, BCL avant ARMES)
 		"c1a856e4c0502d2fd682e3db784700b4a6cee1cba384605268c20892779a1c2d", // develop 211f4af (BORD, Tablette : bloc Circuit sans niveaux)
 		"3b210b86115d3c01eceee6f031ea04fd2630588fdb9516379b781d0d40610fba", // develop 54f243f (BORD, Tablette : bloc Circuit sur une rangée, vide sous le bloc MODE OP)
+		"75a66f4eee422f53cc1d11b471b5a130778602a4da487f9d768b2635b0bedbf0", // develop eeeb8a6 (BORD, Tablette : pas de liste d'armes, quatre places vides)
 	},
 }
 

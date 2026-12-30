@@ -131,12 +131,12 @@ const made = deckKeys(model, open);
     } else assert.deepEqual(guns, pilot, where + " : autre page, rien ne change");
     for (const role of ["CREW", "PILOT"]) { g.step(seat("COMBAT", role), 20000); g.step(seat("COMBAT", role), 21100); assert.deepEqual(keys(), pilot, where + ", " + role); }
   }
-  assert.deepEqual(seen, { "tablette, Ship": "action-row gauge-pair mode-tabs v_emergency_exit v_self_destruct", "mobile, Ship": "folder operator-mode v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back gauge-pair" });
+  assert.deepEqual(seen, { "tablette, Ship": "action-row gauge-pair mode-tabs v_emergency_exit v_self_destruct weapon-rack", "mobile, Ship": "folder operator-mode v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back gauge-pair" });
 });
 
-test("sans énergie : huit touches de PILOTE, et la rangée Mode OP, AMARRAGE et HÉLER de BORD masquées, le reste et ÉNERGIE en place", () => {
+test("sans énergie : huit touches de PILOTE, et la rangée Mode OP, la liste des armes, AMARRAGE et HÉLER de BORD masquées, le reste et ÉNERGIE en place", () => {
   const HIDDEN = ["gear", "vtol", "transformation", "lights", "light_amp", "v_invoke_ping", "master-mode", "quantum-drive"].sort();
-  const ROW = ["mode-tabs", "operator-mode", "v_target_hail", "v_toggle_docking_request", ...Object.keys(page.DeckCore.ONLY_IN)].sort();
+  const ROW = ["mode-tabs", "weapon-rack", "operator-mode", "v_target_hail", "v_toggle_docking_request", ...Object.keys(page.DeckCore.ONLY_IN)].sort();
   const id = (k) => k.game_action || k.field || k.kind;
   for (const model of data.decks) for (const open of model.pages) {
     const touch = { down: false }, app = { values: {}, state: null };
@@ -156,7 +156,7 @@ const made = deckKeys(model, open);
     const gone = open.name === "Ship" ? ROW : HIDDEN;
     const off = keys();
     assert.equal(all.filter((k) => !off.includes(k)).join(" "), gone.filter((k) => all.includes(k)).join(" "), where);
-    assert.ok(open.name === "Ship" ? all.filter((k) => ROW.includes(k)).length === 10 : all.filter((k) => HIDDEN.includes(k)).length === 8 && g.keys.some((x) => x.k.tap === "v_flightready"), where + " : ÉNERGIE rallume");
+    assert.ok(open.name === "Ship" ? all.filter((k) => ROW.includes(k)).length === (model.id === "tablette" ? 11 : 10) : all.filter((k) => HIDDEN.includes(k)).length === 8 && g.keys.some((x) => x.k.tap === "v_flightready"), where + " : ÉNERGIE rallume");
     g.step(false, "MINING"); assert.deepEqual(keys(), off, where + " : pas de touche de minage sans énergie");
     g.step(true, "MINING"); if (open.name === "Flight") assert.deepEqual(keys(), all, where + " : le mode n'y change rien"); else assert.ok(keys().includes("v_mining_use_consumable1") && keys().includes(model.id === "tablette" ? "mode-tabs" : "operator-mode"), where + " : le minage revient avec l'énergie");
   }
@@ -463,6 +463,29 @@ test("bloc des tourelles : trois touches dans un cadre, chacune sa tourelle", ()
   const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx);
   assert.deepEqual(r.zones.map((z) => z.press().button), [1, 2, 3].map((n) => "sdk:v_enter_remote_turret_" + n));
   assert.ok(!r.press && !r.long, "le cadre ne se touche pas"); assert.ok(r.zones.every((z) => z.node.all("dk-icon").length === 1 && z.node.getAttribute("aria-label")));
+});
+
+test("liste des armes (Tablette) : lignes par modèle, armes coupées, aucune, rien reçu ; seule la ligne qui change est refaite", () => {
+  const { k, ctx } = allKeys.find((x) => x.k.kind === "weapon-rack"), r = KEY_KINDS[k.kind](k, ctx), cell = new Node("div");
+  cell.append(r.svg);
+  const guns = (n, name, ready) => Array.from({ length: n }, (_, i) => ({ name: `${name}_${i + 1}`, contained_in_preset: true, ...(i < ready ? { ready_to_fire: true } : {}) }));
+  const show = (list, more = {}) => r.update(reader({ "weapons.preset_name": "Groupe 1", "vehicle.power.life_support": true, "vehicle.power.weapons": true, ...(list ? { "weapons.weapons": list } : {}), ...more }).rc);
+  const lines = () => r.svg.all("dk-rack-line").filter((n) => !n.hidden), text = () => lines().map((n) => n.textContent), dim = () => lines().map((n) => n.classList.contains("dim"));
+  assert.ok(!r.press && !r.long && !r.slide && !r.zones, "à lire seulement");
+  show([...guns(3, "KLWE_LaserRepeater_S3", 2), ...guns(1, "BEHR_LaserCannon_S2", 0)]);
+  assert.deepEqual(text(), ["×3RÉPÉTEUR LASER S3KLWE", "×1CANON LASER S2BEHR"]); assert.deepEqual(dim(), [false, true]);
+  assert.equal(r.svg.one("dk-rack-head").textContent, "ARMESGroupe 12 / 4 PRÊTES"); assert.equal(lines()[0].all("lit").length, 2);
+  const kept = lines().map((n) => n.childNodes[0]);
+  show([...guns(3, "KLWE_LaserRepeater_S3", 3), ...guns(1, "BEHR_LaserCannon_S2", 0)]);
+  assert.notEqual(lines()[0].childNodes[0], kept[0]); assert.equal(lines()[1].childNodes[0], kept[1], "l'autre ligne reste");
+  show(guns(12, "KLWE_LaserRepeater_S3", 5)); assert.deepEqual(text(), ["×12RÉPÉTEUR LASER S3KLWE5 / 12"]);
+  show(Array.from({ length: 9 }, (_, i) => guns(1, `BEHR_LaserCannon_S${i + 1}`, 1)[0]));
+  assert.equal(text().length, 8); assert.equal(text()[7], "+2 modèles"); assert.equal(r.svg.one("dk-rack-list").dataset.columns, 2);
+  r.update(reader({ "weapons.weapons": guns(2, "BEHR_LaserCannon_S2", 2), "vehicle.power.life_support": true }).rc);
+  assert.deepEqual(dim(), [true], "armes sans énergie"); assert.equal(r.svg.one("dk-rack-count").textContent, "0 / 2 PRÊTES");
+  show(null); assert.equal(r.svg.dataset.state, "none"); assert.equal(text().length, 0); assert.ok(!cell.classList.contains("absent"));
+  r.update(reader({}).rc); assert.ok(cell.classList.contains("absent"), "rien reçu sur les armes : pas de cadre");
+  show(guns(1, "BEHR_LaserCannon_S2", 1)); assert.ok(!cell.classList.contains("absent"));
 });
 
 test("BOOST : tenu avec le doigt, à lire seulement sans bouton", () => {
