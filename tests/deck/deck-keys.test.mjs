@@ -409,8 +409,8 @@ test("bloc Circuit, dessin haut : niveau estimé commun avec la page MFD, inconn
   // La page MFD règle avec les mêmes boutons, sous un autre nom de bascule.
   levels.add([{ toggle: "power_weapons", up: "weapons_up", down: "weapons_down", max: "weapons_max", min: "weapons_min" }], "power_reset");
   for (const b of ["weapons_min", "weapons_up", "weapons_up", "weapons_up", "engines_max", "engines_down", "shields_up"]) levels.press(b);
-  assert.deepEqual(see(on), ["≈ 3 3  true", "MAX−1 7  true", "? +1 0 1 true"]); assert.equal(levels.read("power_weapons", true).text, "≈ 3");
-  assert.match(systems[0].node.getAttribute("aria-label"), /niveau estimé 3/);
+  assert.deepEqual(see(on), ["≈ 4 4  true", "MAX−1 7  true", "? +1 0 1 true"]); assert.equal(levels.read("power_weapons", true).text, "≈ 4");
+  assert.match(systems[0].node.getAttribute("aria-label"), /niveau estimé 4/);
   assert.deepEqual(see({ ...on, [P + "weapons"]: false }), ["OFF 0  false", "MAX−1 7  true", "? +1 0 1 true"]);
   assert.deepEqual(see({ ...on, [P + "powerplants"]: false }), Array(3).fill("OFF 0  false"), "sans énergie : tout est coupé");
   assert.deepEqual(see({}), Array(3).fill("--- 0  false"));

@@ -35,7 +35,7 @@
   const SEGMENTS = 8;
 
   // Le jeu dit si un système est alimenté, jamais à quel niveau. On compte donc les appuis qu'il a
-  // reçus, à partir d'un point sûr : MIN (zéro) ou MAX. Avant, et après « Répartition égale » ou un
+  // reçus, à partir d'un point sûr : MIN (un segment : un système allumé n'est jamais à zéro) ou MAX. Avant, et après « Répartition égale » ou un
   // changement de vaisseau, le niveau est inconnu : on ne montre que l'écart depuis (« ? +2 »). Ce que fait le joueur au clavier ou dans le
   // cockpit ne se voit pas : c'est une estimation, et la page le dit.
   class Levels {
@@ -69,9 +69,9 @@
       const now = this.known.get(e.id) || { from: null, n: 0 }, up = e.kind === "up";
       // Point de départ inconnu : n est un écart, positif ou négatif.
       if (!now.from) { this.known.set(e.id, { from: null, n: now.n + (up ? 1 : -1) }); return true; }
-      // n : segments depuis MIN en montant, ou depuis MAX en descendant.
+      // n : segments depuis MIN en montant, ou depuis MAX en descendant ; toujours entre 1 et SEGMENTS allumés.
       const away = (now.from === "min") === up;
-      this.known.set(e.id, { from: now.from, n: Math.max(0, now.n + (away ? 1 : -1)) });
+      this.known.set(e.id, { from: now.from, n: Math.min(SEGMENTS - 1, Math.max(0, now.n + (away ? 1 : -1))) });
       return true;
     }
 
@@ -87,8 +87,8 @@
       if (!on) return { text: "Coupé", lit: 0 };
       const now = this.known.get(this.names.get(id) || id);
       if (!now || !now.from) return { text: !now || !now.n ? "?" : `? ${now.n > 0 ? "+" : "−"}${Math.abs(now.n)}`, lit: 0, unknown: true };
-      if (now.from === "min") return { text: now.n ? `≈ ${now.n}` : "MIN", lit: Math.min(SEGMENTS, now.n) };
-      return { text: now.n ? `≈ MAX − ${now.n}` : "MAX", lit: Math.max(0, SEGMENTS - now.n) };
+      if (now.from === "min") return { text: `≈ ${now.n + 1}`, lit: now.n + 1 };
+      return { text: now.n ? `≈ MAX − ${now.n}` : "MAX", lit: SEGMENTS - now.n };
     }
   }
 

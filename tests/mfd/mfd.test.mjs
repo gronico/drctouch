@@ -59,18 +59,20 @@ test("niveau inconnu tant que MIN ou MAX ne l'a pas calé : seul l'écart est mo
 });
 
 test("appuis comptés depuis MIN ou depuis MAX, sans dépasser", () => {
-  assert.deepEqual(levels("wmin").read("w", true), { text: "MIN", lit: 0 });
-  assert.deepEqual(levels("wmin", "w-", "w+", "w+", "w+", "w-").read("w", true), { text: "≈ 2", lit: 2 });
+  assert.deepEqual(levels("wmin").read("w", true), { text: "≈ 1", lit: 1 }, "allumé : un segment au moins");
+  assert.deepEqual(levels("wmax", ...Array(12).fill("w-")).read("w", true), { text: "≈ MAX − 7", lit: 1 }, "jamais sous un segment");
+  assert.equal(levels("wmax", ...Array(12).fill("w-"), "w+").read("w", true).lit, 2);
+  assert.deepEqual(levels("wmin", "w-", "w+", "w+", "w+", "w-").read("w", true), { text: "≈ 3", lit: 3 });
   assert.deepEqual(levels("wmax", "w+").read("w", true), { text: "MAX", lit: SEGMENTS });
   assert.deepEqual(levels("wmax", "w-", "w-", "w-", "w+").read("w", true), { text: "≈ MAX − 2", lit: SEGMENTS - 2 });
   const many = Array(20).fill("w+");
-  assert.deepEqual(levels("wmin", ...many).read("w", true), { text: "≈ 20", lit: SEGMENTS }, "plus de segments que l'écran n'en dessine");
+  assert.deepEqual(levels("wmin", ...many).read("w", true), { text: "≈ 8", lit: SEGMENTS }, "jamais au-dessus du maximum");
   assert.equal(levels("wmin", "w+").read("s", true).text, "?", "chaque système a son compte");
 });
 
 test("colonnes ajoutées par le Deck : les mêmes boutons ont le même compte, dans un ordre ou dans l'autre", () => {
   const deck = [{ up: "w+", down: "w-", min: "wmin", max: "wmax" }];
-  const a = levels("wmin", "w+").add(deck, "reset"); assert.equal(a.read("w+", true).text, "≈ 1"); a.press("w+"); assert.equal(a.read("w", true).text, "≈ 2");
+  const a = levels("wmin", "w+").add(deck, "reset"); assert.equal(a.read("w+", true).text, "≈ 2"); a.press("w+"); assert.equal(a.read("w", true).text, "≈ 3");
   const b = new Levels(deck, "reset"); b.press("wmax"); b.add(COLUMNS, "reset"); b.press("w-"); assert.equal(b.read("w", true).text, "≈ MAX − 1"); assert.equal(b.read("w+", true).text, "≈ MAX − 1");
   b.press("reset"); assert.equal(b.read("w", true).text, "?");
 });
@@ -78,10 +80,10 @@ test("colonnes ajoutées par le Deck : les mêmes boutons ont le même compte, d
 test("répartition égale ou autre vaisseau : niveaux oubliés ; système coupé : dit comme tel", () => {
   const l = levels("wmin", "w+");
   assert.deepEqual(l.read("w", false), { text: "Coupé", lit: 0 });
-  assert.equal(l.read("w", true).text, "≈ 1", "rallumé : le compte revient");
+  assert.equal(l.read("w", true).text, "≈ 2", "rallumé : le compte revient");
   l.board(undefined);
   l.board("AEGS_Gladius");
-  assert.equal(l.read("w", true).text, "≈ 1", "vaisseau pas encore reçu, puis le même");
+  assert.equal(l.read("w", true).text, "≈ 2", "vaisseau pas encore reçu, puis le même");
   l.board("DRAK_Cutlass");
   assert.equal(l.read("w", true).text, "?");
   assert.equal(levels("wmin", "reset").read("w", true).text, "?");
@@ -186,12 +188,12 @@ test("page : seul un appui reçu par le jeu fait bouger le niveau estimé", () =
   p.frame();
   assert.equal(text(), "?");
   answer("weapons_min", "KEYS_SENT");
-  assert.equal(text(), "MIN");
+  assert.equal(text(), "≈ 1");
   answer("weapons_up", "KEYS_SENT");
   answer("weapons_up", "NOT_FOREGROUND");
   answer("weapons_up", "DEBOUNCED");
-  assert.equal(text(), "≈ 1");
-  assert.equal(p.x.node.one("pl-tower").all("lit").length, 1);
+  assert.equal(text(), "≈ 2");
+  assert.equal(p.x.node.one("pl-tower").all("lit").length, 2);
   p.draw({ ...ON, "vehicle.power.weapons": false });
   assert.equal(text(), "Coupé");
 });
