@@ -485,7 +485,7 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 			if p.Name == "Ship" {
 				for y, want := range map[int]string{
 					0: "mode-tabs . . . . . . . v_emergency_exit", // SORTIE, tout à droite
-					1: "pwr_all . . . weapon-rack . . . .", // le bloc Circuit tient 4 places sur deux rangées ; à droite, la liste des armes
+					1: "pwr_all . . . weapon-rack . . . .",        // le bloc Circuit tient 4 places sur deux rangées ; à droite, la liste des armes
 					2: ". . . . v_target_hail v_toggle_docking_request ifcs_g_safe_boost_off+ifcs_spacebrake_boost . v_self_destruct",
 				} {
 					row := make([]string, 9)

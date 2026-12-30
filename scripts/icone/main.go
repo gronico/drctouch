@@ -1,22 +1,22 @@
-// Icône de DRCTouch.exe, d'après le blason « Dark Red Crew »
-// (assets/icone/logo-dark-red-crew.png), sans outil extérieur :
+// Icône de DRCTouch.exe et du site, d'après le blason à la pieuvre (trois dessins de assets/icone : blason-pieuvre.png,
+// sans fond ; icone-pieuvre.png, carrée ; icone-pieuvre-petite.png, simplifiée et sans fond), sans outil extérieur :
 //
 //	go run ./scripts/icone
 //
 // écrit, depuis la racine du dépôt :
 //   - assets/icone/drctouch.ico : icône multi-tailles (256, 128, 64, 48 :
-//     blason entier ; 32, 24, 16 : tête de mort et pieuvre, plus lisibles en
-//     petit), images PNG redimensionnées en Lanczos ;
+//     icône carrée ; 32, 24, 16 : la petite, plus lisible), images PNG
+//     redimensionnées en Lanczos ;
 //   - assets/icone/apercu-256.png et apercu-32.png : aperçus ;
 //   - internal/web/static : favicon.ico (16, 32, 48), icon-32.png,
 //     apple-touch-icon.png (180) et icon-192.png, icon-512.png (manifeste),
-//     et blason.png : le blason détouré, sans fond (detourage.go), pour la page ;
+//     et blason.png : le blason sans fond, pour la page ;
 //   - cmd/drctouch/rsrc_windows_amd64.syso : la même icône en ressource
 //     Windows (objet COFF), que go build lie tout seul à l'exe pour
 //     windows/amd64 (scripts/build.ps1, scripts/build.sh, CI).
 //
 // Ces fichiers sont committés : la construction n'a pas besoin de ce programme.
-// Le relancer seulement si le logo, les recadrages ou le contour changent.
+// Le relancer seulement si un des trois dessins change.
 package main
 
 import (
@@ -31,24 +31,17 @@ import (
 	"path/filepath"
 )
 
-// Recadrages carrés en pixels de l'image source (1024 × 1024).
-var (
-	// Blason entier, sans la marque en bas à droite de l'image.
-	cropFull = image.Rect(57, 30, 957, 930)
-	// Tête de mort et pieuvre, pour les petites tailles.
-	cropSmall = image.Rect(250, 130, 790, 670)
-	// Blason détouré, au plus près du contour.
-	cropCutout = image.Rect(155, 28, 872, 976)
-)
-
 // Hauteur de blason.png : trois fois celle du blason en tête du rail (style.css).
-const cutoutHeight = 3 * 116
+const crestHeight = 3 * 116
+
+// Dessins de départ : le blason, l'icône carrée et la petite.
+type drawings struct{ crest, icon, small image.Image }
 
 // Tailles de l'icône, de la plus grande à la plus petite.
 var sizes = []int{256, 128, 64, 48, 32, 24, 16}
 
 func main() {
-	src, err := loadPNG(filepath.Join("assets", "icone", "logo-dark-red-crew.png"))
+	src, err := loadDrawings(filepath.Join("assets", "icone"))
 	if err != nil {
 		fail(err)
 	}
@@ -71,8 +64,7 @@ func main() {
 	for name, s := range webIcons {
 		writes[filepath.Join(static, name)] = iconPNG(src, s)
 	}
-	cutoutWidth := int(math.Round(cutoutHeight * float64(cropCutout.Dx()) / float64(cropCutout.Dy())))
-	writes[filepath.Join(static, "blason.png")] = encode(resize(cutout(src, outline), cropCutout, cutoutWidth, cutoutHeight))
+	writes[filepath.Join(static, "blason.png")] = crestPNG(src.crest)
 	for p, b := range writes {
 		if err := os.WriteFile(p, b, 0o644); err != nil {
 			fail(err)
@@ -89,14 +81,19 @@ var webIcons = map[string]int{
 	"icon-512.png":         512,
 }
 
-// iconPNG : l'icône carrée de s pixels, en PNG (blason entier, ou tête de mort et
-// pieuvre jusqu'à 32 px).
-func iconPNG(src image.Image, s int) []byte {
-	crop := cropFull
+// iconPNG : l'icône carrée de s pixels, en PNG (la petite jusqu'à 32 px).
+func iconPNG(src drawings, s int) []byte {
+	img := src.icon
 	if s <= 32 {
-		crop = cropSmall
+		img = src.small
 	}
-	return encode(resize(src, crop, s, s))
+	return encode(resize(img, img.Bounds(), s, s))
+}
+
+// crestPNG : le blason, à ses proportions.
+func crestPNG(img image.Image) []byte {
+	size := img.Bounds().Size()
+	return encode(resize(img, img.Bounds(), int(math.Round(crestHeight*float64(size.X)/float64(size.Y))), crestHeight))
 }
 
 func encode(img image.Image) []byte {
@@ -110,6 +107,15 @@ func encode(img image.Image) []byte {
 func fail(err error) {
 	fmt.Fprintln(os.Stderr, err)
 	os.Exit(1)
+}
+
+func loadDrawings(dir string) (d drawings, err error) {
+	for name, img := range map[string]*image.Image{"blason-pieuvre.png": &d.crest, "icone-pieuvre.png": &d.icon, "icone-pieuvre-petite.png": &d.small} {
+		if *img, err = loadPNG(filepath.Join(dir, name)); err != nil {
+			return d, err
+		}
+	}
+	return d, nil
 }
 
 func loadPNG(p string) (image.Image, error) {
