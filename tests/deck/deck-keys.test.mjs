@@ -494,7 +494,7 @@ test("interrupteur d'une marque : son image, l'icône et le mot à leur place, r
   const near = (n, want) => assert.ok(Math.abs(Number(n) - want) < 0.06, n + " / " + want);
   for (const [skin, maker] of [["anvil", "ANVL"], ["tumbril", "TMBL"], ["drctouch", "DRC"]]) {
     theme.shown = skin; loaded.length = 0; g.redraw();
-    assert.deepEqual(loaded, BasculeCore.images(maker), "images chargées avant le premier appui");
+    assert.deepEqual(loaded, [...BasculeCore.images(maker), ...BasculeCore.caps(maker)], "images chargées avant le premier appui");
     for (const [state, text] of [["on", "ON"], ["off", "OFF"], ["deploying", "ON"], ["retracting", "OFF"], ["unknown", "- - -"], ["na", "N/I"]]) {
       set(state, text);
       const layers = BasculeCore.layers(maker, state), shown = g.all("dk-brand");
