@@ -75,11 +75,11 @@ Sur iPad : **Partager › Sur l'écran d'accueil** pour ouvrir DRCTouch en plein
 
 **Écran toujours allumé** : tant que la page DRCTouch est affichée, la tablette ne se met pas en veille. Si elle s'éteint quand même, touche une fois la page après l'avoir ouverte : Safari n'autorise souvent ce maintien qu'après un premier toucher, et DRCTouch le redemande à chaque toucher. Le maintien s'arrête quand tu changes d'application ou que tu verrouilles l'iPad, et reprend au retour sur la page.
 
-Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son choix : une tablette sur la page PILOTE du Deck, un téléphone sur la page Vaisseau, sans que l'un gêne l'autre.
+Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son choix : une tablette sur la page PILOTE du Deck, un téléphone sur la page DIVERS, sans que l'un gêne l'autre.
 
 ## 4. Utiliser les pages
 
-Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **À PIED**), puis **Perso** (page Personnage), **Vaisseau** et **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. **Perso** et **Vaisseau** portent des rayures rouges : ce sont des onglets de test ; ouverts, ils ont un cadre clair en plus. À côté des onglets, toujours à la même place quelle que soit la page :
+Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **À PIED**, **DIVERS**), puis **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. À côté des onglets, toujours à la même place quelle que soit la page :
 
 - **État du jeu**, en haut du rail ou dans la barre : « Jeu connecté » avec un voyant vert quand tout va bien (le voyant change de forme et de couleur sinon : carré orange, losange rouge). Voir plus bas pour les autres messages. **Touche-le pour couper le changement automatique d'interface** (les pages du Deck ne changent plus toutes seules ; c'est le seul réglage de ce changement automatique) ; il affiche alors « auto coupé » en dessous, avec un bord en pointillé. Touche-le à nouveau pour le rallumer. Le réglage est gardé par l'appareil.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
@@ -87,7 +87,7 @@ Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur
 
 Le numéro de version est dans la page **Diagnostic**, sous le journal. Cette aide s'ouvre aussi par `https://<adresse du PC>:8443/docs/`.
 
-Sur la page Vaisseau, le modèle du vaisseau est à gauche et les commandes à droite, sous le doigt ; l'alimentation et la fiche, qui se lisent seulement, sont en dessous. Les boutons qui ont un état (Portes, Feux, Vision nocturne...) sont des **check boutons**, comme sur l'écran Configuration du cockpit : leur nom à gauche, un **interrupteur** à droite. Interrupteur allumé, curseur à droite : le système est actif dans le jeu (portes ouvertes, feux allumés...) ; éteint, curseur à gauche. Touche le bouton pour basculer, l'interrupteur suit ce que dit le jeu. Les autres boutons (ATC zone de chargement, Mode suivant...) font une action à chaque appui. Un bouton **grisé** correspond à un système absent de ton vaisseau. Un ⌨ sur un bouton indique que l'action est passée par le clavier du PC plutôt que directement par le jeu.
+Un ⌨ sur un bouton de la page Diagnostic indique que l'action est passée par le clavier du PC plutôt que directement par le jeu. Un bouton **grisé** correspond à un système absent de ton vaisseau.
 
 Une valeur est en blanc cassé tant que tout va bien. Le vert, l'orange et le rouge vif ne servent qu'aux états ; le rouge sombre, celui du blason, n'en est pas un : il montre la page ouverte et les titres. Les valeurs passent en **orange** ou en **rouge** quand elles deviennent préoccupantes (carburant, santé, oxygène, température), avec les seuils du jeu.
 
@@ -106,7 +106,7 @@ Quelle que soit la page ouverte, l'écran passe au rouge avec le nom du danger, 
 | **COQUE CRITIQUE** | Coque à 25 % ou moins | 4 secondes, puis à nouveau après une réparation |
 | **BOUCLIERS TOMBÉS** | Les boucliers étaient levés et tombent à zéro | 4 secondes |
 
-Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent toujours. Les réglages sont en bas de l'onglet **Son**, pour chaque appareil : **Écran rouge**, **Voix** et **Essayer**. Avec plusieurs appareils allumés, coupe la voix sur tous sauf un. La voix est celle de l'appareil ; sur iPad et iPhone, elle marche après un premier toucher de la page.
+Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent toujours. Les réglages sont en bas de l'onglet **DIVERS**, pour chaque appareil : les interrupteurs **ÉCRAN ROUGE** et **VOIX**, et le bouton **ESSAYER**. Avec plusieurs appareils allumés, coupe la voix sur tous sauf un. La voix est celle de l'appareil ; sur iPad et iPhone, elle marche après un premier toucher de la page.
 
 ### Couleurs de ton vaisseau
 
@@ -310,21 +310,17 @@ En bas de chaque page, un bandeau fin : ton **CrimeStat** (orange à 1 et 2, rou
 
 Pendant l'alignement puis le voyage, une bande remplace le bandeau du haut : destination, calibrage et charge du moteur, puis temps restant, distance et carburant quantique, avec une barre d'avancement. Les touches du Deck se resserrent pour lui laisser la place. Touche la bande pour la fermer jusqu'au prochain saut : le bandeau revient.
 
-### Choisir les panneaux
-
-Sur les pages **Personnage** et **Vaisseau**, touche **Choisir les panneaux**, puis chaque panneau à masquer. Les panneaux masqués sont listés en haut : touche leur nom pour les remettre. **Terminer** pour finir. Les autres panneaux prennent la place libérée (sur la page Vaisseau, seulement si le modèle 3D est masqué). Le réglage est gardé par l'appareil ; Diagnostic montre toujours tout.
-
 ## Onglet Deck
 
 ![Onglet Deck sur une tablette, page PILOTE](captures/deck-xl-tablette.png)
 
 Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les profils de **StarDeck**, le plugin Stream Deck officiel de CIG ([article de présentation](https://robertsspaceindustries.com/en/comm-link/transmission/21500-Introducing-Telemetry-StarDeck), [code source](https://github.com/cig-oss/sc-stardeck-plugin)). Pas besoin de Stream Deck ni du logiciel d'Elgato : tout se passe dans la page, avec la même liaison que les autres onglets. Les touches sont posées directement sur le fond noir de la page : pas de cadre autour du Deck.
 
-**Tablette ou Mobile.** Le Deck a deux présentations, choisies toutes seules d'après l'appareil : **Tablette** (9×5 touches sur PILOTE et BORD, 8×5 sur À PIED, et une zone INSTRUMENTS sur PILOTE ; c'est le Stream Deck + XL de StarDeck) et **Mobile** (9×3 touches). Un téléphone, couché ou debout, prend Mobile ; une tablette prend Tablette. La limite est un écran de 600 px de petit côté : ni la rotation, ni le clavier, ni le zoom, ni le plein écran ne la font franchir. Sur un PC, c'est la taille de la fenêtre qui compte : réduite sous 600 px, elle passe à Mobile. Il n'y a rien à régler. La liste des modèles n'apparaît que si tu en ajoutes un toi-même dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
+**Tablette ou Mobile.** Le Deck a deux présentations, choisies toutes seules d'après l'appareil : **Tablette** (9×5 touches sur PILOTE, BORD et À PIED, une ligne de touches de la même taille sur DIVERS, et une zone INSTRUMENTS sur PILOTE ; c'est le Stream Deck + XL de StarDeck) et **Mobile** (9×3 touches). Un téléphone, couché ou debout, prend Mobile ; une tablette prend Tablette. La limite est un écran de 600 px de petit côté : ni la rotation, ni le clavier, ni le zoom, ni le plein écran ne la font franchir. Sur un PC, c'est la taille de la fenêtre qui compte : réduite sous 600 px, elle passe à Mobile. Il n'y a rien à régler. La liste des modèles n'apparaît que si tu en ajoutes un toi-même dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
 
-**Sur un téléphone.** Mobile a les mêmes pages et les mêmes commandes que Tablette, sans la zone INSTRUMENTS, l'écran des boucliers, les contre-mesures ni la liste des armes : 9×3 touches quand le téléphone est couché, les commandes sous les pouces, les jauges et les voyants au centre. Debout, la grille se replie toute seule en 3×9 : la partie gauche en haut, puis le centre, puis la droite. BORD a une ligne de plus, la zone Mode OP : 9×4 couché, 5×8 debout. La page ouverte reste ouverte quand tu tournes le téléphone. Les réglages qui ne tiennent pas sur BORD (IFCS, stabilité, vent, atterrissage, ravitaillement…) sont dans son dossier **RÉGLAGES**, avec ATC (appui long : ATC CARGO). Sur À PIED, les émotes sont dans le dossier **ÉMOTES** (qui ouvre SIGNES, JOIE, HOSTILE et HUMEUR), le casque VR et le suivi de tête dans le dossier **VR**.
+**Sur un téléphone.** Mobile a les mêmes pages et les mêmes commandes que Tablette, sans la zone INSTRUMENTS, l'écran des boucliers, les contre-mesures ni la liste des armes : 9×3 touches quand le téléphone est couché, les commandes sous les pouces, les jauges et les voyants au centre. Debout, la grille se replie toute seule en 3×9 : la partie gauche en haut, puis le centre, puis la droite. BORD a une ligne de plus, la zone Mode OP : 9×4 couché, 5×8 debout. La page ouverte reste ouverte quand tu tournes le téléphone. Les réglages qui ne tiennent pas sur BORD (IFCS, stabilité, vent, atterrissage, ravitaillement…) sont dans son dossier **RÉGLAGES**, avec ATC (appui long : ATC CARGO). Sur À PIED, les émotes s'ouvrent sous les touches, et la page défile jusqu'à elles ; sur DIVERS, les performances et les alertes suivent les touches : fais défiler la page.
 
-**Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes, armes et contrôle de vol du vaisseau), **À PIED** (état du corps, équipement, radio, émotes, casque VR). Les pages MINAGE, RÉCUP et SCAN de StarDeck sont réunies avec BORD, dans sa **zone Mode OP** (plus bas). La page SOCIAL est réunie avec À PIED ; sur Mobile, ses touches de vaisseau sont sur PILOTE et dans RÉGLAGES. Les pages ARMES et IFCS sont réunies avec BORD, qui a 9×5 touches sur Tablette : la zone Mode OP sur la première ligne, plus haute, avec SORTIE à sa droite, puis l'énergie (bloc Circuit) et la liste des armes, avec HÉLER, AMARRAGE et, tout à droite, AUTODESTR, les tourelles et un bloc de quatre interrupteurs (RAVITAIL, DÉCOUPLÉ, HUD AVANCÉ, PRÉCISION), et le contrôle de vol en une rangée (G-Safe, proximité, compensations, stabilité…). Chaque onglet de page a son icône : manche de vol (PILOTE), cadran (BORD), silhouette qui marche (À PIED). Les onglets changent de page, et ramènent aussi au Deck depuis Vaisseau ou Diagnostic. Les touches de page de StarDeck (PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL), en double avec eux, sont retirées : Une touche **dossier** (émotes de la page À PIED : SIGNES, JOIE, HOSTILE, HUMEUR ; ÉMOTES et VR de la page À PIED et RÉGLAGES de la page BORD sur Mobile) ouvre une sous-page ; sa touche en haut à gauche ramène à la page parente.
+**Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes, armes et contrôle de vol du vaisseau), **À PIED** (état du corps, équipement, suivi de tête, caméra, émotes). DRCTouch y ajoute **DIVERS** (canal radio, casque VR, Keep Alive, performances et alertes). Les pages MINAGE, RÉCUP et SCAN de StarDeck sont réunies avec BORD, dans sa **zone Mode OP** (plus bas). La page SOCIAL est réunie avec À PIED et DIVERS ; ses touches de vaisseau (PING, ATC, AMARRAGE, HÉLER) sont sur PILOTE et BORD, et ses touches pour parler, dans l'onglet **Diagnostic**. Les pages ARMES et IFCS sont réunies avec BORD, qui a 9×5 touches sur Tablette : la zone Mode OP sur la première ligne, plus haute, avec SORTIE à sa droite, puis l'énergie (bloc Circuit) et la liste des armes, avec HÉLER, AMARRAGE et, tout à droite, AUTODESTR, les tourelles et un bloc de quatre interrupteurs (RAVITAIL, DÉCOUPLÉ, HUD AVANCÉ, PRÉCISION), et le contrôle de vol en une rangée (G-Safe, proximité, compensations, stabilité…). Chaque onglet de page a son icône : manche de vol (PILOTE), cadran (BORD), silhouette qui marche (À PIED), trois carrés et un rond (DIVERS). Les onglets changent de page, et ramènent aussi au Deck depuis Diagnostic ou Son. Les touches de page de StarDeck (PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL), en double avec eux, sont retirées. La touche **dossier** RÉGLAGES, sur BORD de Mobile, ouvre une sous-page ; sa touche en haut à gauche ramène à BORD.
 
 ![Page BORD sur une tablette : 9×5 touches](captures/deck-bord-tablette.png)
 
@@ -332,7 +328,34 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 **En tourelle habitée**, le jeu refuse les commandes du vaisseau : la page BORD ne garde que la zone Mode OP (sur Tablette ses onglets, sur Mobile MODE OP, et les touches du mode, dont la visée en mode CANONS), TOURELLE 1 à 3, AUTODESTR, SORTIE, et la touche GSF BST et FREIN et la liste des armes, qui se lisent seulement. Sur Mobile, RÉGLAGES reste aussi, avec les siennes. Tout revient dès que tu quittes la tourelle. Une tourelle télécommandée est un autre poste pour le jeu : rien n'y est masqué, sauf la visée hors du mode CANONS.
 
-![Dossier SIGNES de la page À PIED](captures/deck-dossier-tablette.png)
+**Les émotes** (page À PIED). **SIGNES**, **JOIE**, **HOSTILE** et **HUMEUR** ouvrent chacune leurs émotes juste sous les touches, sans quitter la page. La touche du groupe ouvert reste allumée, sa petite flèche vers le haut. Touche un autre groupe : il prend la place. Touche le même : il se referme, et les places redeviennent vides. Le groupe se referme aussi quand tu changes de page.
+
+![Émotes du groupe SIGNES, ouvertes sous les touches de la page À PIED](captures/deck-dossier-tablette.png)
+
+**La page DIVERS** s'ouvre à la main : le changement automatique n'y mène jamais, et n'en sort qu'à ton prochain changement de place. De haut en bas :
+
+- **Les touches** : CANAL (canal radio suivant), VR ON, THÉÂTRE et VR CTR (casque VR), **KEEP ALIVE** sur deux cases ([plus bas](#keep-alive)), et SORTIE tout à droite, comme sur les autres pages ;
+- **Performances et serveur** : les mesures techniques du jeu (ci-dessous) ;
+- **Alertes du vaisseau** : les interrupteurs ÉCRAN ROUGE et VOIX, et ESSAYER, pour cet appareil ([détail](#alertes-sur-tout-lécran-et-à-voix-haute)).
+
+**Performances et serveur**, en quatre groupes :
+
+| Groupe | Ce qu'il montre |
+| --- | --- |
+| Fluidité | FPS, temps par image, et le temps pris par le processeur, le rendu et la carte graphique : le plus long des trois est ce qui limite les FPS |
+| Serveur | FPS du serveur, image la plus courte et la plus longue, à-coups, nom du shard |
+| Réseau | Ping, pertes, débits reçu et envoyé |
+| Mémoire et heures | Mémoire vidéo utilisée sur celle disponible, mémoire vive du jeu, heure du serveur (UTC), date et heure de l'univers |
+
+Trois mesures changent de couleur :
+
+| Mesure | Bon | À surveiller | Grave |
+| --- | --- | --- | --- |
+| FPS du serveur | 20 ou plus | moins de 20 | moins de 10 |
+| Ping | jusqu'à 150 ms | plus de 150 ms | plus de 250 ms |
+| Pertes | jusqu'à 1 % | plus de 1 % | plus de 5 % |
+
+Un tiret veut dire que la mesure n'est pas connue. Si le jeu n'en envoie aucune, une phrase rappelle d'activer **Game Telemetry Debug Info** dans ses options. La mémoire vive est donnée par Windows, toutes les 5 secondes, seulement quand cette page est ouverte ; les autres mesures viennent du jeu.
 
 **Le changement de page automatique** (allumé par défaut, coupé ou rallumé en touchant la pastille **Jeu connecté**) suit la place du personnage, avec les règles de StarDeck (sauf l'artilleur, envoyé sur BORD) :
 
@@ -355,7 +378,7 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 
 **FOCUS** se règle en glissant le doigt, comme le limiteur sur VITESSE : vers le haut pour augmenter, vers le bas pour diminuer. Le réglage continue tant que tu gardes le doigt, d'autant plus vite qu'il est loin, et s'arrête quand tu le lèves. Un simple appui ne fait rien. La touche l'écrit : SLIDE.
 
-**ATC** est à gauche de PILOTE (4ᵉ rangée sur Tablette, tout en bas sur Mobile) dans tous les modes, et reste là sans énergie. Un appui court demande l'atterrissage ou le décollage ; garde le doigt 0,7 s pour la zone de chargement (ATC CARGO). La touche l'écrit : LONG : CARGO. **PING** est toujours juste à sa droite. **AMARRAGE** et **HÉLER** sont sur BORD (Tablette : à droite d'ÉNERGIE), dans tous les modes ; l'énergie coupée les masque, une tourelle habitée aussi. ATC marche de la même façon sur À PIED (Tablette) et dans RÉGLAGES (Mobile).
+**ATC** est à gauche de PILOTE (4ᵉ rangée sur Tablette, tout en bas sur Mobile) dans tous les modes, et reste là sans énergie. Un appui court demande l'atterrissage ou le décollage ; garde le doigt 0,7 s pour la zone de chargement (ATC CARGO). La touche l'écrit : LONG : CARGO. **PING** est toujours juste à sa droite. **AMARRAGE** et **HÉLER** sont sur BORD (Tablette : à droite d'ÉNERGIE), dans tous les modes ; l'énergie coupée les masque, une tourelle habitée aussi. ATC marche de la même façon dans RÉGLAGES (Mobile).
 
 La zone change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui.
 
@@ -399,32 +422,34 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | Rangée (Tablette, BORD, neuf cases) | Le contrôle de vol en huit interrupteurs à bascule dans un même cadre, le nom dessous : G-SAFE, RÉGUL, PROX, COMP VNT, COMP GRV, NOYAU, SURFACES et STAB | Chaque zone, sur toute la hauteur du bloc : bascule son système. Masquée dans une tourelle habitée |
 | Bloc de quatre interrupteurs (Tablette, BORD) | RAVITAIL (allumé dans ce mode), DÉCOUPLÉ, HUD AVANCÉ (celui du mode SCM ou NAV en cours) et PRÉCISION | Chaque zone : bascule son système. RAVITAIL passe dans ce mode ; pour en sortir, choisis un autre mode. Masqué dans une tourelle habitée |
 | Bloc des tourelles (Tablette, BORD, trois cases) | TOURELLE 1, 2 et 3 dans un même cadre | Chaque zone : prendre les commandes de cette tourelle |
-| Interrupteur | Un système, l'icône de son action et, en bas, un voyant avec son état : ON (plein, vert), OFF (creux), DÉPLOIE / RENTRE (train, orange clignotant) ; PORTES dit OUVERT ou FERMÉ, N/I (pas installé sur ce vaisseau, en pointillé) ; l'interrupteur à glissière si l'action n'a pas d'icône | Bascule le système |
+| Interrupteur | Un système, l'icône de son action et, en bas, un voyant avec son état : ON (plein, vert), OFF (creux), DÉPLOIE / RENTRE (train, orange clignotant) ; PORTES dit OUVERT ou FERMÉ, avec LONG : VERROU dessous, N/I (pas installé sur ce vaisseau, en pointillé) ; l'interrupteur à glissière si l'action n'a pas d'icône | Bascule le système |
 | Jauge | Une valeur (VITESSE, BOUCLIER, COQUE, H2…) : nombre, barre (pleine ou en segments), anneau (titre et valeur lisibles au-dessus et au centre de l'arc), arc de voyants ou courbe ; en blanc cassé, puis orange et rouge aux seuils de CIG (carburant bas, santé basse…). Un petit filet en haut reprend la couleur donnée par StarDeck à la jauge (rouge pour la santé) | Rien (sur VITESSE, un appui long allume ou coupe le limiteur, glisser vers le haut ou le bas le règle) |
 | Bloc de vol (Tablette, PILOTE, cinq cases) | À gauche, BOUCLIER et COQUE ; à droite, CARB H2 et CARB QT, chacun avec son alerte. Au centre, la vitesse en grand, la pastille **LIM**, et dessous la réserve de boost, ou sa sortie quand il est engagé (orange), rouge clignotant s'il est critique | Au centre, partout, ligne BOOST comprise : un appui long allume ou coupe le limiteur, glisser vers le haut ou le bas le règle ; jamais le boost. Les côtés : rien |
 | Deux jauges (sur Mobile BOUCLIER et COQUE, CARB H2 et CARB QT ; GSF BST, G-Safe coupé par le boost, et FREIN, le frein spatial qui engage le boost ; T° CORPS et INTOX, FAIM et SOIF, GRAV et RAD) | Une jauge en haut, l'autre en bas : le nom, la barre et la valeur (INTOX, un mot, et RAD, sans maximum, n'ont pas de barre). Chacune passe à l'orange et au rouge selon ses propres seuils ; un tiret si le jeu ne donne pas la valeur | Rien |
 | Air ambiant (À PIED, deux cases) | Trois lignes : RESPIR (AIR OK ou DANGER), TEMP EXT et PRESSION, chacune avec sa valeur et son alerte | Rien |
 | Voyant (dans un `deck.json` personnalisé ; PILOTE a le bloc de voyants) | Un voyant d'alerte du vaisseau (IMPACT, PROX, MISSILE…) : éteint, normal (petit voyant vert), puis toute la touche en orange (mineur) ou en rouge (majeur), clignotante si le jeu la fait clignoter | Rien |
 | BOOST (Mobile) | La réserve de boost (segments), la sortie quand il est engagé, rouge clignotant s'il est critique | Garde le doigt dessus : le boost est actif, jusqu'à ce que tu le lèves (10 s au plus par appui). Le jeu n'a pas d'action native pour lui : le PC tient la touche Maj gauche, ou celle que tu as choisie au clavier dans le jeu, qui doit être au premier plan. Se change dans `actions.json` (`boost`) |
-| Instrument de vol (dans un `deck.json` personnalisé ; PILOTE a la zone INSTRUMENTS) | Vitesse (en m/s comme le HUD du jeu et la page Vaisseau ; « 25k » au-delà de 10 000 m/s), cap, altitude, altitude radar, vitesse verticale, densité de l'atmosphère, G | Rien |
+| Instrument de vol (dans un `deck.json` personnalisé ; PILOTE a la zone INSTRUMENTS) | Vitesse (en m/s comme le HUD du jeu ; « 25k » au-delà de 10 000 m/s), cap, altitude, altitude radar, vitesse verticale, densité de l'atmosphère, G | Rien |
 | MODE | Le mode maître (NAV ou SCM) | Passe de NAV à SCM et inversement |
 | Bloc Circuit (Tablette, BORD, quatre cases, deux rangées) | ÉNERGIE à gauche, puis un trait qui passe au-dessus d'ARMES, MOTEURS et BCL. Allumé, un système a son point plein et un contour vif ; coupé, un point creux et une boîte sombre. Sans énergie, tout le trait s'éteint. N/I (non installé) ou --- (pas de donnée) : contour en pointillé. Chaque système a une colonne de huit segments et son niveau estimé | ÉNERGIE : comme la touche ÉNERGIE. Chaque système, sur toute la hauteur du bloc : un appui court l'allume ou le coupe, au relâchement ; glisser vers le haut ou le bas règle son niveau ([détail](#onglet-deck), « Le niveau d'énergie ») |
 | Liste des armes (Tablette, BORD, quatre cases, à droite d'ÉNERGIE) | Les armes du groupe actif : son nom et le nombre d'armes prêtes en haut, puis une ligne par modèle avec le nombre d'exemplaires (×4), le nom, la sorte et une munition par arme, pleine si l'arme est prête à tirer. Un modèle dont aucune arme n'est prête est atténué. Plus de quatre modèles : deux colonnes, sans la sorte ; plus de huit : la dernière ligne compte les autres. Trop d'armes d'un même modèle pour les dessiner : « 5 / 12 ». Armes sans énergie : tout est atténué, aucune n'est prête. Aucune arme dans le groupe : AUCUNE ARME ACTIVE | À lire seulement. Masquée quand l'énergie du vaisseau est coupée, ou si le jeu n'envoie rien sur les armes |
-| MODE OP (Mobile, et À PIED) | Le mode opérateur (VOL, CANONS, TOUR, MINAGE, RÉCUP, SCAN, QT…) | Mode suivant, sans changer de page |
+| MODE OP (Mobile) | Le mode opérateur (VOL, CANONS, TOUR, MINAGE, RÉCUP, SCAN, QT…) | Mode suivant, sans changer de page |
 | QUANTIQUE | L'état du moteur quantique (OFF, PRÊT, ALIGN avec l'avancement, EN ROUTE avec le temps restant) | Engage ou désengage le saut |
 | CRIMESTAT, MISSION, LIEU (dans un `deck.json` personnalisé ; les pages livrées ont les bandeaux) | Sceau CrimeStat du jeu avec le niveau de recherche (gris à 0, orange à 1 et 2, rouge à partir de 3) et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
 | JEU (dans un `deck.json` personnalisé ; les pages livrées ont le bandeau du bas) | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), dans la couleur de l'état, avec les FPS quand le jeu les envoie, sur l'emblème de StarDeck en filigrane | Rien |
-| Dossier, retour | Le nom du dossier, son icône (celle de StarDeck ; un simple dossier pour RÉGLAGES) et l’étiquette DOSSIER | Change de page sur cet appareil |
+| KEEP ALIVE (DIVERS, deux cases) | Un interrupteur à bascule ON ou OFF ; allumé, le temps avant le prochain geste, en orange après un refus | Allume ou coupe l'automatisme du PC, pour tous les appareils |
+| Groupe d'émotes (À PIED) | Le nom du groupe, son icône et une petite flèche ; tout allumé quand il est ouvert | Ouvre ses émotes sous les touches, ou les referme |
+| Dossier, retour (Mobile, RÉGLAGES) | Le nom du dossier, un dessin de dossier et l’étiquette DOSSIER | Change de page sur cet appareil |
 
 **Le limiteur de vitesse.** Sur PILOTE, garde le doigt 0,7 s sur **VITESSE** (sur Tablette, tout le centre du bloc de vol), le temps que le contour se remplisse : le limiteur s'allume ou se coupe. Allumé, la touche porte la pastille **LIM**, à côté de la vitesse sur Tablette, dessous sur Mobile. Un appui court ne fait rien ; glisser le doigt de côté hors de la touche annule. Pour le régler, glisse sur **VITESSE** : vers le haut il augmente, vers le bas il diminue. Le réglage continue tant que tu gardes le doigt, même immobile, et sa vitesse dépend de la distance : près du départ, de petits coups espacés ; plus loin, des coups rapprochés ; à une hauteur de touche ou plus, ils s'enchaînent presque sans pause. **LIM +** à **LIM +++** (ou **−**) s'affiche à la place de la pastille pendant le geste. Reviens au point de départ pour arrêter, passe de l'autre côté pour inverser, lève le doigt pour finir. Le jeu ne donne pas la vitesse réglée : la touche ne peut pas l'afficher. Le réglage s'arrête au plus un tiers de seconde après le doigt. Essayé dans le jeu : il réagit bien. Pour aller toujours vite, `"steady": true` dans `slide` (`deck.json`) donne la cadence la plus rapide à toute distance.
 
-**Prêt au vol et énergie.** Une seule touche, **ÉNERGIE** (sur PILOTE, tout en bas : à droite de QUANTIQUE, sur deux cases, sur Tablette ; et sur BORD, Tablette). Un appui court prépare le vaisseau au vol. Garde le doigt 0,7 s : l'énergie du vaisseau se coupe ou se rallume. La touche porte le symbole d'alimentation. Le voyant ON/OFF montre l'énergie : il suit les centrales électriques du vaisseau, comme « Vaisseau on/off » sur la page Vaisseau.
+**Prêt au vol et énergie.** Une seule touche, **ÉNERGIE** (sur PILOTE, tout en bas : à droite de QUANTIQUE, sur deux cases, sur Tablette ; et sur BORD, Tablette). Un appui court prépare le vaisseau au vol. Garde le doigt 0,7 s : l'énergie du vaisseau se coupe ou se rallume. La touche porte le symbole d'alimentation. Le voyant ON/OFF montre l'énergie : il suit les centrales électriques du vaisseau.
 
 **Le niveau d'énergie.** Sur BORD (Tablette), glisse sur ARMES, MOTEURS ou BCL : vers le haut, un cran de plus par segment parcouru ; vers le bas, un cran de moins. Sors par le haut de la boîte : le système passe au maximum ; par le bas, au minimum. Reviens en arrière avant que tout soit parti : le reste est annulé. Lève le doigt : ce qui est dû finit de partir, à huit crans par seconde environ. Un glissé n'allume ni ne coupe jamais un système, et ne fait rien s'il est coupé. Le jeu dit si un système est alimenté, jamais à quel niveau : celui-ci est estimé d'après tes appuis. « ? » et des segments en pointillé : pas encore calé, passe une fois par le haut ou par le bas (« ? +2 » : deux crans de plus qu'au départ). « ≈ 5 » : cinq segments ; au minimum, un système allumé en garde un ; « MAX−2 » : deux sous le maximum. Il se trompe si tu règles l'énergie autrement (au clavier, dans le cockpit, sur un autre appareil), ou si le jeu refuse un cran faute de puissance disponible : repasse par le haut ou par le bas. Il s'oublie avec un autre vaisseau, la Répartition égale ou une page rechargée. Ces réglages passent par le clavier (F5, F6, F7, avec Alt gauche pour diminuer : les touches d'origine du jeu) : Star Citizen doit être au premier plan sur le PC, sinon la page le dit et le niveau ne bouge pas.
 
 **Sans énergie.** Quand l'énergie du vaisseau est coupée, PILOTE masque les touches qui ne font rien : TRAIN, VTOL, TRANSFO, FEUX, AMPL LUM, PING, MODE et QUANTIQUE. Sur BORD, AMARRAGE, HÉLER et la liste des armes s'effacent, et toute la zone Mode OP : MODE OP (tout le bloc sur Tablette) et les touches du mode, visée comprise. Leurs places restent vides, rien d'autre ne bouge. ÉNERGIE reste toujours affichée, pour rallumer. Tout revient avec l'énergie, ou quand le jeu ne dit rien d'elle.
 
-**Les verrous des portes.** Un appui court sur **PORTES** les ouvre ou les ferme ; son voyant dit OUVERT ou FERMÉ. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC demande au jeu de les verrouiller, ou de les déverrouiller si elles l'étaient, sans les ouvrir ni les fermer. Quand le jeu les dit verrouillées, un petit cadenas s'affiche à droite de l'icône. Essai du 29 décembre 2026 : la demande ne change pas l'état du verrouillage dans le jeu ; la fonction est gardée au cas où elle remarcherait.
+**Les verrous des portes.** Un appui court sur **PORTES** les ouvre ou les ferme ; son voyant dit OUVERT ou FERMÉ, et la touche rappelle dessous l'appui long : **LONG : VERROU**. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC demande au jeu de les verrouiller, ou de les déverrouiller si elles l'étaient, sans les ouvrir ni les fermer. Quand le jeu les dit verrouillées, un petit cadenas s'affiche à droite de l'icône. Essai du 29 décembre 2026 : la demande ne change pas l'état du verrouillage dans le jeu ; la fonction est gardée au cas où elle remarcherait.
 
 **Le ping automatique.** Un appui court sur **PING** envoie un ping, au relâchement. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC envoie alors un ping toutes les 3 secondes. La touche passe à l'orange avec la pastille **AUTO**, sur toutes les pages et tous les appareils, et son contour se vide jusqu'au ping suivant. Un nouvel appui long l'arrête ; un appui court envoie toujours un ping en plus. Glisser le doigt hors de la touche annule. Si le jeu refuse un ping (à pied, par exemple), l'automatique reste allumé et réessaie 3 secondes plus tard, sans message ; le dernier résultat est dans **Diagnostic**.
 
@@ -435,11 +460,11 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 
 Ces touches n'ont pas d'action native : DRCTouch simule les raccourcis du jeu au **pavé numérique**, 8 (avant), 2 (arrière), 4 (gauche), 6 (droite) et 5 (égalité). Star Citizen doit donc être au premier plan, comme pour les autres raccourcis simulés ; si tu as changé ces touches dans le jeu, adapte `shield_front`, `shield_back`, `shield_left`, `shield_right` et `shield_reset` dans `actions.json`. Le jeu ne permet pas de baisser un bouclier : renforce celui d'en face.
 
-Un vaisseau à deux boucliers n'a que l'avant et l'arrière. Avec un seul, tous les arcs montrent le même niveau et il n'y a rien à régler : ni + ni ↻. Sans donnée du jeu, les arcs sont vides et les nombres deviennent des tirets. Le dessin est le modèle 3D officiel de la page Vaisseau ; tant qu'il n'est pas là (sans Internet, ou à la première visite d'un vaisseau), un chasseur générique vu de dessus le remplace.
+Un vaisseau à deux boucliers n'a que l'avant et l'arrière. Avec un seul, tous les arcs montrent le même niveau et il n'y a rien à régler : ni + ni ↻. Sans donnée du jeu, les arcs sont vides et les nombres deviennent des tirets. Le dessin est le modèle 3D officiel du vaisseau ([plus bas](#modèle-3d-du-vaisseau)) ; tant qu'il n'est pas là (sans Internet, ou à la première visite d'un vaisseau), un chasseur générique vu de dessus le remplace.
 
 **Hors d'un vaisseau**, cet écran affiche HORS VAISSEAU et un chasseur en hologramme, aux couleurs du thème, qui tourne lentement au-dessus d'un projecteur : ni arcs, ni pourcentages, ni boutons. Si ton appareil est réglé pour réduire les animations, il reste immobile.
 
-**La zone INSTRUMENTS** (Tablette, page PILOTE). Sous les touches, sur toute la largeur, une seule ligne très fine, le nom et la valeur côte à côte. Sept mesures toujours visibles : cap, vitesse verticale, altitude, altitude radar, densité de l'atmosphère, G et G max ; la vitesse est au centre du bloc de vol, en haut. Une mesure que le jeu ne donne pas (l'altitude dans l'espace, par exemple) garde sa place avec un tiret. Elle est là pour être lue : la toucher ne fait rien. Le G max se remet à zéro avec l'action `v_ifcs_reset_gmeter_max`, dans l'onglet **Diagnostic**. Le lieu, la juridiction, la zone et la mission suivie sont dans le bandeau du haut ; le CrimeStat, l'état du jeu et le solde, dans celui du bas ; le voyage quantique, sur la touche QUANTIQUE ; les mesures du jeu (FPS, ping…), dans l'onglet **Diagnostic**.
+**La zone INSTRUMENTS** (Tablette, page PILOTE). Sous les touches, sur toute la largeur, une seule ligne très fine, le nom et la valeur côte à côte. Sept mesures toujours visibles : cap, vitesse verticale, altitude, altitude radar, densité de l'atmosphère, G et G max ; la vitesse est au centre du bloc de vol, en haut. Une mesure que le jeu ne donne pas (l'altitude dans l'espace, par exemple) garde sa place avec un tiret. Elle est là pour être lue : la toucher ne fait rien. Le G max se remet à zéro avec l'action `v_ifcs_reset_gmeter_max`, dans l'onglet **Diagnostic**. Le lieu, la juridiction, la zone et la mission suivie sont dans le bandeau du haut ; le CrimeStat, l'état du jeu et le solde, dans celui du bas ; le voyage quantique, sur la touche QUANTIQUE ; les mesures du jeu (FPS, ping…), dans l'onglet **DIVERS**.
 
 **Les états du Deck**, comme sur StarDeck :
 
@@ -484,33 +509,14 @@ Le réglage du son ne marche que sous Windows (Windows 10 version 1809 ou plus r
 
 ![Page Diagnostic sur une tablette](captures/diag-tablette.png)
 
-En haut, la zone **Performances et serveur** reprend les mesures techniques du jeu :
-
-| Groupe | Ce qu'il montre |
-| --- | --- |
-| Fluidité | FPS, temps par image, et le temps pris par le processeur, le rendu et la carte graphique : le plus long des trois est ce qui limite les FPS |
-| Serveur | FPS du serveur, image la plus courte et la plus longue, à-coups, nom du shard |
-| Réseau | Ping, pertes, débits reçu et envoyé |
-| Mémoire et heures | Mémoire vidéo utilisée sur celle disponible, mémoire vive du jeu, heure du serveur (UTC), date et heure de l'univers |
-
-Trois mesures changent de couleur :
-
-| Mesure | Bon | À surveiller | Grave |
-| --- | --- | --- | --- |
-| FPS du serveur | 20 ou plus | moins de 20 | moins de 10 |
-| Ping | jusqu'à 150 ms | plus de 150 ms | plus de 250 ms |
-| Pertes | jusqu'à 1 % | plus de 1 % | plus de 5 % |
-
-Un tiret veut dire que la mesure n'est pas connue. Si le jeu n'en envoie aucune, une phrase rappelle d'activer **Game Telemetry Debug Info** dans ses options. La mémoire vive est donnée par Windows, toutes les 5 secondes, seulement quand cette page est ouverte ; les autres mesures viennent du jeu.
-
-Dessous : la liaison avec le jeu, son état, le mode de jeu, puis le **Journal** des événements.
+En haut : la liaison avec le jeu, son état, le mode de jeu, puis le **Journal** des événements. Les performances et l'état du serveur sont dans l'onglet [**DIVERS**](#onglet-deck).
 
 ![Suite de la page Diagnostic : tout ce que DRCTouch sait afficher ou déclencher](captures/diag-suite-tablette.png)
 
 En dessous, la page montre en vrac tout ce que DRCTouch sait afficher ou déclencher, pour choisir ensuite où ranger chaque élément dans les autres pages. Cette suite est toujours là, même si tu as modifié `layout.json`.
 
 - **Liaison et appareil** : latence, version, nombre de valeurs reçues, d'actions proposées par le jeu, de boutons.
-- **Automatismes du PC** : Keep Alive et ping radar automatique, avec leur état.
+- **Automatismes du PC** : le ping radar automatique, avec son état (Keep Alive a sa touche sur DIVERS).
 - **Cet appareil** : l'interrupteur **Afficher les appuis** (voir plus bas).
 - **Télémétrie** : les 173 valeurs que le jeu peut envoyer, reçues ou non. Pour chacune : son chemin (par exemple `vehicle.flight.instruments.speed`), sa valeur brute, son type, les valeurs possibles, les **pages qui l'affichent déjà** et l'explication de CIG (en anglais). « absent » veut dire que le jeu n'envoie pas la valeur parce qu'elle vaut zéro ou faux ; « inconnu », qu'une valeur facultative n'est pas encore connue. Un point orange suit les chemins qui ne sont sur aucune page. Une ligne s'éclaire brièvement quand sa valeur change.
 - **Boutons DRCTouch** : tous les boutons de `actions.json`, en deux listes : ceux qui ont une action du jeu, et les **raccourcis clavier simulés** (touches seulement). Sous chaque bouton : son identifiant, son action, ses touches, sa protection et les pages où il est placé.
@@ -534,47 +540,21 @@ Dans la zone **Automatismes du PC** de la page Diagnostic, le bouton **Ping rada
 
 ## Keep Alive
 
-Le bouton **Keep Alive**, dans la zone **Automatismes du PC** de la page Diagnostic, évite que le jeu se mette en pause ou en veille pendant une longue attente. Tant qu'il est allumé, DRCTouch fait un geste toutes les **2 à 3 minutes** : allumer puis éteindre la lampe (T), ou s'accroupir puis se relever (C). Le geste, le délai et la pause entre les deux appuis sont tirés au hasard à chaque fois, sans jamais faire trois fois de suite le même geste. Un premier geste part dès que tu l'allumes, et l'heure du suivant s'affiche sous le bouton, avec le dernier geste et son résultat : « accepté par le jeu », « touche envoyée » (DRCTouch ne sait pas si le jeu a réagi) ou la raison d'un refus. Après un refus, il essaie l'autre geste au bout de 10, 20 puis 40 secondes, avant de reprendre son rythme : la lampe marche même quand Star Citizen n'est pas au premier plan. Si c'est la fin d'un geste qui n'est pas passée, elle repart seule en premier, pour ne pas laisser la lampe allumée ou le personnage accroupi. C'est le PC qui le fait : la tablette peut se mettre en veille, ça continue. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand DRCTouch s'arrête.
+La touche **KEEP ALIVE**, dans l'onglet **DIVERS**, évite que le jeu se mette en pause ou en veille pendant une longue attente. Tant qu'il est allumé, DRCTouch fait un geste toutes les **2 à 3 minutes** : allumer puis éteindre la lampe (T), ou s'accroupir puis se relever (C). Le geste, le délai et la pause entre les deux appuis sont tirés au hasard à chaque fois, sans jamais faire trois fois de suite le même geste. Un premier geste part dès que tu l'allumes, et la touche compte le temps qui reste avant le suivant. Sur un PC, garde la souris dessus pour lire le dernier geste et son résultat : « accepté par le jeu », « touche envoyée » (DRCTouch ne sait pas si le jeu a réagi) ou la raison d'un refus. Après un refus, le temps passe à l'orange et DRCTouch essaie l'autre geste au bout de 10, 20 puis 40 secondes, avant de reprendre son rythme : la lampe marche même quand Star Citizen n'est pas au premier plan. Si c'est la fin d'un geste qui n'est pas passée, elle repart seule en premier, pour ne pas laisser la lampe allumée ou le personnage accroupi. C'est le PC qui le fait : la tablette peut se mettre en veille, ça continue. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand DRCTouch s'arrête.
 
-Les touches ne partent que si Star Citizen est au premier plan ; sinon le résultat affiché sous le bouton le signale. Si tu as changé la touche de la lampe ou de l'accroupissement dans le jeu, DRCTouch la lit dans les réglages de Star Citizen, sans rien y écrire, et la suit en moins de 10 secondes quand tu en changes. À défaut, il utilise T et C.
+Les touches ne partent que si Star Citizen est au premier plan ; sinon le geste est refusé et le temps passe à l'orange. Si tu as changé la touche de la lampe ou de l'accroupissement dans le jeu, DRCTouch la lit dans les réglages de Star Citizen, sans rien y écrire, et la suit en moins de 10 secondes quand tu en changes. À défaut, il utilise T et C.
 
-## Modèle 3D et image du vaisseau
+## Modèle 3D du vaisseau
 
-La page **Vaisseau** montre le **modèle 3D officiel** du vaisseau que tu pilotes, en hologramme blanc aux bords rouges qui tourne, celui de la vue holographique du site de RSI. Fais-le pivoter avec le doigt ; il reprend sa rotation tout seul au bout de 3 secondes. Si l'appareil est réglé pour réduire les animations, il reste immobile tant que tu ne le touches pas. DRCTouch trouve l'adresse du modèle sur le site de RSI (gardée dans `vaisseaux\auto\<classe>.rsi.json`) et la tablette charge le modèle directement depuis le site de RSI à chaque affichage : il n'est jamais copié sur le PC. Il faut donc qu'Internet marche sur la tablette.
+L'écran des boucliers (PILOTE, Tablette) dessine le vaisseau que tu pilotes, vu de dessus, d'après son **modèle 3D officiel**, celui de la vue holographique du site de RSI. DRCTouch trouve l'adresse du modèle sur le site de RSI (gardée dans `vaisseaux\auto\<classe>.rsi.json`) et la tablette charge le modèle directement depuis le site de RSI : il n'est jamais copié sur le PC. Il faut donc qu'Internet marche sur la tablette.
 
-**À chaque changement de vaisseau, c'est le modèle 3D qui est cherché en premier.** Pour trouver le bon, DRCTouch compare la classe donnée par le jeu (par exemple `DRAK_Clipper`, `ANVL_Hornet_F7C_Mk2`) aux noms de la liste officielle de RSI, en tenant compte des façons différentes de les écrire : « Mk2 » et « Mk II », « F7CM » et « F7C-M », « AlphaWolf » et « Alpha Wolf », les anciens noms de série (« Starlifter » pour « Hercules »), les variantes (« Reliant » pour « Reliant Kore »). Si le vaisseau n'est pas dans la liste de RSI, DRCTouch lit l'adresse de sa page RSI dans son article du Star Citizen Wiki.
+Pour trouver le bon, DRCTouch compare la classe donnée par le jeu (par exemple `DRAK_Clipper`, `ANVL_Hornet_F7C_Mk2`) aux noms de la liste officielle de RSI, en tenant compte des façons différentes de les écrire : « Mk2 » et « Mk II », « F7CM » et « F7C-M », « AlphaWolf » et « Alpha Wolf », les anciens noms de série (« Starlifter » pour « Hercules »), les variantes (« Reliant » pour « Reliant Kore »). Si le vaisseau n'est pas dans la liste de RSI, DRCTouch lit l'adresse de sa page RSI dans son article du [Star Citizen Wiki](https://starcitizen.tools). DRCTouch récupère la liste des vaisseaux de RSI une fois par semaine et la garde sur le PC (`vaisseaux\rsi-vaisseaux-2.json`).
 
-L'image fixe n'est qu'un secours : elle ne s'affiche que si RSI n'a vraiment pas de modèle 3D pour ce vaisseau, ou en attendant que le site de RSI réponde. Dans ce cas, la 3D est redemandée au bout de 35 secondes, 2 minutes puis 10 minutes, et remplace l'image dès qu'elle arrive.
-
-Si RSI n'a pas de modèle pour ce vaisseau, ou si la tablette ne peut pas l'afficher, la page montre donc une image à la place. Pour l'image, le jeu ne donne que le nom ; DRCTouch cherche alors l'image principale de sa page sur le [Star Citizen Wiki](https://starcitizen.tools) (site communautaire), la télécharge une fois et la garde sur le PC. Les fois suivantes, elle s'affiche tout de suite, même sans Internet. Le nom de la page d'origine est écrit sous l'image.
-
-Les images sont rangées dans `%APPDATA%\DRCTouch\vaisseaux\auto\`, sous le nom de classe du vaisseau (par exemple `RSI_Aurora_MR.jpg`).
-
-**L'image ne correspond pas, ou tu en préfères une autre ?** Mets ton image (JPG, PNG ou WebP) dans `%APPDATA%\DRCTouch\vaisseaux\` sous le même nom de classe, par exemple `vaisseaux\RSI_Aurora_MR.png` : elle passe avant celle du wiki. Pour relancer la recherche sur le wiki, efface les fichiers de ce vaisseau dans `auto\`.
-
-Si rien n'est trouvé, la carte affiche « Pas d'image » ; DRCTouch réessaie au bout de 10 minutes.
-
-## Caractéristiques du vaisseau
-
-![Page Vaisseau sur une tablette](captures/vaisseau-tablette.png)
-
-Sous le modèle 3D et les commandes, la case **Modèle** affiche la fiche officielle du vaisseau piloté, tirée du site de RSI : constructeur, rôle, taille, dimensions, masse, équipage, soute, vitesses SCM et maximale, armes, tourelles et lance-missiles par taille (par exemple « 3 × S3 »), et statut. DRCTouch récupère la liste des vaisseaux de RSI une fois par semaine et la garde sur le PC (`vaisseaux\rsi-vaisseaux-2.json`) : la fiche s'affiche ensuite même sans Internet. Ce sont les chiffres publiés par RSI, pas ceux de ton équipement en jeu.
-
-Sous la fiche RSI, la case affiche les **données de jeu** du vaisseau, tirées des fichiers du jeu par le [Star Citizen Wiki](https://starcitizen.tools) :
-
-| Zone | Ce qui est affiché |
-| --- | --- |
-| Défense | Points de vie de la coque et des boucliers, résistance de la coque par type de dégâts (en % évités : « 25 % phys. » = la coque ne prend que 75 % des dégâts physiques), déflexion physique et énergie |
-| Armement | DPS des armes du pilote, DPS des tourelles, dégâts de tous les missiles |
-| Mobilité | Temps de 0 à la vitesse maximale, vitesses de tangage, lacet et roulis (°/s) |
-| Voyage | Vitesse quantique (Mm/s), portée quantique (Gm), temps de préparation du saut, réservoirs d'hydrogène et de carburant quantique (SCU) |
-| Signatures | Signatures électromagnétique (EM), infrarouge (IR) et de section (CS) |
-
-Ces données sont celles de l'équipement d'origine du vaisseau. DRCTouch les demande une fois au wiki et les garde une semaine sur le PC (`vaisseaux\auto\<classe>.combat.json`) ; sans Internet, il affiche les dernières connues. Une ligne n'apparaît que si le wiki la publie. La mention en bas de la case renvoie vers la page du wiki.
+Si RSI n'a pas de modèle pour ce vaisseau, ou tant que la tablette n'a pas pu le charger, un chasseur générique vu de dessus le remplace.
 
 ## Un bouton, pas de voyant en double
 
-Quand un bouton bascule existe (portes, feux, vision nocturne, vaisseau on/off, modes), c'est lui qui montre l'état : il est allumé quand c'est activé. Il n'y a donc plus de case « oui / non » à côté, ni de boutons séparés « allumer », « éteindre », « fermer » ou « verrouiller » qui faisaient la même chose. Les sas extérieurs gardent deux boutons, **Verrouiller les sas** et **Déverrouiller les sas** (ce dernier en appui long), parce que le jeu ne donne pas leur état.
+Quand une touche bascule existe (portes, feux, énergie, modes), c'est elle qui montre l'état : elle est allumée quand c'est activé. Il n'y a donc plus de case « oui / non » à côté, ni de boutons séparés « allumer », « éteindre », « fermer » ou « verrouiller » qui faisaient la même chose. Les sas extérieurs ont une touche, **PORTS**, qui les verrouille ou les déverrouille d'un appui long, sans dire leur état : le jeu ne le donne pas. Les boutons séparés **Verrouiller les sas** et **Déverrouiller les sas** sont dans l'onglet **Diagnostic**.
 
 ## Portrait ou paysage
 

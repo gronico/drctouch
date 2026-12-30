@@ -8,38 +8,15 @@ Les touches indiquées sont les raccourcis par défaut du jeu. Si tu as changé 
 
 Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.
 
-Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **Personnage**, **Vaisseau** et **Diagnostic**, et **Son** en dernier.
-
-## Personnage
-
-Affiche : Santé, Oxygène, Faim, Soif, Corps (température, cœur), Environnement (température extérieure, radiations, pression, gravité, air respirable), Pilote (solde, CrimeStat, contrat suivi), Position (zone d'armistice), Communication, Keep Alive, Interface, Interactions, Journal. En haut, **Choisir les panneaux** (voir le [guide](guide.md#choisir-les-panneaux)).
-
-## Vaisseau
-
-Affiche : Vaisseau, Modèle, Alimentation.
-
-| Bouton | Action du jeu | Voie | Particularité |
-| --- | --- | --- | --- |
-| Vaisseau on/off | `v_power_toggle` | natif, sinon touches `U` | check bouton : son interrupteur suit l'état du jeu |
-| Portes | `v_toggle_all_doors` | natif | check bouton : son interrupteur suit l'état du jeu |
-| Feux | `v_lights` | natif, sinon touches `L` | check bouton : son interrupteur suit l'état du jeu |
-| ATC zone de chargement | `v_atc_loading_area_request` | natif |  |
-| Verrouiller les sas | `v_lock_all_ports` | natif |  |
-| Vision nocturne | `v_light_amplification_toggle` | natif | check bouton : son interrupteur suit l'état du jeu |
-| Mode précédent | `v_operator_mode_cycle_back` | natif |  |
-| Mode suivant | `v_operator_mode_cycle_forward` | natif |  |
-| Déverrouiller les sas | `v_unlock_all_ports` | natif | appui long |
-| Sortie | `v_emergency_exit` | natif | bouton rouge, simple appui |
-| Éjection | `v_eject` | natif | appui long |
-| Autodestruction | `v_self_destruct` | natif | double confirmation |
+Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **Diagnostic**, et **Son** en dernier.
 
 ## Diagnostic
 
 ![Page Diagnostic sur une tablette](captures/diag-tablette.png)
 
-Affiche : Performances et serveur, Liaison, État du jeu, Mode de jeu, Journal.
+Affiche : Liaison, État du jeu, Mode de jeu, Journal.
 
-En dessous, ajouté par DRCTouch et toujours présent même si `layout.json` change : en vrac, toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG) et les automatismes du PC. Voir le [guide](guide.md#page-diagnostic).
+En dessous, ajouté par DRCTouch et toujours présent même si `layout.json` change : en vrac, toutes les valeurs de télémétrie du schéma, tous les boutons de `actions.json` (avec action du jeu, puis raccourcis clavier simulés), un bouton par action native du jeu (`sdk:<action>`, liste officielle de CIG) et le ping radar automatique. Voir le [guide](guide.md#page-diagnostic).
 
 ## Autres boutons (page Diagnostic)
 
@@ -47,6 +24,18 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 
 | Identifiant | Bouton | Action du jeu | Voie | Particularité |
 | --- | --- | --- | --- | --- |
+| `power` | Vaisseau on/off | `v_power_toggle` | natif, sinon touches `U` |  |
+| `doors_toggle` | Portes | `v_toggle_all_doors` | natif |  |
+| `lights` | Feux | `v_lights` | natif, sinon touches `L` |  |
+| `atc_cargo` | ATC zone de chargement | `v_atc_loading_area_request` | natif |  |
+| `ports_lock` | Verrouiller les sas | `v_lock_all_ports` | natif |  |
+| `ports_unlock` | Déverrouiller les sas | `v_unlock_all_ports` | natif | appui long |
+| `nightvision` | Vision nocturne | `v_light_amplification_toggle` | natif |  |
+| `op_prev` | Mode précédent | `v_operator_mode_cycle_back` | natif |  |
+| `op_next` | Mode suivant | `v_operator_mode_cycle_forward` | natif |  |
+| `emergency_exit` | Sortie | `v_emergency_exit` | natif | bouton rouge, simple appui |
+| `eject` | Éjection | `v_eject` | natif | appui long |
+| `self_destruct` | Autodestruction | `v_self_destruct` | natif | double confirmation |
 | `flightready` | Prêt au vol | `v_flightready` | natif |  |
 | `gear` | Train | `v_toggle_landing_system` | natif, sinon touches `N` |  |
 | `gear_down` | Sortir le train | `v_deploy_landing_system` | natif |  |
@@ -159,7 +148,7 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 
 ## Deck
 
-Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Personnage, Vaisseau, Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 2 modèles (Tablette et Mobile), pages PILOTE, BORD (avec les commandes d'armes et d'IFCS), À PIED (avec les touches de SOCIAL), zone Mode OP de BORD (MODE OP, puis les touches de visée, de minage, de récupération ou de scan selon le mode opérateur ; sur Tablette, un bloc à onglets), bloc Circuit de BORD (ÉNERGIE, BCL, MOTEURS, ARMES) sur Tablette, les dix voyants d'alerte en un bloc sur PILOTE, et sur Tablette sa rangée d'interrupteurs, l'écran des boucliers et les contre-mesures, dossiers d'émotes et, sur Mobile, dossiers RÉGLAGES de BORD, ÉMOTES et VR d'À PIED, libellés traduits en français (`scripts/stardeck-fr.json`), 245 touches en tout, zone Mode OP comprise, chaque bloc compté pour une (celles qui doublaient les onglets sont retirées). Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
+Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 2 modèles (Tablette et Mobile), pages PILOTE, BORD (avec les commandes d'armes et d'IFCS), À PIED (avec les émotes, ouvertes sous les touches), DIVERS (canal radio, casque VR, KEEP ALIVE, SORTIE, puis les cartes Performances et serveur et Alertes du vaisseau), zone Mode OP de BORD (MODE OP, puis les touches de visée, de minage, de récupération ou de scan selon le mode opérateur ; sur Tablette, un bloc à onglets), bloc Circuit de BORD (ÉNERGIE, BCL, MOTEURS, ARMES) sur Tablette, les dix voyants d'alerte en un bloc sur PILOTE, et sur Tablette sa rangée d'interrupteurs, l'écran des boucliers et les contre-mesures, sur Mobile, dossier RÉGLAGES de BORD, libellés traduits en français (`scripts/stardeck-fr.json`), 237 touches en tout, émotes et zone Mode OP comprise, chaque bloc compté pour une (celles qui doublaient les onglets sont retirées). Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
 
 ## Son
 

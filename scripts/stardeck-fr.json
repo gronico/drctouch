@@ -4,7 +4,7 @@
   "Flight": "PILOTE", "Ship": "BORD", "On Foot": "À PIED", "Social": "SOCIAL", "Mining": "MINAGE",
   "Salvage": "RÉCUP", "Scanning": "SCAN", "Ship Weapons": "ARMES", "Ship IFCS": "IFCS",
   "Signal": "SIGNES", "Happy": "JOIE", "Hostile": "HOSTILE", "Mood": "HUMEUR", "Settings": "RÉGLAGES",
-  "Emotes": "ÉMOTES", "VR": "VR"
+  "Misc": "DIVERS"
  },
  "models": {"tablette": "Tablette", "mobile": "Mobile"},
  "key_labels": {
