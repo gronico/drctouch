@@ -6,4 +6,5 @@ Branche provisoire : seulement des dessins et des mesures, à supprimer après l
 - `icones/` : `blason-pieuvre.png` (fond transparent, 954×1160), `icone-pieuvre.png` (carré 1024, tailles 48 et plus), `icone-pieuvre-petite.png` et `petite.svg` (fond transparent, tailles 16, 24, 32).
 - `logos/drc-pieuvre.svg` : logo du style DRC, une seule couleur.
 - `pages/` : maquettes validées par Nicolas et `style-drc.js` (couleurs du style DRC).
-- `hologramme/` : chasseur générique affiché hors vaisseau.
+- `hologramme/` : chasseur générique affiché hors vaisseau, code et couleurs (voir son LISEZMOI.md).
+- `polices/` : Barlow Semi Condensed 600, sous-ensemble latin, licence OFL.

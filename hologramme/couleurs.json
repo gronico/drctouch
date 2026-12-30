@@ -1,0 +1,97 @@
+{
+ "DRC": {
+  "hi": "#f3eee6",
+  "ac": "#ff6a2a",
+  "dk": "#0a0b0d"
+ },
+ "ANVL": {
+  "hi": "#d9fff8",
+  "ac": "#7fe6da",
+  "dk": "#071110"
+ },
+ "AEGS": {
+  "hi": "#ffffff",
+  "ac": "#72d5e4",
+  "dk": "#0a1115"
+ },
+ "ARGO": {
+  "hi": "#fff8d0",
+  "ac": "#fff27a",
+  "dk": "#1c201d"
+ },
+ "CNOU": {
+  "hi": "#ffffff",
+  "ac": "#3fe8f0",
+  "dk": "#14191c"
+ },
+ "DRAK": {
+  "hi": "#fff3b0",
+  "ac": "#ffb53c",
+  "dk": "#140d04"
+ },
+ "KRIG": {
+  "hi": "#f7f3e4",
+  "ac": "#6fe3d0",
+  "dk": "#060706"
+ },
+ "MRAI": {
+  "hi": "#d8f6ff",
+  "ac": "#5fe6fb",
+  "dk": "#070520"
+ },
+ "ORIG": {
+  "hi": "#ffffff",
+  "ac": "#9fc4f2",
+  "dk": "#140f14"
+ },
+ "RSI": {
+  "hi": "#dbe6ff",
+  "ac": "#6f97ff",
+  "dk": "#0b1019"
+ },
+ "BANU": {
+  "hi": "#fff3a8",
+  "ac": "#ff8a5a",
+  "dk": "#120b0a"
+ },
+ "GAMA": {
+  "hi": "#ffffff",
+  "ac": "#c79aff",
+  "dk": "#0d0b13"
+ },
+ "CRUS": {
+  "hi": "#e6fbff",
+  "ac": "#58d8ff",
+  "dk": "#10161b"
+ },
+ "MISC": {
+  "hi": "#fff6dc",
+  "ac": "#f0dc8c",
+  "dk": "#1a1918"
+ },
+ "ESPR": {
+  "hi": "#ffd9d2",
+  "ac": "#ff6a58",
+  "dk": "#0d0607"
+ },
+ "GRIN": {
+  "hi": "#fdf8a5",
+  "ac": "#ffc04a",
+  "dk": "#0b0b08"
+ },
+ "TMBL": {
+  "hi": "#fff0c0",
+  "ac": "#e0b04a",
+  "dk": "#1b1a11"
+ },
+ "XNAA": {
+  "hi": "#ffffff",
+  "ac": "#5cf0e6",
+  "dk": "#04060a"
+ },
+ "VNCL": {
+  "hi": "#ffe0d0",
+  "ac": "#ff7a54",
+  "dk": "#0d0405"
+ }
+}
