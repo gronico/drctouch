@@ -159,7 +159,7 @@ SHIP_FOLD = 5
 # FOCUS + et FOCUS − en une touche : glisser vers le haut ou le bas.
 FOCUS = {"kind": "trigger", "label": "FOCUS", "slide": {"up": "v_inc_scan_focus_level", "down": "v_dec_scan_focus_level"}}
 # Touches de PILOTE qui passent sur la dernière rangée de BORD.
-SHIP_LAST = {"v_toggle_docking_request": (5, 1), "v_target_hail": (4, 1)}  # leur place sur la Tablette, avant que le bloc MODE OP ne prenne sa 2e rangée
+SHIP_LAST = {"v_toggle_docking_request": (5, 1), "v_target_hail": (4, 1)}  # leur place sur la Tablette, avant que le bloc ÉNERGIE ne prenne sa 2e rangée
 
 # Dossiers de Mobile que la Tablette n'a pas : page d'où ils s'ouvrent et icône.
 MOBILE_FOLDERS = {
@@ -639,8 +639,8 @@ def group_gauges(decks: list) -> None:
 
 
 def ship_blocks(decks: list) -> None:
-    """Tablette, BORD : la rangée Mode OP en un bloc à onglets haut de deux rangées (ses touches et ses modes sont les siens), ÉNERGIE avec ses trois systèmes
-    en un autre, et la 4e rangée en une rangée d'interrupteurs à bascule. AMARRAGE et HÉLER vont à leur place (SHIP_LAST)."""
+    """Tablette, BORD : la rangée Mode OP en un bloc à onglets (ses touches et ses modes sont les siens), ÉNERGIE avec ses trois systèmes
+    en un autre, haut de deux rangées, et la 4e rangée en une rangée d'interrupteurs à bascule. AMARRAGE et HÉLER vont à leur place (SHIP_LAST)."""
     ship = next(p for d in decks if d["id"] == "tablette" for p in d["pages"] if p["name"] == "Ship")
 
     def inside(keys: list) -> list:
@@ -650,7 +650,7 @@ def ship_blocks(decks: list) -> None:
     names = [k.get("field") for k in rows[1][:4]]
     if rows[0][0]["kind"] != "operator-mode" or names != ["pwr_all", "pwr_shields", "pwr_engines", "pwr_weapons"]:
         raise SystemExit(f"BORD : MODE OP, puis ÉNERGIE et ses systèmes attendus à gauche des deux premières rangées, {names}")
-    tabs = {"x": 0, "y": 0, "kind": "mode-tabs", "w": 8, "h": 2, "keys": inside(rows[0][1:]),
+    tabs = {"x": 0, "y": 0, "kind": "mode-tabs", "w": 8, "keys": inside(rows[0][1:]),
             "modes": {mode: inside(keys) for mode, keys in ship.pop("modes").items()}}
     switches = sorted((k for k in ship["keys"] if k["y"] == 3), key=lambda k: k["x"])
     if len(switches) != 8 or any(k["kind"] != "state-toggle" for k in switches):
@@ -659,7 +659,7 @@ def ship_blocks(decks: list) -> None:
     ids = [k.get("field") or k["game_action"] for k in third]
     if len(ids) != 7 or not all(n.startswith("v_enter_remote_turret_") for n in ids[:3]):
         raise SystemExit(f"BORD : trois tourelles puis quatre bascules attendues sur la 3e rangée, {ids}")
-    circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[:0:-1],  # ARMES d'abord
+    circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "h": 2, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[:0:-1],  # ARMES d'abord
                "levels": [{s: f"{n}_{s}" for s in ("up", "down", "max", "min")} for n in ("weapons", "engines", "shields")], "reset": "power_reset"}
     ship["keys"] = [tabs, circuit, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4] + third + switches)]
     ship["keys"] += [{"x": 0, "y": 2, "kind": "action-row", "w": 3, "actions": ids[:3]}, {"x": 3, "y": 2, "kind": "switch-row", "w": 4, "fields": ids[3:]},
@@ -667,7 +667,7 @@ def ship_blocks(decks: list) -> None:
     for k in ship["keys"]:
         if k.get("game_action") in SHIP_LAST:
             k["x"], k["y"] = SHIP_LAST[k["game_action"]]
-        k["y"] += k is not tabs  # le bloc MODE OP prend deux rangées, tout descend d'une
+        k["y"] += k not in (tabs, circuit)  # une rangée de plus : ÉNERGIE en prend deux, et 4 places restent libres à sa droite
     if len({(k["x"], k["y"]) for k in ship["keys"]}) != len(ship["keys"]):
         raise SystemExit("BORD : deux touches à la même place")
     ship["keys"].sort(key=lambda k: (k["y"], k["x"]))

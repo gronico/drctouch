@@ -582,6 +582,13 @@ test("niveau : un appui par segment parcouru, le premier au départ du glissé, 
   press(w, 50); to(w, 45); w.up(); kb.run(300); assert.equal(count(p, "press sdk:w"), 1); assert.equal(kb.take(), "");
 });
 
+test("niveau : sur une boîte haute, le glissé part au premier segment et suit leur hauteur", () => {
+  const p = open(), { w } = p.keys(), kb = keyboard(p);
+  w.getBoundingClientRect = () => ({ left: 0, top: 0, right: 100, bottom: 200, height: 200 }); // segments de 25 px
+  press(w, 190); to(w, 166); kb.run(300); assert.equal(kb.take(), ""); to(w, 164); kb.run(300); assert.equal(kb.take(), "w_up");
+  to(w, 141); kb.run(300); assert.equal(kb.take(), ""); to(w, 90); w.up(); kb.run(2000); assert.equal(kb.take(), "w_up w_up w_up");
+});
+
 test("niveau : le doigt revient, les appuis pas encore partis sont annulés", () => {
   const p = open(), { w } = p.keys(), kb = keyboard(p);
   press(w, 95); to(w, 10); kb.run(20); to(w, 74); kb.run(1500);

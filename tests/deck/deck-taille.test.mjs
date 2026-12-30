@@ -40,7 +40,7 @@ fitDeck(face, model, shown, head);
   return { ...page, app, view, tight: () => classes.has("tight"), k: () => parseFloat(props["--k"]), fire: (type) => listeners[type]() };
 }
 // Place prise par la façade et le choix du modèle.
-const used = (m, k, page, head = 0) => { const u = DeckCore.faceUnits(m, page); return { w: u.across * k, h: u.down * k + head }; };
+const used = (m, k, page, head = 0) => { const u = DeckCore.faceUnits(m, page); return { w: u.across * k, h: (DeckCore.hasTabs(page) ? (u.down - 0.6) * k + Math.max(44, 0.6 * k) + 10 : u.down * k) + head }; }; // onglets du bloc MODE OP : 44 px au moins
 const CROSS = { haut: [64, 4, 4, 4] };
 
 test("chaque page de chaque modèle tient dans l'écran, avec ou sans la croix de Safari", () => {

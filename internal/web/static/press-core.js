@@ -151,10 +151,10 @@
     }
   }
 
-  // Glisser sur une boîte à niveaux : un appui « up » ou « down » par segment parcouru, le premier au départ du glissé (même distance que
-  // VITESSE). want : segments voulus d'après le doigt, sent : appuis partis ; revenir en arrière retire donc d'abord ce qui n'est pas parti.
+  // Glisser sur une boîte à niveaux : un appui « up » ou « down » par segment parcouru, le premier au départ du glissé (la distance de
+  // VITESSE, ou un segment et 24 px au moins sur une boîte haute). want : segments voulus d'après le doigt, sent : appuis partis ; revenir en arrière retire donc d'abord ce qui n'est pas parti.
   // Doigt sorti par le haut ou par le bas de la boîte : un seul « max » ou « min », et le compte repart de ce bord.
-  const START = SLIDE[0].from;
+  const START_PX = 24;
 
   class LevelSlide {
     // buttons : { up, down, max, min } ; can() : le système est allumé ; segments : par hauteur de boîte.
@@ -164,15 +164,16 @@
 
     // Le doigt se pose en y ; box : haut et bas de la boîte. Ce que le glissé d'avant doit encore finit de partir.
     start(box, y) {
-      Object.assign(this, { box, from: y, size: (box.bottom - box.top) / this.segments, origin: null, out: "", refused: false, sent: this.sent - this.want, want: 0 });
+      const height = box.bottom - box.top, size = height / this.segments;
+      Object.assign(this, { box, from: y, size, begin: Math.min(SLIDE[0].from * height, Math.max(size, START_PX)), origin: null, out: "", refused: false, sent: this.sent - this.want, want: 0 });
     }
 
-    // up : distance vers le haut depuis le départ, en hauteurs de boîte.
-    move(up, y) {
+    move(_, y) {
       if (this.origin === null) {
-        if (Math.abs(up) < START) return;
+        const up = this.from - y;
+        if (Math.abs(up) < this.begin) return;
         this.level = 1;
-        this.origin = this.from + Math.sign(up) * (this.size - START * (this.box.bottom - this.box.top)); // un segment au départ du glissé
+        this.origin = this.from + Math.sign(up) * (this.size - this.begin); // un segment au départ du glissé
       }
       if (!this.can()) this.drop(true); // coupé pendant le glissé : il ne reprend pas
       if (this.refused) return;

@@ -393,10 +393,11 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 :is(.dk-mode-tab, .dk-circuit-sys, .dk-switch).flash-ok { box-shadow: inset 0 0 0 3px var(--ok); } :is(.dk-mode-tab, .dk-circuit-sys, .dk-switch).flash-warn { box-shadow: inset 0 0 0 3px var(--warn); } :is(.dk-mode-tab, .dk-circuit-sys, .dk-switch).flash-bad { box-shadow: inset 0 0 0 3px var(--bad); }
 .dk-svg .dk-wide-name { fill: var(--name, var(--text)); }
 .dk-key.tall { grid-row: span var(--h, 1); height: auto; }
-/* Bloc MODE OP : un onglet par mode, et dessous les touches du mode, à la taille des autres touches, une par huitième. Il occupe deux
-   rangées sans les remplir : ce qui reste dessous est vide, et se réduit en premier. */
+/* Bloc MODE OP : un onglet par mode, et dessous les touches du mode, à la taille des autres touches, une par huitième. Sa
+   rangée, la première, a la hauteur des onglets en plus. */
 .dk-grid { --tabs: max(44px, calc(var(--k) * .6)); }
-.dk-key.tall[data-kind="mode-tabs"] { align-self: start; height: calc(var(--tabs) + var(--k) + 2px + 2 * var(--bw, 1px)); }
+.dk-grid.tabbed { grid-template-rows: calc(var(--tabs) + var(--k) + 2px + 2 * var(--bw, 1px)); }
+.dk-key[data-kind="mode-tabs"] { height: 100%; }
 .dk-modes { display: grid; grid-template-rows: calc(var(--tabs) + 2px) minmax(0, 1fr); height: 100%; padding: var(--bw, 1px); }
 .dk-modes-bar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-bottom: 2px solid var(--gauge); }
 .dk-modes-keys { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); min-height: 0; }
@@ -418,12 +419,10 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-circuit-sys[data-lit="1"] .dk-circuit-box { background: var(--bfill, linear-gradient(180deg, var(--raised-hi), var(--raised-lo))); box-shadow: inset 0 0 0 2px var(--gauge); }
 .dk-circuit-sys:is([data-state="na"], [data-state="unknown"]) .dk-circuit-box { box-shadow: none; border: 1.5px dashed var(--edge); }
 .dk-circuit-line { fill: none; stroke: var(--edge); stroke-width: 2; }
-/* Sous le bloc MODE OP, le bloc Circuit monte dans le vide jusqu'à l'écart normal ; son bas ne bouge pas. .flat : trop peu de vide (deck.js). */
-.dk-face:not(.flat) .dk-key.rise { height: auto; margin-top: calc(-1 * (1.12 * var(--k) - var(--tabs) - 2px - 2 * var(--bw, 1px))); }
-.dk-face:not(.flat) .rise .dk-short, .dk-grid > .dk-key:not(.rise) .dk-high, .flat .dk-high { display: none; }
+/* Bloc Circuit sur deux rangées (.tall) : le trait en haut, puis une boîte par système, avec sa colonne de segments. */
 .dk-circuit-sys.has-slide { touch-action: none; }
 .dk-circuit-wire { position: absolute; inset: 0 0 auto; height: calc(var(--k) * .31); overflow: visible; }
-.dk-face:not(.flat) .rise .dk-circuit-box { inset: calc(var(--k) * .31) 3% calc(var(--k) * .06); display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--k) * .25); gap: calc(var(--k) * .04); padding: calc(var(--k) * .06); }
+.tall .dk-circuit-box { inset: calc(var(--k) * .31) 3% calc(var(--k) * .06); display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--k) * .25); gap: calc(var(--k) * .04); padding: calc(var(--k) * .06); }
 .dk-energy { fill: var(--gauge); font-weight: 700; } .dk-circuit-sys:not([data-lit="1"]) .dk-energy { fill: var(--muted); }
 .dk-level-bars { display: flex; flex-direction: column-reverse; gap: calc(var(--k) * .025); min-height: 0; }
 .dk-level-bars i { flex: 1; min-height: 0; border-radius: var(--gr, 2px); background: var(--well); box-shadow: inset 0 0 0 1px var(--edge); }

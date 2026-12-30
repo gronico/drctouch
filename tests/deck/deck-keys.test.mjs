@@ -361,7 +361,7 @@ ${jsFn("deckKey")}
 
 test("bloc MODE OP (Tablette) : l'onglet allumé suit le jeu, les touches du mode dessous, le nom d'un mode sans onglet", () => {
   const all = allKeys.filter((x) => x.k.kind === "mode-tabs");
-  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w, x.k.h]), [["tablette", "Ship", 8, 2]], "Mobile garde ses touches");
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w, x.k.h]), [["tablette", "Ship", 8, undefined]], "Mobile garde ses touches");
   const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), make = (key, draw) => { const live = KEY_KINDS[draw](key, ctx), b = new Node("button"); b.append(live.svg); return { b, k: key, live: { r: live, k: key } }; };
   assert.equal(r.zones.length, 8); assert.equal(r.press, undefined, "le cadre ne se touche pas");
   const lit = () => r.zones.filter((z) => z.node.getAttribute("aria-pressed") === "true").map((z) => z.mode);
@@ -390,7 +390,7 @@ test("bloc Circuit (Tablette) : gestes d'ÉNERGIE, une zone par système, point 
   assert.deepEqual(systems.map((z) => z.press().button), ["sdk:v_power_toggle_weapons", "sdk:v_power_toggle_thrusters", "sdk:v_power_toggle_shields"]);
   assert.ok(systems.every((z) => !z.long)); assert.ok(!main.slide);
   assert.deepEqual(systems.map((z) => z.slide.levels.up), ["weapons_up", "engines_up", "shields_up"]);
-  const P = "vehicle.power.", show = (v) => { r.update(reader(v).rc); return [r.svg.dataset.power, main.node.one("dk-state").textContent, ...systems.map((z) => (z.node.dataset.lit ? "plein" : "creux") + " " + z.node.dataset.state + z.node.one("dk-sub").textContent)]; };
+  const P = "vehicle.power.", show = (v) => { r.update(reader(v).rc); return [r.svg.dataset.power, main.node.one("dk-state").textContent, ...systems.map((z) => (z.node.dataset.lit ? "plein" : "creux") + " " + z.node.dataset.state + z.node.one("dk-energy").textContent.replace(/^(\?|OFF)$/, ""))]; };
   const on = { [P + "powerplants"]: true, [P + "shield_generators"]: true, [P + "engines"]: true, [P + "weapons"]: true };
   assert.deepEqual(show(on), ["on", "ON", "plein on", "plein on", "plein on"]);
   assert.match(systems[2].node.getAttribute("aria-label"), /: ON, niveau inconnu/);
@@ -419,8 +419,10 @@ test("bloc Circuit, dessin haut : niveau estimé commun avec la page MFD, inconn
   assert.ok(systems.every((z) => z.node.one("dk-level-bars").childNodes.length === page.MfdCore.SEGMENTS));
 });
 
-test("bloc Circuit : il ne monte que s'il y a la place", () => {
-  assert.deepEqual([40, 55, 62, 87, 100, 118, 150].map(page.DeckCore.circuitRises), [false, false, false, true, true, true, true]);
+test("bloc Circuit sur une rangée (deck.json personnalisé) : sans segments, le glissé reste", () => {
+  const { k, ctx } = allKeys.find((x) => x.k.kind === "power-circuit"), r = KEY_KINDS[k.kind]({ ...k, h: 1 }, ctx), [, ...systems] = r.zones;
+  r.update(reader({}).rc);
+  assert.ok(systems.every((z) => !z.node.all("dk-level-bars").length && z.slide && z.node.one("dk-sub").textContent === "---"));
 });
 
 test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa propre action, position et mot d'après le jeu", () => {

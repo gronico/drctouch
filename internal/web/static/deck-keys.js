@@ -123,22 +123,22 @@ function basculeKey(svg, label, glyph) { keyLabel(svg, label); return bascule(sv
 // Boîte haute d'un système (bloc Circuit) : icône, niveau estimé et nom à gauche, colonne de segments à droite. Renvoie la fonction qui la
 // redessine : level (MfdCore.Levels.read), et word à la place du niveau (OFF, N/I, ---) ; elle rend de quoi compléter le nom accessible.
 function levelColumn(node, box, label, glyph, last) {
-  const wire = keyFrame("dk-circuit-wire dk-high"), svg = keyFrame("dk-high"), bars = el("div", "dk-level-bars dk-high");
-  setAttr(wire, "viewBox", "0 0 78 24"); setAttr(svg, "viewBox", "0 0 54 86");
+  const wire = keyFrame("dk-circuit-wire"), svg = keyFrame(""), bars = el("div", "dk-level-bars");
+  setAttr(wire, "viewBox", "0 0 78 24"); setAttr(svg, "viewBox", "0 0 54 128");
   sv("path", { d: last ? "M-60 10.5H39" : "M-60 10.5H140", class: "dk-circuit-line" }, wire);
   sv("path", { d: "M39 10.5V24", class: "dk-circuit-line dk-circuit-drop" }, wire);
   sv("circle", { cx: 39, cy: 10.5, r: 5, class: "dk-circuit-dot" }, wire);
-  if (glyph) svIcon(svg, glyph, 15.5, 9, 23, "");
-  const value = svText(svg, 27, 53, 14, "dk-energy"), name = svText(svg, 27, 75, 10.5, "dk-wide-name");
+  if (glyph) svIcon(svg, glyph, 13, 17, 28, "");
+  const value = svText(svg, 27, 77, 18, "dk-energy"), name = svText(svg, 27, 108, 11, "dk-wide-name");
   value.wide = name.wide = true;
-  fitText(name, label, 10.5, 51);
+  fitText(name, label, 11, 51);
   const segments = Array.from({ length: MfdCore.SEGMENTS }, () => el("i"));
   bars.append(...segments);
   box.append(svg, bars);
   node.append(wire);
   return (level, word) => {
     const text = word || level.text.replace("≈ MAX − ", "MAX−");
-    fitText(value, text, 14, 51);
+    fitText(value, text, 18, 51);
     bars.dataset.unknown = !word && level.unknown ? "1" : "";
     segments.forEach((s, i) => s.classList.toggle("lit", !word && i < level.lit));
     return word ? "" : level.unknown ? ", niveau inconnu, glisser pour régler" : `, niveau estimé ${level.text.replace("≈ ", "")}, glisser pour régler`;
@@ -182,7 +182,7 @@ const KEY_KINDS = {
   // l'état affiché, qui donne l'icône, se bascule par un appui long.
   "state-toggle"(k) {
     const f = fieldOf(k.field) || {};
-    const rocker = isBascule(k), svg = keyFrame(rocker ? "" : "dk-toggle"), low = k.tall ? 34 : 0, label = k.label || f.label || k.field;
+    const rocker = isBascule(k), svg = keyFrame(rocker ? "" : "dk-toggle"), low = k.tall ? 80 : 0, label = k.label || f.label || k.field;
     const { danger, sign } = keyDanger(f.toggle || (f.cycle && f.cycle.forward));
     // Icône de l'action liée (comme les images d'état de StarDeck), teinte selon
     // l'état ; sans icône, l'interrupteur à glissière.
@@ -190,11 +190,11 @@ const KEY_KINDS = {
     if (sign) svSign(svg, 4, 22, 13);
     // Sans interrupteur à bascule : l'icône, et le voyant du bas.
     function lamp() {
-      if (low) setAttr(svg, "viewBox", "0 0 72 106"); // touche haute : grande icône, voyant en bas
+      if (low) setAttr(svg, "viewBox", "0 0 72 152"); // touche haute de deux rangées : grande icône, voyant en bas
       keyLabel(svg, label);
       if (!glyph) sv("rect", { x: 16, y: 22, width: 40, height: 20, rx: 10, class: "dk-track" }, svg);
       const knob = glyph ? null : sv("circle", { cx: 26, cy: 32, r: 7, class: "dk-knob" }, svg);
-      if (glyph) svIcon(svg, glyph, low ? 18 : 23, low ? 31 : 18, low ? 36 : 27, "dk-toggle-icon");
+      if (glyph) svIcon(svg, glyph, low ? 13 : 23, low ? 46 : 18, low ? 46 : 27, "dk-toggle-icon");
       sv("rect", { x: 7, y: 48 + low, width: 58, height: 17, rx: 3, class: "dk-lamp-box" }, svg);
       const st = svText(svg, 36, 61 + low, 13, "dk-state");
       return (s, w) => {
@@ -624,18 +624,16 @@ const KEY_KINDS = {
   },
 
   // Bloc « Circuit » (BORD, Tablette) : ÉNERGIE à gauche, puis un trait qui passe au-dessus de chaque système (« fields »). Allumé, le
-  // point du système est plein ; coupé, il est creux. Avec « levels », il a deux dessins : celui-ci, et le
-  // haut, avec une colonne de segments par système, montré quand il y a la place (.rise, style.css) ; glisser y règle le niveau. Chaque zone se touche sur toute la hauteur et agit seule.
+  // point du système est plein ; coupé, il est creux. Avec « levels »,
+  // glisser y règle le niveau ; haut de deux rangées (« h »), il montre alors une colonne de segments par système. Chaque zone se touche sur toute la hauteur et agit seule.
   "power-circuit"(k, ctx) {
-    const box = el("div", "dk-circuit"), main = el("button", "dk-key dk-circuit-main");
-    const all = KEY_KINDS["state-toggle"]({ kind: "state-toggle", field: k.field, tap: k.tap }, ctx), power = fieldOf(k.field) || {};
-    const high = k.levels && KEY_KINDS["state-toggle"]({ kind: "state-toggle", field: k.field, tap: k.tap, tall: true }, ctx), levels = k.levels && energyLevels(k.levels, k.reset);
-    all.svg.classList.add("dk-short");
+    const box = el("div", "dk-circuit"), main = el("button", "dk-key dk-circuit-main"), high = k.h > 1 && !!k.levels;
+    const all = KEY_KINDS["state-toggle"]({ kind: "state-toggle", field: k.field, tap: k.tap, tall: high }, ctx), power = fieldOf(k.field) || {};
+    const levels = k.levels && energyLevels(k.levels, k.reset);
     main.append(all.svg);
-    if (high) { high.svg.classList.add("dk-high"); main.append(high.svg); }
     main.title = all.title; setAttr(main, "aria-label", all.title);
     const systems = (k.fields || []).map((id, i, ids) => {
-      const f = fieldOf(id) || {}, node = el("button", "dk-circuit-sys"), svg = keyFrame("dk-circuit-svg dk-short"), box = el("div", "dk-circuit-box");
+      const f = fieldOf(id) || {}, node = el("button", "dk-circuit-sys"), svg = keyFrame("dk-circuit-svg"), box = el("div", "dk-circuit-box");
       setAttr(svg, "viewBox", "0 0 78 72");
       sv("path", { d: i < ids.length - 1 ? "M-60 9H140" : "M-60 9H39", class: "dk-circuit-line" }, svg); // déborde : les zones se touchent, le trait est continu
       sv("path", { d: "M39 9V20", class: "dk-circuit-line dk-circuit-drop" }, svg);
@@ -645,8 +643,9 @@ const KEY_KINDS = {
       const name = svText(body, 39, 60, 12, "dk-wide-name"), note = svText(svg, 39, 63, 9, "dk-sub");
       name.wide = note.wide = true;
       fitText(name, f.label || id, 12, 64);
-      node.append(box, svg);
-      const own = levels && k.levels[i], column = own && levelColumn(node, box, f.label || id, glyph, i === ids.length - 1);
+      node.append(box);
+      const own = levels && k.levels[i], column = high && own && levelColumn(node, box, f.label || id, glyph, i === ids.length - 1);
+      if (!column) node.append(svg);
       const slide = own && { levels: own, can: () => node.dataset.lit === "1", segments: MfdCore.SEGMENTS, box };
       return { node, slide, press: () => ({ button: sdkButton(f.toggle) }), update(rc, on) {
         const s = DeckCore.toggleState(f, DeckCore.read(f, rc)), known = s === "on" || s === "off";
@@ -663,7 +662,7 @@ const KEY_KINDS = {
       zones: [{ node: main, press: all.press, long: all.long }, ...systems],
       update(rc) {
         all.update(rc);
-        if (high) { high.update(rc); levels.board(rc.values["vehicle.class_name"]); }
+        if (levels) levels.board(rc.values["vehicle.class_name"]);
         const on = DeckCore.toggleState(power, DeckCore.read(power, rc)) === "on";
         box.dataset.power = on ? "on" : "off";
         for (const s of systems) s.update(rc, on);

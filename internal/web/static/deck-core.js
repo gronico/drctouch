@@ -589,16 +589,22 @@
   // 0,12 de chaque côté ; molettes : espace, bande, puis boutons (0,12 + 0,75).
   // Sans page : celle du modèle.
   function faceUnits(m, page) {
-    const dl = dialLayout(m, page), { columns, rows } = pageGrid(m, page);
+    const dl = dialLayout(m, page), { columns, rows } = pageGrid(m, page), tabs = hasTabs(page) ? TABS : 0;
     return {
       across: columns + (columns - 1) * 0.12 + 0.24,
-      down: rows + (rows - 1) * 0.12 + 0.24 + (dl ? 0.18 + dl.strip + (dl.knobs ? 0.12 + 0.75 : 0) : 0),
+      down: rows + (rows - 1) * 0.12 + 0.24 + (dl ? 0.18 + dl.strip + (dl.knobs ? 0.12 + 0.75 : 0) : 0) + tabs,
     };
   }
 
-  // Bloc Circuit à niveaux : il monte dans le vide que le bloc MODE OP laisse sous lui (style.css, --rise). Trop peu de vide (petites
-  // touches, dont les onglets gardent 44 px) : une rangée, sans les niveaux. k : taille d'une touche.
-  const circuitRises = (k) => 1.12 * k - Math.max(44, 0.6 * k) - 6 >= 0.35 * k;
+  // Bloc MODE OP : sa rangée a ses onglets en plus, 0,6 touche et jamais moins de 44 px (style.css, --tabs), avec 10 px pour les traits.
+  const TABS = 0.6, TABS_MIN = 44, TABS_LINES = 10;
+  const hasTabs = (page) => !!page && (page.keys || []).some((k) => k.kind === "mode-tabs" && k.y === 0);
+
+  // Taille d'une touche, en px, pour que la façade tienne dans w × h.
+  function keySize(m, page, w, h) {
+    const { across, down } = faceUnits(m, page), high = hasTabs(page) ? Math.min((h - TABS_LINES) / down, (h - TABS_LINES - TABS_MIN) / (down - TABS)) : h / down;
+    return Math.max(40, Math.min(150, Math.floor(Math.min(w / across, high))));
+  }
 
   // Les trois boutons d'une molette (◀ ● ▶) tiennent-ils sous sa bande, à 44 px au moins chacun ?
   // width : largeur disponible pour la façade, k : taille d'une touche.
@@ -714,7 +720,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, circuitRises, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, hasTabs, keySize, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

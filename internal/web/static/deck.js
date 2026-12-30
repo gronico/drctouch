@@ -290,7 +290,6 @@ function deckKey(k, x, y, ctx) {
   if (r.danger) b.classList.add("danger");
   if (r.danger && !r.sign) b.classList.add("unsigned"); // hachures, mais lettrage du thème
   if (k.long_action || (k.slide && k.kind === "trigger") || (k.settings && k.settings.toggle_style === "bascule")) b.classList.add("two"); // deux textes, ou un interrupteur à bascule : pas d'hexagone sur Gatac
-  if (k.levels && ctx.page.keys.some((m) => m.kind === "mode-tabs" && m.y + m.h === k.y)) b.classList.add("rise"); // sous le bloc MODE OP : il prend le vide
   b.append(r.svg);
   b.title = r.title || "";
   b.setAttribute("aria-label", r.title || k.kind);
@@ -306,6 +305,7 @@ function deckKey(k, x, y, ctx) {
 // aux autres ; il renvoie true si une touche a changé. Un bloc qui a ses propres touches (setMode, keys : bloc MODE OP) refait les siennes.
 function deckKeys(m, page) {
   const grid = el("div", "dk-grid"), keys = [], cells = new Map(), ctx = { model: m, page };
+  if (DeckCore.hasTabs(page)) grid.classList.add("tabbed"); // 1re rangée plus haute : les onglets, puis les touches du mode
   const { columns, rows } = DeckCore.pageGrid(m, page), zone = DeckCore.zonePlaces(page), { span, tall, covered } = DeckCore.wideKeys(page.keys, columns, zone);
   const back = { x: 0, y: 0, kind: "back" };
   let mode = null, hidden = "";
@@ -398,11 +398,8 @@ function fitDeck(face, m, page, head) {
     // à prendre : en plein écran sur iPad, l'une d'elles laisse la place de la croix de Safari.
     const box = $("#page"), s = getComputedStyle(box), px = (side) => parseFloat(s["padding" + side]) || 0;
     const w = box.clientWidth - px("Left") - px("Right"), h = box.clientHeight - px("Top") - px("Bottom") - head;
-    // En unités de touche (DeckCore.faceUnits) : touches, espaces, bord, molettes.
-    const { across, down } = DeckCore.faceUnits(m, page);
-    const k = Math.max(40, Math.min(150, Math.floor(Math.min(w / across, h / down))));
+    const k = DeckCore.keySize(m, page, w, h);
     face.style.setProperty("--k", k + "px");
-    face.classList.toggle("flat", !DeckCore.circuitRises(k));
     // Page étroite : les flèches des molettes se recouvriraient. On tourne alors en glissant sur la bande.
     face.classList.toggle("tight", !DeckCore.knobsFit(m, w, k));
   };
