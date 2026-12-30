@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
+import { presence } from "../aide/presence.mjs";
 
 const require = createRequire(import.meta.url);
 const D = require("../../internal/web/static/deck-core.js");
@@ -12,7 +13,7 @@ const deck = JSON.parse(readFileSync(new URL("../../internal/config/defaults/dec
 const F = deck.fields;
 // Modèle à molettes d'un deck.json personnalisé (celui du Stream Deck + de StarDeck).
 const plus = { id: "plus", label: "Perso", columns: 4, rows: 2, encoders: 4, pages: ["Flight", "On Foot", "Mining", "Salvage", "Scanning"].map((name) => ({ name, keys: [] })) };
-const ctxOf = (values, optional = []) => ({ values, present: D.presence(values), optional: new Set(optional) });
+const ctxOf = (values, optional = []) => ({ values, present: presence(values), optional: new Set(optional) });
 const fmt = (id, values, surface = "key") => D.format(F[id], D.read(F[id], ctxOf(values)), surface);
 
 test("format : nombres, unités, sentinelles (format.rs)", () => {
@@ -566,7 +567,7 @@ test("touches de visée : montrées en mode CANONS ou sans mode connu, masquées
 });
 
 test("RAVITAIL et HUD AVANCÉ : leur état, lu dans le mode opérateur et dans le HUD du mode maître en cours", () => {
-  const at = (name, values) => D.ACTION_STATE[name].state({ values, present: D.presence(values) }), op = "actor.state.operator_mode", H = "vehicle.flight.settings.", M = "vehicle.master_mode.current";
+  const at = (name, values) => D.ACTION_STATE[name].state({ values, present: presence(values) }), op = "actor.state.operator_mode", H = "vehicle.flight.settings.", M = "vehicle.master_mode.current";
   assert.deepEqual([{ [op]: "REFUEL" }, { [op]: "FLIGHT" }, {}].map((v) => at("v_set_refuel_mode", v)), ["on", "off", "unknown"]);
   const hud = (v) => at("v_flight_advanced_hud_toggle", v), scm = H + "advanced_hud_enabled_scm", nav = H + "advanced_hud_enabled_nav", labels = H + "advanced_hud_labels";
   assert.deepEqual([{ [M]: "SCM", [scm]: true }, { [M]: "SCM", [nav]: true }, { [M]: "NAVIGATION", [nav]: true }, { [M]: "NAVIGATION", [scm]: true }].map(hud), ["on", "off", "on", "off"]);

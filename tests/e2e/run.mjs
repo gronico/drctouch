@@ -51,7 +51,7 @@ const LIMITE_PAGE = 1000;
 
 // Captures reprises dans la documentation (docs/captures), avec DOC_CAPTURES.
 // Les pages Vol et Énergie ne sont plus affichées (le Deck les remplace).
-const DOC_SHOTS = ["vaisseau-tablette.png", "onglets-tablette-couchee.png", "onglets-tablette-debout.png", "onglets-telephone-couche.png", "onglets-telephone-debout.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "diag-suite-tablette.png"];
+const DOC_SHOTS = ["vaisseau-tablette.png", "onglets-tablette-couchee.png", "onglets-tablette-debout.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "diag-suite-tablette.png"];
 
 // Capture d'écran sans le message temporaire (toast) qui cacherait la page.
 async function shot(p, name, opts = {}) {

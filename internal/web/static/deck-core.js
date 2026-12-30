@@ -10,21 +10,6 @@
   const NO_DATA = "—";
   const UNKNOWN = "INCONNU";
 
-  // ---------- Présence ----------
-
-  // Ensemble des préfixes présents dans l'état : « vehicle », « vehicle.flight »…
-  // Le jeu omet les valeurs nulles ou fausses : une valeur absente vaut zéro
-  // si son groupe est là, et « pas de donnée » si le groupe manque (hors du
-  // vaisseau, pas de « vehicle »).
-  function presence(values) {
-    const set = new Set();
-    for (const k of Object.keys(values)) {
-      let i = k.indexOf(".");
-      while (i > 0) { set.add(k.slice(0, i)); i = k.indexOf(".", i + 1); }
-      set.add(k);
-    }
-    return set;
-  }
   const parentOf = (p) => p.slice(0, Math.max(0, p.lastIndexOf(".")));
 
   // ---------- Lecture ----------
@@ -719,7 +704,7 @@
     return file ? iconHref("11-makers/" + file) : "";
   }
 
-  const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
+  const api = { NO_DATA, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
     toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, hasTabs, keySize, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -14,10 +14,10 @@
   /* Textes et valeurs : blanc cassé. */
   --text: #f3eee6; --soft: #c5bfb6; --muted: #9c978f; --gauge: var(--text);
   /* Identité : le rouge sombre du blason (page active, titres, filets). Jamais un état. */
-  --brand: #97181e; --brand-hi: #b9242a; --brand-dark: #3a0d10; --brand-text: #ef8f84; --on-brand: #ffffff;
+  --brand: #97181e; --brand-hi: #b9242a; --brand-text: #ef8f84; --on-brand: #ffffff;
   /* États, et rien d'autre : bon, à surveiller, grave ou dangereux. */
   --ok: #46d483; --warn: #ffb02e; --bad: #ff5847; --on-state: #101113;
-  --ok-rgb: 70, 212, 131; --ok-dim: rgba(var(--ok-rgb), .16); --warn-dim: rgba(255, 176, 46, .16); --bad-dim: rgba(255, 88, 71, .16);
+  --ok-rgb: 70, 212, 131; --warn-dim: rgba(255, 176, 46, .16);
   /* Bloc de voyants : carré plein quand c'est bon, cadre à surveiller. */
   --lit: #1c6b41; --minor: #ffb02e;
   /* Danger, lisible sans la couleur : hachures et panneau ⚠ (dessiné, pour ne pas devenir un émoji). */

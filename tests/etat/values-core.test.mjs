@@ -2,9 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { presence } from "../aide/presence.mjs";
 
 const { State, under, touches } = createRequire(import.meta.url)("../../internal/web/static/values-core.js");
-const D = createRequire(import.meta.url)("../../internal/web/static/deck-core.js");
 const keys = (c) => [...c.keys].sort();
 // État déjà dessiné : plus aucun changement en attente.
 const drawn = (values) => { const s = new State(); s.replace(values); s.take(); return s; };
@@ -126,7 +126,7 @@ test("mille messages : groupes identiques à ceux recalculés en entier", () => 
     const delta = {};
     for (let n = 1 + rnd(3); n > 0; n--) delta[paths[rnd(paths.length)]] = [null, 1, 2, {}][rnd(4)];
     s.merge(delta);
-    const present = D.presence(s.values);
+    const present = presence(s.values);
     for (const p of ["a", "a.b", "a.b.c", "f", "f.h", "f.h.i", "k", "z"]) {
       assert.equal(s.has(p), present.has(p), `message ${i} : ${p}`);
       assert.equal(s.hasUnder(p), Object.keys(s.values).some((k) => k.startsWith(p + ".")), `message ${i} : sous ${p}`);

@@ -59,7 +59,7 @@ function setAlertOption(key, name, on) {
 
 // Carte de réglage, sous le mélangeur de l'onglet Son.
 function makeAlertSettings() {
-  const node = el("div", "w span4 alert-set");
+  const node = el("div", "w span4");
   node.dataset.type = "alertes";
   const row = el("div", "alert-row");
   const toggle = (label, key, name) => {

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { Node, run, writes } from "../aide/faux-dom.mjs";
+import { presence } from "../aide/presence.mjs";
 
 const require = createRequire(import.meta.url);
 const { State, under } = require("../../internal/web/static/values-core.js");
@@ -140,8 +141,8 @@ test("sans énergie : huit touches de PILOTE, et la rangée Mode OP, la liste de
   const id = (k) => k.game_action || k.field || k.kind;
   for (const model of data.decks) for (const open of model.pages) {
     const touch = { down: false }, app = { values: {}, state: null };
-    const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, open, touch, app }, `
-const held = { any: () => touch.down }, bindPress = () => {}, deck = {}, readCtx = () => ({ values: app.values, present: DeckCore.presence(app.values) });
+    const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, open, touch, app, presence }, `
+const held = { any: () => touch.down }, bindPress = () => {}, deck = {}, readCtx = () => ({ values: app.values, present: presence(app.values) });
 const deckOperator = () => null, deckSeat = () => null;
 ${["deckKey", "deckKeys", "deckNoPower"].map(jsFn).join("")}
 const made = deckKeys(model, open);

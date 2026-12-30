@@ -317,7 +317,7 @@ func TestDebugTabServed(t *testing.T) {
 // il est allumé, bouton qui reste sombre).
 func TestCheckButtons(t *testing.T) {
 	js := pageFile(t, "buttons.js")
-	for _, want := range []string{`if (w.state_path && !w.cls) {`, `node.classList.add("check")`, `el("span", "sw")`, `setAttr(node, "aria-pressed", on)`} {
+	for _, want := range []string{`if (w.state_path) {`, `node.classList.add("check")`, `el("span", "sw")`, `setAttr(node, "aria-pressed", on)`} {
 		if !strings.Contains(js, want) {
 			t.Errorf("buttons.js : %s absent", want)
 		}

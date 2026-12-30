@@ -98,15 +98,14 @@ function bindLong(node, long, short, slide) {
 function makeButton(w) {
   const def = (app.hello.buttons || {})[w.button];
   if (!def) return null;
-  const node = el("button", "btn" + (w.cls ? " " + w.cls : ""), w.text ?? (def.label || w.button));
-  if (w.text !== undefined) { node.setAttribute("aria-label", def.label || w.button); node.title = def.label || w.button; }
+  const node = el("button", "btn", def.label || w.button);
   const via = el("span", "via");
   const fill = el("span", "fill");
   node.append(via, fill);
   // Bouton à état (« check bouton ») : le nom à gauche et un interrupteur à
   // droite qui bascule avec l'état du jeu, comme l'écran Configuration du
-  // cockpit. Les boutons du panneau d'énergie (cls) gardent leur forme.
-  if (w.state_path && !w.cls) {
+  // cockpit.
+  if (w.state_path) {
     node.classList.add("check");
     const sw = el("span", "sw");
     sw.setAttribute("aria-hidden", "true");

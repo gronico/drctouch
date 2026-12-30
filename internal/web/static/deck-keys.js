@@ -235,7 +235,7 @@ const KEY_KINDS = {
     keyLabel(svg, st.label_text || f.label || k.field, x);
     // Couleur choisie dans deck.json (accent_color) : un filet en haut. Le niveau, lui, garde les
     // couleurs d'état : le rouge de la santé dans StarDeck passerait pour une alerte.
-    if (st.accent_color) sv("rect", { x: x - 11, y: 0, width: 22, height: 2.5, fill: st.accent_color, class: "dk-accent" }, svg);
+    if (st.accent_color) sv("rect", { x: x - 11, y: 0, width: 22, height: 2.5, fill: st.accent_color }, svg);
     let draw;
     if (side) draw = svLevel(svg, 10, { x: 56, y: 6, w: 10, h: 60, up: true });
     else if (visual === "progress") draw = svLevel(svg, st.progress_style === "segments" ? 10 : 1, { h: 10 });
@@ -631,7 +631,7 @@ const KEY_KINDS = {
   // point du système est plein ; coupé, il est creux. Avec « levels »,
   // glisser y règle le niveau ; haut de deux rangées (« h »), il montre alors une colonne de segments par système. Chaque zone se touche sur toute la hauteur et agit seule.
   "power-circuit"(k, ctx) {
-    const box = el("div", "dk-circuit"), main = el("button", "dk-key dk-circuit-main"), high = k.h > 1 && !!k.levels;
+    const box = el("div", "dk-circuit"), main = el("button", "dk-key"), high = k.h > 1 && !!k.levels;
     const all = KEY_KINDS["state-toggle"]({ kind: "state-toggle", field: k.field, tap: k.tap, tall: high }, ctx), power = fieldOf(k.field) || {};
     const levels = k.levels && energy.add(k.levels, k.reset);
     main.append(all.svg);
