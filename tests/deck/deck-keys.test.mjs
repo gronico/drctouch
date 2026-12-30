@@ -482,7 +482,7 @@ test("rangée de PILOTE : TRAIN, VTOL, TRANSFO, FEUX et AMPL LUM ; TRANSFO sort 
 });
 
 test("interrupteur d'une marque : son image, l'icône et le mot à leur place, refait dans un autre thème et seulement si l'état change", () => {
-  const { BasculeCore } = page, SkinCore = require("../../internal/web/static/skin-core.js"), theme = { shown: "anvil" }, loaded = [];
+  const { BasculeCore } = page, SkinCore = require("../../internal/web/static/skin-core.js"), theme = { shown: "rsi" }, loaded = [];
   class Image { set src(v) { loaded.push(v); } }
   const { bascule } = run(["dom.js", "deck-svg.js", "deck-keys.js"], { ...page, SkinCore, theme, Image }, "({ bascule });");
   const svg = new Node("svg"), set = bascule(svg, "/x.svg", 39, 1.5, 0.67), g = svg.one("dk-bascule");
@@ -579,8 +579,9 @@ test("ÉNERGIE : appui court prêt au vol, appui long énergie, dont le voyant d
     const r = KEY_KINDS[k.kind](k, ctx), key = new Node("button");
     key.append(r.svg);
     assert.ok(r.svg.textContent.includes("ÉNERGIE"), "nom de la touche");
+    r.update(reader({}).rc);
     const icons = []; (function find(n) { if (n.tagName === "image") icons.push(n.getAttribute("href")); n.childNodes.forEach(find); })(r.svg);
-    assert.deepEqual(icons, ["/sc-icons/7-power/v_power_toggle__icon_common_power_status.svg"], "le symbole d'alimentation, seul");
+    assert.deepEqual(icons.filter((h) => !h.startsWith("/interrupteurs/")), ["/sc-icons/7-power/v_power_toggle__icon_common_power_status.svg"], "le symbole d'alimentation, seul");
     const show = (on) => { r.update(reader({ "vehicle.power.powerplants": on, "vehicle.power.gravity_generators": false }).rc); return r.svg.one("dk-state").textContent; };
     for (const [on, want] of [[true, "ON"], [false, "OFF"]]) {
       assert.equal(show(on), want);

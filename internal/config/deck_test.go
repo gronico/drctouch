@@ -648,7 +648,7 @@ func TestDeckBascules(t *testing.T) {
 // bloc, plus en touches séparées. Mobile garde les siennes.
 func TestDeckSwitchRow(t *testing.T) {
 	want := map[string]string{
-		"switch-row 0,2 4": "gear vtol transformation lights light_amp", // PILOTE
+		"switch-row 0,2 5": "gear vtol transformation lights light_amp", // PILOTE
 		"action-row 0,3 3": "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3",
 		"switch-row 4,3 4": "v_set_refuel_mode ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp",
 		"switch-row 0,4 9": "ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",

@@ -13,7 +13,7 @@
   --bg: #0c0d0f; --well: #060708; --surface: #15171a; --raised: #212428; --raised-hi: #31353b; --raised-lo: #191b1f; --hollow: #16181b; --line: #2a2d32; --edge: #6e747d;
   /* Textes et valeurs : blanc cassé. */
   --text: #f3eee6; --soft: #c5bfb6; --muted: #9c978f; --gauge: var(--text);
-  /* Identité : le rouge sombre de DRC (page active, titres, filets). Jamais un état. */
+  /* Identité : le rouge sombre du thème DRC, celui du blason (page active, titres, filets). Jamais un état. */
   --brand: #97181e; --brand-hi: #b9242a; --brand-text: #ef8f84; --on-brand: #ffffff;
   /* États, et rien d'autre : bon, à surveiller, grave ou dangereux. */
   --ok: #46d483; --warn: #ffb02e; --bad: #ff5847; --on-state: #101113;

@@ -534,11 +534,11 @@ test("constructeur : code et logo d'après le nom et le constructeur (StarDeck s
 test("bloc de voyants : noms du cockpit, touche large coupée au bord et ses places couvertes", () => {
   const { decks, fields } = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
   for (const m of decks) for (const p of [m, D.fold(m, true)].map((d) => d.pages.find((x) => x.name === "Flight"))) {
-    const block = p.keys.find((k) => k.kind === "annunciators"), columns = m.fold && p.columns === 3 ? 3 : m.columns;
+    const block = p.keys.find((k) => k.kind === "annunciators"), columns = p.columns || m.columns;
     assert.equal(block.fields.map((f) => D.lampName(fields[f])).join(" "), "PWR WPN THR SHLD COOL QTM RADR PROX HIT MISL");
     const { span, covered } = D.wideKeys(p.keys, columns, D.zonePlaces(p));
     const wides = p.keys.filter((k) => k.w > 1); // sur Tablette, le bloc de vol, la rangée d'interrupteurs et l'écran des boucliers aussi
-    assert.deepEqual(wides.map((k) => k.kind), m.id === "tablette" ? ["flight-core", "annunciators", "switch-row", "shield-screen"] : ["annunciators"]);
+    assert.deepEqual(wides.map((k) => k.kind), m.id === "tablette" ? ["flight-core", "annunciators", "switch-row", "shield-screen", "state-toggle"] : ["annunciators"]);
     assert.deepEqual([...span], wides.map((k) => [k.x + "," + k.y, k.w]), m.id);
     assert.equal(covered.size, wides.reduce((n, k) => n + k.w * (k.h || 1) - 1, 0));
     assert.ok(!p.keys.some((k) => covered.has(k.x + "," + k.y)), "aucune touche sous le bloc");
