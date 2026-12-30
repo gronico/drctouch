@@ -8,7 +8,7 @@ Les touches indiquées sont les raccourcis par défaut du jeu. Si tu as changé 
 
 Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.
 
-Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **Personnage**, **Vaisseau**, **Cockpit**, **MFD** et **Diagnostic**, et **Son** en dernier.
+Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **Personnage**, **Vaisseau** et **Diagnostic**, et **Son** en dernier.
 
 ## Personnage
 
@@ -32,42 +32,6 @@ Affiche : Vaisseau, Modèle, Alimentation.
 | Sortie | `v_emergency_exit` | natif | bouton rouge, simple appui |
 | Éjection | `v_eject` | natif | appui long |
 | Autodestruction | `v_self_destruct` | natif | double confirmation |
-
-## Cockpit
-
-Affiche : Boucliers (faces, Coque, Alertes), Quantique (état, préparation, calibrage, destination, trajet, Carburant quantique), Armes (Groupe, Contre-mesures, Prêtes à tirer), panneau d'énergie (PWR, WPN, THR, SHLD, COOL, RADAR, QUANTIQUE, REFROID., CAPTEURS, SUPPORT VIE, GRAVITÉ). Voir le [guide](guide.md#page-cockpit).
-
-| Bouton | Action du jeu | Voie | Particularité |
-| --- | --- | --- | --- |
-| Mode quantique | `v_set_quantum_mode` | natif | check bouton : son interrupteur suit l'état du jeu |
-| Saut quantique | `v_toggle_qdrive_engagement` | natif, sinon touches `B` | check bouton : son interrupteur suit l'état du jeu |
-| Cardans verrouillés | `v_weapon_gimbals_state_toggle` | natif | check bouton : son interrupteur suit l'état du jeu |
-| Tir décalé | `v_weapon_staggered_fire_toggle` | natif | check bouton : son interrupteur suit l'état du jeu |
-| Leurres | — | touches `H` |  |
-| Bruit | — | touches `J` |  |
-| Alim. armes | `v_power_toggle_weapons` | natif, sinon touches `P` |  |
-| Armes + | — | touches `F5` |  |
-| Armes − | — | touches `LAlt+F5` |  |
-| Armes max | — | touches `F5` | touche tenue 800 ms |
-| Armes min | — | touches `LAlt+F5` | touche tenue 800 ms |
-| Alim. propulseurs | `v_power_toggle_thrusters` | natif, sinon touches `I` |  |
-| Moteurs + | — | touches `F6` |  |
-| Moteurs − | — | touches `LAlt+F6` |  |
-| Moteurs max | — | touches `F6` | touche tenue 800 ms |
-| Moteurs min | — | touches `LAlt+F6` | touche tenue 800 ms |
-| Alim. boucliers | `v_power_toggle_shields` | natif, sinon touches `O` |  |
-| Boucliers + | — | touches `F7` |  |
-| Boucliers − | — | touches `LAlt+F7` |  |
-| Boucliers max | — | touches `F7` | touche tenue 800 ms |
-| Boucliers min | — | touches `LAlt+F7` | touche tenue 800 ms |
-| Vaisseau on/off | `v_power_toggle` | natif, sinon touches `U` | éclair du panneau d'énergie |
-| Répartition égale | — | touches `F8` |  |
-| Puissance − | — | touches `F9` |  |
-| Puissance + | — | touches `F10` |  |
-
-## MFD
-
-Quatre écrans parmi six : Énergie, État, Armes, Pilotage, Vol, Boucliers, et les contre-mesures quand un missile approche (voir le [guide](guide.md#page-mfd)). Leurs boutons sont ceux d'`actions.json` : `weapons_…`, `engines_…`, `shields_…` (touches `F5` à `F7`), `power_weapons`, `power_thrusters`, `power_shields`, `power_reset`, `decoy`, `noise`, `gimbals`, `stagger`, `decoupled`, `gsafe`, `esp`, `proximity`, `gravity_comp`, `cruise`, `speed_limiter`, `lights`.
 
 ## Diagnostic
 
@@ -163,10 +127,34 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 | `emote_point` | Montrer | `emote_point` | natif |  |
 | `emote_sit` | S'asseoir | `emote_sit` | natif |  |
 | `emote_wait` | Attendre | `emote_wait` | natif |  |
+| `quantum` | Saut quantique | `v_toggle_qdrive_engagement` | natif, sinon touches `B` |  |
+| `power_weapons` | Alim. armes | `v_power_toggle_weapons` | natif, sinon touches `P` |  |
+| `power_shields` | Alim. boucliers | `v_power_toggle_shields` | natif, sinon touches `O` |  |
+| `power_thrusters` | Alim. propulseurs | `v_power_toggle_thrusters` | natif, sinon touches `I` |  |
+| `decoy` | Leurres | — | touches `H` |  |
+| `noise` | Bruit | — | touches `J` |  |
+| `quantum_mode` | Mode quantique | `v_set_quantum_mode` | natif |  |
+| `gimbals` | Cardans verrouillés | `v_weapon_gimbals_state_toggle` | natif |  |
+| `stagger` | Tir décalé | `v_weapon_staggered_fire_toggle` | natif |  |
+| `weapons_up` | Armes + | — | touches `F5` |  |
+| `weapons_down` | Armes − | — | touches `LAlt+F5` |  |
+| `weapons_max` | Armes max | — | touches `F5` | touche tenue 800 ms |
+| `weapons_min` | Armes min | — | touches `LAlt+F5` | touche tenue 800 ms |
+| `engines_up` | Moteurs + | — | touches `F6` |  |
+| `engines_down` | Moteurs − | — | touches `LAlt+F6` |  |
+| `engines_max` | Moteurs max | — | touches `F6` | touche tenue 800 ms |
+| `engines_min` | Moteurs min | — | touches `LAlt+F6` | touche tenue 800 ms |
+| `shields_up` | Boucliers + | — | touches `F7` |  |
+| `shields_down` | Boucliers − | — | touches `LAlt+F7` |  |
+| `shields_max` | Boucliers max | — | touches `F7` | touche tenue 800 ms |
+| `shields_min` | Boucliers min | — | touches `LAlt+F7` | touche tenue 800 ms |
+| `power_reset` | Répartition égale | — | touches `F8` |  |
+| `power_throttle_up` | Puissance + | — | touches `F10` |  |
+| `power_throttle_down` | Puissance − | — | touches `F9` |  |
 
 ## Deck
 
-Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Personnage, Vaisseau, Cockpit, MFD, Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 2 modèles (Tablette et Mobile), pages PILOTE, BORD (avec les commandes d'armes et d'IFCS), À PIED (avec les touches de SOCIAL), zone Mode OP de BORD (MODE OP, puis les touches de visée, de minage, de récupération ou de scan selon le mode opérateur ; sur Tablette, un bloc à onglets), bloc Circuit de BORD (ÉNERGIE, BCL, MOTEURS, ARMES) sur Tablette, les dix voyants d'alerte en un bloc sur PILOTE, dossiers d'émotes et, sur Mobile, dossiers RÉGLAGES de BORD, ÉMOTES et VR d'À PIED, libellés traduits en français (`scripts/stardeck-fr.json`), 258 touches en tout, zone Mode OP comprise, chaque bloc compté pour une (celles qui doublaient les onglets sont retirées). Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
+Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Personnage, Vaisseau, Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 2 modèles (Tablette et Mobile), pages PILOTE, BORD (avec les commandes d'armes et d'IFCS), À PIED (avec les touches de SOCIAL), zone Mode OP de BORD (MODE OP, puis les touches de visée, de minage, de récupération ou de scan selon le mode opérateur ; sur Tablette, un bloc à onglets), bloc Circuit de BORD (ÉNERGIE, BCL, MOTEURS, ARMES) sur Tablette, les dix voyants d'alerte en un bloc sur PILOTE, dossiers d'émotes et, sur Mobile, dossiers RÉGLAGES de BORD, ÉMOTES et VR d'À PIED, libellés traduits en français (`scripts/stardeck-fr.json`), 258 touches en tout, zone Mode OP comprise, chaque bloc compté pour une (celles qui doublaient les onglets sont retirées). Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
 
 ## Son
 

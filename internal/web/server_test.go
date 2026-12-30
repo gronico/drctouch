@@ -248,19 +248,6 @@ func TestShipModel(t *testing.T) {
 	}
 }
 
-// Le jeu ne donne que l'état allumé ou éteint des systèmes, pas leur niveau :
-// la page Énergie ne doit plus dessiner de jauges dans ses colonnes.
-func TestEnergyPanelHasNoGauges(t *testing.T) {
-	for _, f := range append(pageScripts(t), "style.css") {
-		if strings.Contains(pageFile(t, f), "pp-gauge") {
-			t.Errorf("%s : les jauges du panneau d'énergie doivent avoir disparu", f)
-		}
-	}
-	if !strings.Contains(pageFile(t, "power.js"), `cls: "pp-toggle"`) {
-		t.Error("le bouton ON / OFF de chaque colonne doit rester")
-	}
-}
-
 // Le bouton Keep Alive reste petit : pas toute la largeur de la carte, pas
 // plus haut qu'un bouton ordinaire.
 func TestKeepAliveButtonIsSmall(t *testing.T) {

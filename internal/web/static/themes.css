@@ -76,24 +76,20 @@ html[data-skin] .dk-key.has-logo { overflow: visible; }
 html[data-skin] .dk-logo { display: grid; place-items: center; position: absolute; inset: 0 auto 0 0; width: calc(var(--k) * 2.12); pointer-events: none; }
 html[data-skin] .dk-logo::before { content: ""; width: var(--logo-w); height: calc(78 * var(--u)); background: var(--logo); opacity: .9; -webkit-mask: var(--logo-img, linear-gradient(transparent, transparent)) center / contain no-repeat; mask: var(--logo-img, linear-gradient(transparent, transparent)) center / contain no-repeat; }
 
-/* ---------- Écrans des autres pages : cartes, MFD, Son, Diagnostic ---------- */
-html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg, html[data-skin] .mfd, html[data-skin] .son-row, html[data-skin] .son-empty, html[data-skin] .theme-box, html[data-skin] #confirm .box {
+/* ---------- Écrans des autres pages : cartes, Son, Diagnostic ---------- */
+html[data-skin] #page:not([data-page="diag"]) > .w:not(.dk-wrap):not(.son), html[data-skin] #page > .stack > .w, html[data-skin] #page > .dbg, html[data-skin] .son-row, html[data-skin] .son-empty, html[data-skin] .theme-box, html[data-skin] #confirm .box {
   border-radius: var(--panel-r); clip-path: var(--shape); background: var(--panel-corners), var(--fill), var(--surface); box-shadow: inset 0 0 0 var(--bw) var(--rim); }
-html[data-skin] .mfd { border-color: transparent; background-clip: border-box; background-origin: border-box; }
-html[data-skin] #page[data-page="cockpit"] > .w { border-top-color: transparent; }
 html[data-skin] .son-row.pinned { box-shadow: inset 5px 0 0 var(--ok), inset 0 0 0 var(--bw) var(--rim); }
 html[data-skin] .w .lbl { color: var(--label); } html[data-skin] .grp-name { color: var(--soft); }
 html[data-skin] .heading { padding: 4px 26px; border-left: 0; border-radius: var(--title-r); clip-path: var(--title-shape); background: var(--head, var(--title)); color: var(--on-head, var(--on-title)); }
-html[data-skin] :is(.mfd-name, .dbg-group, .grp-title), html[data-skin] #page[data-page="cockpit"] > .w > .lbl:first-child { border-color: transparent; background: var(--head, var(--title)); color: var(--on-head, var(--on-title)); box-shadow: none; text-indent: 8px; }
-html[data-skin] .mfd-name { text-indent: 0; }
+html[data-skin] :is(.dbg-group, .grp-title) { border-color: transparent; background: var(--head, var(--title)); color: var(--on-head, var(--on-title)); box-shadow: none; text-indent: 8px; }
 html[data-skin] .bar, html[data-skin] .son-track::before { background: var(--track-paint); } html[data-skin] .bar:not(.mid):not(.low) > i { background: var(--gauge-paint); }
 html[data-skin] .bar.low > i { background: var(--bad-gauge, var(--bad)); }
-html[data-skin] .ck-map text:is(.warn, .bad) { paint-order: stroke; stroke: var(--well); stroke-width: 4px; } html[data-skin] .st-level:is(.warn, .bad) { text-shadow: 0 0 3px var(--well), 0 0 3px var(--well); }
 html[data-skin] .w .val.bad, html[data-skin] .grp-row.bad .grp-val { width: fit-content; padding: 0 .2em; border-radius: 3px; background: var(--bad); color: var(--on-state); } html[data-skin] .grp-row.bad .grp-val small, html[data-skin] .w .val.bad small { color: inherit; }
-html[data-skin] :is(.ann span, .pp-pill) { color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
-html[data-skin] :is(.ann, .pp-strip) .NOMINAL, html[data-skin] .pp-pill.ON { background: var(--lamp-fill); color: var(--lamp-ink); }
-html[data-skin] :is(.ann, .pp-strip) :is(.MINOR_ON, .MINOR_FLASHING) { background: var(--minor-fill); color: var(--minor-ink); }
-html[data-skin] :is(.ann, .pp-strip) :is(.MAJOR_ON, .MAJOR_FLASHING) { background: var(--major-fill); color: var(--major-ink); }
+html[data-skin] .ann span { color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+html[data-skin] .ann .NOMINAL { background: var(--lamp-fill); color: var(--lamp-ink); }
+html[data-skin] .ann :is(.MINOR_ON, .MINOR_FLASHING) { background: var(--minor-fill); color: var(--minor-ink); }
+html[data-skin] .ann :is(.MAJOR_ON, .MAJOR_FLASHING) { background: var(--major-fill); color: var(--major-ink); }
 
 /* ---------- Commandes ---------- */
 html[data-skin] .btn { border-radius: var(--panel-r); clip-path: var(--shape); background: var(--btn-corners), var(--bfill), var(--raised); box-shadow: inset 0 0 0 var(--bw) var(--brim); font-weight: 600; }
@@ -103,7 +99,7 @@ html[data-skin] .btn.protected { background: var(--risk-corners, linear-gradient
 html[data-skin] .btn.protected::before { background: var(--risk-ink); -webkit-mask: var(--sign) center / contain no-repeat; mask: var(--sign) center / contain no-repeat; } html[data-skin] .btn.protected { font-size: calc(13px * var(--scale)); letter-spacing: 0; }
 html[data-skin] .btn.auto { background: linear-gradient(#5c3406, #3a2004); color: #ffc27a; }
 html[data-skin] .btn.flash-ok { box-shadow: inset 0 0 0 4px var(--ok); } html[data-skin] .btn.flash-warn { box-shadow: inset 0 0 0 4px var(--warn); } html[data-skin] .btn.flash-bad { box-shadow: inset 0 0 0 4px var(--bad); }
-html[data-skin] .btn.na, html[data-skin] .mfd .btn.pl-tower { clip-path: none; background: none; }
+html[data-skin] .btn.na { clip-path: none; background: none; }
 html[data-skin] .son-pct { font-size: calc(21px * var(--scale)); white-space: nowrap; }
 html[data-skin] .son-row.muted .btn.son-mute { background: var(--bad); color: var(--on-state); }
 html[data-skin] .chip.son-out.on, html[data-skin] .theme-pick[aria-pressed="true"] { background: var(--sel); }

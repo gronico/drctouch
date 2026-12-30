@@ -122,7 +122,7 @@ export function runPage(files, hello, tail, storage = { getItem: () => null, set
   const page = run(["press-core.js", "values-core.js", "widgets-core.js", "dom.js", "icons.js", "app.js", "buttons.js", ...files], globals, `
 // nav.js : les onglets ne sont pas testés ici.
 function pages() { return (app.hello.layout && app.hello.layout.pages) || []; }
-function buildTabs() {} function showPage() {} function pickPage() {} function maybeFollow() {} function updateAutoChip() {}
+function buildTabs() {} function showPage() {} function pickPage() {} function updateAutoChip() {} function countLevel() {} const deck = { auto: true };
 app.hello = testHello; app.ws = testSocket;
 ({ app, document, onMessage, render, renderChanges, updateWidgets, held, pending, ${tail} });`);
   const later = () => { const due = [...timers.values()]; timers.clear(); for (const f of due) f(); };

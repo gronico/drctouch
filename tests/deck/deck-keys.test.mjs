@@ -13,16 +13,16 @@ const { State, under } = require("../../internal/web/static/values-core.js");
 const data = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
 
 const page = {
-  DeckCore: require("../../internal/web/static/deck-core.js"), MfdCore: require("../../internal/web/static/mfd-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
+  DeckCore: require("../../internal/web/static/deck-core.js"), LevelsCore: require("../../internal/web/static/levels-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
   app: { link: { state: "connected" }, hello: { device: {}, buttons: {} }, modes: {} }, LINK_TEXT: {}, deckData: data,
 };
 const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], page, `const deck = { data: deckData, dialTabs: {}, history: new Map() };
 const { ENUM_FR } = WidgetsCore;
-let levels = new MfdCore.Levels(); const energyLevels = (columns, reset) => levels.add(columns, reset); // mfd.js
+function render() {} // app.js
 function onPointerEnd() {} // buttons.js : les appuis ne sont pas testés ici
 const modeOn = (name) => !!(app.modes[name] && app.modes[name].on);
 const fieldOf = (id) => deckData.fields[id], actionLabel = (n) => n, sdkButton = (n) => (n ? "sdk:" + n : ""), deckStale = () => false;
-({ KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs, levels });`);
+({ KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs, levels: energy });`);
 
 // Zone Mode OP : le vrai deckKeys (deck.js), et une page dont on suit les mises à jour.
 const deckSource = readFileSync(new URL("../../internal/web/static/deck.js", import.meta.url), "utf8");
@@ -401,12 +401,12 @@ test("bloc Circuit (Tablette) : gestes d'ÉNERGIE, une zone par système, point 
   const before = writes.n; r.update(reader({}).rc); assert.equal(writes.n, before, "mêmes valeurs, rien à réécrire");
 });
 
-test("bloc Circuit, dessin haut : niveau estimé commun avec la page MFD, inconnu, coupé ; on ne glisse que sur un système allumé", () => {
+test("bloc Circuit, dessin haut : niveau estimé, inconnu, coupé ; on ne glisse que sur un système allumé", () => {
   const { k, ctx } = allKeys.find((x) => x.k.kind === "power-circuit"), r = KEY_KINDS[k.kind](k, ctx), [, ...systems] = r.zones, P = "vehicle.power.";
   const on = { [P + "powerplants"]: true, [P + "shield_generators"]: true, [P + "engines"]: true, [P + "weapons"]: true, "vehicle.class_name": "DRAK_Cutlass" };
   const see = (v) => { r.update(reader(v).rc); return systems.map((z) => [z.node.one("dk-energy").textContent, z.node.one("dk-level-bars").all("lit").length, z.node.one("dk-level-bars").dataset.unknown, z.slide.can()].join(" ")); };
   assert.deepEqual(see(on), ["? 0 1 true", "? 0 1 true", "? 0 1 true"]); assert.match(systems[0].node.getAttribute("aria-label"), /ON, niveau inconnu, glisser/);
-  // La page MFD règle avec les mêmes boutons, sous un autre nom de bascule.
+  // Les mêmes boutons, sous un autre nom de bascule.
   levels.add([{ toggle: "power_weapons", up: "weapons_up", down: "weapons_down", max: "weapons_max", min: "weapons_min" }], "power_reset");
   for (const b of ["weapons_min", "weapons_up", "weapons_up", "weapons_up", "engines_max", "engines_down", "shields_up"]) levels.press(b);
   assert.deepEqual(see(on), ["≈ 4 4  true", "MAX−1 7  true", "? +1 0 1 true"]); assert.equal(levels.read("power_weapons", true).text, "≈ 4");
@@ -416,7 +416,7 @@ test("bloc Circuit, dessin haut : niveau estimé commun avec la page MFD, inconn
   assert.deepEqual(see({}), Array(3).fill("--- 0  false"));
   levels.press("power_reset"); assert.deepEqual(see(on), Array(3).fill("? 0 1 true"));
   levels.press("weapons_max"); assert.equal(see({ ...on, "vehicle.class_name": "AEGS_Gladius" })[0], "? 0 1 true", "autre vaisseau : oublié"); assert.ok(keyNeeds(k).includes("vehicle.class_name"));
-  assert.ok(systems.every((z) => z.node.one("dk-level-bars").childNodes.length === page.MfdCore.SEGMENTS));
+  assert.ok(systems.every((z) => z.node.one("dk-level-bars").childNodes.length === page.LevelsCore.SEGMENTS));
 });
 
 test("bloc Circuit sur une rangée (deck.json personnalisé) : sans segments, le glissé reste", () => {

@@ -2,82 +2,35 @@ package app
 
 import (
 	"math"
-	"strings"
 	"testing"
 	"time"
 )
 
-// flightBlocks lit, dans le hello, les blocs de la page Vol qui regroupent
-// des mesures (cartes groupées et zones) : nom du bloc → noms et chemins de
-// ses mesures, dans l'ordre de la page.
-func flightBlocks(t *testing.T, hello map[string]any) (order []string, labels, paths map[string][]string) {
-	t.Helper()
-	labels, paths = map[string][]string{}, map[string][]string{}
-	layout, _ := hello["layout"].(map[string]any)
-	pages, _ := layout["pages"].([]any)
-	for _, p := range pages {
-		pg := p.(map[string]any)
-		if pg["id"] != "vol" {
-			continue
-		}
-		for _, w := range pg["widgets"].([]any) {
-			wm := w.(map[string]any)
-			kids, _ := wm["items"].([]any)
-			if wm["type"] == "panel" {
-				kids, _ = wm["widgets"].([]any)
-			}
-			if len(kids) == 0 {
-				continue
-			}
-			name := wm["label"].(string)
-			order = append(order, name)
-			for _, k := range kids {
-				km := k.(map[string]any)
-				labels[name] = append(labels[name], km["label"].(string))
-				paths[name] = append(paths[name], km["path"].(string))
-			}
-		}
-	}
-	if len(order) == 0 {
-		t.Fatal("pas de bloc de mesures sur la page Vol dans le hello")
-	}
-	return order, labels, paths
+// Mesures de vol de la page PILOTE.
+var flightPaths = []string{
+	"vehicle.flight.instruments.speed", "vehicle.flight.instruments.boost.reserves",
+	"vehicle.flight.instruments.altitude", "vehicle.flight.instruments.radar_altitude",
+	"vehicle.flight.instruments.heading", "vehicle.flight.instruments.vertical_speed_indicator", "vehicle.flight.instruments.g_meter.current",
+	"vehicle.flight.instruments.hydrogen_fuel", "vehicle.flight.instruments.quantum_fuel",
+	"vehicle.shields.faces", "vehicle.health",
 }
 
-// Page Vol de bout en bout avec le faux jeu : les blocs Propulsion, Altitudes,
-// Instruments de vol, Carburant et Défense arrivent dans le hello avec leurs
-// mesures, et un abonnement à leurs seuls chemins reçoit toutes les valeurs.
+// PILOTE de bout en bout avec le faux jeu : un abonnement aux seuls chemins de
+// ses mesures reçoit toutes les valeurs.
 func TestFlightInstruments(t *testing.T) {
 	h := start(t)
 	c := h.dial(h.pairDevice("Tablette vol"))
-	order, labels, paths := flightBlocks(t, c.until("hello", isType("hello")))
-	want := map[string]string{
-		"Propulsion":         "Vitesse,Boost",
-		"Altitudes":          "Altitude,Alt. radar",
-		"Instruments de vol": "Cap,Vit. verticale,G",
-		"Carburant":          "Hydrogène,Quantique",
-		"Défense":            "Boucliers,Coque",
-	}
-	if strings.Join(order, ",") != "Propulsion,Altitudes,Instruments de vol,Carburant,Défense" {
-		t.Fatalf("blocs de la page Vol : %v", order)
-	}
-	all := []string{}
-	for name, l := range want {
-		if got := strings.Join(labels[name], ","); got != l {
-			t.Errorf("bloc %s : %s, attendu %s", name, got, l)
-		}
-		all = append(all, paths[name]...)
-	}
-	c.send(map[string]any{"t": "subscribe", "page": "vol", "paths": all})
+	c.until("hello", isType("hello"))
+	c.send(map[string]any{"t": "subscribe", "page": "deck", "paths": flightPaths})
 	got := map[string]any{}
-	c.until("mesures de la page Vol", func(m map[string]any) bool {
+	c.until("mesures de vol", func(m map[string]any) bool {
 		v, _ := m["values"].(map[string]any)
-		for _, p := range all {
+		for _, p := range flightPaths {
 			if x, ok := v[p]; ok {
 				got[p] = x
 			}
 		}
-		return len(got) == len(all)
+		return len(got) == len(flightPaths)
 	})
 	num := func(p string) float64 { f, _ := got["vehicle.flight.instruments."+p].(float64); return f }
 	if hd := num("heading"); hd < 0 || hd >= 360 {
@@ -103,7 +56,7 @@ func TestFlightInstruments(t *testing.T) {
 	}
 }
 
-// Performance : abonné aux seules mesures des blocs de la page Vol, la
+// Performance : abonné aux seules mesures de vol, la
 // tablette reçoit le cap (qui change à chaque trame) avec la même latence que
 // la page entière.
 func TestFlightInstrumentsLatency(t *testing.T) {
@@ -112,12 +65,8 @@ func TestFlightInstrumentsLatency(t *testing.T) {
 	}
 	h := start(t)
 	c := h.dial(h.pairDevice("Mesure vol"))
-	_, _, byBlock := flightBlocks(t, c.until("hello", isType("hello")))
-	paths := []string{}
-	for _, p := range byBlock {
-		paths = append(paths, p...)
-	}
-	c.send(map[string]any{"t": "subscribe", "page": "vol", "paths": paths})
+	c.until("hello", isType("hello"))
+	c.send(map[string]any{"t": "subscribe", "page": "deck", "paths": flightPaths})
 	var worst, total time.Duration
 	n := 0
 	for n < 30 {

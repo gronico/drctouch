@@ -51,7 +51,7 @@ const LIMITE_PAGE = 1000;
 
 // Captures reprises dans la documentation (docs/captures), avec DOC_CAPTURES.
 // Les pages Vol et Énergie ne sont plus affichées (le Deck les remplace).
-const DOC_SHOTS = ["vaisseau-tablette.png", "cockpit-tablette.png", "onglets-tablette-couchee.png", "onglets-tablette-debout.png", "onglets-telephone-couche.png", "onglets-telephone-debout.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "diag-suite-tablette.png"];
+const DOC_SHOTS = ["vaisseau-tablette.png", "onglets-tablette-couchee.png", "onglets-tablette-debout.png", "onglets-telephone-couche.png", "onglets-telephone-debout.png", "diag-tablette.png", "son-tablette.png", "son-telephone.png", "diag-suite-tablette.png"];
 
 // Capture d'écran sans le message temporaire (toast) qui cacherait la page.
 async function shot(p, name, opts = {}) {
@@ -139,12 +139,12 @@ try {
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); else if (m.type() === "warning") console.log("console :", m.text()); });
   await page.goto(await pairing());
   // Le Deck est l'affichage principal : ses pages d'abord, puis seulement
-  // Personnage, Vaisseau, Cockpit, MFD, Diagnostic et Son ; les autres pages de layout.json ne sont plus montrées.
+  // Personnage, Vaisseau, Diagnostic et Son ; les autres pages de layout.json ne sont plus montrées.
   await page.waitForSelector("#tabs button.tab-deck", { timeout: 10000 });
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => (b.dataset.deck ? "deck:" : "") + b.textContent));
   const appTabs = tabs.filter((t) => !t.startsWith("deck:"));
-  if (JSON.stringify(appTabs) !== JSON.stringify(["Perso", "Vaisseau", "Cockpit", "MFD", "Diagnostic", "Son"]) || tabs.length < 8 || tabs.slice(-6).some((t) => t.startsWith("deck:")))
-    fail("pages du Deck puis Perso, Vaisseau, Cockpit, MFD, Diagnostic et Son attendus, obtenu " + tabs.join(", "));
+  if (JSON.stringify(appTabs) !== JSON.stringify(["Perso", "Vaisseau", "Diagnostic", "Son"]) || tabs.length < 6 || tabs.slice(-4).some((t) => t.startsWith("deck:")))
+    fail("pages du Deck puis Perso, Vaisseau, Diagnostic et Son attendus, obtenu " + tabs.join(", "));
   // Tablette en paysage : rail à gauche. Son en bas des onglets, contre le plein écran.
   await settle(() => page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect(), bar = r("#bar");
@@ -152,7 +152,6 @@ try {
       sonGap: r("#fullscreen").top - r("#tabs button.tab-son").bottom };
   }), (rail) => rail.nav === "rail" && Math.abs(rail.left) <= 1 && Math.abs(rail.height - rail.ih) <= 2 && Math.abs(rail.page) <= 1 && rail.sonGap >= 0 && rail.sonGap <= 20,
     "rail à gauche, onglet Son collé contre le plein écran attendus");
-  if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
   await page.waitForSelector(".dk-key[data-kind]");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
   await page.waitForTimeout(500);
@@ -256,14 +255,6 @@ try {
   await eject.dispatchEvent("pointerup", { pointerId: 2 });
   await waitFor(() => page.evaluate(() => document.querySelector("#toast").textContent.includes("Annulé")), "annulation de l'éjection : " + (await page.textContent("#toast")));
   await shot(page, "vaisseau-tablette.png");
-  // Page Cockpit : les quatre écrans, sans débordement.
-  await page.click('#tabs button[data-page="cockpit"]');
-  await page.waitForSelector("#page .ck-map");
-  if (await page.locator('#page[data-page="cockpit"] > .w, #page[data-page="cockpit"] > .pp').count() !== 4) fail("page Cockpit : Boucliers, Quantique, Armes et panneau d'énergie attendus");
-  // Les valeurs du jeu arrivent après la page : coque, état quantique, groupe d'armes.
-  await settle(() => page.textContent("#page"), (t) => /97\s%/.test(t) && /Prêt/.test(t) && /Groupe 1/.test(t), "page Cockpit : valeurs du jeu attendues");
-  await settle(() => overflows(page), (o) => !o, "la page Cockpit déborde en largeur");
-  await shot(page, "cockpit-tablette.png");
 
   // Page Diagnostic : liaison, état du jeu, mesures et journal, puis la suite (debug.js), vérifiée plus bas.
   await page.click("#tabs button[data-page='diag']");

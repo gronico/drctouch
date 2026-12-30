@@ -66,7 +66,7 @@ test("phrase d'aide : seulement si le jeu envoie des trames sans ces mesures", (
 });
 
 test("carte : dessinée, mise à jour sans rien réécrire pour les mêmes valeurs, mémoire reçue à part", () => {
-  const p = runPage(["mfd-core.js", "perf-core.js", "ship.js", "power.js", "cockpit.js", "widgets.js", "perf.js"], { device: {}, buttons: {}, layout }, "makeWidget");
+  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], { device: {}, buttons: {}, layout }, "makeWidget");
   const w = p.makeWidget(PERF), row = (name) => w.node.all("grp-row").find((r) => r.one("grp-name").textContent === name);
   assert.deepEqual([...w.needs].sort(), ["game.debug", "header.game_time_unix_ms"]);
   p.app.link = { state: "connected" };

@@ -133,7 +133,7 @@ test("relâchement perdu, geste repris par le système, page masquée ou mode co
 
 test("interrupteur dans la page Diagnostic, sans message au PC", () => {
   const hello = { version: "0.0.0", device: { name: "Test" }, buttons: {}, layout: { pages: [] }, debug: {} };
-  const p = runPage(["ship.js", "power.js", "cockpit.js", "widgets.js", "fingers.js", "debug.js"], hello, "makeDebugSections, fingers");
+  const p = runPage(["ship.js", "widgets.js", "fingers.js", "debug.js"], hello, "makeDebugSections, fingers");
   const widgets = p.makeDebugSections([]);
   p.updateWidgets(widgets);
   const button = widgets.map((w) => w.node).find((n) => n.className.includes("dbg-local")).one("check");

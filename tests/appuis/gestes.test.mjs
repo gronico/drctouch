@@ -83,12 +83,13 @@ function open() {
 const TOKEN_KEY = "t", PAGE_KEY = "p", DECK_PAGE_KEY = "d", LONG_MS = 700, DECK_PAGE = { id: "deck" };
 const app = { ws: null, hello: null, page: null, widgets: [], modes: {}, values: {}, state: { merge: (v) => Object.assign(app.values, v), hasUnder: () => false }, reqId: 0, retry: 500, pingTimer: 0 };
 const deck = { page: "Flight", auto: true, manual: null, data: { switch: { manual: "stay" } }, tracker: { observe: () => place.changed } };
-const place = { changed: false, want: null, deck: true }; // ce que décident les règles de page ; deck : onglet Deck présent
+const place = { changed: false, want: null }; // ce que décident les règles de page
 // Décor : tout ce que les gestes ne touchent pas.
-const el = () => new Node(), $ = () => root, get = () => undefined, hasDeck = () => place.deck;
+const el = () => new Node(), $ = () => root, get = () => undefined;
 const tabs = () => [DECK_PAGE, { id: "diag", widgets: [] }], pickPage = () => app.page || "deck";
 const deckModel = () => ({ pages: [{ name: "Flight" }, { name: "Ship" }] }), deckResolved = () => place.want;
-function markTabs() {} function revealTab() {} function render() {} function renderChanges() {} function renderEvents() {} function setAttr() {} function buildTabs() {} function toast() {}
+const DIAG_PAGE = { id: "diag" }, SON_PAGE = { id: "son" };
+function makePanels() {} function everywhere() { return []; } function countLevel() {} function addDebugSections() {} function markTabs() {} function revealTab() {} function render() {} function renderChanges() {} function renderEvents() {} function setAttr() {} function buildTabs() {} function toast() {}
 function setLink() {} function showPairing() {} function makeWidget() {}
 // Une page du Deck : éjection, freins et train, reliés par le vrai bindPress.
 function makeDeckPage() {
@@ -106,7 +107,7 @@ function makeDeckPage() {
 }
 ${presses}
 ${["connect", "send", "onMessage"].map((n) => fn("app.js", n)).join("")}
-${["everywhere", "showPage", "maybeFollow"].map((n) => fn("nav.js", n)).join("")}
+${["showPage"].map((n) => fn("nav.js", n)).join("")}
 ${fn("buttons.js", "bindLong")}${fn("buttons.js", "makeButton")}${fn("deck-svg.js", "deckPress")}${fn("deck-svg.js", "bindPress")}
 ${["deckOpenPage", "deckAutoSwitch"].map((n) => fn("deck.js", n)).join("")}
 ({ app, deck, place, held, keyQueue, connect, showPage, makeButton, deckOpenPage, deckAutoSwitch });`, vm.createContext({
@@ -370,21 +371,6 @@ test("boutons hors du Deck (Vaisseau, Diagnostic) : mêmes règles", () => {
   b.up();
   b.down(); b.up();
   assert.equal(result(p), "annulé eject");
-});
-
-test("sans le Deck, le suivi du mode opérateur attend aussi le doigt", () => {
-  const p = open(), b = p.button({ button: "eject" });
-  p.place.deck = false;
-  p.app.follow = true;
-  p.app.hello.layout = { follow: { path: "mode", pages: { SCM: "diag" } } };
-  b.down();
-  p.delta({ mode: "SCM" });
-  assert.equal(p.app.page, "deck");
-  assert.equal(result(p), "", "l'appui continue");
-  b.up();
-  assert.equal(result(p), "annulé eject");
-  p.delta({ autre: 1 });
-  assert.equal(p.app.page, "diag");
 });
 
 test("bouton à automatisme (ping) : appui court, appui long, et rien si la page change ou se masque", () => {

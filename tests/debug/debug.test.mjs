@@ -16,7 +16,7 @@ const HELLO = {
 
 // Suite de la page ouverte sur un état : rows() donne le texte de chaque ligne de télémétrie.
 function open(values) {
-  const p = runPage(["ship.js", "power.js", "cockpit.js", "widgets.js", "debug.js"], HELLO, "makeDebugSections");
+  const p = runPage(["ship.js", "widgets.js", "debug.js"], HELLO, "makeDebugSections");
   p.app.state.replace(values);
   const debug = { widgets: p.makeDebugSections(["link", "events"]) };
   p.app.widgets = debug.widgets;
@@ -135,7 +135,7 @@ test("automatisme : l'appui demande l'inverse de l'état connu", () => {
 });
 
 test("automatisme : refus et nouvel essai en clair", () => {
-  const { modeText } = runPage(["ship.js", "power.js", "cockpit.js", "widgets.js", "debug.js"], HELLO, "modeText");
+  const { modeText } = runPage(["ship.js", "widgets.js", "debug.js"], HELLO, "modeText");
   const next = new Date().toISOString();
   assert.match(modeText({ on: true, next, retry: true, result: "NOT_FOREGROUND" }), /nouvel essai : .* · résultat : Star Citizen n'est pas au premier plan/);
   assert.match(modeText({ on: true, next, result: "KEYS_SENT" }), /prochain : .* · résultat : touche envoyée/);

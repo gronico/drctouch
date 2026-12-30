@@ -121,7 +121,7 @@ const isBascule = (k) => !!k.settings && k.settings.toggle_style === "bascule";
 function basculeKey(svg, label, glyph) { keyLabel(svg, label); return bascule(svg, glyph, 36 - BASCULE.w / 2, 21.5); }
 
 // Boîte haute d'un système (bloc Circuit) : icône, niveau estimé et nom à gauche, colonne de segments à droite. Renvoie la fonction qui la
-// redessine : level (MfdCore.Levels.read), et word à la place du niveau (OFF, N/I, ---) ; elle rend de quoi compléter le nom accessible.
+// redessine : level (LevelsCore.Levels.read), et word à la place du niveau (OFF, N/I, ---) ; elle rend de quoi compléter le nom accessible.
 function levelColumn(node, box, label, glyph, last) {
   const wire = keyFrame("dk-circuit-wire"), svg = keyFrame(""), bars = el("div", "dk-level-bars");
   setAttr(wire, "viewBox", "0 0 78 24"); setAttr(svg, "viewBox", "0 0 54 128");
@@ -132,7 +132,7 @@ function levelColumn(node, box, label, glyph, last) {
   const value = svText(svg, 27, 77, 18, "dk-energy"), name = svText(svg, 27, 108, 11, "dk-wide-name");
   value.wide = name.wide = true;
   fitText(name, label, 11, 51);
-  const segments = Array.from({ length: MfdCore.SEGMENTS }, () => el("i"));
+  const segments = Array.from({ length: LevelsCore.SEGMENTS }, () => el("i"));
   bars.append(...segments);
   box.append(svg, bars);
   node.append(wire);
@@ -144,6 +144,10 @@ function levelColumn(node, box, label, glyph, last) {
     return word ? "" : level.unknown ? ", niveau inconnu, glisser pour régler" : `, niveau estimé ${level.text.replace("≈ ", "")}, glisser pour régler`;
   };
 }
+
+// Niveaux d'énergie estimés, gardés tant que l'application est ouverte, et comptés pour chaque appui que le jeu a reçu (onResult, buttons.js).
+const energy = new LevelsCore.Levels();
+function countLevel(button) { if (energy.press(button)) render(); }
 
 const KEY_KINDS = {
   // Déclencher : une icône et le nom de l'action. long_action (ATC) : une autre action par un appui long, écrite sous le nom.
@@ -629,7 +633,7 @@ const KEY_KINDS = {
   "power-circuit"(k, ctx) {
     const box = el("div", "dk-circuit"), main = el("button", "dk-key dk-circuit-main"), high = k.h > 1 && !!k.levels;
     const all = KEY_KINDS["state-toggle"]({ kind: "state-toggle", field: k.field, tap: k.tap, tall: high }, ctx), power = fieldOf(k.field) || {};
-    const levels = k.levels && energyLevels(k.levels, k.reset);
+    const levels = k.levels && energy.add(k.levels, k.reset);
     main.append(all.svg);
     main.title = all.title; setAttr(main, "aria-label", all.title);
     const systems = (k.fields || []).map((id, i, ids) => {
@@ -646,7 +650,7 @@ const KEY_KINDS = {
       node.append(box);
       const own = levels && k.levels[i], column = high && own && levelColumn(node, box, f.label || id, glyph, i === ids.length - 1);
       if (!column) node.append(svg);
-      const slide = own && { levels: own, can: () => node.dataset.lit === "1", segments: MfdCore.SEGMENTS, box };
+      const slide = own && { levels: own, can: () => node.dataset.lit === "1", segments: LevelsCore.SEGMENTS, box };
       return { node, slide, press: () => ({ button: sdkButton(f.toggle) }), update(rc, on) {
         const s = DeckCore.toggleState(f, DeckCore.read(f, rc)), known = s === "on" || s === "off";
         node.dataset.state = s; node.dataset.lit = s === "on" && on ? "1" : "";

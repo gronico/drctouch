@@ -50,7 +50,7 @@ func TestRotationFollowsDevice(t *testing.T) {
 // Onglet Son en dernier, poussé tout à droite des onglets, contre l'état du jeu.
 func TestSonTabLast(t *testing.T) {
 	a := pageFile(t, "nav.js")
-	diag, son := strings.Index(a, "out.push(DIAG_PAGE)"), strings.Index(a, "out.push(SON_PAGE)")
+	diag, son := strings.Index(a, "out.push(DIAG_PAGE)"), strings.Index(a, "return [...out, SON_PAGE]")
 	if diag < 0 || son < diag {
 		t.Errorf("Son doit être le dernier onglet, après Diagnostic : %d, %d", diag, son)
 	}

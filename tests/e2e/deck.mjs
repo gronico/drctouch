@@ -23,24 +23,24 @@ const data = mkdtempSync(join(tmpdir(), "drctouch-deck-"));
 const server = startServer(exe, data, { DRCTOUCH_HORS_LIGNE: "1" });
 
 const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-minage.png", "deck-mode-recup.png", "deck-mode-scan.png", "deck-dossier-tablette.png", "deck-telephone.png", "deck-telephone-couche.png",
-  "anvil-pilote-tablette.png", "anvil-cockpit-tablette.png", "anvil-pilote-telephone.png",
-  "aegis-pilote-tablette.png", "aegis-cockpit-tablette.png", "aegis-pilote-telephone.png",
-  "argo-pilote-tablette.png", "argo-cockpit-tablette.png", "argo-pilote-telephone.png",
-  "consolidated-pilote-tablette.png", "consolidated-cockpit-tablette.png", "consolidated-pilote-telephone.png",
-  "drake-pilote-tablette.png", "drake-cockpit-tablette.png", "drake-pilote-telephone.png",
-  "kruger-pilote-tablette.png", "kruger-cockpit-tablette.png", "kruger-pilote-telephone.png",
-  "mirai-pilote-tablette.png", "mirai-cockpit-tablette.png", "mirai-pilote-telephone.png",
-  "origin-pilote-tablette.png", "origin-cockpit-tablette.png", "origin-pilote-telephone.png",
-  "rsi-pilote-tablette.png", "rsi-cockpit-tablette.png", "rsi-pilote-telephone.png",
-  "banu-pilote-tablette.png", "banu-cockpit-tablette.png", "banu-pilote-telephone.png",
-  "gatac-pilote-tablette.png", "gatac-cockpit-tablette.png", "gatac-pilote-telephone.png",
-  "crusader-pilote-tablette.png", "crusader-cockpit-tablette.png", "crusader-pilote-telephone.png",
-  "misc-pilote-tablette.png", "misc-cockpit-tablette.png", "misc-pilote-telephone.png",
-  "esperia-pilote-tablette.png", "esperia-cockpit-tablette.png", "esperia-pilote-telephone.png",
-  "greycat-pilote-tablette.png", "greycat-cockpit-tablette.png", "greycat-pilote-telephone.png",
-  "aopoa-pilote-tablette.png", "aopoa-cockpit-tablette.png", "aopoa-pilote-telephone.png",
-  "vanduul-pilote-tablette.png", "vanduul-cockpit-tablette.png", "vanduul-pilote-telephone.png",
-  "tumbril-pilote-tablette.png", "tumbril-cockpit-tablette.png", "tumbril-pilote-telephone.png",
+  "anvil-pilote-tablette.png", "anvil-bord-tablette.png", "anvil-pilote-telephone.png",
+  "aegis-pilote-tablette.png", "aegis-bord-tablette.png", "aegis-pilote-telephone.png",
+  "argo-pilote-tablette.png", "argo-bord-tablette.png", "argo-pilote-telephone.png",
+  "consolidated-pilote-tablette.png", "consolidated-bord-tablette.png", "consolidated-pilote-telephone.png",
+  "drake-pilote-tablette.png", "drake-bord-tablette.png", "drake-pilote-telephone.png",
+  "kruger-pilote-tablette.png", "kruger-bord-tablette.png", "kruger-pilote-telephone.png",
+  "mirai-pilote-tablette.png", "mirai-bord-tablette.png", "mirai-pilote-telephone.png",
+  "origin-pilote-tablette.png", "origin-bord-tablette.png", "origin-pilote-telephone.png",
+  "rsi-pilote-tablette.png", "rsi-bord-tablette.png", "rsi-pilote-telephone.png",
+  "banu-pilote-tablette.png", "banu-bord-tablette.png", "banu-pilote-telephone.png",
+  "gatac-pilote-tablette.png", "gatac-bord-tablette.png", "gatac-pilote-telephone.png",
+  "crusader-pilote-tablette.png", "crusader-bord-tablette.png", "crusader-pilote-telephone.png",
+  "misc-pilote-tablette.png", "misc-bord-tablette.png", "misc-pilote-telephone.png",
+  "esperia-pilote-tablette.png", "esperia-bord-tablette.png", "esperia-pilote-telephone.png",
+  "greycat-pilote-tablette.png", "greycat-bord-tablette.png", "greycat-pilote-telephone.png",
+  "aopoa-pilote-tablette.png", "aopoa-bord-tablette.png", "aopoa-pilote-telephone.png",
+  "vanduul-pilote-tablette.png", "vanduul-bord-tablette.png", "vanduul-pilote-telephone.png",
+  "tumbril-pilote-tablette.png", "tumbril-bord-tablette.png", "tumbril-pilote-telephone.png",
   "theme-panneau-tablette.png", "theme-panneau-telephone.png"];
 const LIMITE_PAGE = 1000;
 let other; // deuxième faux jeu, à bord d'un vaisseau qui a son habillage
@@ -79,13 +79,12 @@ try {
   await page.addInitScript(() => { localStorage.setItem("drctouch.deck.modele", "mini"); localStorage.setItem("drctouch.deck.auto", "1"); });
   await page.goto(await pairing());
   // Le Deck est l'affichage principal : ses pages en premier dans la barre des
-  // onglets, puis seulement Personnage, Vaisseau, MFD, Diagnostic et Son.
+  // onglets, puis seulement Personnage, Vaisseau, Diagnostic et Son.
   await page.waitForSelector("#tabs button.tab-deck");
   const tabs = await page.$$eval("#tabs button", (bs) => bs.map((b) => b.dataset.deck || b.dataset.page));
-  const appTabs = tabs.filter((t) => ["perso", "vaisseau", "cockpit", "mfd", "diag", "son", "debug"].includes(t));
-  if (tabs.slice(-6).join() !== "perso,vaisseau,cockpit,mfd,diag,son" || appTabs.length !== 6) fail("Personnage, Vaisseau, Cockpit, MFD, Diagnostic puis Son attendus après les pages du Deck : " + tabs.join(", "));
-  if (tabs.some((t) => ["vol", "combat", "minage", "salvage", "energie", "deck"].includes(t))) fail("anciennes pages encore là : " + tabs.join(", "));
-  if (!(await page.isHidden("#follow"))) fail("le bouton Auto des anciennes pages doit disparaître");
+  const appTabs = tabs.filter((t) => ["perso", "vaisseau", "diag", "son", "debug"].includes(t));
+  if (tabs.slice(-4).join() !== "perso,vaisseau,diag,son" || appTabs.length !== 4) fail("Personnage, Vaisseau, Diagnostic puis Son attendus après les pages du Deck : " + tabs.join(", "));
+  if (tabs.some((t) => ["vol", "combat", "minage", "salvage", "energie", "cockpit", "mfd", "deck"].includes(t))) fail("anciennes pages encore là : " + tabs.join(", "));
   if ((await page.getAttribute("#page", "data-page")) !== "deck") fail("le Deck doit s'ouvrir par défaut");
   await waitFor(() => page.evaluate(() => document.querySelector("#link-text").textContent === "Jeu connecté"), "liaison");
 
@@ -522,11 +521,11 @@ try {
       await ap.waitForTimeout(500);
       await ap.screenshot({ path: join(shots, `${skin}-pilote-${name}.png`) });
       if (name === "tablette") {
-        await ap.click('#tabs button[data-page="cockpit"]');
-        await settle(() => ap.locator(".ck-map").count(), (n) => n > 0, skin + " : page Cockpit");
+        await ap.click('#tabs button[data-deck="Ship"]');
+        await settle(() => ap.locator(".dk-rack-row").count(), (n) => n > 0, skin + " : page BORD");
         if ((await skinOf(ap)) !== skin) fail("l'habillage doit rester en changeant de page");
         await ap.waitForTimeout(500);
-        await ap.screenshot({ path: join(shots, skin + "-cockpit-tablette.png") });
+        await ap.screenshot({ path: join(shots, skin + "-bord-tablette.png") });
       }
       await ctx.close();
     }

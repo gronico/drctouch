@@ -56,54 +56,19 @@ type layoutWidget struct {
 	Style     string
 	// group
 	Items []struct{ Kind, Label, Path, Unit string }
-	// power_panel
-	Strip   []struct{ Path string }
-	Columns []struct {
-		StatePath                  string `json:"state_path"`
-		Toggle, Up, Down, Max, Min string
-	}
-	Global *struct {
-		Power, Reset string
-		StatePath    string `json:"state_path"`
-		ThrottleUp   string `json:"throttle_up"`
-		ThrottleDown string `json:"throttle_down"`
-	}
-
 	// panel, stack
 	W       int
 	Widgets []layoutWidget
-
-	// mfd
-	Slots   []string
-	Screens []struct {
-		ID, Title string
-		Widgets   []layoutWidget
-	}
-	Missile *layoutWidget
-
-	// ship_status : modèle 3D au milieu de l'anneau
-	Ship *struct {
-		Path     string
-		NamePath string `json:"name_path"`
-	}
 }
 
 // flattenWidgets renvoie les widgets d'une page, y compris ceux rangés dans
-// une zone (« panel »), une pile (« stack »), un écran de la page MFD ou son
-// panneau de missile, à toute profondeur.
+// une zone (« panel ») ou une pile (« stack »), à toute profondeur.
 func flattenWidgets(ws []layoutWidget) []layoutWidget {
 	out := []layoutWidget{}
 	for _, w := range ws {
 		out = append(out, w)
 		if w.Type == "panel" || w.Type == "stack" {
 			out = append(out, flattenWidgets(w.Widgets)...)
-		}
-		for _, s := range w.Screens {
-			out = append(out, flattenWidgets(s.Widgets)...)
-		}
-		if w.Missile != nil {
-			out = append(out, *w.Missile)
-			out = append(out, flattenWidgets(w.Missile.Widgets)...)
 		}
 	}
 	return out
@@ -136,8 +101,8 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 	if err := json.Unmarshal(raw, &layout); err != nil {
 		t.Fatal(err)
 	}
-	if len(layout.Pages) < 5 {
-		t.Fatalf("%d pages", len(layout.Pages))
+	if len(layout.Pages) != 3 {
+		t.Fatalf("%d pages, Personnage, Vaisseau et Diagnostic attendues", len(layout.Pages))
 	}
 	for _, p := range layout.Pages {
 		for _, w := range flattenWidgets(p.Widgets) {
@@ -164,65 +129,6 @@ func TestDefaultFilesAreConsistent(t *testing.T) {
 			}
 			if w.Style != "" && !(w.Type == "gauge" && w.Style == "ring") && !(w.Type == "group" && w.Style == "inline") {
 				t.Errorf("page %s : style %q inconnu pour %s", p.ID, w.Style, w.Type)
-			}
-			if w.Type == "power_panel" {
-				if len(w.Columns) != 3 || w.Global == nil || len(w.Strip) == 0 {
-					t.Fatalf("page %s : panneau d'énergie incomplet", p.ID)
-				}
-				for _, x := range w.Strip {
-					paths = append(paths, x.Path)
-				}
-				for _, c := range w.Columns {
-					paths = append(paths, c.StatePath)
-					btns = append(btns, c.Toggle, c.Up, c.Down, c.Max, c.Min)
-				}
-				paths = append(paths, w.Global.StatePath)
-				btns = append(btns, w.Global.Power, w.Global.Reset, w.Global.ThrottleUp, w.Global.ThrottleDown)
-			}
-			if w.Type == "power_levels" {
-				if len(w.Columns) != 3 || w.Global == nil || w.Path != "vehicle.class_name" {
-					t.Fatalf("page %s : niveaux d'énergie incomplets", p.ID)
-				}
-				for _, c := range w.Columns {
-					paths = append(paths, c.StatePath)
-					btns = append(btns, c.Toggle, c.Up, c.Down, c.Max, c.Min)
-				}
-				paths = append(paths, w.Global.StatePath)
-				btns = append(btns, w.Global.Reset)
-			}
-			if w.Type == "ship_status" {
-				if w.Ship == nil || w.Ship.Path != "vehicle.class_name" || w.Ship.NamePath != "vehicle.name" {
-					t.Errorf("page %s : état du vaisseau sans son modèle 3D", p.ID)
-				}
-			}
-			if w.Type == "flight" {
-				if w.Path == "" || len(w.Strip) == 0 {
-					t.Errorf("page %s : instruments de vol incomplets", p.ID)
-				}
-				paths = append(paths, w.Path+".heading", w.Path+".vertical_speed_indicator")
-				for _, x := range w.Strip {
-					paths = append(paths, x.Path)
-				}
-			}
-			if w.Type == "mfd" {
-				if w.Missile == nil || w.Missile.Path == "" || len(w.Missile.Widgets) == 0 {
-					t.Errorf("page %s : panneau de missile absent", p.ID)
-				}
-				ids := map[string]bool{}
-				for _, s := range w.Screens {
-					if s.ID == "" || s.Title == "" || len(s.Widgets) == 0 || ids[s.ID] {
-						t.Errorf("page %s : écran %q en double ou incomplet", p.ID, s.ID)
-					}
-					ids[s.ID] = true
-				}
-				if len(w.Slots) != 4 {
-					t.Errorf("page %s : %d places, attendu 4", p.ID, len(w.Slots))
-				}
-				for _, id := range w.Slots {
-					if !ids[id] {
-						t.Errorf("page %s : place vers un écran inconnu, %q", p.ID, id)
-					}
-				}
 			}
 			for _, b := range btns {
 				if buttons[b] == nil {
@@ -429,14 +335,14 @@ func TestDeckIntermediateBuildKnown(t *testing.T) {
 	}
 }
 
-// layout.json juste avant l'onglet Cockpit, de la page MFD avec l'écran Quantique, et de la
-// première page Cockpit (feature/auxhud, absente de l'historique de develop) : reconnus tous
-// les trois, pour être remplacés au démarrage. Sinon le nouvel onglet n'apparaîtrait pas.
-func TestLayoutBeforeCockpitKnown(t *testing.T) {
+// layout.json avant, pendant et après les pages Cockpit et MFD (dont feature/auxhud, absente de l'historique de
+// develop) : reconnus tous les quatre, pour être remplacés au démarrage.
+func TestOldLayoutsKnown(t *testing.T) {
 	for _, sum := range []string{
 		"9e04758d768fdf64bf842c3c82ac1c58e5b135391024073742057ec119074651",
 		"fcf760307a827994b69971ce6cdd52c2d17dade4ddaf0682c71ab226a21509e0",
 		"8bff40d0313a69b0acc2b72d51f87522d76b4cbe067cb3d2c8c6751d28c794fb",
+		"de34398ece18ca22001bf1a2f42897ef915cfea547bfbb4a1ba83586df2faddf",
 	} {
 		if !slices.Contains(previousDefaults["layout.json"], sum) {
 			t.Errorf("layout.json %s absent de previousDefaults", sum)
@@ -631,133 +537,6 @@ func TestAllPreviousDefaultsKnown(t *testing.T) {
 	}
 }
 
-// Page Cockpit : un écran par système (boucliers, quantique, armes), puis le même
-// panneau d'énergie que la page Énergie.
-func TestCockpitPage(t *testing.T) {
-	s, err := Open(t.TempDir(), secret.Plain{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw, err := s.Layout()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var layout struct {
-		Pages []struct {
-			ID      string
-			Widgets []layoutWidget
-		}
-	}
-	if err := json.Unmarshal(raw, &layout); err != nil {
-		t.Fatal(err)
-	}
-	pages, power := map[string][]layoutWidget{}, map[string]string{}
-	for _, p := range layout.Pages {
-		pages[p.ID] = p.Widgets
-		for _, w := range p.Widgets {
-			if w.Type == "power_panel" {
-				b, err := json.Marshal(w)
-				if err != nil {
-					t.Fatal(err)
-				}
-				power[p.ID] = string(b)
-			}
-		}
-	}
-	screens := []string{}
-	for _, w := range pages["cockpit"] {
-		if w.Type == "panel" {
-			screens = append(screens, w.Label)
-		}
-	}
-	if got := strings.Join(screens, ", "); got != "Boucliers, Quantique, Armes" {
-		t.Errorf("écrans du Cockpit : %s", got)
-	}
-	found := map[string]bool{}
-	for _, w := range flattenWidgets(pages["cockpit"]) {
-		found[w.Type] = true
-	}
-	for _, want := range []string{"shield_map", "quantum_drive", "weapons", "countermeasures", "power_panel"} {
-		if !found[want] {
-			t.Errorf("page Cockpit : %s absent", want)
-		}
-	}
-	if power["cockpit"] == "" || power["cockpit"] != power["energie"] {
-		t.Error("le panneau d'énergie du Cockpit doit être celui de la page Énergie")
-	}
-}
-
-// Page Énergie : sous le panneau, les autres boutons liés à l'énergie sont
-// regroupés par zones : Allumage (Prêt au vol seul), Quantique, Radar. La zone
-// « Systèmes un par un » et les boutons Allumer et Tout éteindre ont été
-// retirés : le bouton ON / OFF des colonnes et l'éclair suffisent.
-func TestEnergyPageExtraButtons(t *testing.T) {
-	s, err := Open(t.TempDir(), secret.Plain{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	buttons, err := s.Buttons()
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw, err := s.Layout()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var layout struct {
-		Pages []struct {
-			ID      string
-			Widgets []layoutWidget
-		}
-	}
-	if err := json.Unmarshal(raw, &layout); err != nil {
-		t.Fatal(err)
-	}
-	zones := map[string][]string{}
-	order := []string{}
-	for _, p := range layout.Pages {
-		if p.ID != "energie" {
-			continue
-		}
-		if len(p.Widgets) == 0 || p.Widgets[0].Type != "power_panel" {
-			t.Fatal("le panneau d'énergie doit rester en haut de la page")
-		}
-		for _, w := range p.Widgets[1:] {
-			if w.Type != "panel" {
-				t.Errorf("widget %q inattendu sous le panneau", w.Type)
-				continue
-			}
-			order = append(order, w.Label)
-			for _, x := range w.Widgets {
-				zones[w.Label] = append(zones[w.Label], x.Button)
-			}
-		}
-	}
-	want := map[string][]string{
-		"Allumage":  {"flightready"},
-		"Quantique": {"quantum_mode", "quantum"},
-		"Radar":     {"scan_mode", "ping"},
-	}
-	if strings.Join(order, ",") != "Allumage,Quantique,Radar" {
-		t.Errorf("zones : %v", order)
-	}
-	for z, ids := range want {
-		if strings.Join(zones[z], ",") != strings.Join(ids, ",") {
-			t.Errorf("zone %s : %v, attendu %v", z, zones[z], ids)
-		}
-	}
-	for _, id := range []string{"weapons_on", "weapons_off", "thrusters_on", "thrusters_off", "shields_on", "shields_off"} {
-		if buttons[id] != nil {
-			t.Errorf("%s ne doit plus exister (zone « Systèmes un par un » retirée)", id)
-		}
-	}
-	// Allumer et Tout éteindre restent disponibles hors des pages ; « Tout
-	// éteindre » doit rester protégé si quelqu'un le replace.
-	if buttons["power_off"] == nil || buttons["power_off"].Protect == actions.ProtectNone {
-		t.Error("« Tout éteindre » doit rester protégé par un appui long")
-	}
-}
-
 // Page Personnage : la lampe est rangée avec l'interface (mobiGlas, carte
 // stellaire), la radio et la proximité ont leur propre zone Communication,
 // empilée sous Position (moitié de hauteur chacune) ; la zone Interactions ne
@@ -829,85 +608,22 @@ func TestCharacterPageZones(t *testing.T) {
 	}
 }
 
-// Page Vol : les mesures sont réunies par blocs, dans cet ordre : Propulsion
-// (Vitesse, Boost), Altitudes (Altitude, Alt. radar), Instruments de vol
-// (Cap, Vit. verticale, G), Carburant (Hydrogène, Quantique) et Défense
-// (Boucliers, Coque). Aucune de ces mesures n'a plus de case à elle.
-func TestFlightPageBlocks(t *testing.T) {
+// Des boutons retirés d'actions.json le restent ; « Tout éteindre », sur aucune page, reste protégé si quelqu'un le replace.
+func TestPowerButtons(t *testing.T) {
 	s, err := Open(t.TempDir(), secret.Plain{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := s.Layout()
+	buttons, err := s.Buttons()
 	if err != nil {
 		t.Fatal(err)
 	}
-	var layout struct {
-		Pages []struct {
-			ID      string
-			Widgets []layoutWidget
+	for _, id := range []string{"weapons_on", "weapons_off", "thrusters_on", "thrusters_off", "shields_on", "shields_off"} {
+		if buttons[id] != nil {
+			t.Errorf("%s ne doit plus exister", id)
 		}
 	}
-	if err := json.Unmarshal(raw, &layout); err != nil {
-		t.Fatal(err)
-	}
-	type block struct {
-		label, typ, style string
-		w                 int
-		kids              []string // « nom=chemin »
-	}
-	const fi = "vehicle.flight.instruments."
-	want := []block{
-		{"Propulsion", "panel", "", 2, []string{"Vitesse=" + fi + "speed", "Boost=" + fi + "boost.reserves"}},
-		{"Altitudes", "group", "inline", 2, []string{"Altitude=" + fi + "altitude", "Alt. radar=" + fi + "radar_altitude"}},
-		{"Instruments de vol", "group", "inline", 3, []string{"Cap=" + fi + "heading", "Vit. verticale=" + fi + "vertical_speed_indicator", "G=" + fi + "g_meter.current"}},
-		{"Carburant", "panel", "", 2, []string{"Hydrogène=" + fi + "hydrogen_fuel", "Quantique=" + fi + "quantum_fuel"}},
-		{"Défense", "panel", "", 2, []string{"Boucliers=vehicle.shields.faces", "Coque=vehicle.health"}},
-	}
-	var vol []layoutWidget
-	for _, p := range layout.Pages {
-		if p.ID == "vol" {
-			vol = p.Widgets
-		}
-	}
-	if len(vol) < len(want) {
-		t.Fatalf("page Vol : %d widgets", len(vol))
-	}
-	grouped := map[string]bool{}
-	for i, b := range want {
-		w := vol[i]
-		if w.Label != b.label || w.Type != b.typ || w.Style != b.style || w.W != b.w {
-			t.Errorf("bloc %d : %s %q style %q largeur %d, attendu %+v", i, w.Type, w.Label, w.Style, w.W, b)
-			continue
-		}
-		kids := []string{}
-		for _, x := range w.Items {
-			kids = append(kids, x.Label+"="+x.Path)
-			grouped[x.Path] = true
-		}
-		for _, x := range w.Widgets {
-			kids = append(kids, x.Label+"="+x.Path)
-			grouped[x.Path] = true
-			if x.W > 1 {
-				t.Errorf("%s : %s ne doit pas déborder de sa zone (largeur %d)", b.label, x.Label, x.W)
-			}
-		}
-		if strings.Join(kids, ",") != strings.Join(b.kids, ",") {
-			t.Errorf("bloc %s : %v, attendu %v", b.label, kids, b.kids)
-		}
-	}
-	for _, w := range vol[len(want):] {
-		if w.Path != "" && grouped[w.Path] {
-			t.Errorf("%s (%s) a encore sa propre case sur la page Vol", w.Label, w.Path)
-		}
-	}
-	// Unités gardées dans les cartes groupées.
-	units := map[string]string{fi + "heading": "°", fi + "altitude": "m", fi + "radar_altitude": "m", fi + "vertical_speed_indicator": "m/s", fi + "g_meter.current": ""}
-	for _, w := range vol[:len(want)] {
-		for _, x := range w.Items {
-			if u, ok := units[x.Path]; ok && x.Unit != u {
-				t.Errorf("%s : unité %q, attendu %q", x.Label, x.Unit, u)
-			}
-		}
+	if buttons["power_off"] == nil || buttons["power_off"].Protect == actions.ProtectNone {
+		t.Error("« Tout éteindre » doit rester protégé par un appui long")
 	}
 }

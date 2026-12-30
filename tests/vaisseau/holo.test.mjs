@@ -109,7 +109,7 @@ test("page quittée : la vue s'arrête d'elle-même et rend son contexte", () =>
   assert.deepEqual(count(e), { program: 0, shader: 0, buffer: 0 });
 });
 
-test("canvas caché (page MFD sur téléphone) : rien n'est dessiné, et la vue reprend quand il revient", () => {
+test("canvas caché (zone pas affichée) : rien n'est dessiné, et la vue reprend quand il revient", () => {
   const e = setup();
   e.holoView(e.canvas, mesh());
   e.canvas.clientWidth = 0;

@@ -176,7 +176,7 @@ function onResult(m) {
   if (m.status === "RATE_LIMITED" && node && node.classList.contains("has-slide")) return;
   const ok = ["OK", "KEYS_SENT", "RELEASED"].includes(m.status);
   const info = ok ? null : RESULT_TEXT[m.status] || [m.status, "bad"];
-  if (ok && typeof mfdPressed === "function") mfdPressed(m.button); // niveaux d'énergie estimés (mfd.js)
+  if (ok) countLevel(m.button); // niveaux d'énergie estimés (deck-keys.js)
   const cls = ok ? "flash-ok" : "flash-" + info[1];
   if (node) {
     const via = node.querySelector(".via");

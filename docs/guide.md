@@ -79,7 +79,7 @@ Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son c
 
 ## 4. Utiliser les pages
 
-Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **À PIED**), puis **Perso** (page Personnage), **Vaisseau**, **Cockpit**, **MFD** et **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. **Perso**, **Vaisseau**, **Cockpit** et **MFD** portent des rayures rouges : ce sont des onglets de test ; ouverts, ils ont un cadre clair en plus. À côté des onglets, toujours à la même place quelle que soit la page :
+Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **À PIED**), puis **Perso** (page Personnage), **Vaisseau** et **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. **Perso** et **Vaisseau** portent des rayures rouges : ce sont des onglets de test ; ouverts, ils ont un cadre clair en plus. À côté des onglets, toujours à la même place quelle que soit la page :
 
 - **État du jeu**, en haut du rail ou dans la barre : « Jeu connecté » avec un voyant vert quand tout va bien (le voyant change de forme et de couleur sinon : carré orange, losange rouge). Voir plus bas pour les autres messages. **Touche-le pour couper le changement automatique d'interface** (les pages du Deck ne changent plus toutes seules ; c'est le seul réglage de ce changement automatique) ; il affiche alors « auto coupé » en dessous, avec un bord en pointillé. Touche-le à nouveau pour le rallumer. Le réglage est gardé par l'appareil.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
@@ -168,109 +168,73 @@ Touche à côté du panneau pour le fermer sans rien changer. Ces réglages sont
 
 ![Page PILOTE à bord d'un Anvil](captures/anvil-pilote-tablette.png)
 
-![Page Cockpit à bord d'un Anvil](captures/anvil-cockpit-tablette.png)
-
 ![Page PILOTE à bord d'un Anvil, sur un téléphone](captures/anvil-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Aegis](captures/aegis-pilote-tablette.png)
-
-![Page Cockpit à bord d'un Aegis](captures/aegis-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Aegis, sur un téléphone](captures/aegis-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Argo](captures/argo-pilote-tablette.png)
 
-![Page Cockpit à bord d'un Argo](captures/argo-cockpit-tablette.png)
-
 ![Page PILOTE à bord d'un Argo, sur un téléphone](captures/argo-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Consolidated Outland](captures/consolidated-pilote-tablette.png)
-
-![Page Cockpit à bord d'un Consolidated Outland](captures/consolidated-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Consolidated Outland, sur un téléphone](captures/consolidated-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Drake](captures/drake-pilote-tablette.png)
 
-![Page Cockpit à bord d'un Drake](captures/drake-cockpit-tablette.png)
-
 ![Page PILOTE à bord d'un Drake, sur un téléphone](captures/drake-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Kruger](captures/kruger-pilote-tablette.png)
-
-![Page Cockpit à bord d'un Kruger](captures/kruger-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Kruger, sur un téléphone](captures/kruger-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Mirai](captures/mirai-pilote-tablette.png)
 
-![Page Cockpit à bord d'un Mirai](captures/mirai-cockpit-tablette.png)
-
 ![Page PILOTE à bord d'un Mirai, sur un téléphone](captures/mirai-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Origin](captures/origin-pilote-tablette.png)
-
-![Page Cockpit à bord d'un Origin](captures/origin-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Origin, sur un téléphone](captures/origin-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un RSI](captures/rsi-pilote-tablette.png)
 
-![Page Cockpit à bord d'un RSI](captures/rsi-cockpit-tablette.png)
-
 ![Page PILOTE à bord d'un RSI, sur un téléphone](captures/rsi-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Banu](captures/banu-pilote-tablette.png)
-
-![Page Cockpit à bord d'un Banu](captures/banu-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Banu, sur un téléphone](captures/banu-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Gatac](captures/gatac-pilote-tablette.png)
 
-![Page Cockpit à bord d'un Gatac](captures/gatac-cockpit-tablette.png)
-
 ![Page PILOTE à bord d'un Gatac, sur un téléphone](captures/gatac-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Crusader](captures/crusader-pilote-tablette.png)
-
-![Page Cockpit à bord d'un Crusader](captures/crusader-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Crusader, sur un téléphone](captures/crusader-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un MISC](captures/misc-pilote-tablette.png)
 
-![Page Cockpit à bord d'un MISC](captures/misc-cockpit-tablette.png)
-
 ![Page PILOTE à bord d'un MISC, sur un téléphone](captures/misc-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Esperia](captures/esperia-pilote-tablette.png)
-
-![Page Cockpit à bord d'un Esperia](captures/esperia-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Esperia, sur un téléphone](captures/esperia-pilote-telephone.png)
 
 ![Page PILOTE au volant d'un Greycat](captures/greycat-pilote-tablette.png)
 
-![Page Cockpit au volant d'un Greycat](captures/greycat-cockpit-tablette.png)
-
 ![Page PILOTE au volant d'un Greycat, sur un téléphone](captures/greycat-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Aopoa](captures/aopoa-pilote-tablette.png)
-
-![Page Cockpit à bord d'un Aopoa](captures/aopoa-cockpit-tablette.png)
 
 ![Page PILOTE à bord d'un Aopoa, sur un téléphone](captures/aopoa-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Vanduul](captures/vanduul-pilote-tablette.png)
 
-![Page Cockpit à bord d'un Vanduul](captures/vanduul-cockpit-tablette.png)
-
 ![Page PILOTE à bord d'un Vanduul, sur un téléphone](captures/vanduul-pilote-telephone.png)
 
 ![Page PILOTE au volant d'un Tumbril](captures/tumbril-pilote-tablette.png)
-
-![Page Cockpit au volant d'un Tumbril](captures/tumbril-cockpit-tablette.png)
 
 ![Page PILOTE au volant d'un Tumbril, sur un téléphone](captures/tumbril-pilote-telephone.png)
 
@@ -289,23 +253,6 @@ Pendant l'alignement puis le voyage, une bande remplace le bandeau du haut : des
 ### Choisir les panneaux
 
 Sur les pages **Personnage** et **Vaisseau**, touche **Choisir les panneaux**, puis chaque panneau à masquer. Les panneaux masqués sont listés en haut : touche leur nom pour les remettre. **Terminer** pour finir. Les autres panneaux prennent la place libérée (sur la page Vaisseau, seulement si le modèle 3D est masqué). Le réglage est gardé par l'appareil ; Diagnostic montre toujours tout.
-
-### Page MFD
-
-Quatre écrans côte à côte, disposés comme les MFD du cockpit, avec les voyants du vaisseau en haut de chacun. **‹** et **›** changent l'écran d'une place ; s'il est déjà affiché ailleurs, les deux s'échangent. Le choix est gardé par l'appareil ; si un écran choisi disparaît dans une nouvelle version, un autre prend sa place. Tablette debout : les écrans sont l'un sous l'autre. Téléphone : un seul à la fois.
-
-| Écran | Ce qu'il montre |
-| --- | --- |
-| **Énergie** | Une colonne de segments par système. Armes, moteurs et boucliers ont −, +, MIN et MAX ; **touche leurs segments pour couper ou rallumer le système**. Quantique, support vie, radar et refroidissement n'ont qu'un segment : allumé ou non. État de la centrale, et Répartition égale |
-| **État** | Le modèle 3D de la page Vaisseau, qui tourne et suit le doigt ([détail](#modèle-3d-et-image-du-vaisseau)), entouré des boucliers en anneau : une part par face (AVANT en haut, quel que soit l'angle du modèle), et leur total ; hydrogène, carburant quantique, coque et boost sur les côtés, en % |
-| **Armes** | Armes prêtes, groupe, contre-mesures, leurres, bruit, cardans, tir décalé |
-| **Pilotage** | Découplé, G-safe, Précision (l'ESP du jeu), proximité, gravité, régulateur, limiteur, feux |
-| **Vol** | Vitesse, G, altitude radar, vitesse verticale sur une échelle, cap en ruban, train, VTOL et mode. Pas d'horizon artificiel : le jeu ne donne ni l'assiette ni l'inclinaison |
-| **Boucliers** | Chaque face à sa place avec son pourcentage, le total au centre |
-
-**Missile en approche.** Deux grands boutons, **Leurres** et **Bruit**, recouvrent la première place avec ce qu'il te reste ; l'écran d'avant revient 3 secondes après la fin de l'alerte. **Fermer** le rend tout de suite, jusqu'au prochain missile.
-
-**Les niveaux d'énergie sont estimés.** Le jeu dit si un système est alimenté, jamais à quel niveau. DRCTouch compte donc tes appuis sur cette page et sur le bloc Circuit de BORD : touche **MIN** ou **MAX** une fois pour caler une colonne, puis − et + la font bouger (« ≈ 3 », « ≈ MAX − 2 »). Avant, elle affiche « ? » et des segments en pointillé, avec l'écart de tes appuis (« ? +2 » : deux crans de plus qu'au départ). Elle y revient après Répartition égale, un changement de vaisseau ou un rechargement de la page. L'estimation se trompe si tu règles l'énergie au clavier, dans le cockpit ou sur un autre appareil, ou si le jeu refuse un + faute de puissance disponible : retouche MIN ou MAX. L'écran **État**, lui, ne montre que des valeurs envoyées par le jeu.
 
 ## Onglet Deck
 
@@ -410,7 +357,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 
 **Prêt au vol et énergie.** Une seule touche, **ÉNERGIE** (tout en bas à droite de PILOTE, et BORD sur Tablette). Un appui court prépare le vaisseau au vol. Garde le doigt 0,7 s : l'énergie du vaisseau se coupe ou se rallume. La touche porte le symbole d'alimentation. Le voyant ON/OFF montre l'énergie : il suit les centrales électriques du vaisseau, comme « Vaisseau on/off » sur la page Vaisseau.
 
-**Le niveau d'énergie.** Sur BORD (Tablette), glisse sur ARMES, MOTEURS ou BCL : vers le haut, un cran de plus par segment parcouru ; vers le bas, un cran de moins. Sors par le haut de la boîte : le système passe au maximum ; par le bas, au minimum. Reviens en arrière avant que tout soit parti : le reste est annulé. Lève le doigt : ce qui est dû finit de partir, à huit crans par seconde environ. Un glissé n'allume ni ne coupe jamais un système, et ne fait rien s'il est coupé. Le jeu ne donne pas ce niveau : comme sur la [page MFD](#page-mfd), qui montre le même, il est estimé d'après tes appuis. « ? » et des segments en pointillé : pas encore calé, passe une fois par le haut ou par le bas (« ? +2 » : deux crans de plus qu'au départ). « ≈ 5 » : cinq segments ; au minimum, un système allumé en garde un ; « MAX−2 » : deux sous le maximum. Il se trompe si tu règles l'énergie autrement, et s'oublie avec un autre vaisseau, la Répartition égale ou une page rechargée. Ces réglages passent par le clavier (F5, F6, F7, avec Alt gauche pour diminuer : les touches d'origine du jeu) : Star Citizen doit être au premier plan sur le PC, sinon la page le dit et le niveau ne bouge pas.
+**Le niveau d'énergie.** Sur BORD (Tablette), glisse sur ARMES, MOTEURS ou BCL : vers le haut, un cran de plus par segment parcouru ; vers le bas, un cran de moins. Sors par le haut de la boîte : le système passe au maximum ; par le bas, au minimum. Reviens en arrière avant que tout soit parti : le reste est annulé. Lève le doigt : ce qui est dû finit de partir, à huit crans par seconde environ. Un glissé n'allume ni ne coupe jamais un système, et ne fait rien s'il est coupé. Le jeu dit si un système est alimenté, jamais à quel niveau : celui-ci est estimé d'après tes appuis. « ? » et des segments en pointillé : pas encore calé, passe une fois par le haut ou par le bas (« ? +2 » : deux crans de plus qu'au départ). « ≈ 5 » : cinq segments ; au minimum, un système allumé en garde un ; « MAX−2 » : deux sous le maximum. Il se trompe si tu règles l'énergie autrement (au clavier, dans le cockpit, sur un autre appareil), ou si le jeu refuse un cran faute de puissance disponible : repasse par le haut ou par le bas. Il s'oublie avec un autre vaisseau, la Répartition égale ou une page rechargée. Ces réglages passent par le clavier (F5, F6, F7, avec Alt gauche pour diminuer : les touches d'origine du jeu) : Star Citizen doit être au premier plan sur le PC, sinon la page le dit et le niveau ne bouge pas.
 
 **Sans énergie.** Quand l'énergie du vaisseau est coupée, PILOTE masque les touches qui ne font rien : TRAIN, VTOL, TRANSFO, FEUX, AMPL LUM, PING, MODE et QUANTIQUE. Sur BORD, AMARRAGE, HÉLER et la liste des armes s'effacent, et toute la zone Mode OP : MODE OP (tout le bloc sur Tablette) et les touches du mode, visée comprise. Leurs places restent vides, rien d'autre ne bouge. ÉNERGIE reste toujours affichée, pour rallumer. Tout revient avec l'énergie, ou quand le jeu ne dit rien d'elle.
 
@@ -418,7 +365,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 
 **Le ping automatique.** Un appui court sur **PING** envoie un ping, au relâchement. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC envoie alors un ping toutes les 3 secondes. La touche passe à l'orange avec la pastille **AUTO**, sur toutes les pages et tous les appareils, et son contour se vide jusqu'au ping suivant. Un nouvel appui long l'arrête ; un appui court envoie toujours un ping en plus. Glisser le doigt hors de la touche annule. Si le jeu refuse un ping (à pied, par exemple), l'automatique reste allumé et réessaie 3 secondes plus tard, sans message ; le dernier résultat est dans **Diagnostic**.
 
-**La zone INSTRUMENTS** (Tablette, page PILOTE). Sous les touches, sur toute la largeur, sept mesures toujours visibles : cap, vitesse verticale, altitude, altitude radar, densité de l'atmosphère, G et G max ; la vitesse est au centre du bloc de vol, en haut. Une mesure que le jeu ne donne pas (l'altitude dans l'espace, par exemple) garde sa place avec un tiret. Elle est là pour être lue : la toucher ne fait rien. Le G max se remet à zéro avec l'action `v_ifcs_reset_gmeter_max`, dans l'onglet **Diagnostic**. Le lieu, la juridiction, la zone et la mission suivie sont dans le bandeau du haut ; le CrimeStat, l'état du jeu et le solde, dans celui du bas ; le voyage quantique, sur la touche QUANTIQUE et dans l'onglet **Cockpit**, qui a aussi le bouton **Mode quantique** ; les mesures du jeu (FPS, ping…), dans l'onglet **Diagnostic** ; le détail des boucliers, des armes et des contre-mesures, dans l'onglet **Cockpit**.
+**La zone INSTRUMENTS** (Tablette, page PILOTE). Sous les touches, sur toute la largeur, sept mesures toujours visibles : cap, vitesse verticale, altitude, altitude radar, densité de l'atmosphère, G et G max ; la vitesse est au centre du bloc de vol, en haut. Une mesure que le jeu ne donne pas (l'altitude dans l'espace, par exemple) garde sa place avec un tiret. Elle est là pour être lue : la toucher ne fait rien. Le G max se remet à zéro avec l'action `v_ifcs_reset_gmeter_max`, dans l'onglet **Diagnostic**. Le lieu, la juridiction, la zone et la mission suivie sont dans le bandeau du haut ; le CrimeStat, l'état du jeu et le solde, dans celui du bas ; le voyage quantique, sur la touche QUANTIQUE ; les mesures du jeu (FPS, ping…), dans l'onglet **Diagnostic**.
 
 **Les états du Deck**, comme sur StarDeck :
 
@@ -458,23 +405,6 @@ Un réglage fait sur le PC (mélangeur de Windows, touches de volume du clavier,
 ![Onglet Son sur un téléphone](captures/son-telephone.png)
 
 Le réglage du son ne marche que sous Windows (Windows 10 version 1809 ou plus récent pour le morceau en cours et ses boutons). Si Windows ne répond pas (service audio arrêté, aucune sortie branchée), l'onglet le dit à la place des curseurs. Avec le faux jeu (`-fake`), l'onglet montre un son imaginaire, toujours le même, qui sert aux tests et aux captures de cette aide.
-
-## Page Cockpit
-
-La page **Cockpit** réunit les écrans du vaisseau, à lire d'un coup d'œil pendant le vol. Ils sont côte à côte sur une tablette couchée, sur deux colonnes sur une tablette debout ou un téléphone couché, l'un sous l'autre sur un téléphone debout.
-
-![Page Cockpit sur une tablette](captures/cockpit-tablette.png)
-
-- **Boucliers** : ton vaisseau vu de dessus, avec un arc par face de bouclier et son pourcentage. Le nombre d'arcs dépend du vaisseau : quatre (avant, arrière, gauche, droite), deux (avant, arrière) ou un seul tout autour. Un arc passe en orange sous 40 %, en rouge sous 20 %. Dessous, l'état de la coque et les alertes de bouclier (SHLD), d'impact (HIT), de missile (MISL) et de proximité (PROX).
-- **Quantique** : l'état du moteur, la **préparation** et le **calibrage** avant le saut, puis la destination, le temps et la distance qui restent pendant le voyage. Dessous, le carburant quantique, le mode quantique et le saut.
-- **Armes** : le groupe actif, les leurres et le bruit restants, et chaque arme avec un voyant quand elle est prête à tirer (une arme hors du groupe actif est estompée). Leurres et Bruit passent par le clavier du PC : Star Citizen doit être au premier plan.
-- **Énergie** : le panneau de répartition entre armes, moteurs et boucliers. Le jeu dit si un système est alimenté, pas combien de puissance il reçoit : il n'y a donc pas de jauge.
-
-Un « — » veut dire que le jeu ne donne pas la valeur, par exemple à pied. Il n'y a pas d'écran de cargaison : la télémétrie du jeu ne dit pas ce qu'il y a dans la soute.
-
-Le dessin du vaisseau est le même pour tous : c'est un repère pour situer les faces. Le modèle 3D du tien est sur la page **Vaisseau**.
-
-Si tu as modifié `layout.json` à la main, la page n'apparaît pas toute seule : voir [Configuration](configuration.md#layoutjson--les-pages).
 
 ## Page Diagnostic
 

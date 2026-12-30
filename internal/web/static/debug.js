@@ -32,17 +32,6 @@ function layoutUsage() {
     for (const k of ["path", "state_path", "max_path", "level", "name_path"]) addPath(w[k], title);
     for (const x of w.items || []) addPath(x.path, title);
     if (w.type === "button") addBtn(w.button, title, w);
-    if (w.type === "power_panel") {
-      for (const x of w.strip || []) addPath(x.path, title);
-      for (const c of w.columns || []) {
-        addPath(c.state_path, title);
-        for (const k of ["toggle", "up", "down", "max", "min"]) addBtn(c[k], title, k === "toggle" ? { state_path: c.state_path, on: [true] } : null);
-      }
-      const g = w.global || {};
-      addPath(g.state_path, title);
-      addBtn(g.power, title, { state_path: g.state_path, on: [true] });
-      for (const k of ["reset", "throttle_up", "throttle_down"]) addBtn(g[k], title);
-    }
     for (const x of w.widgets || []) walk(x, title);
   };
   for (const p of pages()) for (const w of p.widgets || []) walk(w, p.title);
@@ -183,7 +172,7 @@ function debugInfo({ dbg, ids, live }, shown) {
     ["Latence", () => $("#latency").textContent || "—"],
     ["Version du serveur", () => (app.hello && app.hello.version) || "—"],
     ["Appareil", () => (app.hello.device || {}).name || "—"],
-    ["Suivi automatique du mode", () => (app.follow ? "oui" : "non")],
+    ["Changement de page automatique", () => (deck.auto ? "oui" : "non")],
     ["Valeurs reçues en ce moment", () => String(Object.keys(app.values).length)],
     ["Dernière mise à jour", () => (app.lastUpdate ? `il y a ${Math.round((Date.now() - app.lastUpdate) / 100) / 10} s` : "jamais")],
     ["Valeurs possibles (schéma)", () => String((dbg.telemetry || []).length)],

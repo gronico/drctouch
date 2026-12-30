@@ -5,7 +5,6 @@
 
 const TOKEN_KEY = "drctouch.token";
 const PAGE_KEY = "drctouch.page";
-const FOLLOW_KEY = "drctouch.follow";
 const STALE_MS = 1000;
 
 const app = {
@@ -14,7 +13,6 @@ const app = {
   state: new ValuesCore.State(), // valeurs du jeu, groupes présents et changements à dessiner
   get values() { return this.state.values; },
   lastUpdate: 0, lastMessage: 0, reqId: 0, retry: 500, pingTimer: null, wakeLock: null,
-  follow: localStorage.getItem(FOLLOW_KEY) === "1",
   memory: 0, // mémoire vive du jeu en octets, 0 si inconnue ; reçue sur Diagnostic seulement
   modes: {}, // automatismes du PC : keepalive, autoping
 };
@@ -118,7 +116,6 @@ function onMessage(m) {
     case "delta":
       app.state.merge(m.values);
       app.lastUpdate = Date.now();
-      maybeFollow();
       renderChanges();
       break;
     case "event":
