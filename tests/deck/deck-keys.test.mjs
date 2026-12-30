@@ -508,7 +508,7 @@ test("interrupteur d'une marque : son image, l'icône et le mot à leur place, r
       });
     }
   }
-  const before = writes.n; set("na", "N/I"); assert.ok(writes.n - before <= 1, "même état : rien n'est redessiné"); assert.equal(loaded.length, BasculeCore.images("DRC").length);
+  const before = writes.n; set("na", "N/I"); assert.ok(writes.n - before <= 1, "même état : rien n'est redessiné"); assert.equal(loaded.length, BasculeCore.images("DRC").length + BasculeCore.caps("DRC").length);
 });
 
 test("contre-mesures (Tablette) : LEURRES et BRUIT dans une touche à lire, un tiret sans donnée", () => {
