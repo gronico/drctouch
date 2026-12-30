@@ -234,17 +234,22 @@ test("rangée Mode OP de BORD : MODE OP, puis les touches du mode ; PILOTE ne ch
     const p = m.pages.find((x) => x.name === "Ship"), flight = m.pages.find((x) => x.name === "Flight"), mobile = m.id === "mobile", folded = m === tall;
     const { columns, rows } = D.pageGrid(m, p), where = `${m.id} ${columns}×${rows}`, top = folded ? 2 : 1, noPower = ["v_toggle_docking_request", "v_target_hail"];
     assert.equal(where, folded ? "mobile 5×8" : mobile ? "mobile 9×4" : "tablette 8×5");
+    // Sur Tablette, la rangée est un bloc : ses touches et ses modes sont les siens.
+    const block = p.keys.find((k) => k.kind === "mode-tabs"), own = block ? { name: p.name, keys: block.keys, modes: block.modes } : p;
+    assert.equal(!!block, m.id === "tablette", where); if (block) assert.deepEqual([block.x, block.y, block.w, p.modes], [0, 0, 8, undefined]);
     // Touches montrées de la rangée, dans l'ordre des places.
-    const row = (op, seat = "pilot", off = false) => D.modeKeys(p, off ? "" : op).filter((k) => k.y < top && D.keyShown(k, op, seat, p, off)).sort((a, b) => a.y - b.y || a.x - b.x);
+    const row = (op, seat = "pilot", off = false) => D.modeKeys(own, off ? "" : op).filter((k) => k.y < top && D.keyShown(k, op, seat, own, off)).sort((a, b) => a.y - b.y || a.x - b.x);
     const want = { MINING: mining + (mobile ? " " + scan : ""), SALVAGE: salvage + (mobile ? " v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing" : ""), SCANNING: scan + " FOCUS", COMBAT: aim, "": aim, UNSPECIFIED: aim,
       FLIGHT: "", TURRET: "", MISSILE: "", QUANTUM_NAVIGATION: "", REFUEL: "", INACTIVE: "", INCONNU: "", constructor: "" };
     for (const [op, keys] of Object.entries(want)) {
       const got = row(op), all = D.modeKeys(p, op);
-      assert.equal(got.map(id).join(" "), ("operator-mode " + keys).trim(), `${where}, ${op}`);
+      if (block) for (const off of [false, true]) for (const seat of ["pilot", "gunner"]) assert.equal(D.keyShown(block, op, seat, p, off), !off, `${where}, ${op} : le bloc reste en tourelle, et part sans énergie`);
+      assert.equal(got.map(id).join(" "), ((block ? "" : "operator-mode ") + keys).trim(), `${where}, ${op}`);
       got.forEach((k, i) => assert.deepEqual([k.x, k.y], folded ? [i % 5, Math.floor(i / 5)] : [i, 0], `${where}, ${op} : ${id(k)} à la suite`));
       assert.equal(new Set(all.map((k) => k.x + "," + k.y)).size, all.length, `${where}, ${op} : deux touches à la même place`);
       for (const k of p.keys) if (k.y >= top) assert.ok(all.includes(k), `${where}, ${op} : ${id(k)} ne bouge pas`);
       assert.deepEqual(row(op, "pilot", true), [], `${where}, ${op} : rangée vide sans énergie`);
+      assert.equal(new Set(D.modeKeys(own, op).map((k) => k.x + "," + k.y)).size, D.modeKeys(own, op).length);
       for (const k of p.keys) if (k.y >= top) assert.equal(D.keyShown(k, op, "pilot", p, true), !noPower.includes(k.game_action), `${where} : ${id(k)}, seules AMARRAGE et HÉLER partent sans énergie`);
       for (const a of noPower) assert.ok(p.keys.some((k) => k.game_action === a && D.keyShown(k, op, "pilot", p, false)), `${where}, ${op} : ${a} dans tous les modes`);
       assert.deepEqual(row(op, "gunner"), got, `${where}, ${op} : même rangée en tourelle`);
@@ -551,7 +556,43 @@ test("touches de visée : montrées en mode CANONS ou sans mode connu, masquées
   }
   for (const k of [{ field: "pwr_weapons" }, { game_action: "v_flightready" }, { field: "constructor" }, {}]) assert.equal(D.keyShown(k, "FLIGHT"), true, "les autres touches restent");
   // Chacune existe sur les deux modèles, dans BORD ou son dossier RÉGLAGES.
-  for (const m of deck.decks) for (const field of aim) assert.ok(m.pages.some((p) => ["Ship", "Settings"].includes(p.name) && p.keys.some((k) => k.field === field)), m.id + ", " + field);
+  for (const m of deck.decks) for (const field of aim) assert.ok(m.pages.some((p) => ["Ship", "Settings"].includes(p.name) && D.pageKeys(p).some((k) => k.field === field)), m.id + ", " + field);
+});
+
+test("bloc MODE OP : une commande directe par onglet, l'onglet du mode en cours ne fait rien", () => {
+  assert.equal(D.MODE_TABS.map((t) => t.label || deck.actions[t.action].label).join(" "), "VOL CANONS MISSILES SCAN MINAGE RÉCUP QUANTIQUE RAVITAIL");
+  assert.deepEqual(D.MODE_TABS.filter((t) => !t.action).map((t) => t.mode), ["MISSILE"], "le jeu n'a pas de commande directe pour les missiles");
+  const j = new D.ModeJump(() => assert.fail("aucun second appui"), { set: () => 1, clear() {} });
+  for (const t of D.MODE_TABS.filter((x) => x.action)) {
+    j.see("TURRET"); assert.equal(j.tap(t.mode), t.action);
+    j.see(t.mode); assert.equal(j.tap(t.mode), null, t.mode + " : déjà là");
+  }
+  j.see(undefined); assert.equal(j.tap("FLIGHT"), "v_set_flight_mode", "mode inconnu : la commande part");
+});
+
+test("bloc MODE OP, MISSILES : CANONS, puis « mode suivant » une seule fois, quand le jeu annonce CANONS", () => {
+  const NEXT = "v_operator_mode_cycle_forward", GUNS = "v_set_guns_mode";
+  const make = (mode) => {
+    const sent = [], timers = new Map(); let n = 0;
+    const j = new D.ModeJump((a) => sent.push(a), { set: (f, ms) => { assert.equal(ms, 1000); timers.set(++n, f); return n; }, clear: (id) => timers.delete(id) });
+    j.see(mode);
+    return { j, sent, late: () => { for (const [id, f] of [...timers]) { timers.delete(id); f(); } }, timers };
+  };
+  let t = make("FLIGHT");
+  assert.equal(t.j.tap("MISSILE"), GUNS); assert.equal(t.j.tap("MISSILE"), null, "deuxième toucher pendant la suite : rien");
+  t.j.see("FLIGHT"); assert.deepEqual(t.sent, [], "toujours en vol : on attend");
+  t.j.see("COMBAT"); assert.deepEqual(t.sent, [NEXT]);
+  assert.equal(t.j.tap("MISSILE"), null, "mode suivant déjà demandé : pas deux fois");
+  t.j.see("MISSILE"); assert.deepEqual(t.sent, [NEXT]); assert.equal(t.j.tap("MISSILE"), null, "déjà en missiles"); assert.equal(t.timers.size, 0);
+  // CANONS n'arrive pas : rien d'autre ne part, même s'il arrive plus tard.
+  t = make("FLIGHT"); t.j.tap("MISSILE"); t.late(); t.j.see("COMBAT"); assert.deepEqual(t.sent, []);
+  // Un autre mode que MISSILES après « mode suivant » : on n'insiste pas.
+  t = make("FLIGHT"); t.j.tap("MISSILE"); t.j.see("COMBAT"); t.j.see("SCANNING"); t.late(); assert.deepEqual(t.sent, [NEXT]);
+  // Un autre onglet annule la suite ; même celui du mode en cours envoie sa commande, CANONS étant déjà parti.
+  t = make("FLIGHT"); t.j.tap("MISSILE"); assert.equal(t.j.tap("SCANNING"), "v_set_scan_mode"); t.j.see("COMBAT"); assert.deepEqual(t.sent, []); assert.equal(t.timers.size, 0);
+  t = make("FLIGHT"); t.j.tap("MISSILE"); assert.equal(t.j.tap("FLIGHT"), "v_set_flight_mode"); t.j.see("COMBAT"); assert.deepEqual(t.sent, []);
+  // Déjà en CANONS : « mode suivant » seul ; sans effet, un nouveau toucher repart après une seconde.
+  t = make("COMBAT"); assert.equal(t.j.tap("MISSILE"), NEXT); assert.equal(t.j.tap("MISSILE"), null); t.late(); assert.equal(t.j.tap("MISSILE"), NEXT); assert.deepEqual(t.sent, []);
 });
 
 test("énergie coupée : lue sur les centrales, et seulement si le jeu en parle", () => {

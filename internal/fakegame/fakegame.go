@@ -97,6 +97,9 @@ var DefaultActions = []ActionDef{
 	{"v_set_salvage_mode", "seat_general", false},
 	{"v_set_scan_mode", "seat_general", false},
 	{"v_set_flight_mode", "seat_general", false},
+	{"v_set_guns_mode", "seat_general", false},
+	{"v_set_quantum_mode", "seat_general", false},
+	{"v_set_refuel_mode", "seat_general", false},
 	{"v_operator_mode_cycle_forward", "seat_general", false},
 	{"mobiglas", "player", false},
 	{"toggle_flashlight", "player", false},
@@ -332,14 +335,27 @@ func (s *Server) apply(name string, hold uint32) (string, string) {
 	case "v_toggle_qdrive_engagement":
 		// Saut quantique : alignement, voyage, puis on recommence jusqu'au prochain appui.
 		s.state["quantum"] = !s.state["quantum"]
-	case "v_set_mining_mode", "v_set_salvage_mode", "v_set_scan_mode", "v_set_flight_mode":
-		// Mode opérateur (la zone Mode OP de PILOTE change selon lui).
-		s.state["mining"], s.state["salvage"], s.state["scan"] = name == "v_set_mining_mode", name == "v_set_salvage_mode", name == "v_set_scan_mode"
+	case "v_set_mining_mode", "v_set_salvage_mode", "v_set_scan_mode", "v_set_flight_mode", "v_set_guns_mode", "v_set_quantum_mode", "v_set_refuel_mode":
+		// Mode opérateur (le bloc MODE OP de BORD change selon lui).
+		s.setOperatorMode(strings.TrimSuffix(strings.TrimPrefix(name, "v_set_"), "_mode"))
 	case "v_operator_mode_cycle_forward":
-		// Vol, minage, récupération, scan, puis vol.
-		s.state["mining"], s.state["salvage"], s.state["scan"] = !s.state["mining"] && !s.state["salvage"] && !s.state["scan"], s.state["mining"], s.state["salvage"]
+		// Vol, minage, récupération, scan, puis vol ; canons, missiles, puis vol. Missiles n'a pas d'action directe, comme dans le jeu.
+		next := "mining"
+		for _, m := range operatorModes {
+			if s.state["mode."+m.name] {
+				next = m.next
+			}
+		}
+		s.setOperatorMode(next)
 	}
 	return "OK", ""
+}
+
+// setOperatorMode allume un mode opérateur et éteint les autres.
+func (s *Server) setOperatorMode(name string) {
+	for _, m := range operatorModes {
+		s.state["mode."+m.name] = m.name == name
+	}
 }
 
 func (s *Server) handleList(_ any, ctx context.Context, dec func(any) error, _ grpc.UnaryServerInterceptor) (any, error) {
@@ -547,14 +563,18 @@ func masterMode(st map[string]bool) string {
 	return "VEHICLE_MASTER_MODE_SCM"
 }
 
+// operatorModes : les modes du faux jeu, et celui où mène « mode suivant ». Le mode en cours est dans l'état, sous « mode.<nom> » ; aucun : vol.
+var operatorModes = []struct{ name, value, next string }{
+	{"flight", "FLIGHT", "mining"}, {"mining", "MINING", "salvage"}, {"salvage", "SALVAGE", "scan"}, {"scan", "SCANNING", "flight"},
+	{"guns", "COMBAT", "missile"}, {"missile", "MISSILE", "flight"},
+	{"quantum", "QUANTUM_NAVIGATION", "flight"}, {"refuel", "REFUEL", "flight"},
+}
+
 func operatorMode(st map[string]bool) string {
-	switch {
-	case st["mining"]:
-		return "ACTOR_OPERATOR_MODE_MINING"
-	case st["salvage"]:
-		return "ACTOR_OPERATOR_MODE_SALVAGE"
-	case st["scan"]:
-		return "ACTOR_OPERATOR_MODE_SCANNING"
+	for _, m := range operatorModes {
+		if st["mode."+m.name] {
+			return "ACTOR_OPERATOR_MODE_" + m.value
+		}
 	}
 	return "ACTOR_OPERATOR_MODE_FLIGHT"
 }

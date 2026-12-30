@@ -68,6 +68,8 @@ type deckKey struct {
 	Fields              []string                 // bloc de voyants
 	Gauges              []struct{ Field string } // plusieurs jauges dans une touche
 	Settings            map[string]any
+	Keys                []deckKey            // bloc MODE OP : ses touches sans mode (la visée), x compté dans le bloc
+	Modes               map[string][]deckKey // bloc MODE OP : ses touches, par mode opérateur
 }
 
 func (k deckKey) id() string {
@@ -88,9 +90,13 @@ func (k deckKey) gauges() []string {
 	return out
 }
 
-// all : les touches d'une page, avec celles de tous les modes de sa zone Mode OP.
+// all : les touches d'une page, avec celles de tous les modes de sa zone Mode OP ou de son bloc MODE OP.
 func (p deckPage) all() []deckKey {
-	out := slices.Clone(p.Keys)
+	out := []deckKey{}
+	for _, k := range p.Keys {
+		out = append(out, k)
+		out = append(out, deckPage{Keys: k.Keys, Modes: k.Modes}.all()...)
+	}
 	for _, mode := range slices.Sorted(maps.Keys(p.Modes)) {
 		out = append(out, p.Modes[mode]...)
 	}
@@ -118,7 +124,7 @@ func loadDeck(t testing.TB) deckFile {
 var deckKinds = map[string]bool{
 	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
 	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
-	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
+	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "mode-tabs": true, "power-circuit": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
 }
 
 // Molettes que deck.js sait dessiner.
@@ -335,6 +341,15 @@ func TestDeckMobile(t *testing.T) {
 					}
 					continue
 				}
+				if k.Kind == "power-circuit" { // de même ; ÉNERGIE est sur PILOTE
+					for _, part := range k.Fields {
+						keys[m.ID][part] = true
+					}
+					continue
+				}
+				if k.Kind == "mode-tabs" {
+					id = "operator-mode"
+				}
 				keys[m.ID][id] = true
 				if m.ID == "mobile" && p.Name == "Settings" {
 					settings[id] = true
@@ -451,8 +466,8 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 32 || len(places) != 32 || places[[2]int{0, 2}] || places[[2]int{6, 2}] || places[[2]int{2, 4}] || !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.X == 2 && k.Y == 3 && k.id() == "ifcs_cruise" }) || slices.Contains(where["g_current"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 32 attendues avec RÉGUL en 2,3, sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 22 || len(places) != 22 || places[[2]int{0, 2}] || places[[2]int{6, 2}] || places[[2]int{2, 4}] || !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.X == 2 && k.Y == 3 && k.id() == "ifcs_cruise" }) || slices.Contains(where["g_current"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 22 attendues avec RÉGUL en 2,3, sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
 				if id == "." { // place laissée vide
@@ -544,16 +559,48 @@ func TestDeckModeRow(t *testing.T) {
 			if p.Columns != m.Columns || p.Rows != m.Rows+1 || len(p.Dials) != 0 {
 				t.Errorf("%s/BORD : %d×%d, une rangée de plus que le modèle attendue", m.ID, p.Columns, p.Rows)
 			}
-			if got := ids(p.Keys, 0, 0); got != "operator-mode "+aim {
+			first, from, modes := "operator-mode "+aim, 1, p.Modes
+			if m.ID == "tablette" { // un seul bloc sur la rangée, qui a ses touches
+				first, from, modes = "mode-tabs", 0, p.Keys[0].Modes
+				if got := ids(p.Keys[0].Keys, 0, 0); got != aim || p.Keys[0].W != 8 || len(p.Modes) != 0 {
+					t.Errorf("bloc MODE OP : %d cases, %s, modes de la page %v", p.Keys[0].W, got, p.Modes)
+				}
+			}
+			if got := ids(p.Keys, 0, 0); got != first {
 				t.Errorf("%s : rangée Mode OP %s", m.ID, got)
 			}
-			if len(p.Modes) != 3 {
-				t.Errorf("%s : %d modes, 3 attendus", m.ID, len(p.Modes))
+			if len(modes) != 3 {
+				t.Errorf("%s : %d modes, 3 attendus", m.ID, len(modes))
 			}
 			for mode, w := range want[m.ID] {
-				got := ids(p.Modes[mode], 0, 1)
-				if got != w || len(strings.Fields(got)) != len(p.Modes[mode]) {
+				got := ids(modes[mode], 0, from)
+				if got != w || len(strings.Fields(got)) != len(modes[mode]) {
 					t.Errorf("%s, mode %s : %s\nattendu : %s", m.ID, mode, got, w)
+				}
+			}
+		}
+	}
+}
+
+// BORD de la Tablette : ÉNERGIE et les trois systèmes qu'elle alimente en un bloc de quatre cases, plus en touches séparées. Mobile garde les siennes.
+func TestDeckPowerCircuit(t *testing.T) {
+	d := loadDeck(t)
+	for _, m := range d.Decks {
+		for _, p := range m.Pages {
+			for _, k := range p.all() {
+				if m.ID == "tablette" && slices.Contains([]string{"pwr_shields", "pwr_engines", "pwr_weapons"}, k.Field) {
+					t.Errorf("tablette/%s : touche %s encore à part", p.Name, k.Field)
+				}
+				if k.Kind != "power-circuit" {
+					continue
+				}
+				if m.ID != "tablette" || p.Name != "Ship" || k.X != 0 || k.Y != 1 || k.W != 4 || k.Field != "pwr_all" || k.Tap != "v_flightready" || strings.Join(k.Fields, " ") != "pwr_shields pwr_engines pwr_weapons" {
+					t.Errorf("%s/%s : bloc Circuit %+v", m.ID, p.Name, k)
+				}
+				for _, f := range append([]string{k.Field}, k.Fields...) {
+					if d.Fields[f].Toggle == "" {
+						t.Errorf("bloc Circuit : %s sans bascule", f)
+					}
 				}
 			}
 		}
@@ -717,7 +764,7 @@ func TestDeckWeaponsInShip(t *testing.T) {
 			if p.Name == "Ship Weapons" {
 				t.Errorf("%s : la page ARMES doit avoir disparu", m.ID)
 			}
-			for _, k := range p.Keys {
+			for _, k := range p.all() {
 				if p.Name == "Ship" {
 					ship[k.Field] = true
 				}

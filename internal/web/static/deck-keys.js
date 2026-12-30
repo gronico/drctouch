@@ -90,6 +90,11 @@ function boostState(svg, rc) {
   return { r, text: raw ? Math.round(r * 100) + "%" : DeckCore.NO_DATA, engaged, color: crit ? LEVEL_COLOR.critical : engaged ? LEVEL_COLOR.warning : LEVEL_COLOR[""] };
 }
 
+// Noms courts des modes opérateur.
+const MODE_SHORT = { INACTIVE: "OFF", FLIGHT: "VOL", COMBAT: "CANONS", TURRET: "TOUR", MISSILE: "MSL", SCANNING: "SCAN", MINING: "MINAGE", QUANTUM_NAVIGATION: "QT", REFUEL: "RAVIT", SALVAGE: "RÉCUP" };
+// État d'une bascule, en un mot.
+const stateWord = (f, s) => ({ on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---", ...f.words }[s]);
+
 const KEY_KINDS = {
   // Déclencher : une icône et le nom de l'action. long_action (ATC) : une autre action par un appui long, écrite sous le nom.
   // slide sans game_action (FOCUS) : deux actions en glissant, un simple appui ne fait rien.
@@ -152,7 +157,7 @@ const KEY_KINDS = {
         if (hold) hold.update(rc);
         svg.dataset.state = s;
         if (knob) setAttr(knob, "cx", s === "on" ? 46 : s === "deploying" || s === "retracting" ? 36 : 26);
-        const w = { on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---", ...f.words }[s];
+        const w = stateWord(f, s);
         fitText(st, w, /[À-Ý]/.test(w) ? 11 : 13, 56); // plus petit avec un accent, qui toucherait le cadre du voyant
       },
     };
@@ -415,7 +420,7 @@ const KEY_KINDS = {
     const hold = holdState(svg, title, k.hold, null, false, { width: 156, place: { transform: "translate(98 -37.5)" } });
     const slide = slideState(svg, k.slide, "LIM ", { transform: "translate(106.2 -21.9) scale(.77)" });
     return {
-      svg: box, title: [title, "boost", ...long].join(", "), zone: { node, long: hold.long, slide },
+      svg: box, title: [title, "boost", ...long].join(", "), zones: [{ node, long: hold.long, slide }],
       update(rc) {
         for (const row of [...left.rows, ...right.rows]) row(rc);
         const raw = DeckCore.read(f, rc), b = boostState(boost, rc);
@@ -481,7 +486,6 @@ const KEY_KINDS = {
   },
 
   "operator-mode"(k) {
-    const SHORT = { INACTIVE: "OFF", FLIGHT: "VOL", COMBAT: "CANONS", TURRET: "TOUR", MISSILE: "MSL", SCANNING: "SCAN", MINING: "MINAGE", QUANTUM_NAVIGATION: "QT", REFUEL: "RAVIT", SALVAGE: "RÉCUP" };
     const SET = { flight: "v_set_flight_mode", guns: "v_set_guns_mode", scan: "v_set_scan_mode", mining: "v_set_mining_mode", quantum: "v_set_quantum_mode", salvage: "v_set_salvage_mode", refuel: "v_set_refuel_mode" };
     const p = (k.settings && k.settings.om_press) || "forward";
     const svg = keyFrame("dk-om");
@@ -493,9 +497,112 @@ const KEY_KINDS = {
       press: () => ({ button: sdkButton(SET[p] || (p === "back" ? "v_operator_mode_cycle_back" : "v_operator_mode_cycle_forward")) }),
       update(rc) {
         const v = rc.values["actor.state.operator_mode"];
-        const short = v ? SHORT[v] || v : "---", full = v ? (ENUM_FR[v] || v).toUpperCase() : "";
+        const short = v ? MODE_SHORT[v] || v : "---", full = v ? (ENUM_FR[v] || v).toUpperCase() : "";
         fitText(val, short, 28, 66);
         fitText(sub, full !== short ? full : "", 10, 66); // le nom entier, seulement s'il en dit plus
+      },
+    };
+  },
+
+  // Bloc MODE OP « Choix direct » (BORD, Tablette) : un onglet par mode, celui que le jeu annonce allumé, et dessous les touches
+  // de ce mode (« keys » : la visée, « modes » : comme ceux d'une page, une place par septième). Seules ces touches changent avec le mode.
+  "mode-tabs"(k, ctx) {
+    const box = el("div", "dk-modes"), bar = el("div", "dk-modes-bar"), row = el("div", "dk-modes-keys");
+    const own = { name: ctx.page.name, keys: k.keys, modes: k.modes };
+    const tabs = DeckCore.MODE_TABS.map(({ mode, action, label, glyph }) => {
+      const node = el("button", "dk-mode-tab"), icon = sv("svg", { viewBox: "0 0 24 24", class: "dk-mode-tab-icon", "aria-hidden": "true" }), name = label || actionLabel(action);
+      svIcon(icon, glyph ? DeckCore.iconHref(glyph) : DeckCore.actionGlyph(deck.data.actions, action), 0, 0, 24, "");
+      node.append(icon, el("span", "", name));
+      node.title = "Mode " + name;
+      return { mode, node, press: () => { const a = jump.tap(mode); return a && { button: sdkButton(a) }; } };
+    });
+    const jump = new DeckCore.ModeJump((a) => { const end = deckPress(tabs.find((t) => t.mode === "MISSILE").node, sdkButton(a)); if (end) end(); }, { set: (f, ms) => setTimeout(f, ms), clear: (id) => clearTimeout(id) });
+    bar.append(...tabs.map((t) => t.node));
+    box.append(bar, row);
+    let drawn = null, live = [];
+    return {
+      svg: box, title: "Mode opérateur", zones: tabs, keys: () => live,
+      setMode(operator, seat, noPower, make) {
+        const mode = DeckCore.zoneMode(own, operator), shown = DeckCore.modeKeys(own, mode).filter((x) => DeckCore.keyShown(x, operator, seat, own, noPower));
+        const name = !shown.length && operator && !tabs.some((t) => t.mode === operator) ? MODE_SHORT[operator] || "" : ""; // mode sans onglet : son nom
+        const next = [mode, name, ...shown.map((x) => x.x)].join(" ");
+        if (next === drawn) return false;
+        drawn = next;
+        const cells = shown.map((x) => make(x, "mode-key"));
+        for (const c of cells) c.b.style.setProperty("grid-column", c.k.x + 1);
+        row.replaceChildren(...cells.map((c) => c.b), ...(name ? [el("span", "dk-modes-name", name)] : []));
+        row.dataset.zone = mode || "defaut";
+        live = cells.map((c) => c.live);
+        return true;
+      },
+      update(rc) {
+        const now = rc.values["actor.state.operator_mode"];
+        for (const t of tabs) setAttr(t.node, "aria-pressed", t.mode === now);
+        jump.see(now);
+      },
+    };
+  },
+
+  // Touche du bloc MODE OP, plus large que haute : l'icône, puis le nom, et dessous l'état d'une bascule ou le geste attendu.
+  "mode-key"(k) {
+    const f = k.field && (fieldOf(k.field) || {}), name = f ? f.toggle : k.game_action || k.slide.up, label = k.label || (f ? f.label : actionLabel(name));
+    const svg = keyFrame(f ? "dk-toggle" : "dk-trigger"), { danger, sign, held } = keyDanger(name), sub = k.slide ? "SLIDE" : held ? "MAINTENIR" : "";
+    setAttr(svg, "viewBox", "0 0 134 72");
+    const glyph = f ? DeckCore.toggleGlyph(f, deck.data.actions) : DeckCore.actionGlyph(deck.data.actions, name);
+    if (glyph) svIcon(svg, glyph, 9, 19, 34, f ? "dk-toggle-icon" : "");
+    else { sv("circle", { cx: 26, cy: 36, r: 12, class: "dk-glyph" }, svg); sv("circle", { cx: 26, cy: 36, r: 4, class: "dk-glyph-dot" }, svg); }
+    const text = (y, size, cls, t, room) => { const n = svText(svg, 90, y, size, cls); n.wide = true; fitText(n, t, size, room); return n; };
+    text(f || sub ? 32 : 41, 15, "dk-wide-name", label, 82);
+    if (sub) text(50, 10, "dk-sub", sub, 78);
+    if (!f) {
+      const title = label + (k.slide ? " (glisser vers le haut : +, vers le bas : −)" : "");
+      return { svg, title, danger, sign, press: k.slide ? null : () => ({ button: sdkButton(name) }), slide: k.slide && slideState(svg, k.slide, "", { transform: "translate(54 -14)" }), update() {} };
+    }
+    sv("rect", { x: 62, y: 42, width: 56, height: 17, rx: 3, class: "dk-lamp-box" }, svg);
+    const st = svText(svg, 90, 55, 13, "dk-state");
+    return {
+      svg, title: f.long || f.label, danger, sign, press: () => ({ button: sdkButton(f.toggle) }),
+      update(rc) { const s = DeckCore.toggleState(f, DeckCore.read(f, rc)); svg.dataset.state = s; fitText(st, stateWord(f, s), 13, 52); },
+    };
+  },
+
+  // Bloc « Circuit » (BORD, Tablette) : ÉNERGIE à gauche, puis un trait qui passe au-dessus de chaque système (« fields »). Allumé, le
+  // point du système est plein ; coupé, il est creux. Chaque zone se touche sur toute la hauteur et agit seule.
+  "power-circuit"(k, ctx) {
+    const box = el("div", "dk-circuit"), main = el("button", "dk-key dk-circuit-main");
+    const all = KEY_KINDS["state-toggle"]({ kind: "state-toggle", field: k.field, tap: k.tap }, ctx), power = fieldOf(k.field) || {};
+    main.append(all.svg);
+    main.title = all.title; setAttr(main, "aria-label", all.title);
+    const systems = (k.fields || []).map((id, i, ids) => {
+      const f = fieldOf(id) || {}, node = el("button", "dk-circuit-sys"), svg = keyFrame("dk-circuit-svg");
+      setAttr(svg, "viewBox", "0 0 78 72");
+      sv("path", { d: i < ids.length - 1 ? "M-60 9H140" : "M-60 9H39", class: "dk-circuit-line" }, svg); // déborde : les zones se touchent, le trait est continu
+      sv("path", { d: "M39 9V20", class: "dk-circuit-line dk-circuit-drop" }, svg);
+      sv("circle", { cx: 39, cy: 9, r: 4.5, class: "dk-circuit-dot" }, svg);
+      const glyph = DeckCore.toggleGlyph(f, deck.data.actions), body = sv("g", {}, svg);
+      if (glyph) svIcon(body, glyph, 28, 25, 22, "");
+      const name = svText(body, 39, 60, 12, "dk-wide-name"), note = svText(svg, 39, 63, 9, "dk-sub");
+      name.wide = note.wide = true;
+      fitText(name, f.label || id, 12, 64);
+      node.append(el("div", "dk-circuit-box"), svg);
+      return { node, press: () => ({ button: sdkButton(f.toggle) }), update(rc, on) {
+        const s = DeckCore.toggleState(f, DeckCore.read(f, rc)), known = s === "on" || s === "off";
+        node.dataset.state = s; node.dataset.lit = s === "on" && on ? "1" : "";
+        fitText(note, known ? "" : stateWord(f, s), 9, 60);
+        setAttr(body, "transform", known ? "" : "translate(0 -7)");
+        const title = `${f.long || f.label} : ${{ on: "ON", off: "OFF", na: "non installé" }[s] || "état inconnu"}`;
+        setAttr(node, "aria-label", title); setAttr(node, "title", title); setAttr(node, "aria-pressed", s === "on");
+      } };
+    });
+    box.append(main, ...systems.map((s) => s.node));
+    return {
+      svg: box, title: [power.long || power.label, ...(k.fields || []).map((id) => (fieldOf(id) || {}).long || id)].join(", "),
+      zones: [{ node: main, press: all.press, long: all.long }, ...systems],
+      update(rc) {
+        all.update(rc);
+        const on = DeckCore.toggleState(power, DeckCore.read(power, rc)) === "on";
+        box.dataset.power = on ? "on" : "off";
+        for (const s of systems) s.update(rc, on);
       },
     };
   },
@@ -592,7 +699,8 @@ function keyNeeds(k) {
     case "boost": return ["vehicle.flight.instruments.boost"];
     case "flight-instrument": return ["vehicle.flight.instruments"];
     case "master-mode": return ["vehicle.master_mode"];
-    case "operator-mode": return ["actor.state.operator_mode"];
+    case "operator-mode": case "mode-tabs": return ["actor.state.operator_mode"]; // les touches du bloc annoncent les leurs
+    case "power-circuit": return [k.field, ...(k.fields || [])].flatMap(f);
     case "quantum-drive": return ["vehicle.quantum_travel"];
     case "pilot": return ["actor.state.crime_stat", "actor.state.player_name"];
     case "mission": return ["actor.state.tracked_contract"];

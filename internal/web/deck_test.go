@@ -100,7 +100,7 @@ func TestDeckTabServed(t *testing.T) {
 	js := pageFile(t, "deck.js")
 	for file, wants := range map[string][]string{
 		"deck.js":      {`fetch("/api/deck"`, `"sdk:" + name`, `"ACTOR_DEAD"`, "const deckStale = "},
-		"deck-svg.js":  {"return startPress(node, r.button, def, () => { end = null; });"},
+		"deck-svg.js":  {"const press = (r) => deckPress(node, r.button, () => { end = null; });", "return startPress(node, button, def, onEnd);"},
 		"deck-keys.js": {"deckStale()"},
 	} {
 		for _, want := range wants {

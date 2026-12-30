@@ -23,7 +23,7 @@ const deckLook = () => (typeof theme !== "undefined" && typeof SkinCore !== "und
 function drawText(node, look) {
   const [t, base, width] = node.fit, cls = String(node.getAttribute("class") || "");
   const label = cls.includes("dk-label"), half = !!(node.parentNode && node.parentNode.dataset && String(node.parentNode.getAttribute("class")).includes("dk-half"));
-  const room = !look ? width : width >= 66 && !label ? 63 : label && !half && look.label ? Math.min(width, look.label) : cls.includes("dk-name") && look.name ? Math.min(width, look.name) : cls.includes("dk-other") && look.long ? Math.min(width, look.long) : width;
+  const room = !look || node.wide ? width : width >= 66 && !label ? 63 : label && !half && look.label ? Math.min(width, look.label) : cls.includes("dk-name") && look.name ? Math.min(width, look.name) : cls.includes("dk-other") && look.long ? Math.min(width, look.long) : width;
   const lead = look && look.zeros && node.field ? SkinCore.leadingZeros(node.field, String(t)) : "", quote = look && look.quote && node.quote && t !== DeckCore.NO_DATA;
   const f = DeckCore.fitText(quote ? "›" + t + "‹" : lead + (t ?? ""), base, room, look && { scale: half ? Math.min(1, look.scale) : look.scale, em: (s) => textEm(s, look) }, node.min);
   if (lead && f.text.startsWith(lead)) {
@@ -135,6 +135,13 @@ function arcPath(cx, cy, r, a0, a1) {
 
 // ---------- Appuis ----------
 
+// Presse un bouton du PC depuis une touche ; rend la fonction qui relâche, null si le bouton n'existe pas.
+function deckPress(node, button, onEnd) {
+  const def = (app.hello.buttons || {})[button];
+  if (!def) { toast("Action indisponible : " + button.replace(/^sdk:/, "")); return null; }
+  if (def.protect) node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms");
+  return startPress(node, button, def, onEnd);
+}
 // Relie une touche à un bouton DRCTouch (« sdk:<action> ») : même protocole
 // que les autres boutons (press, release, confirmation, appui long protégé).
 // Les touches de page et de dossier (local) ne font que changer de page sur l'appareil.
@@ -142,12 +149,7 @@ function arcPath(cx, cy, r, a0, a1) {
 // fonction qui donne le bouton à presser. which null : l'appui court ne fait rien ; long absent, avec slide : l'appui long non plus. slide { button(sens), steady } : bouton tenu en glissant.
 function bindPress(node, which, long, slide) {
   let end = null; // appui en cours : la fonction qui le termine
-  const press = (r) => {
-    const def = (app.hello.buttons || {})[r.button];
-    if (!def) { toast("Action indisponible : " + r.button.replace(/^sdk:/, "")); return null; }
-    if (def.protect) node.style.setProperty("--hold", (def.hold_ms || 1500) + "ms");
-    return startPress(node, r.button, def, () => { end = null; });
-  };
+  const press = (r) => deckPress(node, r.button, () => { end = null; });
   node.addEventListener("contextmenu", (ev) => ev.preventDefault());
   if (long || slide) {
     const tap = (w) => () => { const r = w && w(), stop = r && press(r); if (stop) stop(); };

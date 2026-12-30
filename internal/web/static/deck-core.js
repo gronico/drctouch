@@ -497,7 +497,41 @@
     const at = new Set(page.modes[mode].map(placeOf));
     return [...page.keys.filter((k) => !at.has(placeOf(k))), ...page.modes[mode]];
   }
+  // Toutes les touches d'une page, affichées ou non : celles des modes, et celles d'un bloc MODE OP (ses « keys » et « modes »).
+  const pageKeys = (page) => [...(page.keys || []), ...Object.values(page.modes || {}).flat()].flatMap((k) => (k.modes ? [k, ...pageKeys(k)] : [k]));
   const zonePlaces = (page) => new Set(Object.values(page.modes || {}).flat().map(placeOf));
+
+  // Onglets du bloc MODE OP (BORD, Tablette) : le mode du jeu et sa commande directe. MISSILES n'en a pas.
+  const MODE_TABS = [
+    { mode: "FLIGHT", action: "v_set_flight_mode" }, { mode: "COMBAT", action: "v_set_guns_mode" },
+    { mode: "MISSILE", label: "MISSILES", glyph: "5-modes/missiles_mode__missile_bomb.svg" }, { mode: "SCANNING", action: "v_set_scan_mode" },
+    { mode: "MINING", action: "v_set_mining_mode" }, { mode: "SALVAGE", action: "v_set_salvage_mode" },
+    { mode: "QUANTUM_NAVIGATION", action: "v_set_quantum_mode" }, { mode: "REFUEL", action: "v_set_refuel_mode" },
+  ];
+  // Choix d'un onglet. MISSILES : CANONS, puis « mode suivant » une seule fois, quand le jeu annonce CANONS (ms au plus).
+  // press(action) envoie ce second appui ; clock : set, clear. step : "guns" (CANONS demandé) ou "next" (mode suivant demandé).
+  class ModeJump {
+    constructor(press, clock, ms = 1000) { Object.assign(this, { press, clock, ms, mode: null, step: "", timer: 0 }); }
+    wait(step) { this.stop(); this.step = step; this.timer = this.clock.set(() => { this.step = ""; }, this.ms); }
+    stop() { if (this.step) this.clock.clear(this.timer); this.step = ""; }
+    // Onglet touché : l'action à envoyer, null pour rien. Un autre onglet annule la suite de MISSILES.
+    tap(mode) {
+      const busy = !!this.step;
+      if (mode === "MISSILE" ? busy || this.mode === mode : !busy && this.mode === mode) return null;
+      this.stop();
+      if (mode !== "MISSILE") return MODE_TABS.find((t) => t.mode === mode).action;
+      if (this.mode === "COMBAT") { this.wait("next"); return "v_operator_mode_cycle_forward"; }
+      this.wait("guns");
+      return "v_set_guns_mode";
+    }
+    // Mode annoncé par le jeu.
+    see(mode) {
+      if (mode === this.mode) return;
+      this.mode = mode;
+      if (this.step === "guns" && mode === "COMBAT") { this.wait("next"); this.press("v_operator_mode_cycle_forward"); }
+      else if (this.step === "next") this.stop();
+    }
+  }
 
   // Touches qui ne servent que dans certains modes opérateur : le jeu les refuse dans les autres, leur place y
   // reste vide. Seule liste, touche par touche (son champ, et les modes où elle est montrée).
@@ -505,12 +539,12 @@
   const ONLY_IN = { wpn_gimbal: GUNS, wpn_stagger: GUNS, wpn_prec_lines: GUNS, wpn_single_pip: GUNS, wpn_lag_pip: GUNS, wpn_pip_fade: GUNS, wpn_magnified: GUNS };
   // Dans une tourelle habitée (siège « gunner »), le jeu refuse les commandes du vaisseau : ces pages n'y gardent
   // que la visée, les touches du mode opérateur, ces actions, et ce qui sert à lire ou à changer de page.
-  const TURRET = { pages: ["Ship", "Settings"], actions: ["v_self_destruct", "v_emergency_exit", "v_enter_remote_turret_1", "v_enter_remote_turret_2", "v_enter_remote_turret_3"], kinds: ["gauge", "gauge-pair", "annunciators", "operator-mode", "folder", "back"] };
+  const TURRET = { pages: ["Ship", "Settings"], actions: ["v_self_destruct", "v_emergency_exit", "v_enter_remote_turret_1", "v_enter_remote_turret_2", "v_enter_remote_turret_3"], kinds: ["gauge", "gauge-pair", "annunciators", "operator-mode", "mode-tabs", "folder", "back"] };
   const turretKeeps = (k) => Object.prototype.hasOwnProperty.call(ONLY_IN, k.field) || TURRET.actions.includes(k.game_action) || TURRET.kinds.includes(k.kind);
   // Énergie du vaisseau coupée : ces touches ne font rien, leur place reste vide. Sur BORD : la rangée Mode OP, AMARRAGE et HÉLER.
   const NO_POWER = {
     Flight: { fields: ["gear", "vtol", "transformation", "lights", "light_amp"], actions: ["v_target_hail", "v_invoke_ping", "v_toggle_docking_request"], kinds: ["master-mode", "quantum-drive", "operator-mode"] },
-    Ship: { fields: Object.keys(ONLY_IN), actions: ["v_target_hail", "v_toggle_docking_request"], kinds: ["operator-mode"] },
+    Ship: { fields: Object.keys(ONLY_IN), actions: ["v_target_hail", "v_toggle_docking_request"], kinds: ["operator-mode", "mode-tabs"] },
   };
   const needsPower = (k, n) => !!n && (n.fields.includes(k.field) || n.actions.includes(k.game_action) || n.kinds.includes(k.kind));
   // Vrai seulement si le jeu dit les centrales éteintes ; faux s'il ne dit rien (à pied, pas connecté).
@@ -665,7 +699,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

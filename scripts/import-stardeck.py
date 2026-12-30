@@ -628,6 +628,23 @@ def group_gauges(decks: list) -> None:
             p["keys"] = sorted(keys, key=lambda k: (k["y"], k["x"])) if groups else p["keys"]
 
 
+def ship_blocks(decks: list) -> None:
+    """Tablette, BORD : la rangée Mode OP en un bloc à onglets (ses touches et ses modes sont les siens), et ÉNERGIE avec ses trois systèmes en un autre."""
+    ship = next(p for d in decks if d["id"] == "tablette" for p in d["pages"] if p["name"] == "Ship")
+
+    def inside(keys: list) -> list:
+        return [{**k, "x": k["x"] - 1} for k in keys]
+
+    rows = [sorted((k for k in ship["keys"] if k["y"] == y), key=lambda k: k["x"]) for y in (0, 1)]
+    names = [k.get("field") for k in rows[1][:4]]
+    if rows[0][0]["kind"] != "operator-mode" or names != ["pwr_all", "pwr_shields", "pwr_engines", "pwr_weapons"]:
+        raise SystemExit(f"BORD : MODE OP, puis ÉNERGIE et ses systèmes attendus à gauche des deux premières rangées, {names}")
+    tabs = {"x": 0, "y": 0, "kind": "mode-tabs", "w": 8, "keys": inside(rows[0][1:]),
+            "modes": {mode: inside(keys) for mode, keys in ship.pop("modes").items()}}
+    circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[1:]}
+    ship["keys"] = [tabs, circuit, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4])]
+
+
 def flight_core(decks: list) -> None:
     """Tablette : BOOST, VITESSE et les deux touches de jauges en un bloc de quatre cases ; le boost ne s'y touche plus."""
     flight = next(p for d in decks if d["id"] == "tablette" for p in d["pages"] if p["name"] == "Flight")
@@ -641,8 +658,9 @@ def flight_core(decks: list) -> None:
 
 
 def all_keys(p: dict) -> list:
-    """Touches d'une page, avec celles de tous les modes de sa zone Mode OP."""
-    return p["keys"] + [k for keys in p.get("modes", {}).values() for k in keys]
+    """Touches d'une page, avec celles de tous les modes de sa zone Mode OP, et celles d'un bloc MODE OP."""
+    keys = p["keys"] + [k for keys in p.get("modes", {}).values() for k in keys]
+    return keys + [n for k in keys if "modes" in k for n in all_keys(k)]
 
 
 def build_mobile(decks: list) -> None:
@@ -792,6 +810,7 @@ def main() -> int:
             if k.get("field") in SLIDE_PRESS:
                 k["slide"] = SLIDE_PRESS[k["field"]]
     flight_core(decks)
+    ship_blocks(decks)
     n_icons = copy_icons(src)
     lost = missing_icons(acts, decks)
     apply_overrides(fields)

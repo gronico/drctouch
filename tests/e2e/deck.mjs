@@ -203,13 +203,13 @@ try {
   if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page BORD : aucune touche ne doit doubler un onglet");
   // Le faux jeu est en mode vol : les touches de visée, utiles en mode CANONS seulement, laissent leurs places vides.
-  await waitFor(async () => (await page.locator(".dk-key.empty").count()) === 15 && !/CARDAN/.test(await page.textContent(".dk-grid")) && /BCL/.test(await keyText(page, 1, 1)), "Tablette, page BORD : touches de visée masquées hors du mode CANONS", 5000);
-  if ((await page.locator(".dk-key").count()) !== 40 || !/MODE OP/.test(await keyText(page, 0, 0)) || !/AMARRAGE/.test(await keyText(page, 0, 4)) || !/HÉLER/.test(await keyText(page, 1, 4)) || !/GSF BST \| (ON|OFF) \| FREIN \| (ON|OFF)/.test(await keyText(page, 6, 1)) || !/G-SAFE/.test(await keyText(page, 1, 3))) fail("Tablette, page BORD : grille 8×5, MODE OP en haut, AMARRAGE et HÉLER en bas, " + (await keyText(page, 6, 1)) + ", " + (await keyText(page, 1, 3)));
+  await waitFor(async () => (await page.locator(".dk-key.empty").count()) === 8 && !/CARDAN/.test(await page.textContent(".dk-grid")) && /ÉNERGIE.*BCL.*MOTEURS.*ARMES/.test(await keyText(page, 0, 1)), "Tablette, page BORD : touches de visée masquées hors du mode CANONS", 5000);
+  if ((await page.locator(".dk-key").count()) !== 31 || !(await page.locator('.dk-mode-tab[aria-pressed="true"]').textContent()).includes("VOL") || !/AMARRAGE/.test(await keyText(page, 0, 4)) || !/HÉLER/.test(await keyText(page, 1, 4)) || !/GSF BST \| (ON|OFF) \| FREIN \| (ON|OFF)/.test(await keyText(page, 6, 1)) || !/G-SAFE/.test(await keyText(page, 1, 3))) fail("Tablette, page BORD : grille 8×5, blocs MODE OP et Circuit en haut, AMARRAGE et HÉLER en bas, " + (await keyText(page, 6, 1)) + ", " + (await keyText(page, 1, 3)));
   if (await page.locator(".dk-info").count()) fail("la ligne d'état du Deck doit avoir disparu");
   // Mode minage dans le jeu : BORD reste ouvert, et sa rangée Mode OP passe sur le minage (après le délai de 1 s).
   const setMode = (p, name) => p.evaluate((n) => send({ t: "press", button: "sdk:v_set_" + n + "_mode", id: ++app.reqId }), name);
-  const zoneText = (p) => p.$$eval(".dk-key[data-zone]", (bs) => bs.map((b) => [...b.querySelectorAll("text")].map((t) => t.textContent).join(" ")).join(" | "));
-  const zoneMode = (p) => p.$eval(".dk-key[data-zone]", (b) => b.dataset.zone);
+  const zoneText = (p) => p.$$eval(".dk-key[data-zone], .dk-modes-keys .dk-key", (bs) => bs.map((b) => [...b.querySelectorAll("text")].map((t) => t.textContent).join(" ")).join(" | "));
+  const zoneMode = (p) => p.$eval("[data-zone]", (b) => b.dataset.zone); // Tablette : le bloc MODE OP ; Mobile : la première touche de la zone
   await setMode(page, "scan");
   await page.waitForTimeout(1800);
   if ((await deckPageName(page)) !== "Ship") fail("mode changé dans le jeu : BORD doit rester ouvert, " + (await deckPageName(page)));
@@ -219,22 +219,35 @@ try {
   await waitFor(async () => (await zoneMode(page)) === "MINING", "zone Mode OP sur le minage", 5000);
   const delay = Date.now() - t0;
   console.log("zone Mode OP sur le minage :", delay, "ms");
-  if ((await page.locator(".dk-key").count()) !== 40 || (await page.locator(".dk-key[data-zone]").count()) !== 6) fail("zone Mode OP : 6 touches sur 40");
-  if (!/MODULE 1/.test(await keyText(page, 1, 0)) || !/LARGUER/.test(await keyText(page, 6, 0))) fail("minage : MODULE 1 à LARGUER attendues, " + (await zoneText(page)));
+  if ((await page.locator(".dk-key").count()) !== 37 || (await page.locator(".dk-modes-keys .dk-key").count()) !== 6) fail("bloc MODE OP : 6 touches de minage");
+  if (!/MODULE 1.*LARGUER MAINTENIR/.test(await zoneText(page))) fail("minage : MODULE 1 à LARGUER attendues, " + (await zoneText(page)));
   if (delay < 900) fail("la zone Mode OP doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, "deck-mode-minage.png") });
   // Récupération et scan : seule la rangée Mode OP change.
-  await page.evaluate(() => { window.__kept = [...document.querySelectorAll(".dk-key:not([data-zone])")]; });
+  await page.evaluate(() => { window.__kept = [...document.querySelectorAll(".dk-key:not(.dk-modes-keys .dk-key), .dk-mode-tab")]; });
   for (const [name, op, shot] of [["salvage", "SALVAGE", "recup"], ["scan", "SCANNING", "scan"]]) {
     await setMode(page, name);
     await waitFor(async () => (await zoneMode(page)) === op, "zone Mode OP : " + op, 5000);
-    if (op === "SCANNING" && !/FOCUS \| SLIDE/.test(await keyText(page, 2, 0))) fail("scan : FOCUS attendu, " + (await keyText(page, 2, 0)));
-    if (!/MODE OP/.test(await keyText(page, 0, 0))) fail(name + " : MODE OP attendue au début de la rangée, " + (await zoneText(page)));
+    if (op === "SCANNING" && !/FOCUS SLIDE/.test(await zoneText(page))) fail("scan : FOCUS attendu, " + (await zoneText(page)));
+    if ((await page.locator('.dk-mode-tab[aria-pressed="true"]').allTextContents()).join() !== { salvage: "RÉCUP", scan: "SCAN" }[name]) fail(name + " : son onglet seul allumé");
     await page.waitForTimeout(300);
     await page.screenshot({ path: join(shots, `deck-mode-${shot}.png`) });
   }
-  if (!(await page.evaluate(() => window.__kept.length === 34 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
+  if (!(await page.evaluate(() => window.__kept.length === 39 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
+  // Onglets du bloc MODE OP : commande directe, et MISSILES en deux appuis, le second quand le jeu annonce CANONS.
+  await page.evaluate(() => { window.__modes = []; const s = app.ws.send.bind(app.ws); app.ws.send = (m) => { const x = JSON.parse(m); if (x.t === "press") window.__modes.push(x.button); s(m); }; });
+  const tabOf = (name) => page.locator(".dk-mode-tab", { hasText: name }), litTab = async () => (await page.locator('.dk-mode-tab[aria-pressed="true"]').allTextContents()).join();
+  await tabOf("SCAN").click();
+  await tabOf("MISSILES").click();
+  await waitFor(async () => (await litTab()) === "MISSILES", "onglet MISSILES", 5000);
+  await tabOf("RAVITAIL").click();
+  await waitFor(async () => (await litTab()) === "RAVITAIL", "onglet RAVITAIL", 5000);
+  await tabOf("SCAN").click();
+  await waitFor(async () => (await zoneMode(page)) === "SCANNING", "onglet SCAN", 5000);
+  const tapped = await page.evaluate(() => { delete app.ws.send; return window.__modes.join(" "); });
+  if (tapped !== "sdk:v_set_guns_mode sdk:v_operator_mode_cycle_forward sdk:v_set_refuel_mode sdk:v_set_scan_mode") fail("bloc MODE OP : " + tapped);
+  if ((await deckPageName(page)) !== "Ship") fail("bloc MODE OP : la page ne doit pas changer");
   // PILOTE : ni MODE OP ni touche de mode, rien n'y est refait quand le mode change.
   await page.click('#tabs button[data-deck="Flight"]');
   await waitFor(async () => (await deckPageName(page)) === "Flight", "PILOTE ouverte à la main");
@@ -242,7 +255,7 @@ try {
   await page.evaluate(() => { window.__kept = [...document.querySelectorAll(".dk-key")]; });
   await setMode(page, "mining");
   await page.waitForTimeout(1800);
-  if (!(await page.evaluate(() => window.__kept.length === 27 && window.__kept.every((b) => b.isConnected))) || (await page.locator('.dk-key[data-zone], .dk-key[data-kind="operator-mode"]').count())) fail("PILOTE : rien ne doit changer avec le mode opérateur");
+  if (!(await page.evaluate(() => window.__kept.length === 27 && window.__kept.every((b) => b.isConnected))) || (await page.locator('[data-zone], .dk-key[data-kind="operator-mode"]').count())) fail("PILOTE : rien ne doit changer avec le mode opérateur");
   if (!/ATC \| LONG : CARGO/.test(await keyText(page, 0, 3)) || !/PING/.test(await keyText(page, 1, 3))) fail("PILOTE en minage : ATC et PING doivent rester");
   await page.click('#tabs button[data-deck="Ship"]');
   await waitFor(async () => (await zoneMode(page)) === "MINING", "retour sur BORD : rangée Mode OP sur le minage", 5000);
@@ -322,7 +335,7 @@ try {
   await page.click('#tabs button[data-deck="Flight"]');
   await page.waitForSelector(".dk-dial[data-dial]");
   await page.click('#tabs button[data-deck="Ship"]');
-  await waitFor(async () => (await page.locator(".dk-key").count()) === 40, "Tablette, page BORD : grille 8×5");
+  await waitFor(async () => (await page.locator(".dk-key:not(.dk-modes-keys .dk-key)").count()) === 31, "Tablette, page BORD : grille 8×5");
   if (await page.locator(".dk-dials").count()) fail("Tablette, page BORD : les bandes tactiles doivent avoir disparu");
   await settle(() => page.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.bottom > window.innerHeight + 1; }), (spill) => !spill, "Tablette, page BORD : la façade déborde de l'écran");
   await page.screenshot({ path: join(shots, "deck-bord-tablette.png") });

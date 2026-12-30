@@ -240,7 +240,7 @@ function makeDeckPage() {
   const needs = new Set(["actor.state", "actor.vitals.health", "vehicle.type", "vehicle.power", "vehicle.flight.instruments.altitude", "game"]);
   for (const d of dials) for (const p of d.needs || []) needs.add(p);
   // Toutes les touches de la zone Mode OP, affichées ou non : changer de mode ne change pas l'abonnement.
-  for (const k of [...page.keys, ...Object.values(page.modes || {}).flat()]) for (const p of keyNeeds(k)) needs.add(p);
+  for (const k of DeckCore.pageKeys(page)) for (const p of keyNeeds(k)) needs.add(p);
   return { widgets, paths: [...needs] };
 }
 
@@ -280,10 +280,10 @@ function deckNoPower() {
 
 // Une touche de la grille ; live : ce qui se redessine, { r, k, needs, clock }, null pour une place vide.
 function deckKey(k, x, y, ctx) {
-  const group = !!k && ["annunciators", "flight-core"].includes(k.kind); // pas un bouton : des voyants, ou un bloc dont seul le centre se touche
+  const group = !!k && ["annunciators", "flight-core", "mode-tabs", "power-circuit"].includes(k.kind); // pas un bouton : des voyants, ou un bloc qui a ses zones à toucher (zones)
   const b = el(group ? "div" : "button", "dk-key");
-  b.dataset.x = x; b.dataset.y = y;
-  const make = k && KEY_KINDS[k.kind];
+  if (ctx.draw) b.dataset.slot = x; else { b.dataset.x = x; b.dataset.y = y; } // slot : place dans un bloc
+  const make = k && KEY_KINDS[ctx.draw || k.kind]; // draw : un autre dessin pour la touche, dans un bloc
   if (!make) { b.classList.add("empty"); b.disabled = true; b.setAttribute("aria-label", "Touche vide"); return { b, k, live: null }; }
   const r = make(k, ctx);
   b.dataset.kind = k.kind;
@@ -294,7 +294,7 @@ function deckKey(k, x, y, ctx) {
   b.title = r.title || "";
   b.setAttribute("aria-label", r.title || k.kind);
   if (group) b.setAttribute("role", "group");
-  if (r.zone) bindPress(r.zone.node, null, r.zone.long, r.zone.slide);
+  for (const z of r.zones || []) bindPress(z.node, z.press || null, z.long, z.slide);
   if (r.press || r.long || r.slide) bindPress(b, r.press, r.long || k.long, r.slide);
   if (!r.press && k.kind !== "trigger") b.classList.add("passive"); // se lit ; seuls un appui long ou un glissé peuvent agir
   return { b, k, live: { r, k, needs: keyNeeds(k), clock: keyRunsOnClock(k) } };
@@ -302,18 +302,24 @@ function deckKey(k, x, y, ctx) {
 
 // Grille des touches. keys : celles qui se redessinent. setMode met dans la zone Mode OP les touches
 // d'un mode opérateur et vide la place de celles qui n'y servent pas (DeckCore.keyShown), sans toucher
-// aux autres ; il renvoie true si une touche a changé.
+// aux autres ; il renvoie true si une touche a changé. Un bloc qui a ses propres touches (setMode, keys : bloc MODE OP) refait les siennes.
 function deckKeys(m, page) {
   const grid = el("div", "dk-grid"), keys = [], cells = new Map(), ctx = { model: m, page };
   const { columns, rows } = DeckCore.pageGrid(m, page), zone = DeckCore.zonePlaces(page), { span, covered } = DeckCore.wideKeys(page.keys, columns, zone);
   const back = { x: 0, y: 0, kind: "back" };
   let mode = null, hidden = "";
+  const lives = () => [...cells.values()].map((c) => c.live).filter(Boolean);
+  const drawBlocks = (redo, ...place) => {
+    const changed = redo | lives().filter((l) => l.r.setMode && l.r.setMode(...place, (k, draw) => deckKey(k, k.x, k.y, { ...ctx, draw }))).length;
+    if (changed) keys.splice(0, keys.length, ...lives().flatMap((l) => (l.r.keys ? [l, ...l.r.keys()] : [l])));
+    return !!changed;
+  };
   const setMode = (operator, seat, noPower) => {
     // Sans énergie, la zone revient aux touches de la page, sans celles du mode.
     const next = noPower ? "" : DeckCore.zoneMode(page, operator);
     const all = DeckCore.modeKeys(page, next), shown = all.filter((k) => DeckCore.keyShown(k, operator, seat, page, noPower));
     const without = all.filter((k) => !shown.includes(k)).map((k) => k.x + "," + k.y).join(" ");
-    if (next === mode && without === hidden) return false;
+    if (next === mode && without === hidden) return drawBlocks(false, operator, seat, noPower);
     mode = next; hidden = without;
     const byPos = new Map(shown.map((k) => [k.x + "," + k.y, k]));
     if (page.folder && !byPos.has("0,0")) byPos.set("0,0", back);
@@ -322,12 +328,12 @@ function deckKeys(m, page) {
       if (covered.has(at)) continue; // sous une touche large
       if (old && old.k === byPos.get(at)) { if (zone.has(at)) old.b.dataset.zone = mode || "defaut"; continue; }
       const cell = deckKey(byPos.get(at), x, y, ctx);
-      if (span.has(at)) cell.b.style.setProperty("--w", span.get(at));
+      if (span.has(at)) { cell.b.style.setProperty("--w", span.get(at)); cell.b.classList.add("wide"); } // garde sa largeur, même vide
       if (zone.has(at)) cell.b.dataset.zone = mode || "defaut";
       if (old) old.b.replaceWith(cell.b); else grid.append(cell.b);
       cells.set(at, cell);
     }
-    keys.splice(0, keys.length, ...[...cells.values()].map((c) => c.live).filter(Boolean));
+    drawBlocks(true, operator, seat, noPower);
     drawLogo();
     return true;
   };

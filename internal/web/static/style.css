@@ -341,7 +341,6 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
   background: linear-gradient(180deg, var(--raised-hi), var(--raised) 55%, var(--raised-lo)); box-shadow: var(--relief); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .dk-key.passive { cursor: default; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
 .dk-key.empty { cursor: default; background: none; box-shadow: inset 0 0 0 1px var(--hollow); }
-/* Zone Mode OP : un trait autour des touches du mode opérateur. */
 .dk-key.danger { background: var(--hazard-dim), linear-gradient(180deg, var(--raised-hi), var(--raised) 55%, var(--raised-lo)); }
 .dk-key.danger::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7%; background: var(--hazard); }
 .dk-key.pressed, .dk-key:active:not(.empty):not(.passive) { transform: scale(.96); filter: brightness(1.35); box-shadow: inset 0 2px 8px #000; }
@@ -384,6 +383,36 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-core .dk-core-touch.dk-key { width: 100%; height: 100%; border: 0 solid var(--sep, var(--line)); border-width: 0 1px; border-radius: 0; clip-path: none; box-shadow: none; }
 .dk-core .dk-core-touch.dk-key::before { inset: 0; border-radius: 0; clip-path: none; }
 .dk-core .dk-core-touch.dk-key.pressed, .dk-core .dk-core-touch.dk-key:active { transform: none; }
+/* Touches et zones d'un bloc (MODE OP, Circuit) : collées dans le cadre du bloc, un filet entre elles. */
+.dk-key.wide { grid-column: span var(--w, 1); width: auto; }
+:is(.dk-modes, .dk-circuit) .dk-key { width: 100%; height: 100%; border: 0 solid var(--sep, var(--line)); border-right-width: 1px; border-radius: 0 !important; clip-path: none !important; }
+:is(.dk-modes, .dk-circuit) .dk-key:not([class*="flash-"]) { box-shadow: none; }
+:is(.dk-modes, .dk-circuit) .dk-key:is(.pressed, :active) { transform: none; }
+:is(.dk-mode-tab, .dk-circuit-sys) { min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--soft); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+:is(.dk-mode-tab, .dk-circuit-sys):is(.pressed, :active) { filter: brightness(1.35); }
+:is(.dk-mode-tab, .dk-circuit-sys).flash-ok { box-shadow: inset 0 0 0 3px var(--ok); } :is(.dk-mode-tab, .dk-circuit-sys).flash-warn { box-shadow: inset 0 0 0 3px var(--warn); } :is(.dk-mode-tab, .dk-circuit-sys).flash-bad { box-shadow: inset 0 0 0 3px var(--bad); }
+.dk-svg .dk-wide-name { fill: var(--name, var(--text)); }
+/* Bloc MODE OP : un onglet par mode, et dessous les touches du mode, une par septième de la largeur. */
+.dk-modes { display: grid; grid-template-rows: 32.5% minmax(0, 1fr); height: 100%; padding: var(--bw, 1px); }
+.dk-modes-bar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-bottom: 1px solid var(--sep, var(--line)); }
+.dk-modes-keys { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.dk-modes-name { align-self: center; padding-left: calc(var(--k) * .12); color: var(--soft); font: 700 calc(var(--k) * .16 * var(--scale, 1))/1 var(--font-num); text-align: left; }
+.dk-mode-tab { display: flex; align-items: center; justify-content: center; gap: calc(var(--k) * .04); border-right: 1px solid var(--sep, var(--line)); font: 700 calc(var(--k) * .13 * var(--scale, 1))/1 var(--font-num); white-space: nowrap; }
+.dk-mode-tab-icon { flex: none; width: calc(var(--k) * .15); height: calc(var(--k) * .15); }
+.dk-mode-tab .dk-icon-ink { fill: currentColor !important; }
+.dk-mode-tab[aria-pressed="true"] { background: var(--name, var(--text)); color: var(--well); }
+/* Bloc Circuit : ÉNERGIE, puis le trait et une boîte par système. Allumé : trait et contour vifs, point plein ; coupé : point creux. */
+.dk-circuit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 100%; padding: var(--bw, 1px); }
+.dk-circuit-sys { position: relative; height: 100%; overflow: hidden; }
+.dk-circuit-svg { position: relative; overflow: visible; }
+.dk-circuit-box { position: absolute; inset: 27.5% 6% 7%; border-radius: var(--ri, calc(var(--k) * .06)); background: var(--well); box-shadow: inset 0 0 0 1px var(--edge); }
+.dk-circuit-sys[data-lit="1"] .dk-circuit-box { background: var(--bfill, linear-gradient(180deg, var(--raised-hi), var(--raised-lo))); box-shadow: inset 0 0 0 2px var(--gauge); }
+.dk-circuit-sys:is([data-state="na"], [data-state="unknown"]) .dk-circuit-box { box-shadow: none; border: 1.5px dashed var(--edge); }
+.dk-circuit-line { fill: none; stroke: var(--edge); stroke-width: 2; }
+.dk-circuit-dot { fill: var(--well); stroke: var(--edge); stroke-width: 2; }
+.dk-circuit[data-power="on"] .dk-circuit-line:not(.dk-circuit-drop), .dk-circuit-sys[data-lit="1"] .dk-circuit-line { stroke: var(--gauge); stroke-width: 3; filter: drop-shadow(0 0 2px var(--gauge)); }
+.dk-circuit-sys[data-lit="1"] .dk-circuit-dot { fill: var(--gauge); stroke: var(--gauge); }
+.dk-circuit-sys:not([data-lit="1"]) :is(.dk-icon-ink, .dk-wide-name) { fill: var(--muted); }
 .dk-pair-line { stroke: var(--line); stroke-width: 1; }
 .dk-half[data-level="warning"] .dk-value { fill: var(--warn); } .dk-half:is([data-level="danger"], [data-level="critical"]) .dk-value { fill: var(--bad); }
 .dk-half[data-level="critical"] { animation: dk-pulse 1s ease-in-out infinite; }
