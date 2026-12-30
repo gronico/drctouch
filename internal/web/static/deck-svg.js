@@ -78,9 +78,24 @@ function dressText(node, look, f, { label, half, value, room }) {
   }
   setAttr(back, "d", d); if (top) setAttr(top, "d", line);
 }
+// Logo de la marque en haut de PILOTE (themes.css) et, dans quatre cases, son nom dessous, réduit pour y tenir (--em : sa largeur, police 1).
+function makeLogo(high) {
+  const logo = el("span", high ? "dk-logo high" : "dk-logo"), lines = [["dk-logo-name", 0.16], ["dk-logo-sub", 0.09]];
+  setAttr(logo, "aria-hidden", "true");
+  logo.redraw = () => {
+    const look = deckLook(), names = high && look ? SkinCore.LOGO_NAMES[theme.shown] : [];
+    logo.replaceChildren(...names.map((text, i) => {
+      const [cls, spacing] = lines[i], line = el("span", cls, text);
+      line.style.setProperty("--em", (textEm(text, look) + text.length * (spacing - look.ls)).toFixed(3));
+      return line;
+    }));
+  };
+  logo.redraw();
+  return logo;
+}
 // Autre thème (skin.js) : textes du Deck refaits à la nouvelle police, tout de suite puis une fois la police chargée.
 function deckSkinChanged() {
-  const look = deckLook(), redraw = () => { if (deckLook() === look && document.querySelectorAll) for (const n of document.querySelectorAll(".dk-svg text")) if (n.fit) drawText(n, look); };
+  const look = deckLook(), redraw = () => { if (deckLook() === look && document.querySelectorAll) for (const n of document.querySelectorAll(".dk-svg text, .dk-logo")) if (n.fit) drawText(n, look); else if (n.redraw) n.redraw(); };
   redraw();
   if (document.querySelectorAll) for (const n of document.querySelectorAll(".dk-bascule, .dk-shields-ship")) if (n.redraw) n.redraw(); // dessins propres à la marque, ou à sa couleur
   if (look && document.fonts && document.fonts.load) document.fonts.load(`600 20px "DRC ${look.font}"`).then(redraw, () => {});

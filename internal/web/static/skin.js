@@ -7,7 +7,7 @@ const THEME_KEY = "drctouch.theme", THEME_DEFAULT_KEY = "drctouch.theme.defaut",
 const theme = { ...SkinCore.settings(localStorage.getItem(THEME_KEY), localStorage.getItem(THEME_DEFAULT_KEY)), at: Number(localStorage.getItem(THEME_DATE_KEY)) || 0, auto: "", shown: "" };
 
 const drawSkin = onChange((id) => {
-  if (id !== SkinCore.BASE) document.documentElement.dataset.skin = id; else delete document.documentElement.dataset.skin;
+  document.documentElement.dataset.skin = id;
   if (typeof deckSkinChanged === "function") deckSkinChanged(); // textes du Deck (deck-svg.js)
 });
 function applyTheme() {

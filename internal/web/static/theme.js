@@ -5,7 +5,7 @@
   // Pastille : couleurs lues dans le bloc de variables du thème (themes.css), pour ne pas les répéter ici.
   const rules = [...(document.styleSheets || [])].flatMap((s) => [...s.cssRules]);
   const swatch = (id) => {
-    const node = el("span", "theme-swatch"), sel = id === SkinCore.BASE ? ":root" : `html[data-skin="${id}"]`;
+    const node = el("span", "theme-swatch"), sel = `html[data-skin="${id}"]`;
     const rule = rules.find((r) => r.selectorText === sel && r.style.getPropertyValue("--brand"));
     if (rule) for (const v of ["surface", "brand", "ok"]) node.style.setProperty("--s-" + v, rule.style.getPropertyValue("--" + v));
     return node;

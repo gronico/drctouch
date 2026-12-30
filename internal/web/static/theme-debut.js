@@ -3,8 +3,10 @@
 "use strict";
 
 (function () {
+  let id = "";
   try {
-    const choice = localStorage.getItem("drctouch.theme"), id = !choice || choice === "auto" ? localStorage.getItem("drctouch.theme.defaut") : choice;
-    if (id && id !== "drctouch") document.documentElement.dataset.skin = id;
+    const choice = localStorage.getItem("drctouch.theme");
+    id = !choice || choice === "auto" ? localStorage.getItem("drctouch.theme.defaut") : choice;
   } catch (e) { /* stockage refusé */ }
+  document.documentElement.dataset.skin = id || "drctouch";
 })();

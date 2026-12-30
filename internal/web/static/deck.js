@@ -341,8 +341,7 @@ function deckKeys(m, page) {
   };
   // Décor des habillages (themes.css), à regarder, jamais à toucher : il s'efface quand un mode met ses touches à sa place.
   const place = DeckCore.logoPlace(page, columns, (x, y) => y < rows && !covered.has(x + "," + y) && !page.keys.some((k) => k.x === x && k.y === y));
-  const logo = place === null ? null : el("span", "dk-logo");
-  if (logo) { setAttr(logo, "aria-hidden", "true"); logo.classList.toggle("high", place.high); }
+  const logo = place === null ? null : makeLogo(place.high);
   const drawLogo = () => {
     if (!logo) return;
     const b = cells.get(place.x + ",0"), show = !b.k && !cells.get(place.x + 1 + ",0").k;

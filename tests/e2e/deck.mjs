@@ -490,7 +490,7 @@ try {
 
   // ---------- Habillages : un autre faux jeu, à bord d'un Hornet, d'un Gladius, d'une MOLE, d'une Mustang, d'un Cutlass, d'un Wolf, d'une Fury, d'un 300i, d'une Aurora, d'un Defender, d'un Syulen, d'un Spirit, d'un Starlancer, d'un Glaive, d'un ROC, d'un San'tok.yāi, d'un Scythe puis d'un Storm ----------
   const skinOf = (p) => p.evaluate(() => document.documentElement.dataset.skin || "");
-  if ((await skinOf(page)) || (await skinOf(pp))) fail("thème DRC choisi : attendu même à bord d'un RSI");
+  if ((await skinOf(page)) !== "drctouch" || (await skinOf(pp)) !== "drctouch") fail("thème DRC choisi : attendu même à bord d'un RSI");
   // Sélecteur de thème : choix à la main gardé au rechargement, étoile du défaut, Auto qui suit la marque (sans marque : tests/habillage).
   for (const [p, name] of [[page, "tablette"], [pp, "telephone"]]) {
     await p.click(".theme-button");
@@ -504,7 +504,7 @@ try {
   await page.click(".theme-button");
   await page.locator('.theme-star[aria-label="Par défaut : Aegis"]').click();
   await page.keyboard.press("Escape");
-  if ((await skinOf(page)) || (await page.evaluate(() => localStorage.getItem("drctouch.theme.defaut"))) !== "aegis") fail("étoile : défaut gardé, thème choisi à la main inchangé");
+  if ((await skinOf(page)) !== "drctouch" || (await page.evaluate(() => localStorage.getItem("drctouch.theme.defaut"))) !== "aegis") fail("étoile : défaut gardé, thème choisi à la main inchangé");
   await pick("Drake");
   if ((await skinOf(page)) !== "drake") fail("thème choisi à la main : tout de suite");
   await page.reload();
@@ -519,7 +519,7 @@ try {
   await page.locator('.theme-star[aria-label="Par défaut : DRC"]').click();
   await page.keyboard.press("Escape");
   await pick("DRC");
-  if (await skinOf(page)) fail("retour au thème DRC");
+  if ((await skinOf(page)) !== "drctouch") fail("retour au thème DRC");
   for (const [skin, ship] of [["anvil", "ANVL_Hornet_F7C"], ["aegis", "AEGS_Gladius"], ["argo", "ARGO_MOLE"], ["consolidated", "CNOU_Mustang_Alpha"], ["drake", "DRAK_Cutlass_Black"], ["kruger", "KRIG_L21_Wolf"], ["mirai", "MRAI_Fury"], ["origin", "ORIG_300i"], ["rsi", "RSI_Aurora_MR"], ["banu", "BANU_Defender"], ["gatac", "GAMA_Syulen"], ["crusader", "CRUS_Spirit_C1"], ["misc", "MISC_Starlancer_MAX"], ["esperia", "ESPR_Glaive"], ["greycat", "GRIN_ROC"], ["aopoa", "XNAA_SanTokYai"], ["vanduul", "VNCL_Scythe"], ["tumbril", "TMBL_Storm"]]) {
     other = startServer(exe, mkdtempSync(join(tmpdir(), `drctouch-${skin}-`)), { DRCTOUCH_HORS_LIGNE: "1", DRCTOUCH_FAUX_VAISSEAU: ship });
     const otherAdmin = await waitFor(other.admin, "démarrage du faux jeu " + skin);

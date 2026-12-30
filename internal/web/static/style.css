@@ -13,7 +13,7 @@
   --bg: #0c0d0f; --well: #060708; --surface: #15171a; --raised: #212428; --raised-hi: #31353b; --raised-lo: #191b1f; --hollow: #16181b; --line: #2a2d32; --edge: #6e747d;
   /* Textes et valeurs : blanc cassé. */
   --text: #f3eee6; --soft: #c5bfb6; --muted: #9c978f; --gauge: var(--text);
-  /* Identité : le rouge sombre du blason (page active, titres, filets). Jamais un état. */
+  /* Identité : le rouge sombre de DRC (page active, titres, filets). Jamais un état. */
   --brand: #97181e; --brand-hi: #b9242a; --brand-text: #ef8f84; --on-brand: #ffffff;
   /* États, et rien d'autre : bon, à surveiller, grave ou dangereux. */
   --ok: #46d483; --warn: #ffb02e; --bad: #ff5847; --on-state: #101113;
@@ -326,11 +326,6 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-svg .dk-name { fill: var(--text); }
 /* Dessins des habillages (themes.css), posés par deck-svg.js : fond d'un nom, plaque d'une valeur, crans d'une jauge, médaillon d'une icône. */
 .dk-tag, .dk-plate, .dk-medal { display: none; } .dk-tag-top, .dk-bar-cut { fill: none; stroke: none; } .dk-logo { display: none; }
-/* Thèmes sans logo (DRC, Vanduul) : leur nom en grand à la place, au centre des deux cases sur deux ; les cases vides n'y montrent plus leur bord. */
-html:is(:not([data-skin]), [data-skin="vanduul"]) .dk-logo.high { display: grid; place-items: center; position: absolute; inset: 0 auto auto 0; width: calc(var(--k) * 2.12); height: calc(var(--k) * 2.12); pointer-events: none; }
-html:is(:not([data-skin]), [data-skin="vanduul"]) .dk-grid .dk-logo.high::before { content: "DRC"; width: auto; height: auto; background: none; -webkit-mask: none; mask: none; opacity: 1; color: var(--brand-text); font: 700 calc(var(--k) * .38)/1 var(--font-num); letter-spacing: .03em; white-space: nowrap; }
-html[data-skin="vanduul"] .dk-grid .dk-logo.high::before { content: "VANDUUL"; }
-html:not([data-skin]) .dk-key.has-logo { overflow: visible; } html:not([data-skin]) :has(> .has-logo > .dk-logo.high) > .dk-key.empty { box-shadow: none; }
 .dk-svg[data-level="warning"] .dk-value, .dk-svg[data-level="warn"] .dk-value { fill: var(--warn); }
 .dk-svg[data-level="danger"] .dk-value, .dk-svg[data-level="critical"] .dk-value, .dk-svg[data-level="bad"] .dk-value { fill: var(--bad); }
 .dk-svg[data-level="ok"] .dk-value { fill: var(--ok); }

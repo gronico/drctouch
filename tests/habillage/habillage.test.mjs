@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { runPage } from "../aide/faux-dom.mjs";
 
-const { PATHS, SKINS, LOOKS, leadingZeros, BASE, AUTO, THEMES, settings, shownTheme, HOLD_MS, Skin } = createRequire(import.meta.url)("../../internal/web/static/skin-core.js");
+const { PATHS, SKINS, LOOKS, LOGO_NAMES, leadingZeros, BASE, AUTO, THEMES, settings, shownTheme, HOLD_MS, Skin } = createRequire(import.meta.url)("../../internal/web/static/skin-core.js");
 const from = (values) => (k) => values[k];
 const ship = (name, manufacturer, cls) => from({ "vehicle.name": name, "vehicle.manufacturer": manufacturer, "vehicle.class_name": cls });
 const shown = (get, live = true) => new Skin().next(get, live, 0);
@@ -110,12 +110,24 @@ test("valeur absente un instant : aucun clignotement ; absente pour de bon : ret
 
 test("chaque habillage de la table a ses couleurs dans themes.css, et l'inverse", () => {
   const css = readFileSync(new URL("../../internal/web/static/themes.css", import.meta.url), "utf8");
-  assert.deepEqual([...new Set([...css.matchAll(/data-skin="([a-z]+)"/g)].map((m) => m[1]))].sort(), Object.values(SKINS).sort());
+  assert.deepEqual([...new Set([...css.matchAll(/data-skin="([a-z]+)"/g)].map((m) => m[1]))].sort(), [BASE, ...Object.values(SKINS)].sort());
 });
 
-test("police de chaque marque : la même dans la table, la feuille des thèmes et polices.css ; celle de DRCTouch en secours", () => {
+test("logo de PILOTE : chaque thème a son nom sur une ou deux lignes, sauf Esperia qui l'a déjà dans son logo", () => {
+  assert.deepEqual(Object.keys(LOGO_NAMES).sort(), [BASE, ...Object.values(SKINS)].sort());
+  for (const [id, lines] of Object.entries(LOGO_NAMES)) { assert.ok(id === "esperia" ? lines.length === 0 : lines.length === 1 || lines.length === 2, id); for (const l of lines) assert.equal(l, l.toUpperCase()); }
+  assert.deepEqual(LOGO_NAMES.drctouch, ["DRC", "DARK RED CREW"]); assert.deepEqual(LOGO_NAMES.rsi, ["ROBERTS SPACE", "INDUSTRIES"]);
+  const p = runPage(["jump-core.js", "band-core.js", "deck-core.js", "skin-core.js", "jump.js", "band.js", "deck-svg.js", "skin.js"], { device: {}, buttons: {} }, "theme, setTheme, makeLogo");
+  const logo = p.makeLogo(true), small = p.makeLogo(false), read = () => logo.childNodes.map((n) => n.className + " " + n.textContent).join(" | ");
+  p.document.querySelectorAll = (s) => (s.includes(".dk-logo") ? [logo, small] : []);
+  assert.equal(read(), "dk-logo-name DRC | dk-logo-sub DARK RED CREW"); assert.ok(logo.childNodes.every((n) => Number(n.style["--em"]) > 1), "largeur du texte, pour le réduire");
+  p.setTheme({ choice: "banu" }); assert.equal(read(), "dk-logo-name BANU"); p.setTheme({ choice: "esperia" }); assert.equal(read(), "");
+  assert.equal(small.childNodes.length, 0, "deux cases seulement : le logo sans nom");
+});
+
+test("police de chaque marque : la même dans la table, la feuille des thèmes et polices.css ; celle du système en secours", () => {
   const read = (n) => readFileSync(new URL("../../internal/web/static/" + n, import.meta.url), "utf8"), themes = read("themes.css"), fonts = read("polices.css"), page = read("index.html");
-  assert.deepEqual(Object.keys(LOOKS).sort(), Object.values(SKINS).sort());
+  assert.deepEqual(Object.keys(LOOKS).sort(), [BASE, ...Object.values(SKINS)].sort());
   for (const [skin, { font }] of Object.entries(LOOKS)) {
     const block = themes.slice(themes.indexOf(`html[data-skin="${skin}"] {`)), [, first, second] = block.match(/--font-num: "([^"]+)", "([^"]+)"/);
     assert.deepEqual([first, second], ["DRC " + font, "Bahnschrift"], skin);
@@ -123,7 +135,7 @@ test("police de chaque marque : la même dans la table, la feuille des thèmes e
   }
   const used = new Set(Object.values(LOOKS).map((l) => "DRC " + l.font));
   for (const [, family] of fonts.matchAll(/font-family: "([^"]+)"/g)) assert.ok(used.has(family), "police sans thème : " + family);
-  assert.ok(!read("style.css").includes("DRC "), "thème DRCTouch : police du système, rien à charger");
+  assert.ok(!read("style.css").includes("DRC "), "pages d'aide : police du système, rien à charger");
   assert.ok(page.indexOf("/style.css") < page.indexOf("/themes.css") && page.indexOf("/themes.css") < page.indexOf("/theme-debut.js"));
 });
 
@@ -131,12 +143,12 @@ test("RSI : zéros de tête selon la mesure, jamais sur un texte, un signe ou un
   assert.deepEqual([["speed", "68"], ["speed", "1234"], ["speed", "25k"], ["boost_reserves", "90%"], ["boost_reserves", "100%"], ["alt", "133"], ["heading", "—"], ["heading", "-5"], ["inconnu", "5"]].map(([f, t]) => leadingZeros(f, t)), ["00", "", "", "0", "", "00", "", "", ""]);
 });
 
-test("textes du Deck : habillés au changement de thème, puis comme avant avec DRCTouch", () => {
+test("textes du Deck : habillés au changement de thème, puis comme avant avec DRC", () => {
   const p = runPage(["jump-core.js", "band-core.js", "deck-core.js", "skin-core.js", "jump.js", "band.js", "deck-svg.js", "skin.js"], { device: {}, buttons: {} }, "theme, setTheme, sv, svText, fitText");
   const svg = p.sv("svg", { class: "dk-svg" }), name = p.svText(svg, 36, 14, 11, "dk-label"), speed = p.svText(svg, 36, 47, 30, "dk-value");
   speed.field = "speed"; p.document.querySelectorAll = () => [name, speed];
   p.fitText(name, "VITESSE", 11, 62); p.fitText(speed, "68", 30, 66);
-  assert.equal(svg.childNodes.length, 2, "DRCTouch : aucun dessin en plus");
+  assert.ok(!["dk-tag", "dk-tag-top"].some((c) => svg.one(c).getAttribute("d")), "DRC : aucun dessin derrière un nom");
   p.setTheme({ choice: "rsi" });
   assert.equal(speed.textContent, "0068"); assert.equal(speed.one("dk-zeros").textContent, "00");
   assert.ok(svg.one("dk-tag").getAttribute("d") && svg.one("dk-plate").getAttribute("d"), "plaques");
@@ -160,7 +172,7 @@ test("la page : attribut posé puis retiré sans recharger, chemins demandés su
   app.always[0].update();
   assert.equal(html.dataset.skin, "anvil");
   values = {}; app.always[0].update(); now = HOLD_MS; app.always[0].update();
-  assert.ok(!("skin" in html.dataset), "à pied : plus d'attribut, donc plus aucune règle d'habillage");
+  assert.equal(html.dataset.skin, BASE, "à pied : le thème par défaut");
 });
 
 test("thèmes : DRC, puis chaque marque de la table, nommée et avec son logo (Vanduul n'en a pas)", () => {
@@ -170,7 +182,7 @@ test("thèmes : DRC, puis chaque marque de la table, nommée et avec son logo (V
 });
 
 test("thème montré : le choix à la main d'abord, puis la marque du vaisseau, puis le thème par défaut", () => {
-  assert.equal(shownTheme(settings(null, null), ""), BASE, "d'origine : Auto et DRCTouch");
+  assert.equal(shownTheme(settings(null, null), ""), BASE, "d'origine : Auto et DRC");
   assert.equal(shownTheme(settings(AUTO, "argo"), "drake"), "drake", "Auto : la marque du vaisseau");
   assert.equal(shownTheme(settings(AUTO, "argo"), ""), "argo", "à pied, ou marque non reconnue");
   assert.equal(shownTheme(settings("anvil", "argo"), "drake"), "anvil", "choix à la main, quel que soit le vaisseau");
@@ -209,7 +221,7 @@ test("thème différent sur l'appareil et le PC : le plus récent vaut, même ch
   assert.equal(p.skin(), "misc"); assert.equal(p.themes()[0].choice, "misc", "envoyé à la reconnexion");
   assert.equal(hello(stored("anvil", "argo", 5), { choice: "origin", fallback: "argo", at: 9 }).skin(), "origin", "PC plus récent");
   const odd = hello(stored("anvil", "argo", 5), { choice: "zzz", fallback: "zzz", at: 9 });
-  assert.equal(odd.skin(), undefined, "valeur inconnue : réglages d'origine"); assert.deepEqual(odd.themes(), []);
+  assert.equal(odd.skin(), BASE, "valeur inconnue : réglages d'origine"); assert.deepEqual(odd.themes(), []);
 });
 
 test("sélecteur : bouton entre CrimeStat et solde, choix qui ferme, étoile qui règle le défaut, réglages gardés", () => {
@@ -234,7 +246,7 @@ test("sélecteur : bouton entre CrimeStat et solde, choix qui ferme, étoile qui
   const { "drctouch.theme.date": date, ...kept } = saved;
   assert.deepEqual(kept, { "drctouch.theme.defaut": "argo", "drctouch.theme": "anvil" }); assert.ok(Number(date) > 0);
   assert.deepEqual(p.sent.filter((m) => m.t === "theme").at(-1).theme, { choice: "anvil", fallback: "argo", at: Number(date) }, "envoyé au PC à chaque choix");
-  row("DRC").one("theme-pick").fire("click"); assert.ok(!("skin" in html.dataset));
+  row("DRC").one("theme-pick").fire("click"); assert.equal(html.dataset.skin, BASE);
   board("ZZZZ_Inconnu"); row("Auto").one("theme-pick").fire("click");
   const real = Date.now; Date.now = () => real() + HOLD_MS; board("ZZZZ_Inconnu"); Date.now = real;
   assert.equal(label(), "Auto Argo", "marque non reconnue : le défaut");
@@ -244,9 +256,9 @@ test("sélecteur : bouton entre CrimeStat et solde, choix qui ferme, étoile qui
 test("premier dessin : thème gardé posé avant la page, sans passer par un autre", () => {
   const dir = "../../internal/web/static/", file = (n) => readFileSync(new URL(dir + n, import.meta.url), "utf8"), source = file("theme-debut.js");
   const first = (saved) => { const dataset = {}; new Function("localStorage", "document", source)({ getItem: (k) => saved[k] ?? null }, { documentElement: { dataset } }); return dataset.skin; };
-  assert.equal(first({}), undefined);
+  assert.equal(first({}), BASE);
   assert.equal(first({ "drctouch.theme": "drake" }), "drake");
   assert.equal(first({ "drctouch.theme": "auto", "drctouch.theme.defaut": "argo" }), "argo");
-  assert.equal(first({ "drctouch.theme": "drctouch", "drctouch.theme.defaut": "argo" }), undefined);
+  assert.equal(first({ "drctouch.theme": "drctouch", "drctouch.theme.defaut": "argo" }), BASE);
   assert.ok(file("index.html").indexOf("/theme-debut.js") < file("index.html").indexOf("<body>"));
 });

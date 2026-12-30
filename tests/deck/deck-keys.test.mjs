@@ -42,6 +42,7 @@ const held = { any: () => false }, bindPress = (b, press) => bound.push({ kind: 
 const Date = { now: () => clock.now }, deckModel = () => model, deckOpenPage = (name) => { deck.page = name; };
 ${deckSource.match(/^const deckOperator = .*\nconst deckSeat = .*$/m)[0]}
 ${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
+const makeLogo = () => el("span", "dk-logo");
 deckKeys(model, open);
 ({ deck, step(values, now) { app.values = values; for (const t of [now, now + 1000]) { clock.now = t; deckAutoSwitch(t); } return deck.page; }, byHand(name) { deck.manual = { name, since: clock.now, resolved: deckResolved() }; deck.page = name; } });`);
     const where = model.id + ", " + from;
@@ -76,6 +77,7 @@ const held = { any: () => touch.down }, bindPress = (b) => bound.push(b), deck =
 const deckModel = () => model, deckOpenPage = () => { throw new Error("la page ne doit pas changer"); };
 ${deckSource.match(/^const deckOperator = .*\nconst deckSeat = .*$/m)[0]}
 ${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
+const makeLogo = () => el("span", "dk-logo");
 const made = deckKeys(model, open);
 ({ ...made, step(values, now) { app.values = values; deckAutoSwitch(now); return made.setMode(deckOperator(), deckSeat()); } });`);
     const where = `${model.id} ${model.columns}×${model.rows}, ${name}`, place = (b) => b.dataset.x + "," + b.dataset.y;
@@ -119,6 +121,7 @@ const held = { any: () => touch.down }, bindPress = () => {}, deck = { auto: fal
 const deckModel = () => model, deckOpenPage = () => { throw new Error("la page ne doit pas changer"); };
 ${deckSource.match(/^const deckOperator = .*\nconst deckSeat = .*$/m)[0]}
 ${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
+const makeLogo = () => el("span", "dk-logo");
 const made = deckKeys(model, open);
 ({ ...made, step(values, now) { app.values = values; deckAutoSwitch(now); return made.setMode(deckOperator(), deckSeat()); } });`);
     const where = model.id + ", " + open.name, keys = () => g.keys.map((x) => id(x.k)).sort(), places = () => g.grid.childNodes.map((b) => b.dataset.x + "," + b.dataset.y).join(" ");
@@ -149,6 +152,7 @@ test("sans énergie : la rangée d'interrupteurs, PING, MODE et QUANTIQUE de PIL
 const held = { any: () => touch.down }, bindPress = () => {}, deck = {}, readCtx = () => ({ values: app.values, present: presence(app.values) });
 const deckOperator = () => null, deckSeat = () => null;
 ${["deckKey", "deckKeys", "deckNoPower"].map(jsFn).join("")}
+const makeLogo = () => el("span", "dk-logo");
 const made = deckKeys(model, open);
 ({ ...made, step(on, op) { app.values = on === null ? {} : { "vehicle.power.life_support": true, ...(on ? { "vehicle.power.powerplants": true } : {}) }; return made.setMode(op, "pilot", deckNoPower()); } });`);
     const where = model.id + ", " + open.name, keys = () => g.keys.map((x) => id(x.k)).sort(), places = () => g.grid.childNodes.map((b) => b.dataset.x + "," + b.dataset.y).join(" ");
@@ -187,6 +191,7 @@ const held = { any: () => touch.down }, bindPress = (b, press, long) => bound.pu
 const deckModel = () => model, deckOpenPage = () => { throw new Error("auto coupé : la page ne doit pas changer"); };
 ${deckSource.match(/^const deckOperator = .*\nconst deckSeat = .*$/m)[0]}
 ${["deckKey", "deckKeys", "deckResolved", "deckAutoSwitch"].map(jsFn).join("")}
+const makeLogo = () => el("span", "dk-logo");
 const made = deckKeys(model, flight);
 ({ ...made, step(values, now) { app.values = values; deckAutoSwitch(now); return made.setMode(deckOperator(), deckSeat()); } });`);
     const place = (b) => b.dataset.x + "," + b.dataset.y;

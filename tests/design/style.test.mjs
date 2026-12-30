@@ -12,7 +12,7 @@ const { room } = createRequire(import.meta.url)("../../internal/web/static/layou
 const css = file("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
 // Couleurs de chaque habillage : ses blocs de variables (themes.css), et celles de :root pour le reste.
-const NAMES = ["anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac", "crusader", "misc", "esperia", "greycat", "aopoa", "vanduul", "tumbril"], SKINS = { "": "" };
+const NAMES = ["drctouch", "anvil", "aegis", "argo", "consolidated", "drake", "kruger", "mirai", "origin", "rsi", "banu", "gatac", "crusader", "misc", "esperia", "greycat", "aopoa", "vanduul", "tumbril"], SKINS = { "": "" };
 const themes = file("themes.css").replace(/\/\*[\s\S]*?\*\//g, "");
 for (const n of NAMES) SKINS[n] = [...themes.matchAll(new RegExp(`^html\\[data-skin="${n}"\\] \\{([^}]*)\\}`, "gm"))].map((m) => m[1]).join(" ");
 test("HUD AVANCÉ : crochets épais, visibles éteints, sans masque ni couleur à part", () => {
@@ -24,11 +24,11 @@ test("HUD AVANCÉ : crochets épais, visibles éteints, sans masque ni couleur �
   const xs = [...new Set(pts.map((p) => p[0]))].sort((a, b) => a - b), ys = [...new Set(pts.map((p) => p[1]))].sort((a, b) => a - b);
   assert.ok(xs[1] - xs[0] >= 10 && ys[1] - ys[0] >= 10, "traits d'au moins un dixième du dessin");
 });
-test("thèmes sans logo : DRC et Vanduul écrivent leur nom à la place, les autres gardent le leur", () => {
-  const named = [...css.matchAll(/([^{}]*\.dk-logo\.high::before) \{ content: "(\w+)"/g)].map((m) => m[2]);
-  assert.deepEqual(named, ["DRC", "VANDUUL"]);
+test("logo de PILOTE : un par thème, sauf Vanduul qui n'a que son nom ; le nom se réduit pour tenir dans deux cases", () => {
+  for (const cls of ["name", "sub"]) assert.match(themes, new RegExp(`\\.dk-logo-${cls} \\{[^}]*font-size: min\\(calc\\(var\\(--k\\) \\* [.\\d]+\\), calc\\(var\\(--k\\) \\* 2\\.02 / var\\(--em, 6\\)\\)\\)`));
+  assert.match(themes, /data-skin="vanduul"\] \.dk-logo\.high::before \{ content: none; \}/);
   for (const n of NAMES) assert.equal(/--logo: transparent/.test(SKINS[n]), n === "vanduul", n);
-  assert.match(css, /\.dk-logo\.high \{[^}]*pointer-events: none/, "à regarder, jamais à toucher");
+  assert.match(themes, /\.dk-logo \{[^}]*pointer-events: none/, "à regarder, jamais à toucher");
 });
 test("BORD : à côté du bloc MODE OP, plus haut, SORTIE garde sa taille et s'aligne sur les touches du mode", () => {
   assert.match(css, /\.dk-grid\.tabbed > \.dk-key:not\(\.tall, \[data-kind="mode-tabs"\]\) \{ align-self: end; \}/);

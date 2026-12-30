@@ -15,8 +15,8 @@ func TestThemeFontsServed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n := strings.Count(string(css), "@font-face"); n != 17 {
-		t.Errorf("%d polices déclarées, 17 attendues", n)
+	if n := strings.Count(string(css), "@font-face"); n != 18 {
+		t.Errorf("%d polices déclarées, 18 attendues", n)
 	}
 	used := map[string]bool{}
 	for _, m := range regexp.MustCompile(`url\("([^"]*)"\)`).FindAllStringSubmatch(string(css), -1) {
