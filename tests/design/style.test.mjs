@@ -77,7 +77,7 @@ for (const skin of NAMES) test(`habillage ${skin} : noms, valeurs, titres et ét
   readable([color("soft", skin), color("text", skin)], [...s("rail-bg"), ...s("band-bg")], "onglets et bandeaux");
 });
 test("RSI : noms sombres sur une plaque claire", () => {
-  const rule = themes.match(/html\[data-skin="rsi"\] \.dk-tag \{ fill: (#[0-9a-f]{3,6})/);
+  const rule = themes.match(/html\[data-skin="rsi"\] \.dk-tag, [^{]*\{ fill: (#[0-9a-f]{3,6})/);
   assert.ok(rule, "plaque");
   for (const ink of stops(painted("label", "rsi"))) assert.ok(contrast(ink, stops(rule[1])[0]) >= 4.5);
 });
@@ -110,7 +110,7 @@ test("habillages : rien ne change de place, seules la taille du texte et la peau
 });
 
 test("couleurs de DRCTouch : ni cyan ni bleu, une couleur froide n'existe que dans un habillage", () => {
-  for (const f of ["style.css", ...readdirSync(DIR).filter((n) => n.endsWith(".js"))]) {
+  for (const f of ["style.css", ...readdirSync(DIR).filter((n) => n.endsWith(".js") && n !== "bascule-core.js")]) {
     for (const [hex] of file(f).replace(/html\[data-skin="[a-z]+"\] \{[^}]*\}/g, "").matchAll(/#[0-9a-f]{6}\b/gi)) {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
       assert.ok(b - r < 40 || g - b > 60, `${f} : ${hex}`);

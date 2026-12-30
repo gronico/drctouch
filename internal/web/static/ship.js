@@ -170,3 +170,41 @@ function makeShipStats(w) {
     ask("combat", fillCombat);
   } };
 }
+
+// Vaisseau vu de dessus, à la couleur du thème (écran des boucliers de PILOTE) : le modèle 3D de RSI, comme sur la page Vaisseau, dessiné
+// une fois par vaisseau ; l'icône d'un vaisseau tant qu'il n'est pas là. Une panne est retentée comme sur la page Vaisseau.
+const shipTops = new Map(), SHIP_TOP_PX = 512, SHIP_TOP_RETRY = [35e3, 120e3, 600e3];
+function makeShipTop() {
+  const node = el("div", "dk-shields-ship"), canvas = el("canvas"), icon = svgIcon("vaisseau");
+  let cls, gen = 0, picture = null, timer = 0;
+  canvas.width = canvas.height = SHIP_TOP_PX; canvas.hidden = true;
+  setAttr(node, "aria-hidden", "true");
+  node.append(canvas, icon);
+  // Teinte : la couleur du texte de la case (style.css), relue quand le thème change (deckSkinChanged).
+  node.redraw = () => {
+    canvas.hidden = !picture; icon.hidden = !!picture;
+    if (!picture) return;
+    if (!node.isConnected) { requestAnimationFrame(() => { if (node.isConnected) node.redraw(); }); return; }
+    const c = canvas.getContext("2d");
+    c.globalCompositeOperation = "copy"; c.drawImage(picture, 0, 0);
+    c.globalCompositeOperation = "source-in"; c.fillStyle = getComputedStyle(node).color; c.fillRect(0, 0, SHIP_TOP_PX, SHIP_TOP_PX);
+  };
+  const load = (c, name, my, attempt) => {
+    shipInfo("modele", c, name)
+      .then((m) => (m && m.ctm ? loadShipMesh(m.ctm) : Promise.reject(new Error((m && m.error) || "pas de modèle"))))
+      .then((mesh) => { if (my !== gen) return; picture = holoTop(mesh, SHIP_TOP_PX); shipTops.set(c, picture); node.redraw(); })
+      .catch((err) => {
+        if (my !== gen) return;
+        console.warn("vaisseau vu de dessus indisponible :", err && err.message);
+        if (attempt < SHIP_TOP_RETRY.length) timer = setTimeout(() => { if (my === gen && node.isConnected) load(c, name, my, attempt + 1); }, SHIP_TOP_RETRY[attempt]);
+      });
+  };
+  return { node, update(c, name) {
+    if (c === cls) return;
+    cls = c; gen++;
+    clearTimeout(timer);
+    picture = shipTops.get(c) || null;
+    node.redraw();
+    if (c && !picture) load(c, name || "", gen, 0);
+  } };
+}

@@ -95,11 +95,61 @@ const MODE_SHORT = { INACTIVE: "OFF", FLIGHT: "VOL", COMBAT: "CANONS", TURRET: "
 // État d'une bascule, en un mot.
 const stateWord = (f, s) => ({ on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---", ...f.words }[s]);
 
-// Interrupteur à bascule (« toggle_style » : « bascule ») : un boîtier, et dedans un basculeur qui porte l'icône. En haut allumé, en bas
-// éteint, au milieu en mouvement ou sans état ; le mot est dans la moitié libre. x, y : coin du boîtier ; rend set(état, mot).
-const BASCULE = { w: 38, h: 46 };
-function bascule(parent, glyph, x, y) {
-  const { w, h } = BASCULE, half = h / 2, g = sv("g", { class: "dk-bascule", transform: `translate(${x} ${y})` }, parent);
+// Interrupteur à bascule (« toggle_style » : « bascule », et les rangées) : celui de la marque du thème (BasculeCore), sinon celui de DRCTouch.
+// cx : son milieu, y : son haut ; rend set(état, mot). redraw : refait dans un autre thème (deckSkinChanged).
+function bascule(parent, glyph, cx, y) {
+  const g = sv("g", { class: "dk-bascule" }, parent);
+  let maker = null, set = null, last = null;
+  g.redraw = () => {
+    const now = switchMaker();
+    if (now !== maker) { maker = now; g.replaceChildren(); set = now ? brandSwitch(g, glyph, cx, y, now) : plainSwitch(g, glyph, cx, y); }
+    if (last) set(...last);
+  };
+  g.redraw();
+  return (state, text) => { last = [state, text]; g.dataset.state = state; set(state, text); };
+}
+// Marque du thème affiché, si elle a son interrupteur.
+function switchMaker() {
+  const t = typeof theme !== "undefined" && typeof BasculeCore !== "undefined" && SkinCore.THEMES.find((x) => x.id === theme.shown);
+  return t && BasculeCore.MAKERS.includes(t.code) ? t.code : "";
+}
+// Dégradés de cette marque, dans un svg caché de la page, remplacés quand elle change.
+let switchDefs = null;
+function placeDefs(maker) {
+  if (!switchDefs) document.body.append(switchDefs = sv("svg", { class: "dk-defs", width: 0, height: 0, "aria-hidden": "true" }));
+  if (switchDefs.dataset.maker === maker) return;
+  switchDefs.dataset.maker = maker;
+  switchDefs.replaceChildren();
+  drawNodes(BasculeCore.defs(maker), sv("defs", {}, switchDefs));
+}
+const drawNodes = (nodes, parent) => { for (const [tag, attrs, kids] of nodes) drawNodes(kids || [], sv(tag, attrs, parent)); };
+// Interrupteur d'une marque, dans un cadre de 100 × 84 : refait seulement quand l'état ou le mot change. En mouvement, il garde sa
+// position de départ et clignote ; sans état ou absent du vaisseau, son dessin éteint.
+const BRAND_SCALE = 0.6;
+function brandSwitch(g, glyph, cx, y, maker) {
+  placeDefs(maker);
+  setAttr(g, "transform", `translate(${cx - 50 * BRAND_SCALE} ${y - 1.5}) scale(${BRAND_SCALE})`);
+  const draw = onChange((key) => {
+    const [state, text] = key.split("|"), set = state === "on" || state === "off", moving = state === "deploying" || state === "retracting";
+    const { nodes, icon, word } = BasculeCore.art(maker, state === "on" || state === "retracting" ? "on" : set || moving ? "off" : "nd"), scale = (deckLook() || {}).scale || 1;
+    const body = sv("g", { class: "dk-brand" });
+    drawNodes(nodes, body);
+    const ink = glyph ? svIcon(body, glyph, icon.x, icon.y, icon.size, "").lastChild : sv("circle", { cx: icon.x + icon.size / 2, cy: icon.y + icon.size / 2, r: icon.size / 5 }, body);
+    ink.style.fill = icon.ink;
+    if (!set && !moving) setAttr(ink, "opacity", 0.4);
+    const size = (set ? word.size : 13) * Math.min(1, 1.12 / scale), t = svText(body, word.x, word.y + size * scale * 0.35, size, "dk-state dk-bascule-word");
+    t.wide = true; t.min = 7; t.style.fill = word.ink;
+    if (!set && !moving) setAttr(t, "opacity", 0.75);
+    fitText(t, text, size, 2 * Math.min(word.x, 100 - word.x) - 1);
+    g.replaceChildren(body);
+  });
+  return (state, text) => draw(state + "|" + text);
+}
+// Celui de DRCTouch : un boîtier, et dedans un basculeur qui porte l'icône. En haut allumé, en bas éteint, au milieu en mouvement ou
+// sans état ; le mot est dans la moitié libre.
+function plainSwitch(g, glyph, cx, y) {
+  const w = 38, h = 46, half = h / 2;
+  setAttr(g, "transform", `translate(${cx - w / 2} ${y})`);
   sv("rect", { width: w, height: h, rx: 3.5, class: "dk-bascule-case" }, g);
   const word = svText(g, w / 2, 0, 12, "dk-state dk-bascule-word"), move = sv("g", { class: "dk-bascule-move" }, g);
   word.wide = true; word.min = 6;
@@ -111,14 +161,21 @@ function bascule(parent, glyph, x, y) {
   else sv("circle", { cx: w / 2, cy: half / 2, r: 4, class: "dk-bascule-dot" }, move);
   return (state, text) => {
     const set = state === "on" || state === "off";
-    g.dataset.state = state;
     setAttr(word, "y", state === "on" ? half * 1.5 + 4.3 : state === "off" ? half / 2 + 4.3 : h - 2.6);
     fitText(word, text, set ? 12 : 8, w - 4);
   };
 }
-// Touche avec son interrupteur à bascule : le nom en haut, l'interrupteur dessous.
+// Interrupteur à bascule et son nom dessous, seul dans une touche ou dans une rangée.
 const isBascule = (k) => !!k.settings && k.settings.toggle_style === "bascule";
-function basculeKey(svg, label, glyph) { keyLabel(svg, label); return bascule(svg, glyph, 36 - BASCULE.w / 2, 21.5); }
+function basculeKey(svg, label, glyph) {
+  setAttr(svg, "viewBox", "0 0 78 72");
+  const set = bascule(svg, glyph, 39, 5), name = svText(svg, 39, 65.5, 12, "dk-wide-name");
+  name.wide = true;
+  fitText(name, label, 12, 70);
+  return set;
+}
+// Appui sur une bascule du catalogue : une seule action, ou un cycle (transformation) : sortir si rentré, rentrer sinon.
+const togglePress = (f, state) => (f.toggle ? { button: sdkButton(f.toggle) } : f.cycle ? { button: sdkButton(state === "on" || state === "deploying" ? f.cycle.back : f.cycle.forward) } : null);
 
 // Boîte haute d'un système (bloc Circuit) : icône, niveau estimé et nom à gauche, colonne de segments à droite. Renvoie la fonction qui la
 // redessine : level (LevelsCore.Levels.read), et word à la place du niveau (OFF, N/I, ---) ; elle rend de quoi compléter le nom accessible.
@@ -206,13 +263,11 @@ const KEY_KINDS = {
         fitText(st, w, /[À-Ý]/.test(w) ? 11 : 13, 56); // plus petit avec un accent, qui toucherait le cadre du voyant
       };
     }
-    const hold = k.tap ? holdState(svg, actionLabel(k.tap), k.field, null, true, { height: 72 + low }) : k.hold ? holdState(svg, f.long || f.label, k.hold, DeckCore.toggleGlyph(fieldOf(k.hold) || {}, deck.data.actions)) : null;
+    const hold = k.tap ? holdState(svg, actionLabel(k.tap), k.field, null, true, { width: rocker ? 78 : 72, height: 72 + low }) : k.hold ? holdState(svg, f.long || f.label, k.hold, DeckCore.toggleGlyph(fieldOf(k.hold) || {}, deck.data.actions)) : null;
     let state = "unknown";
     return {
       svg, title: f.long || f.label, danger, sign, long: hold && hold.long,
-      // Bascule : une seule action. Cycle (transformation) : sortir si rentré, rentrer sinon.
-      press: () => (k.tap ? { button: sdkButton(k.tap) } : f.toggle ? { button: sdkButton(f.toggle) }
-        : f.cycle ? { button: sdkButton(state === "on" || state === "deploying" ? f.cycle.back : f.cycle.forward) } : null),
+      press: () => (k.tap ? { button: sdkButton(k.tap) } : togglePress(f, state)),
       update(rc) {
         const s = DeckCore.toggleState(f, DeckCore.read(f, rc));
         state = s;
@@ -709,6 +764,72 @@ const KEY_KINDS = {
     };
   },
 
+  // Contre-mesures restantes (PILOTE, Tablette), à lire : LEURRES et BRUIT, le nom à gauche, le nombre à droite.
+  countermeasures() {
+    const svg = keyFrame("dk-gauge dk-counter");
+    sv("path", { d: "M5 36H67", class: "dk-pair-line" }, svg);
+    const lines = [["decoy", "LEURRES"], ["noise", "BRUIT"]].map(([id, label], i) => {
+      const half = sv("g", { class: "dk-half" }, svg), y = 36 * i, name = svText(half, 5, y + 22, 10, "dk-label"), val = svText(half, 67, y + 25.5, 19.5, "dk-value");
+      setAttr(name, "text-anchor", "start"); setAttr(val, "text-anchor", "end");
+      name.min = 6.4;
+      fitText(name, label, 10, 32);
+      return { id, half, val };
+    });
+    return { svg, title: "Leurres et bruit restants", press: null, update(rc) {
+      const left = DeckCore.countermeasures(rc.values["weapons.countermeasures"]);
+      for (const { id, half, val } of lines) { fitText(val, left[id] === null ? DeckCore.NO_DATA : String(left[id]), 19.5, 27); half.dataset.level = left[id] === 0 ? "danger" : ""; }
+    } };
+  },
+
+  // Écran des boucliers (PILOTE, Tablette), comme celui du jeu : le vaisseau vu de dessus, un arc par face qui se vide de ses bouts vers son
+  // milieu, « + » pour renforcer une face (« raise » : avant, arrière, gauche, droite) et ↻ pour tout remettre à égalité (« reset »).
+  "shield-screen"(k) {
+    const box = el("div", "dk-shields"), stage = el("div", "dk-shields-stage"), svg = keyFrame("dk-shields-svg"), ship = makeShipTop(), W = 522, H = 360;
+    setAttr(svg, "viewBox", `0 0 ${W} ${H}`);
+    const text = (parent, x, y, size, cls) => { const t = svText(parent, x, y, size, cls); t.wide = true; return t; };
+    const key = (x, y, size, title, name) => {
+      const node = el("button", "dk-shields-key"), icon = sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, node);
+      for (const [p, v, of] of [["left", x, W], ["top", y, H], ["width", size, W], ["height", size, H]]) node.style.setProperty(p, ((100 * v) / of).toFixed(3) + "%");
+      node.title = title; setAttr(node, "aria-label", title);
+      return { node, icon, press: () => ({ button: name }) };
+    };
+    const FACE = [["AVANT", "M112,34 Q261,-2 411,34", 228, 66, 283, 38, "avant"], ["ARRIÈRE", "M112,326 Q261,362 411,326", 228, 294, 283, 266, "arrière"],
+      ["GAUCHE", "M36,76 Q-4,180 36,284", 72, 202, 44, 114, "gauche"], ["DROITE", "M487,76 Q527,180 487,284", 451, 202, 423, 114, "droit"]];
+    const faces = FACE.map(([label, d, x, y, kx, ky, word], i) => {
+      const g = sv("g", { class: "dk-shields-face" }, svg);
+      for (const cls of ["edge", "bed"]) sv("path", { d, class: "dk-shields-" + cls }, g);
+      const arc = sv("path", { d, pathLength: 100, class: "dk-shields-fill" }, g), note = sv("g", { class: "dk-shields-note" }, g);
+      fitText(text(note, x, y - 8, 14, "dk-shields-name"), label, 14, 88);
+      const val = text(note, x, y + 18.5, 25, "dk-shields-value"), plus = key(kx, ky, 56, `Bouclier ${word} : renforcer`, (k.raise || [])[i]);
+      sv("path", { d: "M12 4V20M4 12H20" }, plus.icon);
+      return { g, arc, val, plus, word };
+    });
+    const total = sv("g", { class: "dk-shields-total" }, svg), value = text(total, 8, 45, 27, "dk-shields-value"), name = text(total, 8, 19, 13, "dk-shields-name");
+    for (const t of [name, value]) setAttr(t, "text-anchor", "start");
+    fitText(name, "TOTAL", 13, 60);
+    const reset = key(466, 8, 48, "Boucliers : tout remettre à égalité", k.reset);
+    reset.node.style.setProperty("left", "auto"); reset.node.style.setProperty("right", "1.5%"); // garde son coin quand elle fait 44 px sur un petit écran
+    sv("path", { d: "M18.6 8.2A8 8 0 1 0 20 12M19.4 3.4V8.6H14.2" }, reset.icon);
+    const zones = [...faces.map((f) => f.plus), reset], percent = (v) => (v === null ? DeckCore.NO_DATA : Math.round(v * 100) + "%");
+    stage.append(ship.node, svg, ...zones.map((z) => z.node));
+    box.append(stage);
+    return { svg: box, title: "Boucliers", zones, update(rc) {
+      const now = DeckCore.shieldFaces(rc.values["vehicle.shields.faces"]), all = rc.values["vehicle.shields.level"];
+      setAttr(box, "data-faces", now.count);
+      DeckCore.FACES.forEach((id, i) => {
+        const f = faces[i], a = DeckCore.shieldArc(now[id]);
+        setAttr(f.arc, "stroke-dasharray", a.dash); setAttr(f.arc, "stroke-dashoffset", a.offset);
+        setAttr(f.g, "data-level", a.level);
+        fitText(f.val, percent(now[id]), 25, 88);
+        setAttr(f.plus.node, "aria-label", `Bouclier ${f.word} : ${percent(now[id])}, renforcer`);
+      });
+      const level = typeof all === "number" ? Math.max(0, Math.min(1, all)) : now.count === 1 ? now.front : null;
+      fitText(value, percent(level), 27, 78);
+      setAttr(total, "data-level", DeckCore.shieldArc(level).level);
+      ship.update(rc.values["vehicle.class_name"], rc.values["vehicle.name"]);
+    } };
+  },
+
   // Des actions dans un même cadre (TOURELLE 1 à 3), une touche chacune, dessinée comme celles du bloc MODE OP.
   "action-row"(k, ctx) {
     const box = el("div", "dk-actions");
@@ -731,14 +852,12 @@ const KEY_KINDS = {
     const zones = k.fields.map((id) => {
       const own = DeckCore.ACTION_STATE[id], f = own ? { label: actionLabel(id), toggle: id } : fieldOf(id) || {}, node = el("button", "dk-switch"), svg = keyFrame(""), label = f.label || id;
       const glyph = own ? DeckCore.actionGlyph(deck.data.actions, id) : DeckCore.toggleGlyph(f, deck.data.actions);
-      setAttr(svg, "viewBox", "0 0 78 72");
-      const set = bascule(svg, glyph, 39 - BASCULE.w / 2, 5), name = svText(svg, 39, 65.5, 12, "dk-wide-name");
-      name.wide = true;
-      fitText(name, label, 12, 70);
+      const set = basculeKey(svg, label, glyph);
+      let state = "unknown";
       node.append(svg);
       names.push(f.long || label);
-      return { node, press: () => ({ button: sdkButton(f.toggle) }), update(rc) {
-        const s = own ? own.state(rc) : DeckCore.toggleState(f, DeckCore.read(f, rc)), title = `${f.long || label} : ${{ on: "ON", off: "OFF", na: "non installé" }[s] || "état inconnu"}`;
+      return { node, press: () => togglePress(f, state), update(rc) {
+        const s = state = own ? own.state(rc) : DeckCore.toggleState(f, DeckCore.read(f, rc)), title = `${f.long || label} : ${{ on: "ON", off: "OFF", na: "non installé" }[s] || "état inconnu"}`;
         set(s, stateWord(f, s));
         setAttr(node, "aria-label", title); setAttr(node, "title", title); setAttr(node, "aria-pressed", s === "on");
       } };
@@ -843,6 +962,8 @@ function keyNeeds(k) {
     case "power-circuit": return [...[k.field, ...(k.fields || [])].flatMap(f), ...(k.levels ? ["vehicle.class_name"] : [])];
     case "switch-row": return k.fields.flatMap((id) => (DeckCore.ACTION_STATE[id] || {}).needs || f(id));
     case "weapon-rack": return ["weapons", "vehicle.power"];
+    case "countermeasures": return ["weapons.countermeasures"];
+    case "shield-screen": return ["vehicle.shields", "vehicle.class_name", "vehicle.name"];
     case "quantum-drive": return ["vehicle.quantum_travel"];
     case "pilot": return ["actor.state.crime_stat", "actor.state.player_name"];
     case "mission": return ["actor.state.tracked_contract"];

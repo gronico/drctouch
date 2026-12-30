@@ -134,7 +134,7 @@ Toute la page prend l'allure du cockpit de ton vaisseau : couleurs, formes, **po
 
 À bord d'un **Gatac** : violets et lavande, touches à action en hexagone, états allumés cyan clair, voyants penchés à bout clair. À surveiller, un voyant passe au **jaune-orange sur fond brun**.
 
-À bord d'un **Crusader** : écrans ardoise, touches bleu vif, noms en italique, valeurs et jauges bleu très clair, titre en bandeau blanc. À surveiller, un voyant devient **jaune plein**.
+À bord d'un **Crusader** : écrans ardoise, touches bleu vif, noms en italique, valeurs et jauges bleu très clair. À surveiller, un voyant devient **jaune plein**.
 
 À bord d'un **MISC** : gris-brun, touches brun doré avec une barre crème à gauche, valeurs, jauges et états allumés turquoise. À surveiller, un voyant devient **jaune plein**.
 
@@ -149,6 +149,29 @@ Au volant d'un **Greycat** : noir et kaki, touches à trait jaune-orangé et coi
 Au volant d'un **Tumbril** : touches vert olive, écrans bronze doré, valeurs ivoire, jauges et états allumés ivoire doré. À surveiller, un voyant devient **ocre plein**.
 
 Rien ne change de place, de taille ni de nom. Un voyant grave est rouge vif (sauf exceptions ci-dessus), une valeur grave est sur une plaque rouge et le ping automatique est orange. Les commandes dangereuses sont hachurées de rouge, ou de **jaune** chez Banu, Esperia et Vanduul, dont le décor est déjà rouge. Les onglets de test gardent leurs rubans rouges.
+
+**Les interrupteurs de chaque marque** (Tablette). Sur PILOTE et BORD, les interrupteurs à bascule sont ceux du cockpit de la marque. En haut (à droite chez Crusader), le système est allumé ; en bas, éteint ; éteint et grisé, sans donnée ou pas installé. L'icône et le mot (ON, OFF) restent toujours lisibles à côté ou dessus. Le thème DRCTouch garde son interrupteur à lui.
+
+| Marque | Son interrupteur |
+| --- | --- |
+| Anvil | Levier de métal à écrou, sur une plaque noire vissée ; un halo autour de l'icône |
+| Aegis | Bascule noire dans un cadre rouge, qui s'illumine |
+| Argo | Bascule cuivrée entre quatre équerres claires, et un voyant bleu |
+| Consolidated Outland | Palette bleue sur une plaque blanche |
+| Drake | Levier de laiton, et un voyant ambré qui s'allume |
+| Kruger | Bouton rond ; l'arc passe du bas au haut et s'éclaire |
+| Mirai | Lame penchée, qui devient un trait magenta |
+| Origin | Goutte rouge dans un cadre de métal à six côtés |
+| RSI | Bascule noire dans un cadre bleu à huit côtés, trait doré |
+| Banu | Bille au bout de sa tige, dans un hexagone |
+| Gatac | Traits brisés, qui s'ouvrent en losange autour d'un cristal |
+| Crusader | Levier couché qui passe de gauche à droite, dans un anneau lumineux |
+| MISC | Curseur crème sur une plaque dorée, et un voyant turquoise |
+| Esperia | Plaquette qui monte sur une grille, le long d'un arc rouge |
+| Greycat | Grosse touche en deux moitiés ; celle du haut s'éclaire en jaune |
+| Aopoa | Pyramide qui se retourne |
+| Vanduul | Griffe à écailles qui rougeoie |
+| Tumbril | Poignée crantée sur une glissière, et un voyant |
 
 Les polices sont intégrées à DRCTouch : rien n'est téléchargé d'Internet. Ce ne sont pas celles du jeu, mais des polices libres qui leur ressemblent.
 
@@ -168,73 +191,109 @@ Touche à côté du panneau pour le fermer sans rien changer. Ces réglages sont
 
 ![Page PILOTE à bord d'un Anvil](captures/anvil-pilote-tablette.png)
 
+![Page BORD à bord d'un Anvil](captures/anvil-bord-tablette.png)
+
 ![Page PILOTE à bord d'un Anvil, sur un téléphone](captures/anvil-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Aegis](captures/aegis-pilote-tablette.png)
+
+![Page BORD à bord d'un Aegis](captures/aegis-bord-tablette.png)
 
 ![Page PILOTE à bord d'un Aegis, sur un téléphone](captures/aegis-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Argo](captures/argo-pilote-tablette.png)
 
+![Page BORD à bord d'un Argo](captures/argo-bord-tablette.png)
+
 ![Page PILOTE à bord d'un Argo, sur un téléphone](captures/argo-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Consolidated Outland](captures/consolidated-pilote-tablette.png)
+
+![Page BORD à bord d'un Consolidated Outland](captures/consolidated-bord-tablette.png)
 
 ![Page PILOTE à bord d'un Consolidated Outland, sur un téléphone](captures/consolidated-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Drake](captures/drake-pilote-tablette.png)
 
+![Page BORD à bord d'un Drake](captures/drake-bord-tablette.png)
+
 ![Page PILOTE à bord d'un Drake, sur un téléphone](captures/drake-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Kruger](captures/kruger-pilote-tablette.png)
+
+![Page BORD à bord d'un Kruger](captures/kruger-bord-tablette.png)
 
 ![Page PILOTE à bord d'un Kruger, sur un téléphone](captures/kruger-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Mirai](captures/mirai-pilote-tablette.png)
 
+![Page BORD à bord d'un Mirai](captures/mirai-bord-tablette.png)
+
 ![Page PILOTE à bord d'un Mirai, sur un téléphone](captures/mirai-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Origin](captures/origin-pilote-tablette.png)
+
+![Page BORD à bord d'un Origin](captures/origin-bord-tablette.png)
 
 ![Page PILOTE à bord d'un Origin, sur un téléphone](captures/origin-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un RSI](captures/rsi-pilote-tablette.png)
 
+![Page BORD à bord d'un RSI](captures/rsi-bord-tablette.png)
+
 ![Page PILOTE à bord d'un RSI, sur un téléphone](captures/rsi-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Banu](captures/banu-pilote-tablette.png)
+
+![Page BORD à bord d'un Banu](captures/banu-bord-tablette.png)
 
 ![Page PILOTE à bord d'un Banu, sur un téléphone](captures/banu-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Gatac](captures/gatac-pilote-tablette.png)
 
+![Page BORD à bord d'un Gatac](captures/gatac-bord-tablette.png)
+
 ![Page PILOTE à bord d'un Gatac, sur un téléphone](captures/gatac-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Crusader](captures/crusader-pilote-tablette.png)
+
+![Page BORD à bord d'un Crusader](captures/crusader-bord-tablette.png)
 
 ![Page PILOTE à bord d'un Crusader, sur un téléphone](captures/crusader-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un MISC](captures/misc-pilote-tablette.png)
 
+![Page BORD à bord d'un MISC](captures/misc-bord-tablette.png)
+
 ![Page PILOTE à bord d'un MISC, sur un téléphone](captures/misc-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Esperia](captures/esperia-pilote-tablette.png)
+
+![Page BORD à bord d'un Esperia](captures/esperia-bord-tablette.png)
 
 ![Page PILOTE à bord d'un Esperia, sur un téléphone](captures/esperia-pilote-telephone.png)
 
 ![Page PILOTE au volant d'un Greycat](captures/greycat-pilote-tablette.png)
 
+![Page BORD au volant d'un Greycat](captures/greycat-bord-tablette.png)
+
 ![Page PILOTE au volant d'un Greycat, sur un téléphone](captures/greycat-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Aopoa](captures/aopoa-pilote-tablette.png)
+
+![Page BORD à bord d'un Aopoa](captures/aopoa-bord-tablette.png)
 
 ![Page PILOTE à bord d'un Aopoa, sur un téléphone](captures/aopoa-pilote-telephone.png)
 
 ![Page PILOTE à bord d'un Vanduul](captures/vanduul-pilote-tablette.png)
 
+![Page BORD à bord d'un Vanduul](captures/vanduul-bord-tablette.png)
+
 ![Page PILOTE à bord d'un Vanduul, sur un téléphone](captures/vanduul-pilote-telephone.png)
 
 ![Page PILOTE au volant d'un Tumbril](captures/tumbril-pilote-tablette.png)
+
+![Page BORD au volant d'un Tumbril](captures/tumbril-bord-tablette.png)
 
 ![Page PILOTE au volant d'un Tumbril, sur un téléphone](captures/tumbril-pilote-telephone.png)
 
@@ -260,9 +319,9 @@ Sur les pages **Personnage** et **Vaisseau**, touche **Choisir les panneaux**, p
 
 Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les profils de **StarDeck**, le plugin Stream Deck officiel de CIG ([article de présentation](https://robertsspaceindustries.com/en/comm-link/transmission/21500-Introducing-Telemetry-StarDeck), [code source](https://github.com/cig-oss/sc-stardeck-plugin)). Pas besoin de Stream Deck ni du logiciel d'Elgato : tout se passe dans la page, avec la même liaison que les autres onglets. Les touches sont posées directement sur le fond noir de la page : pas de cadre autour du Deck.
 
-**Tablette ou Mobile.** Le Deck a deux présentations, choisies toutes seules d'après l'appareil : **Tablette** (8×4 touches, 8×5 sur BORD et À PIED, et une zone INSTRUMENTS sur PILOTE ; c'est le Stream Deck + XL de StarDeck) et **Mobile** (9×3 touches). Un téléphone, couché ou debout, prend Mobile ; une tablette prend Tablette. La limite est un écran de 600 px de petit côté : ni la rotation, ni le clavier, ni le zoom, ni le plein écran ne la font franchir. Sur un PC, c'est la taille de la fenêtre qui compte : réduite sous 600 px, elle passe à Mobile. Il n'y a rien à régler. La liste des modèles n'apparaît que si tu en ajoutes un toi-même dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
+**Tablette ou Mobile.** Le Deck a deux présentations, choisies toutes seules d'après l'appareil : **Tablette** (8×5 touches sur PILOTE, BORD et À PIED, et une zone INSTRUMENTS sur PILOTE ; c'est le Stream Deck + XL de StarDeck) et **Mobile** (9×3 touches). Un téléphone, couché ou debout, prend Mobile ; une tablette prend Tablette. La limite est un écran de 600 px de petit côté : ni la rotation, ni le clavier, ni le zoom, ni le plein écran ne la font franchir. Sur un PC, c'est la taille de la fenêtre qui compte : réduite sous 600 px, elle passe à Mobile. Il n'y a rien à régler. La liste des modèles n'apparaît que si tu en ajoutes un toi-même dans `deck.json` (voir [Configuration](configuration.md#deckjson--le-mode-deck)).
 
-**Sur un téléphone.** Mobile a les mêmes pages et les mêmes commandes que Tablette, sans la zone INSTRUMENTS : 9×3 touches quand le téléphone est couché, les commandes sous les pouces, les jauges et les voyants au centre. Debout, la grille se replie toute seule en 3×9 : la partie gauche en haut, puis le centre, puis la droite. BORD a une ligne de plus, la zone Mode OP : 9×4 couché, 5×8 debout. La page ouverte reste ouverte quand tu tournes le téléphone. Les réglages qui ne tiennent pas sur BORD (IFCS, stabilité, vent, atterrissage, ravitaillement…) sont dans son dossier **RÉGLAGES**, avec ATC (appui long : ATC CARGO). Sur À PIED, les émotes sont dans le dossier **ÉMOTES** (qui ouvre SIGNES, JOIE, HOSTILE et HUMEUR), le casque VR et le suivi de tête dans le dossier **VR**.
+**Sur un téléphone.** Mobile a les mêmes pages et les mêmes commandes que Tablette, sans la zone INSTRUMENTS, l'écran des boucliers, les contre-mesures ni la liste des armes : 9×3 touches quand le téléphone est couché, les commandes sous les pouces, les jauges et les voyants au centre. Debout, la grille se replie toute seule en 3×9 : la partie gauche en haut, puis le centre, puis la droite. BORD a une ligne de plus, la zone Mode OP : 9×4 couché, 5×8 debout. La page ouverte reste ouverte quand tu tournes le téléphone. Les réglages qui ne tiennent pas sur BORD (IFCS, stabilité, vent, atterrissage, ravitaillement…) sont dans son dossier **RÉGLAGES**, avec ATC (appui long : ATC CARGO). Sur À PIED, les émotes sont dans le dossier **ÉMOTES** (qui ouvre SIGNES, JOIE, HOSTILE et HUMEUR), le casque VR et le suivi de tête dans le dossier **VR**.
 
 **Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes, armes et contrôle de vol du vaisseau), **À PIED** (état du corps, équipement, radio, émotes, casque VR). Les pages MINAGE, RÉCUP et SCAN de StarDeck sont réunies avec BORD, dans sa **zone Mode OP** (plus bas). La page SOCIAL est réunie avec À PIED ; sur Mobile, ses touches de vaisseau sont sur PILOTE et dans RÉGLAGES. Les pages ARMES et IFCS sont réunies avec BORD, qui a 8×5 touches sur Tablette : la zone Mode OP sur la première ligne, plus haute, puis l'énergie (bloc Circuit) et la liste des armes, avec HÉLER et AMARRAGE, les tourelles et un bloc de quatre interrupteurs (RAVITAIL, DÉCOUPLÉ, HUD AVANCÉ, PRÉCISION), et le contrôle de vol en une rangée (G-Safe, proximité, compensations, stabilité…). Chaque onglet de page a son icône : manche de vol (PILOTE), cadran (BORD), silhouette qui marche (À PIED). Les onglets changent de page, et ramènent aussi au Deck depuis Vaisseau ou Diagnostic. Les touches de page de StarDeck (PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL), en double avec eux, sont retirées : Tablette a une colonne de moins, et des touches plus grandes. Une touche **dossier** (émotes de la page À PIED : SIGNES, JOIE, HOSTILE, HUMEUR ; ÉMOTES et VR de la page À PIED et RÉGLAGES de la page BORD sur Mobile) ouvre une sous-page ; sa touche en haut à gauche ramène à la page parente.
 
@@ -295,7 +354,7 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 
 **FOCUS** se règle en glissant le doigt, comme le limiteur sur VITESSE : vers le haut pour augmenter, vers le bas pour diminuer. Le réglage continue tant que tu gardes le doigt, d'autant plus vite qu'il est loin, et s'arrête quand tu le lèves. Un simple appui ne fait rien. La touche l'écrit : SLIDE.
 
-**ATC** est tout en bas à gauche de PILOTE dans tous les modes, et reste là sans énergie. Un appui court demande l'atterrissage ou le décollage ; garde le doigt 0,7 s pour la zone de chargement (ATC CARGO). La touche l'écrit : LONG : CARGO. **PING** est toujours juste à sa droite. **AMARRAGE** et **HÉLER** sont sur BORD (Tablette : à droite d'ÉNERGIE), dans tous les modes ; l'énergie coupée les masque, une tourelle habitée aussi. ATC marche de la même façon sur À PIED (Tablette) et dans RÉGLAGES (Mobile).
+**ATC** est à gauche de PILOTE (4ᵉ rangée sur Tablette, tout en bas sur Mobile) dans tous les modes, et reste là sans énergie. Un appui court demande l'atterrissage ou le décollage ; garde le doigt 0,7 s pour la zone de chargement (ATC CARGO). La touche l'écrit : LONG : CARGO. **PING** est toujours juste à sa droite. **AMARRAGE** et **HÉLER** sont sur BORD (Tablette : à droite d'ÉNERGIE), dans tous les modes ; l'énergie coupée les masque, une tourelle habitée aussi. ATC marche de la même façon sur À PIED (Tablette) et dans RÉGLAGES (Mobile).
 
 La zone change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui.
 
@@ -332,7 +391,10 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | Touche | Ce qu'elle montre | Ce que fait un appui |
 | --- | --- | --- |
 | Action | L'icône de l'action et son nom ; un rond pour les quelques actions sans icône dans StarDeck. Pour une action dangereuse (éjection, sortie d'urgence, autodestruction, larguer la cargaison) : hachures et MAINTENIR | Déclenche l'action du jeu |
-| Interrupteur à bascule (Tablette) | Un basculeur dans son boîtier, avec l'icône de l'action : en haut et allumé, ON dessous ; en bas et éteint, OFF dessus ; au milieu en mouvement (DÉPLOIE, RENTRE), sur un système pas installé (N/I) ou sans donnée (---), ces deux derniers avec un boîtier en pointillé. Sur PILOTE : TRAIN, VTOL, TRANSFO, FEUX, AMPL LUM et ÉNERGIE. Sur BORD, ils sont en blocs (ci-dessous) | Toute la case : bascule le système, d'un appui comme avant. Le basculeur suit le jeu, pas ton doigt. |
+| Interrupteur à bascule (Tablette) | Un basculeur dans son boîtier, avec l'icône de l'action : en haut et allumé, ON dessous ; en bas et éteint, OFF dessus ; au milieu en mouvement (DÉPLOIE, RENTRE), sur un système pas installé (N/I) ou sans donnée (---), ces deux derniers avec un boîtier en pointillé. À bord d'un vaisseau d'une marque connue, c'est l'interrupteur de cette marque ; en mouvement, il clignote sans bouger. Sur PILOTE : ÉNERGIE, seule ; les autres sont en rangées (ci-dessous) | Toute la case : bascule le système, d'un appui comme avant. Le basculeur suit le jeu, pas ton doigt. |
+| Rangée (Tablette, PILOTE, quatre cases) | TRAIN, VTOL, TRANSFO, FEUX et AMPL LUM, cinq interrupteurs à bascule dans un même cadre, le nom dessous | Chaque zone, sur toute la hauteur du bloc : bascule son système. Masquée sans énergie |
+| Contre-mesures (Tablette, PILOTE) | LEURRES et BRUIT : ce qu'il en reste, en rouge à zéro ; un tiret sans donnée | Rien |
+| Écran des boucliers (Tablette, PILOTE, quatre cases sur trois rangées) | Le vaisseau vu de dessus, un arc et un pourcentage par bouclier, et le TOTAL (plus bas : « Les boucliers ») | **+** : renforce ce bouclier. **↻** : remet tout à égalité. Le reste : rien |
 | Rangée (Tablette, BORD, huit cases) | Le contrôle de vol en huit interrupteurs à bascule dans un même cadre, le nom dessous : G-SAFE, RÉGUL, PROX, COMP VNT, COMP GRV, NOYAU, SURFACES et STAB | Chaque zone, sur toute la hauteur du bloc : bascule son système. Masquée dans une tourelle habitée |
 | Bloc de quatre interrupteurs (Tablette, BORD) | RAVITAIL (allumé dans ce mode), DÉCOUPLÉ, HUD AVANCÉ (celui du mode SCM ou NAV en cours) et PRÉCISION | Chaque zone : bascule son système. RAVITAIL passe dans ce mode ; pour en sortir, choisis un autre mode. Masqué dans une tourelle habitée |
 | Bloc des tourelles (Tablette, BORD, trois cases) | TOURELLE 1, 2 et 3 dans un même cadre | Chaque zone : prendre les commandes de cette tourelle |
@@ -355,7 +417,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 
 **Le limiteur de vitesse.** Sur PILOTE, garde le doigt 0,7 s sur **VITESSE** (sur Tablette, tout le centre du bloc de vol), le temps que le contour se remplisse : le limiteur s'allume ou se coupe. Allumé, la touche porte la pastille **LIM**, à côté de la vitesse sur Tablette, dessous sur Mobile. Un appui court ne fait rien ; glisser le doigt de côté hors de la touche annule. Pour le régler, glisse sur **VITESSE** : vers le haut il augmente, vers le bas il diminue. Le réglage continue tant que tu gardes le doigt, même immobile, et sa vitesse dépend de la distance : près du départ, de petits coups espacés ; plus loin, des coups rapprochés ; à une hauteur de touche ou plus, ils s'enchaînent presque sans pause. **LIM +** à **LIM +++** (ou **−**) s'affiche à la place de la pastille pendant le geste. Reviens au point de départ pour arrêter, passe de l'autre côté pour inverser, lève le doigt pour finir. Le jeu ne donne pas la vitesse réglée : la touche ne peut pas l'afficher. Le réglage s'arrête au plus un tiers de seconde après le doigt. Essayé dans le jeu : il réagit bien. Pour aller toujours vite, `"steady": true` dans `slide` (`deck.json`) donne la cadence la plus rapide à toute distance.
 
-**Prêt au vol et énergie.** Une seule touche, **ÉNERGIE** (tout en bas à droite de PILOTE, et BORD sur Tablette). Un appui court prépare le vaisseau au vol. Garde le doigt 0,7 s : l'énergie du vaisseau se coupe ou se rallume. La touche porte le symbole d'alimentation. Le voyant ON/OFF montre l'énergie : il suit les centrales électriques du vaisseau, comme « Vaisseau on/off » sur la page Vaisseau.
+**Prêt au vol et énergie.** Une seule touche, **ÉNERGIE** (sur PILOTE, tout en bas : à droite de QUANTIQUE sur Tablette ; et sur BORD, Tablette). Un appui court prépare le vaisseau au vol. Garde le doigt 0,7 s : l'énergie du vaisseau se coupe ou se rallume. La touche porte le symbole d'alimentation. Le voyant ON/OFF montre l'énergie : il suit les centrales électriques du vaisseau, comme « Vaisseau on/off » sur la page Vaisseau.
 
 **Le niveau d'énergie.** Sur BORD (Tablette), glisse sur ARMES, MOTEURS ou BCL : vers le haut, un cran de plus par segment parcouru ; vers le bas, un cran de moins. Sors par le haut de la boîte : le système passe au maximum ; par le bas, au minimum. Reviens en arrière avant que tout soit parti : le reste est annulé. Lève le doigt : ce qui est dû finit de partir, à huit crans par seconde environ. Un glissé n'allume ni ne coupe jamais un système, et ne fait rien s'il est coupé. Le jeu dit si un système est alimenté, jamais à quel niveau : celui-ci est estimé d'après tes appuis. « ? » et des segments en pointillé : pas encore calé, passe une fois par le haut ou par le bas (« ? +2 » : deux crans de plus qu'au départ). « ≈ 5 » : cinq segments ; au minimum, un système allumé en garde un ; « MAX−2 » : deux sous le maximum. Il se trompe si tu règles l'énergie autrement (au clavier, dans le cockpit, sur un autre appareil), ou si le jeu refuse un cran faute de puissance disponible : repasse par le haut ou par le bas. Il s'oublie avec un autre vaisseau, la Répartition égale ou une page rechargée. Ces réglages passent par le clavier (F5, F6, F7, avec Alt gauche pour diminuer : les touches d'origine du jeu) : Star Citizen doit être au premier plan sur le PC, sinon la page le dit et le niveau ne bouge pas.
 
@@ -365,7 +427,16 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 
 **Le ping automatique.** Un appui court sur **PING** envoie un ping, au relâchement. Garde le doigt 0,7 s, le temps que le contour se remplisse : le PC envoie alors un ping toutes les 3 secondes. La touche passe à l'orange avec la pastille **AUTO**, sur toutes les pages et tous les appareils, et son contour se vide jusqu'au ping suivant. Un nouvel appui long l'arrête ; un appui court envoie toujours un ping en plus. Glisser le doigt hors de la touche annule. Si le jeu refuse un ping (à pied, par exemple), l'automatique reste allumé et réessaie 3 secondes plus tard, sans message ; le dernier résultat est dans **Diagnostic**.
 
-**La zone INSTRUMENTS** (Tablette, page PILOTE). Sous les touches, sur toute la largeur, sept mesures toujours visibles : cap, vitesse verticale, altitude, altitude radar, densité de l'atmosphère, G et G max ; la vitesse est au centre du bloc de vol, en haut. Une mesure que le jeu ne donne pas (l'altitude dans l'espace, par exemple) garde sa place avec un tiret. Elle est là pour être lue : la toucher ne fait rien. Le G max se remet à zéro avec l'action `v_ifcs_reset_gmeter_max`, dans l'onglet **Diagnostic**. Le lieu, la juridiction, la zone et la mission suivie sont dans le bandeau du haut ; le CrimeStat, l'état du jeu et le solde, dans celui du bas ; le voyage quantique, sur la touche QUANTIQUE ; les mesures du jeu (FPS, ping…), dans l'onglet **Diagnostic**.
+**Les boucliers** (Tablette, page PILOTE). En bas à droite, comme sur l'écran SHIELDS du jeu : ton vaisseau vu de dessus, le nez en haut, et autour de lui un arc par bouclier, avec son nom (AVANT, ARRIÈRE, GAUCHE, DROITE) et son pourcentage. Un arc plein est un bouclier plein ; il se vide de ses deux bouts vers son milieu, jusqu'à une petite barre au centre, puis plus rien à zéro. Il passe à l'orange sous 70 % et au rouge sous 25 %.
+
+- **+** renforce ce bouclier, aux dépens des autres, comme le raccourci du jeu ;
+- **↻**, en haut à droite, remet les boucliers à égalité.
+
+Ces touches n'ont pas d'action native : DRCTouch simule les raccourcis du jeu au **pavé numérique**, 8 (avant), 2 (arrière), 4 (gauche), 6 (droite) et 5 (égalité). Star Citizen doit donc être au premier plan, comme pour les autres raccourcis simulés ; si tu as changé ces touches dans le jeu, adapte `shield_front`, `shield_back`, `shield_left`, `shield_right` et `shield_reset` dans `actions.json`. Le jeu ne permet pas de baisser un bouclier : renforce celui d'en face.
+
+Un vaisseau à deux boucliers n'a que l'avant et l'arrière. Avec un seul, tous les arcs montrent le même niveau et il n'y a rien à régler : ni + ni ↻. Sans donnée du jeu, les arcs sont vides et les nombres deviennent des tirets. Le dessin est le modèle 3D officiel de la page Vaisseau ; tant qu'il n'est pas là (sans Internet, comme sur les captures, ou à la première visite d'un vaisseau), une icône le remplace.
+
+**La zone INSTRUMENTS** (Tablette, page PILOTE). Sous les touches, sur toute la largeur, une seule ligne très fine, le nom et la valeur côte à côte. Sept mesures toujours visibles : cap, vitesse verticale, altitude, altitude radar, densité de l'atmosphère, G et G max ; la vitesse est au centre du bloc de vol, en haut. Une mesure que le jeu ne donne pas (l'altitude dans l'espace, par exemple) garde sa place avec un tiret. Elle est là pour être lue : la toucher ne fait rien. Le G max se remet à zéro avec l'action `v_ifcs_reset_gmeter_max`, dans l'onglet **Diagnostic**. Le lieu, la juridiction, la zone et la mission suivie sont dans le bandeau du haut ; le CrimeStat, l'état du jeu et le solde, dans celui du bas ; le voyage quantique, sur la touche QUANTIQUE ; les mesures du jeu (FPS, ping…), dans l'onglet **Diagnostic**.
 
 **Les états du Deck**, comme sur StarDeck :
 

@@ -136,10 +136,10 @@ for (const [name, W, H, n] of SCREENS) {
   }
 }
 
-test("rail d'un iPad : les neuf onglets remplissent la hauteur, Son contre le plein écran", () => {
-  const avail = 700, gap = 4, f = column(avail, 9, gap, 6);
+test("rail d'un iPad : les sept onglets remplissent la hauteur, Son contre le plein écran", () => {
+  const avail = 700, gap = 4, f = column(avail, 7, gap, 4);
   assert.ok(f.h > 64 && f.h < MAX_H, `${f.h} px`);
   assert.equal(f.paired, false);
-  const left = avail - (9 * f.h + 8 * gap);
-  assert.ok(left >= 0 && left < 9, `${left} px de vide sous Son`);
+  const left = avail - (7 * f.h + 6 * gap);
+  assert.ok(left >= 0 && left < 7, `${left} px de vide sous Son`);
 });

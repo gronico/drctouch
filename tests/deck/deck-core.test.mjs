@@ -335,7 +335,7 @@ test("une seule bande sur la page : basse, et la hauteur revient aux touches", (
   assert.equal(D.dialLayout(m, two).low, false);
   assert.ok(D.faceUnits(m, two).down - D.faceUnits(m, one).down > 1);
   const tablette = deck.decks.find((x) => x.id === "tablette"), flight = tablette.pages.find((p) => p.name === "Flight");
-  assert.deepEqual(D.dialLayout(tablette, flight), { knobs: false, low: false, strip: 0.8 }, "zone INSTRUMENTS : une rangée de nombres");
+  assert.deepEqual(D.dialLayout(tablette, flight), { knobs: false, low: false, strip: 0.37 }, "zone INSTRUMENTS : une ligne très fine");
   assert.deepEqual(D.dialLayout(plus, one), D.dialLayout(plus, two), "molettes à boutons : rien ne change");
 });
 
@@ -538,10 +538,10 @@ test("bloc de voyants : noms du cockpit, touche large coupée au bord et ses pla
     const block = p.keys.find((k) => k.kind === "annunciators"), columns = m.fold && p.columns === 3 ? 3 : m.columns;
     assert.equal(block.fields.map((f) => D.lampName(fields[f])).join(" "), "PWR WPN THR SHLD COOL QTM RADR PROX HIT MISL");
     const { span, covered } = D.wideKeys(p.keys, columns, D.zonePlaces(p));
-    const wides = p.keys.filter((k) => k.w > 1); // sur Tablette, le bloc de vol aussi
-    assert.deepEqual(wides.map((k) => k.kind), m.id === "tablette" ? ["flight-core", "annunciators"] : ["annunciators"]);
+    const wides = p.keys.filter((k) => k.w > 1); // sur Tablette, le bloc de vol, la rangée d'interrupteurs et l'écran des boucliers aussi
+    assert.deepEqual(wides.map((k) => k.kind), m.id === "tablette" ? ["flight-core", "annunciators", "switch-row", "shield-screen"] : ["annunciators"]);
     assert.deepEqual([...span], wides.map((k) => [k.x + "," + k.y, k.w]), m.id);
-    assert.equal(covered.size, wides.reduce((n, k) => n + k.w - 1, 0));
+    assert.equal(covered.size, wides.reduce((n, k) => n + k.w * (k.h || 1) - 1, 0));
     assert.ok(!p.keys.some((k) => covered.has(k.x + "," + k.y)), "aucune touche sous le bloc");
   }
   const wide = (k, zone = new Set()) => [...D.wideKeys([k], 8, zone).covered].join(" ");
@@ -628,12 +628,31 @@ test("police d'un habillage : taille d'après la vraie largeur, coupée en derni
   for (const t of ["", null, undefined]) assert.equal(D.fitText(t, 12, 66, look).text, "");
 });
 
-test("logo d'un habillage : deux cases vides voisines en haut de PILOTE, sinon aucun", () => {
+test("boucliers par face : ordre du jeu, deux faces, une seule, rien ; l'arc se vide de ses bouts vers son milieu", () => {
+  const f = (list) => { const s = D.shieldFaces(list); return [s.count, ...D.FACES.map((x) => s[x])]; };
+  assert.deepEqual(f([1, 0.5, 0.25, 0]), [4, 1, 0.5, 0.25, 0], "avant, arrière, gauche, droite");
+  assert.deepEqual(f([0.4, 0.6]), [2, 0.4, 0.6, null, null]); assert.deepEqual(f([0.3]), [1, 0.3, 0.3, 0.3, 0.3], "une seule : tout autour");
+  for (const none of [undefined, null, [], "x"]) assert.deepEqual(f(none), [0, null, null, null, null]);
+  assert.deepEqual(f([1.4, -1, "a", NaN]), [4, 1, 0, null, null], "bornées, ou inconnues");
+  for (const v of [1, 0.8, 0.5, 0.1, 0.01]) { const a = D.shieldArc(v), p = parseFloat(a.dash); assert.ok(Math.abs(-a.offset + p / 2 - 50) < 0.02, v + " : centré"); assert.ok(p >= 3 && p <= 100); }
+  assert.equal(D.shieldArc(0.01).dash, "3 200", "presque vide : une petite barre au centre"); assert.equal(D.shieldArc(0).dash, "0 200"); assert.equal(D.shieldArc(null).dash, "0 200");
+  assert.deepEqual([1, 0.7, 0.696, 0.69, 0.25, 0.24, 0, null].map((v) => D.shieldArc(v).level), ["", "", "", "warning", "warning", "danger", "danger", ""], "seuils sur le nombre affiché");
+});
+
+test("contre-mesures : leurres et bruit restants, null sans donnée", () => {
+  const c = (type, amount) => ({ type, amount });
+  assert.deepEqual(D.countermeasures([c("DECOY", 24), c("NOISE", 2)]), { decoy: 24, noise: 2 });
+  assert.deepEqual(D.countermeasures([c("COUNTERMEASURE_TYPE_DECOY", 0), c("DECOY", 3)]), { decoy: 3, noise: null });
+  for (const none of [undefined, null, [], [null], [c("NOISE", "x")]]) assert.deepEqual(D.countermeasures(none), { decoy: null, noise: null });
+});
+
+test("logo d'un habillage : deux cases vides voisines en haut de PILOTE, plus grand si celles du dessous le sont aussi, sinon aucun", () => {
   const { decks } = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
-  const at = (m, page, more = []) => { const used = new Set([...page.keys.filter((k) => k.y === 0).flatMap((k) => Array.from({ length: k.w || 1 }, (_, i) => k.x + i)), ...more]); return D.logoPlace(page, page.columns || m.columns, (x) => !used.has(x)); };
+  const at = (m, page, more = []) => { const used = new Set([...page.keys.flatMap((k) => Array.from({ length: k.w || 1 }, (_, i) => k.x + i + "," + k.y)), ...more]); return D.logoPlace(page, page.columns || m.columns, (x, y) => !used.has(x + "," + y)); };
   const [tablet] = decks, flight = tablet.pages.find((p) => p.name === "Flight");
-  assert.equal(at(tablet, flight), 4);
-  assert.equal(at(tablet, flight, [5]), null, "une touche prend la place : plus de logo");
+  assert.deepEqual(at(tablet, flight), { x: 4, high: true });
+  assert.deepEqual(at(tablet, flight, ["5,1"]), { x: 4, high: false });
+  assert.equal(at(tablet, flight, ["5,0"]), null, "une touche prend la place : plus de logo");
   assert.equal(at(tablet, tablet.pages.find((p) => p.name === "Ship")), null, "PILOTE seulement");
   assert.equal(D.logoPlace(flight, 3, () => true), null, "téléphone debout");
 });

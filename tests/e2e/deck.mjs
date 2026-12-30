@@ -52,6 +52,7 @@ async function waitFor(f, what, ms = 10000) {
 }
 const keyAt = (p, x, y) => p.locator(`.dk-key[data-x="${x}"][data-y="${y}"]`);
 const keyText = (p, x, y) => keyAt(p, x, y).evaluate((b) => [...b.querySelectorAll("text")].map((t) => t.textContent).join(" | "));
+const PILOTE_KEYS = 21; // PILOTE sur Tablette : ses touches, ses blocs et ses places vides
 const deckPageName = (p) => p.evaluate(() => deck.page);
 
 let browser;
@@ -110,9 +111,9 @@ try {
   if (await page.locator(".dk-model").count()) fail("deck.json livré : aucun choix du modèle attendu");
   const kept = await page.evaluate(() => [localStorage.getItem("drctouch.deck.modele"), localStorage.getItem("drctouch.deck.auto")]);
   if (kept[0] !== null || kept[1] !== "1") fail("ancien choix du modèle : " + JSON.stringify(kept));
-  // 8×4 touches, page PILOT choisie toute seule (siège pilote, mode vol).
+  // 8×5 touches, page PILOT choisie toute seule (siège pilote, mode vol).
   await page.waitForSelector(".dk-key[data-kind]");
-  if ((await page.locator(".dk-key").count()) !== 27) fail("Tablette : 24 cases, le bloc de voyants, le bloc de vol et son centre attendus");
+  if ((await page.locator(".dk-key").count()) !== PILOTE_KEYS) fail("Tablette : cases de PILOTE, " + (await page.locator(".dk-key").count()));
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page PILOTE : aucune touche ne doit doubler un onglet");
   const deckTabs = await page.$$eval("#tabs button.tab-deck", (bs) => bs.map((b) => b.textContent).join(" "));
   if (deckTabs !== "PILOTE BORD À PIED") fail("onglets des pages de la Tablette : " + deckTabs);
@@ -124,11 +125,11 @@ try {
   // on attend la première valeur chiffrée au lieu de lire la touche une seule fois.
   const speed = await waitFor(async () => { const t = /VITESSE \| m\/s \| \d+/.exec(await keyText(page, 0, 0)); return t && t[0]; }, "touche VITESSE chiffrée");
   await waitFor(async () => !(await keyText(page, 0, 0)).includes(speed + " |"), "vitesse qui bouge sur la touche");
-  for (const [x, y, re] of [[0, 0, /BOUCLIER \| \d+% \| COQUE \| 97%.*BOOST \| \d+%.*CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /MODE \| SCM/], [5, 1, /^$/], [5, 2, /^$/], [5, 3, /^$/], [6, 2, /PORTS/], [7, 2, /PORTES/], [7, 0, /QUANTIQUE \| PRÊT/], [6, 1, /ÉJECTION/], [7, 1, /SORTIE/], [0, 3, /ATC \| LONG : CARGO/], [6, 3, /^$/]]) {
+  for (const [x, y, re] of [[0, 0, /BOUCLIER \| \d+% \| COQUE \| 97%.*BOOST \| \d+%.*CARB H2 \| 82% \| CARB QT \| \d+%/], [6, 0, /ÉJECTION/], [7, 0, /SORTIE/], [6, 1, /PORTS/], [7, 1, /PORTES/], [0, 3, /ATC \| LONG : CARGO/], [1, 3, /PING/], [2, 3, /LEURRES \| \d+ \| BRUIT \| \d+/], [3, 3, /^$/], [0, 4, /MODE \| SCM/], [1, 4, /QUANTIQUE \| PRÊT/], [2, 4, /ÉNERGIE/], [3, 4, /^$/]]) {
     await settle(() => keyText(page, x, y), (t) => re.test(t), `touche ${x},${y}`);
   }
   // Bloc de voyants : les dix, allumés, rien de coupé, sur la place prévue, et rien au toucher.
-  const lampBlock = (p, cells, where) => settle(() => p.evaluate(() => { const b = document.querySelector('.dk-key[data-kind="annunciators"]'), r = b.getBoundingClientRect(), k = document.querySelector('.dk-key[data-x="0"][data-y="2"]').offsetWidth;
+  const lampBlock = (p, cells, where) => settle(() => p.evaluate(() => { const b = document.querySelector('.dk-key[data-kind="annunciators"]'), r = b.getBoundingClientRect(), k = document.querySelector('.dk-key[data-kind="master-mode"]').offsetWidth;
     return { names: [...b.querySelectorAll(".dk-lampbox")].map((s) => s.textContent).join(" "), lit: b.querySelectorAll('[data-lamp="nominal"]').length, cut: [...b.querySelectorAll(".dk-lampbox")].some((s) => s.scrollWidth > s.clientWidth),
       wide: (r.width / k - 1) / 1.12 + 1, high: r.height / k, through: !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; }),
   (d) => d.names === "PWR WPN THR SHLD COOL QTM RADR PROX HIT MISL" && d.lit === 10 && !d.cut && Math.abs(d.wide - cells) < 0.05 && Math.abs(d.high - 1) < 0.05 && d.through, where + " : bloc de voyants");
@@ -141,12 +142,12 @@ try {
   await instruments("tablette couchée");
   const still = () => page.$eval(".dk-instruments", (z) => z.outerHTML.replace(/>[^<]*</g, "><").replace(/ long/g, "")), zone = await page.locator(".dk-instruments").boundingBox(), quiet = await still();
   await page.evaluate(() => { window.__out = []; const s = app.ws.send.bind(app.ws); app.ws.send = (m) => { window.__out.push(JSON.parse(m).t); s(m); }; });
-  await page.touchscreen.tap(zone.x + 60, zone.y + 30);
-  await page.mouse.move(zone.x + 60, zone.y + 30); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.move(zone.x + 500, zone.y + 30, { steps: 5 }); await page.mouse.up();
+  await page.touchscreen.tap(zone.x + 60, zone.y + zone.height / 2);
+  await page.mouse.move(zone.x + 60, zone.y + zone.height / 2); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.move(zone.x + 500, zone.y + zone.height / 2, { steps: 5 }); await page.mouse.up();
   if ((await still()) !== quiet || (await deckPageName(page)) !== "Flight" || (await page.evaluate(() => window.__out)).some((t) => t === "press" || t === "mode")) fail("zone INSTRUMENTS : le toucher ne doit rien faire");
   // Mise à jour de toute la page : bien en dessous des 100 ms entre deux envois.
   const upd = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 50; i++) for (const w of app.widgets) w.update(); return (performance.now() - t) / 50; });
-  console.log("mise à jour de la page PILOT (32 touches) :", upd.toFixed(2), "ms");
+  console.log("mise à jour de la page PILOT :", upd.toFixed(2), "ms");
   if (upd > 25) fail("mise à jour du Deck trop lente : " + upd + " ms");
   await page.waitForTimeout(600);
   await page.screenshot({ path: join(shots, "deck-xl-tablette.png") });
@@ -177,8 +178,8 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "Flight", "retour sur PILOTE");
 
   // Interrupteur : GEAR bascule dans le jeu, la touche suit.
-  const gear = keyAt(page, 0, 2);
-  const gearState = () => gear.locator("svg").getAttribute("data-state");
+  const gear = page.locator(".dk-switch").first();
+  const gearState = () => gear.locator(".dk-bascule").getAttribute("data-state");
   const g0 = await settle(gearState, (v) => ["on", "off"].includes(v), "état du train");
   await gear.click();
   await waitFor(async () => (await gearState()) !== g0, "train basculé depuis le Deck");
@@ -191,9 +192,19 @@ try {
   await waitFor(async () => (await limiter()) !== l0, "VITESSE : limiteur basculé par un appui long");
   await holdSpeed(900);
   await waitFor(async () => (await limiter()) === l0, "VITESSE : limiteur remis");
+  // Écran des boucliers : rien de coupé ni de superposé, cinq touches d'au moins 44 px, un bouton chacune ; rien ne part au PC ici.
+  await settle(() => page.evaluate(() => { const r = (x) => x.getBoundingClientRect(), box = r(document.querySelector(".dk-shields")), keys = [...document.querySelectorAll(".dk-shields-key")].map(r);
+    const notes = [...document.querySelectorAll(".dk-shields-note, .dk-shields-total")].map(r), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    return { n: keys.length, small: keys.some((k) => k.width < 44 || k.height < 44), out: [...keys, ...notes].some((k) => k.left < box.left - 1 || k.right > box.right + 1 || k.top < box.top - 1 || k.bottom > box.bottom + 1),
+      over: keys.some((k) => notes.some((n) => hit(k, n))), values: [...document.querySelectorAll(".dk-shields-value")].filter((t) => /^\d+%$/.test(t.textContent)).length }; }),
+  (s) => s.n === 5 && !s.small && !s.out && !s.over && s.values === 5, "écran des boucliers");
+  const shieldKeys = await page.evaluate(async () => { const ws = app.ws, send = ws.send, out = []; ws.send = (m) => { out.push(JSON.parse(m)); };
+    try { for (const b of document.querySelectorAll(".dk-shields-key")) { b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 7 })); b.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 7 })); b.click(); await new Promise((f) => setTimeout(f, 60)); } } finally { ws.send = send; }
+    return out.filter((m) => m.t === "press").map((m) => m.button).join(" "); });
+  if (shieldKeys !== "shield_front shield_back shield_left shield_right shield_reset") fail("écran des boucliers : " + shieldKeys);
   // Mode maître : SCM → NAV (appui NAV/SCM de StarDeck).
-  await keyAt(page, 6, 0).click();
-  await waitFor(async () => /MODE \| NAV/.test(await keyText(page, 6, 0)), "mode maître NAV");
+  await keyAt(page, 0, 4).click();
+  await waitFor(async () => /MODE \| NAV/.test(await keyText(page, 0, 4)), "mode maître NAV");
 
   // Page choisie à la main : elle reste, puis l'automatique reprend au changement de place.
   await page.click('#tabs button[data-deck="Ship"]');
@@ -260,7 +271,7 @@ try {
   await page.evaluate(() => { window.__kept = [...document.querySelectorAll(".dk-key")]; });
   await setMode(page, "mining");
   await page.waitForTimeout(1800);
-  if (!(await page.evaluate(() => window.__kept.length === 27 && window.__kept.every((b) => b.isConnected))) || (await page.locator('[data-zone], .dk-key[data-kind="operator-mode"]').count())) fail("PILOTE : rien ne doit changer avec le mode opérateur");
+  if (!(await page.evaluate((n) => window.__kept.length === n && window.__kept.every((b) => b.isConnected), PILOTE_KEYS)) || (await page.locator('[data-zone], .dk-key[data-kind="operator-mode"]').count())) fail("PILOTE : rien ne doit changer avec le mode opérateur");
   if (!/ATC \| LONG : CARGO/.test(await keyText(page, 0, 3)) || !/PING/.test(await keyText(page, 1, 3))) fail("PILOTE en minage : ATC et PING doivent rester");
   await page.click('#tabs button[data-deck="Ship"]');
   await waitFor(async () => (await zoneMode(page)) === "MINING", "retour sur BORD : rangée Mode OP sur le minage", 5000);
@@ -319,8 +330,8 @@ try {
   if (await keyAt(page, 5, 4).evaluate((b) => b.classList.contains("holding"))) fail("SORTIE : aucun appui long attendu");
   // Commande protégée (ÉJECTION, sur PILOTE) : appui long (barre qui se remplit), relâcher annule.
   await page.click('#tabs button[data-deck="Flight"]');
-  const exit = keyAt(page, 6, 1);
-  await settle(() => keyText(page, 6, 1), (t) => /ÉJECTION/.test(t) && /MAINTENIR/.test(t), "touche ÉJECTION");
+  const exit = keyAt(page, 6, 0);
+  await settle(() => keyText(page, 6, 0), (t) => /ÉJECTION/.test(t) && /MAINTENIR/.test(t), "touche ÉJECTION");
   const box = await exit.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -378,7 +389,7 @@ try {
   await settle(strip("encoder-pilot"), (t) => /Testeur/.test(t) && /1,284,355 aUEC/.test(t), "molette pilote");
   await settle(() => op.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.left < -1; }), (spill) => !spill, "la façade déborde de l'écran");
   await op.selectOption(".dk-model", "");
-  await waitFor(async () => (await op.locator(".dk-key").count()) === 27, "Automatique : retour sur la Tablette");
+  await waitFor(async () => (await op.locator(".dk-key").count()) === PILOTE_KEYS, "Automatique : retour sur la Tablette");
   // Une page de la Tablette avec une seule bande : basse, onglets de 44 px et valeurs sur la même ligne, rien de coupé.
   const lowStrip = (where) => settle(() => op.evaluate(() => { const r = (e) => e.getBoundingClientRect(), s = r(document.querySelector(".dk-strip")), tabs = [...document.querySelectorAll(".dk-tab")].map(r), lines = [...document.querySelectorAll(".dk-line")].map(r);
     return { n: document.querySelectorAll(".dk-dial").length, h: s.height, touch: Math.min(...tabs.map((t) => Math.min(t.width, t.height))), lines: lines.length,
@@ -522,7 +533,7 @@ try {
       await ap.screenshot({ path: join(shots, `${skin}-pilote-${name}.png`) });
       if (name === "tablette") {
         await ap.click('#tabs button[data-deck="Ship"]');
-        await settle(() => ap.locator(".dk-rack-row").count(), (n) => n > 0, skin + " : page BORD");
+        await settle(() => ap.locator(".dk-rack-line:not([hidden])").count(), (n) => n > 0, skin + " : page BORD");
         if ((await skinOf(ap)) !== skin) fail("l'habillage doit rester en changeant de page");
         await ap.waitForTimeout(500);
         await ap.screenshot({ path: join(shots, skin + "-bord-tablette.png") });

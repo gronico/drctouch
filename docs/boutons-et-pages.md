@@ -148,13 +148,18 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 | `shields_down` | Boucliers − | — | touches `LAlt+F7` |  |
 | `shields_max` | Boucliers max | — | touches `F7` | touche tenue 800 ms |
 | `shields_min` | Boucliers min | — | touches `LAlt+F7` | touche tenue 800 ms |
+| `shield_front` | Bouclier avant + | — | touches `Num8` |  |
+| `shield_back` | Bouclier arrière + | — | touches `Num2` |  |
+| `shield_left` | Bouclier gauche + | — | touches `Num4` |  |
+| `shield_right` | Bouclier droit + | — | touches `Num6` |  |
+| `shield_reset` | Boucliers à égalité | — | touches `Num5` |  |
 | `power_reset` | Répartition égale | — | touches `F8` |  |
 | `power_throttle_up` | Puissance + | — | touches `F10` |  |
 | `power_throttle_down` | Puissance − | — | touches `F9` |  |
 
 ## Deck
 
-Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Personnage, Vaisseau, Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 2 modèles (Tablette et Mobile), pages PILOTE, BORD (avec les commandes d'armes et d'IFCS), À PIED (avec les touches de SOCIAL), zone Mode OP de BORD (MODE OP, puis les touches de visée, de minage, de récupération ou de scan selon le mode opérateur ; sur Tablette, un bloc à onglets), bloc Circuit de BORD (ÉNERGIE, BCL, MOTEURS, ARMES) sur Tablette, les dix voyants d'alerte en un bloc sur PILOTE, dossiers d'émotes et, sur Mobile, dossiers RÉGLAGES de BORD, ÉMOTES et VR d'À PIED, libellés traduits en français (`scripts/stardeck-fr.json`), 258 touches en tout, zone Mode OP comprise, chaque bloc compté pour une (celles qui doublaient les onglets sont retirées). Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
+Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Personnage, Vaisseau, Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 2 modèles (Tablette et Mobile), pages PILOTE, BORD (avec les commandes d'armes et d'IFCS), À PIED (avec les touches de SOCIAL), zone Mode OP de BORD (MODE OP, puis les touches de visée, de minage, de récupération ou de scan selon le mode opérateur ; sur Tablette, un bloc à onglets), bloc Circuit de BORD (ÉNERGIE, BCL, MOTEURS, ARMES) sur Tablette, les dix voyants d'alerte en un bloc sur PILOTE, et sur Tablette sa rangée d'interrupteurs, l'écran des boucliers et les contre-mesures, dossiers d'émotes et, sur Mobile, dossiers RÉGLAGES de BORD, ÉMOTES et VR d'À PIED, libellés traduits en français (`scripts/stardeck-fr.json`), 245 touches en tout, zone Mode OP comprise, chaque bloc compté pour une (celles qui doublaient les onglets sont retirées). Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
 
 ## Son
 

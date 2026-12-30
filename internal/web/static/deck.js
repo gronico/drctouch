@@ -280,7 +280,7 @@ function deckNoPower() {
 
 // Une touche de la grille ; live : ce qui se redessine, { r, k, needs, clock }, null pour une place vide.
 function deckKey(k, x, y, ctx) {
-  const group = !!k && ["annunciators", "flight-core", "mode-tabs", "power-circuit", "switch-row", "action-row", "weapon-rack"].includes(k.kind); // pas un bouton : à lire, ou un bloc qui a ses zones à toucher (zones)
+  const group = !!k && ["annunciators", "flight-core", "mode-tabs", "power-circuit", "switch-row", "action-row", "weapon-rack", "shield-screen"].includes(k.kind); // pas un bouton : à lire, ou un bloc qui a ses zones à toucher (zones)
   const b = el(group ? "div" : "button", "dk-key");
   if (ctx.draw) b.dataset.slot = x; else { b.dataset.x = x; b.dataset.y = y; } // slot : place dans un bloc
   const make = k && KEY_KINDS[ctx.draw || k.kind]; // draw : un autre dessin pour la touche, dans un bloc
@@ -340,12 +340,12 @@ function deckKeys(m, page) {
     return true;
   };
   // Décor des habillages (themes.css), à regarder, jamais à toucher : il s'efface quand un mode met ses touches à sa place.
-  const place = DeckCore.logoPlace(page, columns, (x) => !covered.has(x + ",0") && !page.keys.some((k) => k.x === x && k.y === 0));
+  const place = DeckCore.logoPlace(page, columns, (x, y) => y < rows && !covered.has(x + "," + y) && !page.keys.some((k) => k.x === x && k.y === y));
   const logo = place === null ? null : el("span", "dk-logo");
-  if (logo) setAttr(logo, "aria-hidden", "true");
+  if (logo) { setAttr(logo, "aria-hidden", "true"); logo.classList.toggle("high", place.high); }
   const drawLogo = () => {
     if (!logo) return;
-    const b = cells.get(place + ",0"), show = !b.k && !cells.get(place + 1 + ",0").k;
+    const b = cells.get(place.x + ",0"), show = !b.k && !cells.get(place.x + 1 + ",0").k;
     b.b.classList.toggle("has-logo", show);
     if (show) b.b.append(logo); else logo.remove();
   };

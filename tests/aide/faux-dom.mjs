@@ -70,6 +70,7 @@ export class Node {
     for (const n of list) { if (n.parentNode) n.parentNode.childNodes = n.parentNode.childNodes.filter((x) => x !== n); n.parentNode = this; }
     this.childNodes.splice(at, 0, ...list);
   }
+  get lastChild() { return this.childNodes.at(-1) || null; }
   append(...nodes) { this.insert(nodes, this.childNodes.length); }
   prepend(...nodes) { this.insert(nodes, 0); }
   insertBefore(n, ref) { this.insert([n], this.childNodes.indexOf(ref)); return n; }

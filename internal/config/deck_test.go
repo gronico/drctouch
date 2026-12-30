@@ -68,7 +68,8 @@ type deckKey struct {
 	Fields              []string                 // bloc de voyants, Circuit, rangée d'interrupteurs
 	Actions             []string                 // bloc d'actions (tourelles)
 	Levels              []map[string]string      // Circuit : boutons d'actions.json qui règlent le niveau de chaque système
-	Reset               string                   // Circuit : le bouton qui remet les niveaux à égalité
+	Raise               []string                 // écran des boucliers : le bouton qui renforce chaque face
+	Reset               string                   // Circuit, écran des boucliers : le bouton qui remet tout à égalité
 	Gauges              []struct{ Field string } // plusieurs jauges dans une touche
 	Settings            map[string]any
 	Keys                []deckKey            // bloc MODE OP : ses touches sans mode (la visée), x compté dans le bloc
@@ -127,7 +128,7 @@ func loadDeck(t testing.TB) deckFile {
 var deckKinds = map[string]bool{
 	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
 	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
-	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "mode-tabs": true, "power-circuit": true, "switch-row": true, "action-row": true, "weapon-rack": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
+	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "mode-tabs": true, "power-circuit": true, "switch-row": true, "shield-screen": true, "countermeasures": true, "action-row": true, "weapon-rack": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
 }
 
 // Molettes que deck.js sait dessiner.
@@ -390,7 +391,7 @@ func TestDeckMobile(t *testing.T) {
 		}
 	}
 	for id := range keys["tablette"] {
-		if !keys["mobile"][id] && id != "weapon-rack" { // la liste des armes n'est que sur la Tablette
+		if !keys["mobile"][id] && !slices.Contains([]string{"weapon-rack", "shield-screen", "countermeasures"}, id) { // la liste des armes, l'écran des boucliers et les contre-mesures ne sont que sur la Tablette
 			t.Errorf("%s : sur la Tablette, absent de Mobile", id)
 		}
 	}
@@ -475,9 +476,8 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, PORTS et PORTES au bout. BORD : rangées 2 et 3 dans l'ordre voulu, « . » pour une place vide ; la 1re est au bloc MODE OP, la 4e et la 5e ont des blocs (TestDeckSwitchRow).
+		// PILOTE : TestDeckPilotTablet. BORD : rangées 2 et 3 dans l'ordre voulu, « . » pour une place vide ; la 1re est au bloc MODE OP, la 4e et la 5e ont des blocs (TestDeckSwitchRow).
 		for _, p := range m.Pages {
-			want := map[string]string{"Flight": "gear vtol transformation lights light_amp . v_toggle_all_portlocks doors_open"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
@@ -501,17 +501,6 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 			}
 			if p.Name == "Ship" && (len(p.Keys) != 11 || len(places) != 11 || slices.Contains(where["g_current"], "Ship")) {
 				t.Errorf("BORD : %d touches à %d places, 11 attendues sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
-			}
-			for x, id := range strings.Fields(want) {
-				if id == "." { // place laissée vide
-					if places[[2]int{x, 2}] {
-						t.Errorf("%s : %d,2 doit rester vide", p.Name, x)
-					}
-					continue
-				}
-				if !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.Y == 2 && k.X == x && k.id() == id }) {
-					t.Errorf("%s : %s attendu en %d,2", p.Name, id, x)
-				}
 			}
 		}
 	}
@@ -645,7 +634,7 @@ func TestDeckBascules(t *testing.T) {
 			}
 		}
 	}
-	if !maps.Equal(n, map[string]int{"tablette Flight": 6}) {
+	if !maps.Equal(n, map[string]int{"tablette Flight": 1}) {
 		t.Errorf("interrupteurs à bascule : %v", n)
 	}
 }
@@ -654,6 +643,7 @@ func TestDeckBascules(t *testing.T) {
 // bloc, plus en touches séparées. Mobile garde les siennes.
 func TestDeckSwitchRow(t *testing.T) {
 	want := map[string]string{
+		"switch-row 0,2 4": "gear vtol transformation lights light_amp", // PILOTE
 		"action-row 0,3 3": "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3",
 		"switch-row 3,3 4": "v_set_refuel_mode ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp",
 		"switch-row 0,4 8": "ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
@@ -669,12 +659,12 @@ func TestDeckSwitchRow(t *testing.T) {
 				if k.Kind != "switch-row" && k.Kind != "action-row" {
 					continue
 				}
-				if m.ID != "tablette" || p.Name != "Ship" {
+				if m.ID != "tablette" || p.Name != "Ship" && (p.Name != "Flight" || k.Y != 2) {
 					t.Errorf("%s/%s : bloc %+v", m.ID, p.Name, k)
 				}
 				got[fmt.Sprintf("%s %d,%d %d", k.Kind, k.X, k.Y, k.W)] = strings.Join(append(k.Fields, k.Actions...), " ")
 				for _, f := range k.Fields {
-					if d.Fields[f].Toggle == "" && f != "v_set_refuel_mode" && f != "v_flight_advanced_hud_toggle" { // ces deux-là : DeckCore.ACTION_STATE
+					if d.Fields[f].Toggle == "" && d.Fields[f].Cycle == nil && f != "v_set_refuel_mode" && f != "v_flight_advanced_hud_toggle" { // ces deux-là : DeckCore.ACTION_STATE
 						t.Errorf("rangée : %s sans bascule", f)
 					}
 				}
@@ -682,7 +672,7 @@ func TestDeckSwitchRow(t *testing.T) {
 		}
 	}
 	if !maps.Equal(got, want) {
-		t.Errorf("blocs de BORD : %v", got)
+		t.Errorf("rangées de PILOTE et de BORD : %v", got)
 	}
 }
 
@@ -771,11 +761,11 @@ func TestDeckLampBlock(t *testing.T) {
 				shown, cells := map[[2]int]string{}, 0
 				for _, k := range append(slices.Clone(p.Keys), p.Modes[mode]...) {
 					shown[[2]int{k.X, k.Y}] = k.id() // la touche du mode remplace celle de PILOTE
-					cells += max(k.W, 1)
+					cells += max(k.W, 1) * max(k.H, 1)
 				}
-				free := map[string]int{"tablette": 10, "mobile": 8}[m.ID] // MODE OP, AMARRAGE et HÉLER (sur BORD), PRÉCISION (Tablette, sur BORD), JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette), RÉGUL (sur BORD), ATC CARGO (sur ATC)
-				if mode == "" && cells != m.Columns*m.Rows-free {
-					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows-free)
+				free := map[string]int{"tablette": 6, "mobile": 8}[m.ID] // Tablette : le logo de la marque (4) et deux places libres. Mobile : MODE OP, AMARRAGE et HÉLER (sur BORD), JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette), RÉGUL (sur BORD), ATC CARGO (sur ATC)
+				if all := cmp.Or(p.Columns, m.Columns) * cmp.Or(p.Rows, m.Rows); mode == "" && cells != all-free {
+					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, all-free)
 				}
 				seen := map[string]bool{}
 				for _, id := range shown {
@@ -789,7 +779,67 @@ func TestDeckLampBlock(t *testing.T) {
 	}
 }
 
-// PILOTE sur Tablette : QUANTIQUE en haut à droite, SORTIE dessous, ÉJECTION, protégée, sous MODE et seulement là.
+// PILOTE sur Tablette : cinq rangées, à leur place (« . » : place vide, ou sous une touche large). En haut au milieu, quatre places vides pour
+// le logo de la marque. Mobile n'a ni rangée d'interrupteurs, ni écran des boucliers, ni contre-mesures.
+func TestDeckPilotTablet(t *testing.T) {
+	want := []string{
+		"shields+hull+h2_fuel+qt_fuel . . . . . v_eject v_emergency_exit",
+		"annunciators . . . . . v_toggle_all_portlocks doors_open",
+		"switch-row . . . shield-screen . . .",
+		"v_atc_request v_invoke_ping countermeasures . . . . .",
+		"master-mode quantum-drive pwr_all . . . . .",
+	}
+	raw, err := defaults.ReadFile("defaults/actions.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Buttons map[string]struct{ Native, Keys, Mode, Protect string }
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range loadDeck(t).Decks {
+		p := m.Pages[slices.IndexFunc(m.Pages, func(p deckPage) bool { return p.Name == "Flight" })]
+		if m.ID != "tablette" {
+			if slices.ContainsFunc(p.Keys, func(k deckKey) bool {
+				return slices.Contains([]string{"switch-row", "shield-screen", "countermeasures"}, k.Kind)
+			}) {
+				t.Errorf("%s : PILOTE garde ses touches", m.ID)
+			}
+			continue
+		}
+		if p.Columns != 8 || p.Rows != len(want) {
+			t.Fatalf("PILOTE : %d×%d", p.Columns, p.Rows)
+		}
+		got := make([][]string, len(want))
+		for y := range got {
+			got[y] = slices.Repeat([]string{"."}, 8)
+		}
+		for _, k := range p.Keys {
+			got[k.Y][k.X] = k.id()
+			if k.Kind != "shield-screen" {
+				continue
+			}
+			if k.W != 4 || k.H != 3 || k.Reset != "shield_reset" || !slices.Equal(k.Raise, []string{"shield_front", "shield_back", "shield_left", "shield_right"}) {
+				t.Errorf("écran des boucliers : %+v", k)
+			}
+			// Raccourcis du jeu, au pavé numérique : un appui simple, jamais une touche libre.
+			for id, keys := range map[string]string{"shield_front": "Num8", "shield_back": "Num2", "shield_left": "Num4", "shield_right": "Num6", "shield_reset": "Num5"} {
+				if b := doc.Buttons[id]; b.Keys != keys || b.Native != "" || b.Mode != "" || b.Protect != "" {
+					t.Errorf("actions.json : %s : %+v", id, b)
+				}
+			}
+		}
+		for y, row := range want {
+			if line := strings.Join(got[y], " "); line != row {
+				t.Errorf("PILOTE, rangée %d : %s, attendu %s", y+1, line, row)
+			}
+		}
+	}
+}
+
+// PILOTE sur Tablette : ÉJECTION, protégée, seulement là.
 // RÉGUL n'est que sur BORD. G-SAFE n'est que sur BORD.
 func TestDeckPilotEject(t *testing.T) {
 	for _, m := range loadDeck(t).Decks {
@@ -824,7 +874,7 @@ func TestDeckPilotEject(t *testing.T) {
 			}
 			continue
 		}
-		for place, id := range map[[2]int]string{{7, 0}: "quantum-drive", {7, 1}: "v_emergency_exit", {6, 3}: "", {4, 1}: "", {5, 1}: "", {0, 0}: "shields+hull+h2_fuel+qt_fuel", {5, 3}: "", {6, 1}: "v_eject"} {
+		for place, id := range map[[2]int]string{{6, 0}: "v_eject", {7, 0}: "v_emergency_exit"} {
 			if got := at["Flight"][place]; got != id {
 				t.Errorf("PILOTE %v : %s, attendu %s", place, got, id)
 			}
@@ -1118,7 +1168,7 @@ func TestDoorLocksRemoved(t *testing.T) {
 			}
 		}
 		for place, id := range map[string]map[string]string{
-			"tablette": {"Flight 5,2": "", "Ship 5,2": "v_toggle_docking_request", "Ship 4,2": "v_target_hail", "Ship 7,3": "v_emergency_exit", "Ship 6,2": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 6,2": "v_toggle_all_portlocks", "Flight 7,2": "doors_open"},
+			"tablette": {"Ship 5,2": "v_toggle_docking_request", "Ship 4,2": "v_target_hail", "Ship 7,3": "v_emergency_exit", "Ship 6,2": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 6,1": "v_toggle_all_portlocks", "Flight 7,1": "doors_open"},
 			"mobile":   {"Ship 0,3": "pwr_weapons", "Ship 1,3": "pwr_engines", "Ship 2,3": "pwr_shields", "Ship 3,3": "Settings", "Ship 7,3": "v_toggle_docking_request", "Ship 8,3": "v_target_hail", "Settings 3,1": "", "Settings 4,1": "", "Ship 1,1": "doors_open", "Ship 2,1": "", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
 		}[m.ID] {
 			if at[place] != id {
@@ -1168,7 +1218,7 @@ func TestDeckBoost(t *testing.T) {
 }
 
 // Prêt au vol et énergie en une touche, ÉNERGIE : appui court v_flightready, appui long v_power_toggle, état des centrales. Plus de
-// touche ÉNERGIE à part, ni de prêt au vol sans énergie. Sur PILOTE, tout en bas à droite.
+// touche ÉNERGIE à part, ni de prêt au vol sans énergie. Sur PILOTE, dans la dernière rangée.
 func TestDeckFlightReadyPower(t *testing.T) {
 	d := loadDeck(t)
 	if f := d.Fields["pwr_all"]; f.Path != "vehicle.power.powerplants" || f.Extract != "" || f.Toggle != "v_power_toggle" {
@@ -1186,7 +1236,7 @@ func TestDeckFlightReadyPower(t *testing.T) {
 				}
 			}
 		}
-		if want := map[string][]string{"tablette": {"Flight 7,3", "Ship 0,1"}, "mobile": {"Flight 8,2"}}[m.ID]; !slices.Equal(got, want) {
+		if want := map[string][]string{"tablette": {"Flight 2,4", "Ship 0,1"}, "mobile": {"Flight 8,2"}}[m.ID]; !slices.Equal(got, want) {
 			t.Errorf("%s : %q, attendu %q", m.ID, got, want)
 		}
 	}

@@ -182,6 +182,7 @@ var previousDefaults = map[string][]string{
 		"7368497812a12b75b06bd9438b0111928d5d8c6cc3efa4e873be39d26133bfd4", // develop 6acb1f4 (raccourci Alt droit + K)
 		"9e803ffebc581fffe32da9588cbafb531af19c0f39d45a7c6aa13d615991f179", // develop 38b2169 (Précision sous le nom ESP)
 		"fcd75f5e52c864a914e855b7449cca86838fc4c3f442da085677041acae1fcb6", // develop 2b34994 (avant Boost)
+		"3db0229f3acfac4dd39eb137c34f7b9e10a49e0ec04cb1cd90e89aedfe2a3560", // develop 192974c à 5d21774 (avant les boucliers par face)
 	},
 	"layout.json": {
 		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1
@@ -278,6 +279,7 @@ var previousDefaults = map[string][]string{
 		"c1a856e4c0502d2fd682e3db784700b4a6cee1cba384605268c20892779a1c2d", // develop 211f4af (BORD, Tablette : bloc Circuit sans niveaux)
 		"3b210b86115d3c01eceee6f031ea04fd2630588fdb9516379b781d0d40610fba", // develop 54f243f (BORD, Tablette : bloc Circuit sur une rangée, vide sous le bloc MODE OP)
 		"75a66f4eee422f53cc1d11b471b5a130778602a4da487f9d768b2635b0bedbf0", // develop eeeb8a6 (BORD, Tablette : pas de liste d'armes, quatre places vides)
+		"379294ff27d07853266ba8bfc893794832bbad7957da36e02e7e6fb0d7669fb0", // develop 9e20dea (PILOTE en quatre rangées)
 	},
 }
 

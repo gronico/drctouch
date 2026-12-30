@@ -17,7 +17,11 @@ const page = {
   DeckCore: require("../../internal/web/static/deck-core.js"), LevelsCore: require("../../internal/web/static/levels-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
   app: { link: { state: "connected" }, hello: { device: {}, buttons: {} }, modes: {} }, LINK_TEXT: {}, deckData: data,
 };
-const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], page, `const deck = { data: deckData, dialTabs: {}, history: new Map() };
+// Vaisseau vu de dessus (ship.js, testé dans tests/vaisseau) : ici, ce que l'écran des boucliers lui donne.
+const tops = [];
+const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], { ...page, tops }, `
+function makeShipTop() { const seen = []; tops.push(seen); return { node: el("div", "dk-shields-ship"), update(c, n) { if (c + n !== seen[0]) seen[0] = c + n; } }; }
+const deck = { data: deckData, dialTabs: {}, history: new Map() };
 const { ENUM_FR } = WidgetsCore;
 function render() {} // app.js
 function onPointerEnd() {} // buttons.js : les appuis ne sont pas testés ici
@@ -135,8 +139,8 @@ const made = deckKeys(model, open);
   assert.deepEqual(seen, { "tablette, Ship": "action-row gauge-pair mode-tabs v_emergency_exit v_self_destruct weapon-rack", "mobile, Ship": "folder operator-mode v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back gauge-pair" });
 });
 
-test("sans énergie : huit touches de PILOTE, et la rangée Mode OP, la liste des armes, AMARRAGE et HÉLER de BORD masquées, le reste et ÉNERGIE en place", () => {
-  const HIDDEN = ["gear", "vtol", "transformation", "lights", "light_amp", "v_invoke_ping", "master-mode", "quantum-drive"].sort();
+test("sans énergie : la rangée d'interrupteurs, PING, MODE et QUANTIQUE de PILOTE, et la rangée Mode OP, la liste des armes, AMARRAGE et HÉLER de BORD masquées, le reste et ÉNERGIE en place", () => {
+  const HIDDEN = ["gear", "vtol", "transformation", "lights", "light_amp", "v_invoke_ping", "master-mode", "quantum-drive", "switch-row"].sort();
   const ROW = ["mode-tabs", "weapon-rack", "operator-mode", "v_target_hail", "v_toggle_docking_request", ...Object.keys(page.DeckCore.ONLY_IN)].sort();
   const id = (k) => k.game_action || k.field || k.kind;
   for (const model of data.decks) for (const open of model.pages) {
@@ -157,7 +161,7 @@ const made = deckKeys(model, open);
     const gone = open.name === "Ship" ? ROW : HIDDEN;
     const off = keys();
     assert.equal(all.filter((k) => !off.includes(k)).join(" "), gone.filter((k) => all.includes(k)).join(" "), where);
-    assert.ok(open.name === "Ship" ? all.filter((k) => ROW.includes(k)).length === (model.id === "tablette" ? 11 : 10) : all.filter((k) => HIDDEN.includes(k)).length === 8 && g.keys.some((x) => x.k.tap === "v_flightready"), where + " : ÉNERGIE rallume");
+    assert.ok(open.name === "Ship" ? all.filter((k) => ROW.includes(k)).length === (model.id === "tablette" ? 11 : 10) : all.filter((k) => HIDDEN.includes(k)).length === (model.id === "tablette" ? 4 : 8) && g.keys.some((x) => x.k.tap === "v_flightready"), where + " : ÉNERGIE rallume");
     g.step(false, "MINING"); assert.deepEqual(keys(), off, where + " : pas de touche de minage sans énergie");
     g.step(true, "MINING"); if (open.name === "Flight") assert.deepEqual(keys(), all, where + " : le mode n'y change rien"); else assert.ok(keys().includes("v_mining_use_consumable1") && keys().includes(model.id === "tablette" ? "mode-tabs" : "operator-mode"), where + " : le minage revient avec l'énergie");
   }
@@ -428,8 +432,8 @@ test("bloc Circuit sur une rangée (deck.json personnalisé) : sans segments, le
 
 test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa propre action, position et mot d'après le jeu", () => {
   const all = allKeys.filter((x) => x.k.kind === "switch-row");
-  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Ship", 4], ["tablette", "Ship", 8]]);
-  const { k, ctx } = all[1], r = KEY_KINDS[k.kind](k, ctx), F = data.fields, S = "vehicle.flight.settings.";
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Flight", 4], ["tablette", "Ship", 4], ["tablette", "Ship", 8]]);
+  const { k, ctx } = all[2], r = KEY_KINDS[k.kind](k, ctx), F = data.fields, S = "vehicle.flight.settings.";
   assert.equal(r.zones.length, 8); assert.ok(!r.press && !r.long, "le bloc lui-même ne fait rien");
   assert.deepEqual(r.zones.map((z) => z.press().button), k.fields.map((f) => "sdk:" + F[f].toggle)); assert.equal(new Set(r.zones.map((z) => z.press().button)).size, 8);
   assert.ok(r.zones.every((z) => !z.long && !z.slide));
@@ -447,7 +451,7 @@ test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa pr
 });
 
 test("bloc des quatre interrupteurs : RAVITAIL et HUD AVANCÉ y lisent leur état ailleurs, DÉCOUPLÉ et PRÉCISION le leur", () => {
-  const { k, ctx } = allKeys.find((x) => x.k.kind === "switch-row" && x.k.w === 4), r = KEY_KINDS[k.kind](k, ctx), H = "vehicle.flight.settings.advanced_hud_enabled_scm";
+  const { k, ctx } = allKeys.find((x) => x.k.kind === "switch-row" && x.ctx.page.name === "Ship"), r = KEY_KINDS[k.kind](k, ctx), H = "vehicle.flight.settings.advanced_hud_enabled_scm";
   assert.deepEqual(r.zones.map((z) => z.press().button), ["sdk:v_set_refuel_mode", "sdk:v_ifcs_vector_decoupling_toggle", "sdk:v_flight_advanced_hud_toggle", "sdk:v_ifcs_toggle_esp"]);
   const show = (v) => { r.update(reader(v).rc); return r.zones.map((z) => z.node.one("dk-bascule").dataset.state + " " + z.node.one("dk-state").textContent); };
   assert.deepEqual(show({}), Array(4).fill("unknown ---"));
@@ -456,6 +460,59 @@ test("bloc des quatre interrupteurs : RAVITAIL et HUD AVANCÉ y lisent leur éta
   const word = (i) => Number(r.zones[i].node.one("dk-state").getAttribute("y")); assert.ok(word(0) < 23, "éteint : le mot est dans la moitié du haut");
   for (const path of ["actor.state.operator_mode", "vehicle.master_mode.current", H]) assert.ok(keyNeeds(k).some((n) => under(path, n)), path);
   assert.ok(r.zones.every((z) => z.node.all("dk-icon").length === 1), "l'icône de chacun sur son basculeur");
+});
+
+test("rangée de PILOTE : TRAIN, VTOL, TRANSFO, FEUX et AMPL LUM ; TRANSFO sort ou rentre d'après son état", () => {
+  const { k, ctx } = allKeys.find((x) => x.k.kind === "switch-row" && x.ctx.page.name === "Flight"), r = KEY_KINDS[k.kind](k, ctx), S = "vehicle.flight.state.", names = r.zones.map((z) => z.node.one("dk-wide-name").textContent);
+  assert.deepEqual(names, ["TRAIN", "VTOL", "TRANSFO", "FEUX", "AMPL LUM"]);
+  const [gear, , shape] = r.zones, see = (z) => [z.node.one("dk-bascule").dataset.state, z.node.one("dk-state").textContent];
+  for (const [state, want, word, way] of [["RETRACTED", "off", "OFF", "deploy"], ["DEPLOYED", "on", "ON", "retract"], ["DEPLOYING", "deploying", "DÉPLOIE", "retract"], ["RETRACTING", "retracting", "RENTRE", "deploy"], ["UNSPECIFIED", "unknown", "---", "deploy"]]) {
+    r.update(reader({ [S + "gear"]: state, [S + "transformation"]: state }).rc);
+    assert.deepEqual([see(gear), see(shape)], [[want, word], [want, word]]);
+    assert.equal(shape.press().button, "sdk:v_transform_" + way, state); assert.equal(gear.press().button, "sdk:v_toggle_landing_system");
+  }
+});
+
+test("interrupteur d'une marque : son dessin, l'icône et le mot à leur place, refait dans un autre thème et seulement si l'état change", () => {
+  const BasculeCore = require("../../internal/web/static/bascule-core.js"), SkinCore = require("../../internal/web/static/skin-core.js"), theme = { shown: "anvil" }, body = new Node("body");
+  const { bascule } = run(["dom.js", "deck-svg.js", "deck-keys.js"], { ...page, SkinCore, BasculeCore, theme, body }, "document.body = body; ({ bascule });");
+  const svg = new Node("svg"), set = bascule(svg, "/x.svg", 39, 5), g = svg.one("dk-bascule"), word = () => g.one("dk-bascule-word");
+  const near = (n, want) => assert.ok(Math.abs(Number(n) - want) < 0.01, n + " / " + want);
+  for (const [skin, maker] of [["anvil", "ANVL"], ["tumbril", "TMBL"]]) {
+    theme.shown = skin; g.redraw();
+    for (const [state, text, drawn] of [["on", "ON", "on"], ["off", "OFF", "off"], ["deploying", "DÉPLOIE", "off"], ["retracting", "RENTRE", "on"], ["unknown", "---", "nd"], ["na", "N/I", "nd"]]) {
+      set(state, text);
+      const art = BasculeCore.art(maker, drawn), mask = g.one("dk-icon").lastChild;
+      assert.equal(g.dataset.state, state); assert.equal(word().textContent, text); assert.equal(g.all("dk-brand").length, 1);
+      near(word().getAttribute("x"), art.word.x); near(mask.getAttribute("x"), art.icon.x); near(mask.getAttribute("width"), art.icon.size); assert.equal(mask.style.fill, art.icon.ink);
+      assert.equal(mask.getAttribute("opacity"), drawn === "nd" ? "0.4" : null);
+    }
+    assert.equal(body.childNodes.length, 1, "un seul svg de dégradés"); assert.equal(body.childNodes[0].childNodes[0].childNodes.length, BasculeCore.defs(maker).length);
+  }
+  const before = writes.n; set("na", "N/I"); assert.equal(writes.n, before, "même état : rien n'est redessiné");
+  theme.shown = "drctouch"; g.redraw(); assert.equal(g.all("dk-brand").length, 0); assert.equal(g.all("dk-bascule-knob").length, 1, "style DRCTouch : l'interrupteur d'origine"); assert.equal(word().textContent, "N/I");
+});
+
+test("contre-mesures (Tablette) : LEURRES et BRUIT dans une touche à lire, un tiret sans donnée", () => {
+  const all = allKeys.filter((x) => x.k.kind === "countermeasures"); assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name]), [["tablette", "Flight"]]);
+  const r = KEY_KINDS.countermeasures(all[0].k, all[0].ctx), show = (v) => { r.update(reader(v).rc); return r.svg.all("dk-value").map((t) => t.textContent).join(" "); };
+  assert.equal(r.press, null); assert.deepEqual(r.svg.all("dk-label").map((t) => t.textContent), ["LEURRES", "BRUIT"]);
+  assert.equal(show({}), "— —"); assert.equal(show({ "weapons.countermeasures": [{ type: "DECOY", amount: 24 }, { type: "NOISE", amount: 0 }] }), "24 0");
+  assert.deepEqual(r.svg.all("dk-half").map((h) => h.dataset.level), ["", "danger"], "plus de bruit : en alerte");
+});
+
+test("écran des boucliers (Tablette) : un arc et un « + » par face, ↻, niveaux du jeu ; une ou deux faces, ou rien", () => {
+  const all = allKeys.filter((x) => x.k.kind === "shield-screen"); assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w, x.k.h]), [["tablette", "Flight", 4, 3]]);
+  const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), F = "vehicle.shields.faces", L = "vehicle.shields.level", box = r.svg;
+  assert.ok(!r.press && !r.long, "le cadre ne fait rien"); assert.deepEqual([...r.zones].map((z) => z.press().button), ["shield_front", "shield_back", "shield_left", "shield_right", "shield_reset"]);
+  assert.ok(r.zones.every((z) => !z.long && !z.slide && z.node.getAttribute("aria-label")));
+  const show = (v) => { r.update(reader(v).rc); return [box.getAttribute("data-faces"), ...box.all("dk-shields-value").map((t) => t.textContent)].join(" "); };
+  assert.equal(show({ [F]: [1, 0.62, 0.2, 0], [L]: 0.455 }), "4 100% 62% 20% 0% 46%", "avant, arrière, gauche, droite, total");
+  assert.deepEqual(box.all("dk-shields-face").map((g) => g.getAttribute("data-level")), ["", "warning", "danger", "danger"]);
+  assert.match(r.zones[1].node.getAttribute("aria-label"), /arrière : 62%/);
+  assert.equal(show({ [F]: [0.5, 0.4], [L]: 0.45 }), "2 50% 40% — — 45%"); assert.equal(show({ [F]: [0.8] }), "1 80% 80% 80% 80% 80%"); assert.equal(show({}), "0 — — — — —");
+  assert.deepEqual(box.all("dk-shields-name").map((t) => t.textContent), ["AVANT", "ARRIÈRE", "GAUCHE", "DROITE", "TOTAL"]);
+  r.update(reader({ "vehicle.class_name": "ANVL_Arrow", "vehicle.name": "Arrow" }).rc); assert.equal(tops.at(-1)[0], "ANVL_ArrowArrow", "le vaisseau piloté");
 });
 
 test("bloc des tourelles : trois touches dans un cadre, chacune sa tourelle", () => {
@@ -552,7 +609,7 @@ test("ÉJECTION, SORTIE, PORTS, PORTES, AUTODESTR et LARGUER : hachures sans pan
 
 test("TRAIN : ON sorti, OFF rentré, DÉPLOIE et RENTRE pendant le mouvement", () => {
   const all = allKeys.filter((x) => x.k.field === "gear");
-  assert.ok(all.length >= 2, "Tablette et Mobile");
+  assert.ok(all.length >= 1, "Mobile ; sur Tablette, il est dans la rangée");
   for (const { k, ctx } of all) {
     const r = KEY_KINDS[k.kind](k, ctx);
     for (const [gear, want] of [["DEPLOYED", "ON"], ["RETRACTED", "OFF"], ["DEPLOYING", "DÉPLOIE"], ["RETRACTING", "RENTRE"], ["UNSPECIFIED", "---"]]) {
@@ -566,7 +623,7 @@ test("interrupteurs à bascule (Tablette) : la position et le mot disent l'état
   const isB = (x) => x.k.settings && x.k.settings.toggle_style === "bascule", all = allKeys.filter(isB), id = (k) => k.field || k.game_action;
   assert.ok(all.every((x) => x.ctx.model.id === "tablette"), "Mobile garde ses touches");
   assert.deepEqual(["Flight", "Ship"].map((p) => all.filter((x) => x.ctx.page.name === p).map((x) => id(x.k)).sort().join(" ")), [
-    "gear light_amp lights pwr_all transformation vtol", ""], "sur BORD, ils sont en blocs");
+    "pwr_all", ""], "les autres sont en rangées");
   for (const { k, ctx } of all) {
     const r = KEY_KINDS[k.kind](k, ctx), plain = KEY_KINDS[k.kind]({ ...k, settings: {} }, ctx);
     r.update(reader({}).rc); plain.update(reader({}).rc);
@@ -575,7 +632,7 @@ test("interrupteurs à bascule (Tablette) : la position et le mot disent l'état
     assert.deepEqual(r.press(), plain.press(), id(k) + " : même action"); assert.deepEqual(r.long && r.long(), plain.long && plain.long(), id(k) + " : même appui long");
     assert.equal(plain.svg.all("dk-bascule").length, 0);
   }
-  const pick = (name) => { const { k, ctx } = all.find((x) => id(x.k) === name), r = KEY_KINDS[k.kind](k, ctx); return (v) => { r.update(reader(v).rc); const b = r.svg.one("dk-bascule"), w = b.one("dk-state"); return [b.dataset.state, w.textContent, Number(w.getAttribute("y"))]; }; };
+  const pick = (name) => { const { ctx } = all[0], k = { kind: "state-toggle", field: name, settings: { toggle_style: "bascule" } }, r = KEY_KINDS[k.kind](k, ctx); return (v) => { r.update(reader(v).rc); const b = r.svg.one("dk-bascule"), w = b.one("dk-state"); return [b.dataset.state, w.textContent, Number(w.getAttribute("y"))]; }; };
   const gear = pick("gear"), on = gear({ "vehicle.flight.state.gear": "DEPLOYED" }), off = gear({ "vehicle.flight.state.gear": "RETRACTED" });
   assert.deepEqual([on.slice(0, 2), off.slice(0, 2)], [["on", "ON"], ["off", "OFF"]]); assert.ok(on[2] > 23 && off[2] < 23, "le mot est dans la moitié libre");
   assert.deepEqual(pick("gear")({ "vehicle.flight.state.gear": "DEPLOYING" }).slice(0, 2), ["deploying", "DÉPLOIE"]);

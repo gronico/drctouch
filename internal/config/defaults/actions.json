@@ -112,6 +112,11 @@
     "shields_max":   {"label": "Boucliers max", "keys": "F7", "tap_ms": 800},
     "shields_min":   {"label": "Boucliers min", "keys": "LAlt+F7", "tap_ms": 800},
     "power_reset":   {"label": "Répartition égale", "keys": "F8"},
+    "shield_front":  {"label": "Bouclier avant +", "keys": "Num8"},
+    "shield_back":   {"label": "Bouclier arrière +", "keys": "Num2"},
+    "shield_left":   {"label": "Bouclier gauche +", "keys": "Num4"},
+    "shield_right":  {"label": "Bouclier droit +", "keys": "Num6"},
+    "shield_reset":  {"label": "Boucliers à égalité", "keys": "Num5"},
     "power_throttle_up":   {"label": "Puissance +", "keys": "F10"},
     "power_throttle_down": {"label": "Puissance −", "keys": "F9"},
 

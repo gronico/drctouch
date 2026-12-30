@@ -439,6 +439,7 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-toggle[data-state="na"], .dk-toggle[data-state="unknown"] { opacity: .5; }
 .dk-toggle[data-state="na"] .dk-lamp-box, .dk-toggle[data-state="unknown"] .dk-lamp-box { stroke-dasharray: 3 3; }
 /* Interrupteur à bascule (bascule, deck-keys.js) : l'état se lit à la place du basculeur et au mot, pas seulement à la couleur. */
+.dk-defs { position: absolute; width: 0; height: 0; } .dk-bascule:is([data-state="deploying"], [data-state="retracting"]) .dk-brand { animation: dk-pulse .8s steps(2) infinite; }
 .dk-bascule-case { fill: var(--well); stroke: var(--edge); stroke-width: 1; }
 .dk-bascule-move { transform: translateY(11.5px); transition: transform .12s ease-out; }
 .dk-bascule-knob { fill: var(--raised-hi); stroke: var(--edge); stroke-width: .6; } .dk-bascule-shine { fill: #fff; opacity: .1; } .dk-bascule-dot { fill: var(--muted); }
@@ -519,12 +520,32 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-strip-push { align-self: flex-start; max-width: 100%; margin: -2px 0 0 -4px; padding: 2px 8px; border-radius: 4px; background: var(--raised); cursor: pointer; }
 .dk-strip-push.pressed, .dk-strip-push.flash-ok { background: var(--ok); color: var(--on-state); }
 
-/* Zone INSTRUMENTS : à regarder seulement, transparente au doigt (la page défile dessous). Les mesures se partagent la largeur. */
+/* Écran des boucliers (PILOTE, Tablette) : un cadre de 522 × 360 qui tient dans le bloc ; les touches y sont placées en pourcentage. */
+.dk-key[data-kind="shield-screen"] { background: var(--well); box-shadow: inset 0 0 0 1px var(--line); cursor: default; }
+.dk-key[data-kind="shield-screen"]:active { transform: none; filter: none; }
+.dk-shields { container-type: size; display: grid; place-items: center; width: 100%; height: 100%; padding: calc(var(--k) * .05); }
+.dk-shields-stage { position: relative; width: 100%; width: min(100cqw, 145cqh); aspect-ratio: 522 / 360; }
+.dk-shields-svg { position: absolute; inset: 0; pointer-events: none; }
+.dk-shields-svg path { fill: none; } .dk-shields-edge { stroke: var(--edge); stroke-width: 14; } .dk-shields-bed { stroke: var(--well); stroke-width: 11; }
+.dk-shields-fill { stroke: var(--gauge); stroke-width: 11; transition: stroke-dasharray .2s linear, stroke-dashoffset .2s linear; }
+.dk-svg .dk-shields-name { fill: var(--label, var(--soft)); } .dk-svg .dk-shields-value { fill: var(--value, var(--text)); font-variant-numeric: tabular-nums; }
+[data-level="warning"] > .dk-shields-fill { stroke: var(--warn); } [data-level="danger"] > .dk-shields-fill { stroke: var(--bad-gauge, var(--bad)); }
+.dk-svg [data-level="warning"] .dk-shields-value { fill: var(--warn); } .dk-svg [data-level="danger"] .dk-shields-value { fill: var(--bad-gauge, var(--bad)); }
+.dk-shields-ship { position: absolute; left: 50%; top: 50%; width: 37.5%; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; color: var(--gauge); }
+.dk-shields-ship canvas { width: 100%; height: 100%; } .dk-shields-ship [hidden] { display: none; } .dk-shields-ship svg { width: 100%; height: auto; } .dk-shields-ship .pp-ico { width: 62%; opacity: .55; }
+.dk-shields-key { position: absolute; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--brim, var(--edge)); border-radius: var(--sr, calc(var(--k) * .08)); background: var(--raised); color: var(--ink, var(--text)); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.dk-shields-key svg { display: block; width: 62%; height: 62%; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.dk-shields-key:is(.pressed, :active) { filter: brightness(1.4); } .dk-shields-key.flash-ok { box-shadow: inset 0 0 0 3px var(--ok); } .dk-shields-key.flash-warn { box-shadow: inset 0 0 0 3px var(--warn); } .dk-shields-key.flash-bad { box-shadow: inset 0 0 0 3px var(--bad); }
+/* Une seule face : son niveau tout autour, rien à renforcer. Deux faces : avant et arrière. */
+.dk-shields[data-faces="1"] :is(.dk-shields-note, .dk-shields-key), .dk-shields[data-faces="2"] .dk-shields-face:nth-of-type(n + 3), .dk-shields[data-faces="2"] .dk-shields-key:nth-of-type(n + 3):not(:last-child) { display: none; }
+
+/* Zone INSTRUMENTS, une ligne très fine, nom et valeur côte à côte : à regarder seulement, transparente au doigt (la page défile dessous). Les mesures se partagent la largeur. */
 .dk-instruments { flex-direction: row; align-items: stretch; height: calc(var(--k) * var(--strip)); border-radius: 8px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--font-num);
   pointer-events: none; cursor: default; user-select: none; -webkit-user-select: none; }
-.dk-instr { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: calc(var(--k) * .05); white-space: nowrap; }
-.dk-instr-l { color: var(--soft); font-size: calc(var(--k) * .15); font-weight: 700; line-height: 1.1; } .dk-instr-l small { color: var(--muted); font-size: .85em; }
-.dk-instr-v { color: var(--value, var(--text)); font-size: calc(var(--k) * .32); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .dk-instr-v.long { font-size: calc(var(--k) * .22); }
+.dk-instr { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; align-items: center; gap: calc(var(--k) * .07); white-space: nowrap; } .dk-instr + .dk-instr { box-shadow: inset 1px 0 0 var(--line); }
+.dk-instr:is(:nth-child(2), :nth-child(4)) { flex-grow: 1.3; } .dk-instr:nth-child(5) { flex-grow: 1.45; } .dk-instr:nth-child(6) { flex-grow: .75; } /* selon la longueur du nom et de l'unité */
+.dk-instr-l { color: var(--soft); font-size: calc(var(--k) * .125); font-weight: 700; line-height: 1.1; } .dk-instr-l small { color: var(--muted); font-size: .85em; }
+.dk-instr-v { color: var(--value, var(--text)); font-size: calc(var(--k) * .22); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .dk-instr-v.long { font-size: calc(var(--k) * .17); }
 
 /* Façade hors ligne, figée (gris) ; personnage mort (teinte rouge). */
 .dk-face.offline .dk-key:not(.empty) .dk-svg, .dk-face.stale .dk-key:not(.empty) .dk-svg, .dk-face.offline .dk-lamps, .dk-face.stale .dk-lamps { filter: grayscale(1) brightness(.6); }

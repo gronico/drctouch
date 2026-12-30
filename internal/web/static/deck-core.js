@@ -316,6 +316,26 @@
     return { span, tall, covered };
   }
 
+  // Boucliers par face (vehicle.shields.faces : avant, arrière, gauche, droite), chacune de 0 à 1 ou null. Deux faces : avant et
+  // arrière ; une seule : le même niveau tout autour.
+  const FACES = ["front", "back", "left", "right"];
+  function shieldFaces(list) {
+    const v = (Array.isArray(list) ? list : []).slice(0, 4).map((x) => (typeof x === "number" && Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : null));
+    return { count: v.length, ...Object.fromEntries(FACES.map((f, i) => [f, v.length === 1 ? v[0] : v[i] ?? null])) };
+  }
+  // Un arc se vide de ses deux bouts vers son milieu : « stroke-dasharray » et « stroke-dashoffset » d'un tracé long de 100. Presque vide, il
+  // reste une petite barre au centre ; clair, puis orange sous 70 %, rouge sous 25 %.
+  function shieldArc(v) {
+    if (!v) return { dash: "0 200", offset: -50, level: v === 0 ? "danger" : "" };
+    const p = Math.max(3, Math.round(v * 1000) / 10);
+    return { dash: `${p} 200`, offset: +((p - 100) / 2).toFixed(2), level: Math.round(v * 100) < 25 ? "danger" : Math.round(v * 100) < 70 ? "warning" : "" };
+  }
+  // Contre-mesures restantes (weapons.countermeasures) : leurres et bruit, null si le jeu ne les donne pas.
+  function countermeasures(list) {
+    const left = (type) => { const c = (Array.isArray(list) ? list : []).filter((x) => x && String(x.type).endsWith(type) && Number.isFinite(x.amount)); return c.length ? c.reduce((n, x) => n + x.amount, 0) : null; };
+    return { decoy: left("DECOY"), noise: left("NOISE") };
+  }
+
   // ---------- Place du joueur (context.rs) ----------
 
   // Régime : on_foot, eva, vehicle_atmo, vehicle_space, unknown ; siège : pilot, gunner, crew, null.
@@ -478,7 +498,7 @@
   // Logo d'un habillage : dans les deux premières cases vides voisines du haut de PILOTE, sur une grille large ; null : aucune place.
   function logoPlace(page, columns, isEmpty) {
     if (page.name !== "Flight" || columns < 8) return null;
-    for (let x = 0; x + 1 < columns; x++) if (isEmpty(x) && isEmpty(x + 1)) return x;
+    for (let x = 0; x + 1 < columns; x++) if (isEmpty(x, 0) && isEmpty(x + 1, 0)) return { x, high: isEmpty(x, 1) && isEmpty(x + 1, 1) };
     return null;
   }
 
@@ -539,7 +559,7 @@
   const turretKeeps = (k) => Object.prototype.hasOwnProperty.call(ONLY_IN, k.field) || TURRET.actions.includes(k.game_action) || TURRET.kinds.includes(k.kind);
   // Énergie du vaisseau coupée : ces touches ne font rien, leur place reste vide. Sur BORD : la rangée Mode OP, la liste des armes, AMARRAGE et HÉLER.
   const NO_POWER = {
-    Flight: { fields: ["gear", "vtol", "transformation", "lights", "light_amp"], actions: ["v_target_hail", "v_invoke_ping", "v_toggle_docking_request"], kinds: ["master-mode", "quantum-drive", "operator-mode"] },
+    Flight: { fields: ["gear", "vtol", "transformation", "lights", "light_amp"], actions: ["v_target_hail", "v_invoke_ping", "v_toggle_docking_request"], kinds: ["master-mode", "quantum-drive", "operator-mode", "switch-row"] },
     Ship: { fields: Object.keys(ONLY_IN), actions: ["v_target_hail", "v_toggle_docking_request"], kinds: ["operator-mode", "mode-tabs", "weapon-rack"] },
   };
   const needsPower = (k, n) => !!n && (n.fields.includes(k.field) || n.actions.includes(k.game_action) || n.kinds.includes(k.kind));
@@ -556,13 +576,13 @@
   // dessinés sous les bandes tactiles ; strip = hauteur des bandes, en touches.
   // La Tablette n'a que ses bandes tactiles : elles prennent la place des boutons.
   // Une seule bande sur la page : elle est basse (low), onglets et valeurs sur une ligne.
-  // La zone INSTRUMENTS, à regarder seulement, a sa propre hauteur : une rangée de nombres.
+  // La zone INSTRUMENTS, à regarder seulement, a sa propre hauteur : une ligne très fine, nom et valeur côte à côte.
   // Une page sans molette (dials) laisse toute la place aux touches.
   function dialLayout(m, page) {
     if (!m || !m.encoders || (page && !(page.dials || []).length)) return null;
     const knobs = m.id !== "tablette";
     const alone = !knobs && !!page && page.dials.length === 1;
-    if (alone && page.dials[0].dial === "instruments") return { knobs, low: false, strip: 0.8 };
+    if (alone && page.dials[0].dial === "instruments") return { knobs, low: false, strip: 0.37 };
     const low = alone;
     return { knobs, low, strip: knobs ? 1.35 : low ? 0.6 : 1.66 };
   }
@@ -705,7 +725,7 @@
   }
 
   const api = { NO_DATA, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, hasTabs, keySize, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, FACES, shieldFaces, shieldArc, countermeasures, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, hasTabs, keySize, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

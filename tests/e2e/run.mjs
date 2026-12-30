@@ -88,7 +88,7 @@ async function tabsFitTurned(p, what, docs) {
       && !m.scroll && !m.cut.length && !m.icons.length && m.n >= 5;
     const m = await settle(measure, fits, `${what} ${w}×${h} : onglets ou page mal ajustés`);
     console.log(`${what} ${w}×${h} : ${m.nav === "rail" ? "rail" : "barre"}, ${m.n} onglets de ${m.tabW} × ${m.tabH} px${m.compact ? " (icônes seules)" : ""}`);
-    if (i < 2) await shot(p, docs[i]);
+    if (i < 2) { await p.waitForTimeout(600); await shot(p, docs[i]); } // arcs des boucliers posés
   }
 }
 

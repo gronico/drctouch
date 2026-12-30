@@ -75,7 +75,7 @@ func TestDeckRequestChecked(t *testing.T) {
 func TestDeckTabServed(t *testing.T) {
 	s, _ := newServer(t)
 	page := req(s.HTTPSHandler(), "GET", "/", "192.168.1.20:5000", "192.168.1.10:8443", "", "").Body.String()
-	deckFiles := []string{"/deck-core.js", "/deck-svg.js", "/deck-keys.js", "/deck-dials.js", "/deck.js"}
+	deckFiles := []string{"/deck-core.js", "/bascule-core.js", "/deck-svg.js", "/deck-keys.js", "/deck-dials.js", "/deck.js"}
 	last := -1
 	for _, f := range append(append([]string{"/app.js"}, deckFiles...), "/debug.js") {
 		at := strings.Index(page, `src="`+f+`"`)
