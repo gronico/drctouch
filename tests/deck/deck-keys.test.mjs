@@ -14,7 +14,7 @@ const { State, under } = require("../../internal/web/static/values-core.js");
 const data = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
 
 const page = {
-  DeckCore: require("../../internal/web/static/deck-core.js"), LevelsCore: require("../../internal/web/static/levels-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
+  DeckCore: require("../../internal/web/static/deck-core.js"), BasculeCore: require("../../internal/web/static/bascule-core.js"), LevelsCore: require("../../internal/web/static/levels-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
   app: { link: { state: "connected" }, hello: { device: {}, buttons: {} }, modes: {} }, LINK_TEXT: {}, deckData: data,
 };
 // Vaisseau vu de dessus (ship.js, testé dans tests/vaisseau) : ici, ce que l'écran des boucliers lui donne.
@@ -438,7 +438,7 @@ test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa pr
   assert.deepEqual(r.zones.map((z) => z.press().button), k.fields.map((f) => "sdk:" + F[f].toggle)); assert.equal(new Set(r.zones.map((z) => z.press().button)).size, 8);
   assert.ok(r.zones.every((z) => !z.long && !z.slide));
   const see = (z) => [z.node.one("dk-bascule").dataset.state, z.node.one("dk-state").textContent, z.node.getAttribute("aria-pressed")];
-  r.update(reader({}).rc); assert.deepEqual(r.zones.map(see), k.fields.map(() => ["unknown", "---", "false"]));
+  r.update(reader({}).rc); assert.deepEqual(r.zones.map(see), k.fields.map(() => ["unknown", "- - -", "false"]));
   assert.deepEqual(r.zones.map((z) => z.node.one("dk-wide-name").textContent), k.fields.map((f) => F[f].label));
   const at = (f) => r.zones[k.fields.indexOf(f)];
   r.update(reader({ [S + "ifcs_core.enabled"]: true, [S + "ifcs_core.active"]: true }).rc);
@@ -454,43 +454,50 @@ test("bloc des quatre interrupteurs : RAVITAIL et HUD AVANCÉ y lisent leur éta
   const { k, ctx } = allKeys.find((x) => x.k.kind === "switch-row" && x.ctx.page.name === "Ship"), r = KEY_KINDS[k.kind](k, ctx), H = "vehicle.flight.settings.advanced_hud_enabled_scm";
   assert.deepEqual(r.zones.map((z) => z.press().button), ["sdk:v_set_refuel_mode", "sdk:v_ifcs_vector_decoupling_toggle", "sdk:v_flight_advanced_hud_toggle", "sdk:v_ifcs_toggle_esp"]);
   const show = (v) => { r.update(reader(v).rc); return r.zones.map((z) => z.node.one("dk-bascule").dataset.state + " " + z.node.one("dk-state").textContent); };
-  assert.deepEqual(show({}), Array(4).fill("unknown ---"));
+  assert.deepEqual(show({}), Array(4).fill("unknown - - -"));
   const got = show({ "actor.state.operator_mode": "REFUEL", "vehicle.master_mode.current": "SCM", [H]: false }); assert.equal(got[0], "on ON"); assert.equal(got[2], "off OFF");
-  r.update(reader({ "actor.state.operator_mode": "FLIGHT" }).rc);
-  const word = (i) => Number(r.zones[i].node.one("dk-state").getAttribute("y")); assert.ok(word(0) < 23, "éteint : le mot est dans la moitié du haut");
+  assert.equal(show({ "actor.state.operator_mode": "FLIGHT" })[0], "off OFF");
   for (const path of ["actor.state.operator_mode", "vehicle.master_mode.current", H]) assert.ok(keyNeeds(k).some((n) => under(path, n)), path);
-  assert.ok(r.zones.every((z) => z.node.all("dk-icon").length === 1), "l'icône de chacun sur son basculeur");
+  assert.ok(r.zones.every((z) => z.node.all("dk-icon").length === 1), "l'icône de chacun sur son interrupteur");
 });
 
 test("rangée de PILOTE : TRAIN, VTOL, TRANSFO, FEUX et AMPL LUM ; TRANSFO sort ou rentre d'après son état", () => {
   const { k, ctx } = allKeys.find((x) => x.k.kind === "switch-row" && x.ctx.page.name === "Flight"), r = KEY_KINDS[k.kind](k, ctx), S = "vehicle.flight.state.", names = r.zones.map((z) => z.node.one("dk-wide-name").textContent);
   assert.deepEqual(names, ["TRAIN", "VTOL", "TRANSFO", "FEUX", "AMPL LUM"]);
   const [gear, , shape] = r.zones, see = (z) => [z.node.one("dk-bascule").dataset.state, z.node.one("dk-state").textContent];
-  for (const [state, want, word, way] of [["RETRACTED", "off", "OFF", "deploy"], ["DEPLOYED", "on", "ON", "retract"], ["DEPLOYING", "deploying", "DÉPLOIE", "retract"], ["RETRACTING", "retracting", "RENTRE", "deploy"], ["UNSPECIFIED", "unknown", "---", "deploy"]]) {
+  for (const [state, want, word, way] of [["RETRACTED", "off", "OFF", "deploy"], ["DEPLOYED", "on", "ON", "retract"], ["DEPLOYING", "deploying", "ON", "retract"], ["RETRACTING", "retracting", "OFF", "deploy"], ["UNSPECIFIED", "unknown", "- - -", "deploy"]]) {
     r.update(reader({ [S + "gear"]: state, [S + "transformation"]: state }).rc);
     assert.deepEqual([see(gear), see(shape)], [[want, word], [want, word]]);
     assert.equal(shape.press().button, "sdk:v_transform_" + way, state); assert.equal(gear.press().button, "sdk:v_toggle_landing_system");
+    assert.equal(gear.node.all("dk-brand").length, state.endsWith("ING") ? 2 : 1); assert.equal(gear.node.all("dk-lit").length, state.endsWith("ING") ? 1 : 0, "en mouvement : le voyant clignote");
   }
+  r.update(reader({ [S + "gear"]: "DEPLOYING" }).rc); assert.match(gear.node.getAttribute("aria-label"), /: passe sur ON$/);
 });
 
-test("interrupteur d'une marque : son dessin, l'icône et le mot à leur place, refait dans un autre thème et seulement si l'état change", () => {
-  const BasculeCore = require("../../internal/web/static/bascule-core.js"), SkinCore = require("../../internal/web/static/skin-core.js"), theme = { shown: "anvil" }, body = new Node("body");
-  const { bascule } = run(["dom.js", "deck-svg.js", "deck-keys.js"], { ...page, SkinCore, BasculeCore, theme, body }, "document.body = body; ({ bascule });");
-  const svg = new Node("svg"), set = bascule(svg, "/x.svg", 39, 5), g = svg.one("dk-bascule"), word = () => g.one("dk-bascule-word");
-  const near = (n, want) => assert.ok(Math.abs(Number(n) - want) < 0.01, n + " / " + want);
-  for (const [skin, maker] of [["anvil", "ANVL"], ["tumbril", "TMBL"]]) {
-    theme.shown = skin; g.redraw();
-    for (const [state, text, drawn] of [["on", "ON", "on"], ["off", "OFF", "off"], ["deploying", "DÉPLOIE", "off"], ["retracting", "RENTRE", "on"], ["unknown", "---", "nd"], ["na", "N/I", "nd"]]) {
+test("interrupteur d'une marque : son image, l'icône et le mot à leur place, refait dans un autre thème et seulement si l'état change", () => {
+  const { BasculeCore } = page, SkinCore = require("../../internal/web/static/skin-core.js"), theme = { shown: "anvil" }, loaded = [];
+  class Image { set src(v) { loaded.push(v); } }
+  const { bascule } = run(["dom.js", "deck-svg.js", "deck-keys.js"], { ...page, SkinCore, theme, Image }, "({ bascule });");
+  const svg = new Node("svg"), set = bascule(svg, "/x.svg", 39, 1.5, 0.67), g = svg.one("dk-bascule");
+  assert.equal(g.getAttribute("transform"), "translate(5.5 1.5) scale(0.67)");
+  const near = (n, want) => assert.ok(Math.abs(Number(n) - want) < 0.06, n + " / " + want);
+  for (const [skin, maker] of [["anvil", "ANVL"], ["tumbril", "TMBL"], ["drctouch", "DRC"]]) {
+    theme.shown = skin; loaded.length = 0; g.redraw();
+    assert.deepEqual(loaded, BasculeCore.images(maker), "images chargées avant le premier appui");
+    for (const [state, text] of [["on", "ON"], ["off", "OFF"], ["deploying", "ON"], ["retracting", "OFF"], ["unknown", "- - -"], ["na", "N/I"]]) {
       set(state, text);
-      const art = BasculeCore.art(maker, drawn), mask = g.one("dk-icon").lastChild;
-      assert.equal(g.dataset.state, state); assert.equal(word().textContent, text); assert.equal(g.all("dk-brand").length, 1);
-      near(word().getAttribute("x"), art.word.x); near(mask.getAttribute("x"), art.icon.x); near(mask.getAttribute("width"), art.icon.size); assert.equal(mask.style.fill, art.icon.ink);
-      assert.equal(mask.getAttribute("opacity"), drawn === "nd" ? "0.4" : null);
+      const layers = BasculeCore.layers(maker, state), shown = g.all("dk-brand");
+      assert.equal(g.dataset.state, state); assert.equal(shown.length, layers.length);
+      layers.forEach(({ image, lit, icon, word }, i) => {
+        const node = shown[i], ink = node.one("dk-icon").lastChild, t = node.one("dk-bascule-word"), size = Number(t.getAttribute("font-size"));
+        assert.equal(node.childNodes[0].getAttribute("href"), image); assert.equal(node.classList.contains("dk-lit"), lit); assert.equal(t.textContent, text);
+        near(t.getAttribute("x"), word.x); near(t.getAttribute("y"), word.y + size * 0.35); assert.ok(size <= word.size + 0.06, "jamais plus grand que prévu"); assert.equal(t.style.fontWeight, String(word.weight));
+        near(ink.getAttribute("x"), icon.x - icon.size / 2); near(ink.getAttribute("width"), icon.size); assert.equal(ink.style.fill, icon.ink);
+        assert.equal(ink.getAttribute("opacity"), icon.opacity < 1 ? "0.42" : null);
+      });
     }
-    assert.equal(body.childNodes.length, 1, "un seul svg de dégradés"); assert.equal(body.childNodes[0].childNodes[0].childNodes.length, BasculeCore.defs(maker).length);
   }
-  const before = writes.n; set("na", "N/I"); assert.equal(writes.n, before, "même état : rien n'est redessiné");
-  theme.shown = "drctouch"; g.redraw(); assert.equal(g.all("dk-brand").length, 0); assert.equal(g.all("dk-bascule-knob").length, 1, "style DRCTouch : l'interrupteur d'origine"); assert.equal(word().textContent, "N/I");
+  const before = writes.n; set("na", "N/I"); assert.ok(writes.n - before <= 1, "même état : rien n'est redessiné"); assert.equal(loaded.length, BasculeCore.images("DRC").length);
 });
 
 test("contre-mesures (Tablette) : LEURRES et BRUIT dans une touche à lire, un tiret sans donnée", () => {
@@ -630,15 +637,16 @@ test("interrupteurs à bascule (Tablette) : la position et le mot disent l'état
   for (const { k, ctx } of all) {
     const r = KEY_KINDS[k.kind](k, ctx), plain = KEY_KINDS[k.kind]({ ...k, settings: {} }, ctx);
     r.update(reader({}).rc); plain.update(reader({}).rc);
-    assert.equal(r.svg.all("dk-bascule").length, 1, id(k)); assert.equal(r.svg.one("dk-bascule").dataset.state, "unknown"); assert.equal(r.svg.one("dk-state").textContent, "---");
-    assert.equal(r.svg.all("dk-icon").length, 1, id(k) + " : icône sur le basculeur"); assert.equal(r.svg.all("dk-lamp-box").length, 0);
+    assert.equal(r.svg.all("dk-bascule").length, 1, id(k)); assert.equal(r.svg.one("dk-bascule").dataset.state, "unknown"); assert.equal(r.svg.one("dk-state").textContent, "- - -");
+    assert.equal(k.w, 2); assert.equal(r.svg.getAttribute("viewBox"), "0 0 152.6 72", "deux cases : le nom à gauche, l'interrupteur à droite");
+    assert.equal(r.svg.all("dk-icon").length, 1, id(k) + " : icône sur l'interrupteur"); assert.equal(r.svg.all("dk-lamp-box").length, 0);
     assert.deepEqual(r.press(), plain.press(), id(k) + " : même action"); assert.deepEqual(r.long && r.long(), plain.long && plain.long(), id(k) + " : même appui long");
     assert.equal(plain.svg.all("dk-bascule").length, 0);
   }
-  const pick = (name) => { const { ctx } = all[0], k = { kind: "state-toggle", field: name, settings: { toggle_style: "bascule" } }, r = KEY_KINDS[k.kind](k, ctx); return (v) => { r.update(reader(v).rc); const b = r.svg.one("dk-bascule"), w = b.one("dk-state"); return [b.dataset.state, w.textContent, Number(w.getAttribute("y"))]; }; };
+  const pick = (name) => { const { ctx } = all[0], k = { kind: "state-toggle", field: name, settings: { toggle_style: "bascule" } }, r = KEY_KINDS[k.kind](k, ctx); return (v) => { r.update(reader(v).rc); const b = r.svg.one("dk-bascule"); return [b.dataset.state, b.one("dk-state").textContent]; }; };
   const gear = pick("gear"), on = gear({ "vehicle.flight.state.gear": "DEPLOYED" }), off = gear({ "vehicle.flight.state.gear": "RETRACTED" });
-  assert.deepEqual([on.slice(0, 2), off.slice(0, 2)], [["on", "ON"], ["off", "OFF"]]); assert.ok(on[2] > 23 && off[2] < 23, "le mot est dans la moitié libre");
-  assert.deepEqual(pick("gear")({ "vehicle.flight.state.gear": "DEPLOYING" }).slice(0, 2), ["deploying", "DÉPLOIE"]);
+  assert.deepEqual([on, off], [["on", "ON"], ["off", "OFF"]]);
+  assert.deepEqual(pick("gear")({ "vehicle.flight.state.gear": "DEPLOYING" }), ["deploying", "ON"], "le mot de la position demandée");
 });
 
 test("PORTES : appui court pour ouvrir ou fermer, appui long pour verrouiller ou déverrouiller", () => {

@@ -89,6 +89,7 @@ func TestStaticContentTypes(t *testing.T) {
 		"/manifest.webmanifest":               "application/manifest+json",
 		"/favicon.ico":                        "image/x-icon",
 		"/icon-32.png":                        "image/png",
+		"/interrupteurs/drc-on.webp":          "image/webp",
 		"/veille.mp4":                         "video/mp4",
 		"/sc-icons/brand/stardeck_emblem.svg": "image/svg+xml",
 	} {

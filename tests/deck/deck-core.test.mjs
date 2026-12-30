@@ -139,8 +139,7 @@ test("couleurs des touches : style.css ne vise que des états qui existent", () 
   for (const s of states("\\.dk-qd", "state")) assert.ok(quantum.includes(s), `moteur quantique : ${s}`);
   const toggle = ["on", "off", "deploying", "retracting", "na", "unknown"];
   for (const sel of ["\\.dk-toggle", "\\.dk-bascule"]) for (const s of states(sel, "state")) assert.ok(toggle.includes(s), `interrupteur : ${s}`);
-  const drawn = css.split("\n").filter((l) => l.includes(".dk-bascule")).join("\n");
-  for (const s of toggle) assert.ok(drawn.includes(`[data-state="${s}"]`), `interrupteur à bascule : ${s} a son dessin`);
+  assert.match(css, /\.dk-lit \{ animation: dk-lit 1s steps\(1\) infinite; \} @keyframes dk-lit \{ 50% \{ opacity: 0; \} \}/, "interrupteur en mouvement : le voyant clignote");
   const lamps = ["NOMINAL", "OFF", "MINOR_ON", "MAJOR_ON", "?"].map((v) => D.annunciator({ t: "enum", v }).lamp);
   for (const s of states("\\.dk-ann", "lamp")) assert.ok(lamps.includes(s), `voyant : ${s}`);
   const levels = ["ok", "warn", "bad", "warning", "danger", "critical"]; // liaison (deck.js), puis seuils (DeckCore.level)

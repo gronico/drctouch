@@ -95,83 +95,51 @@ const MODE_SHORT = { INACTIVE: "OFF", FLIGHT: "VOL", COMBAT: "CANONS", TURRET: "
 // État d'une bascule, en un mot.
 const stateWord = (f, s) => ({ on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---", ...f.words }[s]);
 
-// Interrupteur à bascule (« toggle_style » : « bascule », et les rangées) : celui de la marque du thème (BasculeCore), sinon celui de DRCTouch.
-// cx : son milieu, y : son haut ; rend set(état, mot). redraw : refait dans un autre thème (deckSkinChanged).
-function bascule(parent, glyph, cx, y) {
-  const g = sv("g", { class: "dk-bascule" }, parent);
-  let maker = null, set = null, last = null;
-  g.redraw = () => {
-    const now = switchMaker();
-    if (now !== maker) { maker = now; g.replaceChildren(); set = now ? brandSwitch(g, glyph, cx, y, now) : plainSwitch(g, glyph, cx, y); }
-    if (last) set(...last);
-  };
-  g.redraw();
-  return (state, text) => { last = [state, text]; g.dataset.state = state; set(state, text); };
-}
-// Marque du thème affiché, si elle a son interrupteur.
-function switchMaker() {
-  const t = typeof theme !== "undefined" && typeof BasculeCore !== "undefined" && SkinCore.THEMES.find((x) => x.id === theme.shown);
-  return t && BasculeCore.MAKERS.includes(t.code) ? t.code : "";
-}
-// Dégradés de cette marque, dans un svg caché de la page, remplacés quand elle change.
-let switchDefs = null;
-function placeDefs(maker) {
-  if (!switchDefs) document.body.append(switchDefs = sv("svg", { class: "dk-defs", width: 0, height: 0, "aria-hidden": "true" }));
-  if (switchDefs.dataset.maker === maker) return;
-  switchDefs.dataset.maker = maker;
-  switchDefs.replaceChildren();
-  drawNodes(BasculeCore.defs(maker), sv("defs", {}, switchDefs));
-}
-const drawNodes = (nodes, parent) => { for (const [tag, attrs, kids] of nodes) drawNodes(kids || [], sv(tag, attrs, parent)); };
-// Interrupteur d'une marque, dans un cadre de 100 × 84 : refait seulement quand l'état ou le mot change. En mouvement, il garde sa
-// position de départ et clignote ; sans état ou absent du vaisseau, son dessin éteint.
-const BRAND_SCALE = 0.6;
-function brandSwitch(g, glyph, cx, y, maker) {
-  placeDefs(maker);
-  setAttr(g, "transform", `translate(${cx - 50 * BRAND_SCALE} ${y - 1.5}) scale(${BRAND_SCALE})`);
+// Interrupteur à bascule (« toggle_style » : « bascule », et les rangées), à la marque du thème (BasculeCore) : une image, l'icône et le
+// mot posés dessus. cx : son milieu, y : son haut, scale : taille de son cadre de 100 × 84 ; rend set(état, mot). redraw : refait dans un autre thème (deckSkinChanged).
+function bascule(parent, glyph, cx, y, scale) {
+  const g = sv("g", { class: "dk-bascule", transform: `translate(${cx - 50 * scale} ${y}) scale(${scale})` }, parent);
+  let last = null;
   const draw = onChange((key) => {
-    const [state, text] = key.split("|"), set = state === "on" || state === "off", moving = state === "deploying" || state === "retracting";
-    const { nodes, icon, word } = BasculeCore.art(maker, state === "on" || state === "retracting" ? "on" : set || moving ? "off" : "nd"), scale = (deckLook() || {}).scale || 1;
-    const body = sv("g", { class: "dk-brand" });
-    drawNodes(nodes, body);
-    const ink = glyph ? svIcon(body, glyph, icon.x, icon.y, icon.size, "").lastChild : sv("circle", { cx: icon.x + icon.size / 2, cy: icon.y + icon.size / 2, r: icon.size / 5 }, body);
-    ink.style.fill = icon.ink;
-    if (!set && !moving) setAttr(ink, "opacity", 0.4);
-    const size = (set ? word.size : 13) * Math.min(1, 1.12 / scale), t = svText(body, word.x, word.y + size * scale * 0.35, size, "dk-state dk-bascule-word");
-    t.wide = true; t.min = 7; t.style.fill = word.ink;
-    if (!set && !moving) setAttr(t, "opacity", 0.75);
-    fitText(t, text, size, 2 * Math.min(word.x, 100 - word.x) - 1);
-    g.replaceChildren(body);
+    const [maker, state, text] = key.split("|");
+    g.replaceChildren(...BasculeCore.layers(maker, state).map((layer) => switchLayer(layer, glyph, text)));
   });
-  return (state, text) => draw(state + "|" + text);
+  g.redraw = () => { const maker = switchMaker(); loadSwitches(maker); if (last) draw(maker + "|" + last); };
+  g.redraw();
+  return (state, text) => { last = state + "|" + text; g.dataset.state = state; g.redraw(); };
 }
-// Celui de DRCTouch : un boîtier, et dedans un basculeur qui porte l'icône. En haut allumé, en bas éteint, au milieu en mouvement ou
-// sans état ; le mot est dans la moitié libre.
-function plainSwitch(g, glyph, cx, y) {
-  const w = 38, h = 46, half = h / 2;
-  setAttr(g, "transform", `translate(${cx - w / 2} ${y})`);
-  sv("rect", { width: w, height: h, rx: 3.5, class: "dk-bascule-case" }, g);
-  const word = svText(g, w / 2, 0, 12, "dk-state dk-bascule-word"), move = sv("g", { class: "dk-bascule-move" }, g);
-  word.wide = true; word.min = 6;
-  sv("rect", { x: 1, y: 1, width: w - 2, height: half - 1, rx: 2.8, class: "dk-bascule-knob" }, move);
-  sv("rect", { x: 1, y: 1, width: w - 2, height: half / 2, rx: 2.8, class: "dk-bascule-shine" }, move);
-  sv("rect", { x: 1, y: half - 2.9, width: w - 2, height: 2.9, rx: 1.4, class: "dk-bascule-edge on" }, move);
-  sv("rect", { x: 1, y: 1, width: w - 2, height: 2.9, rx: 1.4, class: "dk-bascule-edge off" }, move);
-  if (glyph) svIcon(move, glyph, w / 2 - 8.1, 2.6, 16.2, "");
-  else sv("circle", { cx: w / 2, cy: half / 2, r: 4, class: "dk-bascule-dot" }, move);
-  return (state, text) => {
-    const set = state === "on" || state === "off";
-    setAttr(word, "y", state === "on" ? half * 1.5 + 4.3 : state === "off" ? half / 2 + 4.3 : h - 2.6);
-    fitText(word, text, set ? 12 : 8, w - 4);
-  };
+// Marque du thème affiché ; DRC sans marque.
+const switchMaker = () => (typeof theme !== "undefined" && (SkinCore.THEMES.find((x) => x.id === theme.shown) || {}).code) || "DRC";
+// Images de cette marque, chargées d'avance et gardées : pas de trou au premier appui.
+let switchImages = { maker: "", list: [] };
+function loadSwitches(maker) {
+  if (switchImages.maker === maker || typeof Image === "undefined") return;
+  switchImages = { maker, list: BasculeCore.images(maker).map((src) => Object.assign(new Image(), { src })) };
 }
-// Interrupteur à bascule et son nom dessous, seul dans une touche ou dans une rangée.
+function switchLayer({ image, lit, icon, word }, glyph, text) {
+  const g = sv("g", { class: lit ? "dk-brand dk-lit" : "dk-brand" }), scale = (deckLook() || {}).scale || 1;
+  sv("image", { href: image, width: 100, height: 84 }, g);
+  const ink = glyph ? svIcon(g, glyph, icon.x - icon.size / 2, icon.y - icon.size / 2, icon.size, "").lastChild : sv("circle", { cx: icon.x, cy: icon.y, r: icon.size / 5 }, g);
+  ink.style.fill = icon.ink;
+  const t = svText(g, word.x, word.y, word.size, "dk-state dk-bascule-word");
+  t.wide = true; t.min = 7;
+  t.style.fill = word.ink; t.style.fontWeight = word.weight;
+  if (icon.opacity < 1) { setAttr(ink, "opacity", icon.opacity); setAttr(t, "opacity", word.opacity); }
+  fitText(t, text, word.size / scale, word.width); // word.size : la taille voulue dans la police du thème
+  setAttr(t, "y", (word.y + Number(t.getAttribute("font-size")) * 0.35).toFixed(1)); // y : milieu des capitales
+  return g;
+}
+// Mot d'un interrupteur : en mouvement, celui de la position demandée.
+const switchWord = (f, s) => (s === "unknown" ? "- - -" : stateWord(f, { deploying: "on", retracting: "off" }[s] || s));
+// Interrupteur et son nom : dessous dans une rangée ou une touche, à gauche dans une touche de deux cases (wide).
 const isBascule = (k) => !!k.settings && k.settings.toggle_style === "bascule";
-function basculeKey(svg, label, glyph) {
-  setAttr(svg, "viewBox", "0 0 78 72");
-  const set = bascule(svg, glyph, 39, 5), name = svText(svg, 39, 65.5, 12, "dk-wide-name");
+const WIDE_SWITCH = 152.6; // largeur de deux cases et leur écart, pour une case de 72
+function basculeKey(svg, label, glyph, wide) {
+  setAttr(svg, "viewBox", `0 0 ${wide ? WIDE_SWITCH : 78} 72`);
+  const set = wide ? bascule(svg, glyph, 104.3, 2.1, 0.807) : bascule(svg, glyph, 39, 1.5, 0.67);
+  const name = wide ? svText(svg, 34, 41, 14, "dk-wide-name") : svText(svg, 39, 69, 11.5, "dk-wide-name");
   name.wide = true;
-  fitText(name, label, 12, 70);
+  fitText(name, label, wide ? 14 : 11.5, wide ? 54 : 72);
   return set;
 }
 // Appui sur une bascule du catalogue : une seule action, ou un cycle (transformation) : sortir si rentré, rentrer sinon.
@@ -247,7 +215,7 @@ const KEY_KINDS = {
     const { danger, sign } = keyDanger(f.toggle || (f.cycle && f.cycle.forward));
     // Icône de l'action liée (comme les images d'état de StarDeck), teinte selon
     // l'état ; sans icône, l'interrupteur à glissière.
-    const glyph = DeckCore.toggleGlyph(f, deck.data.actions), set = rocker ? basculeKey(svg, label, glyph) : lamp();
+    const glyph = DeckCore.toggleGlyph(f, deck.data.actions), set = rocker ? basculeKey(svg, label, glyph, k.w === 2) : lamp();
     if (sign) svSign(svg, 4, 22, 13);
     // Sans interrupteur à bascule : l'icône, et le voyant du bas.
     function lamp() {
@@ -263,7 +231,7 @@ const KEY_KINDS = {
         fitText(st, w, /[À-Ý]/.test(w) ? 11 : 13, 56); // plus petit avec un accent, qui toucherait le cadre du voyant
       };
     }
-    const hold = k.tap ? holdState(svg, actionLabel(k.tap), k.field, null, true, { width: rocker ? 78 : 72, height: 72 + low }) : k.hold ? holdState(svg, f.long || f.label, k.hold, DeckCore.toggleGlyph(fieldOf(k.hold) || {}, deck.data.actions)) : null;
+    const hold = k.tap ? holdState(svg, actionLabel(k.tap), k.field, null, true, { width: !rocker ? 72 : k.w === 2 ? WIDE_SWITCH : 78, height: 72 + low }) : k.hold ? holdState(svg, f.long || f.label, k.hold, DeckCore.toggleGlyph(fieldOf(k.hold) || {}, deck.data.actions)) : null;
     let state = "unknown";
     return {
       svg, title: f.long || f.label, danger, sign, long: hold && hold.long,
@@ -273,7 +241,7 @@ const KEY_KINDS = {
         state = s;
         if (hold) hold.update(rc);
         svg.dataset.state = s;
-        set(s, stateWord(f, s));
+        set(s, (rocker ? switchWord : stateWord)(f, s));
       },
     };
   },
@@ -858,8 +826,8 @@ const KEY_KINDS = {
       node.append(svg);
       names.push(f.long || label);
       return { node, press: () => togglePress(f, state), update(rc) {
-        const s = state = own ? own.state(rc) : DeckCore.toggleState(f, DeckCore.read(f, rc)), title = `${f.long || label} : ${{ on: "ON", off: "OFF", na: "non installé" }[s] || "état inconnu"}`;
-        set(s, stateWord(f, s));
+        const s = state = own ? own.state(rc) : DeckCore.toggleState(f, DeckCore.read(f, rc)), title = `${f.long || label} : ${{ on: "ON", off: "OFF", na: "non installé", deploying: "passe sur ON", retracting: "passe sur OFF" }[s] || "état inconnu"}`;
+        set(s, switchWord(f, s));
         setAttr(node, "aria-label", title); setAttr(node, "title", title); setAttr(node, "aria-pressed", s === "on");
       } };
     });

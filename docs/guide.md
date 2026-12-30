@@ -150,35 +150,36 @@ Au volant d'un **Tumbril** : touches vert olive, écrans bronze doré, valeurs i
 
 Rien ne change de place, de taille ni de nom. Un voyant grave est rouge vif (sauf exceptions ci-dessus), une valeur grave est sur une plaque rouge et le ping automatique est orange. Les commandes dangereuses sont hachurées de rouge, ou de **jaune** chez Banu, Esperia et Vanduul, dont le décor est déjà rouge. Les onglets de test gardent leurs rubans rouges.
 
-**Les interrupteurs de chaque marque** (Tablette). Sur PILOTE et BORD, les interrupteurs à bascule sont ceux du cockpit de la marque. En haut (à droite chez Crusader), le système est allumé ; en bas, éteint ; éteint et grisé, sans donnée ou pas installé. L'icône et le mot (ON, OFF) restent toujours lisibles à côté ou dessus. Le thème DRC, celui de l'application, garde son interrupteur à lui.
+**Les interrupteurs de chaque marque** (Tablette). Sur PILOTE et BORD, chaque thème a son interrupteur. Un **levier** se lève pour allumer et se baisse pour éteindre ; un **basculeur** ou un **curseur** va de gauche à droite ; les autres sont des touches qui s'éclairent. Allumé, le voyant est vif et porte le mot ON ; éteint, il est sombre avec OFF. En mouvement (le train qui sort), l'interrupteur est déjà dans la position demandée et son voyant clignote. Grisé avec « - - - », le jeu ne donne pas l'état ; avec N/I, le système n'est pas installé.
 
-| Marque | Son interrupteur |
+| Thème | Son interrupteur |
 | --- | --- |
-| Anvil | Levier de métal à écrou, sur une plaque noire vissée ; un halo autour de l'icône |
-| Aegis | Bascule noire dans un cadre rouge, qui s'illumine |
-| Argo | Bascule cuivrée entre quatre équerres claires, et un voyant bleu |
-| Consolidated Outland | Palette bleue sur une plaque blanche |
-| Drake | Levier de laiton, et un voyant ambré qui s'allume |
-| Kruger | Bouton rond ; l'arc passe du bas au haut et s'éclaire |
-| Mirai | Lame penchée, qui devient un trait magenta |
-| Origin | Goutte rouge dans un cadre de métal à six côtés |
-| RSI | Bascule noire dans un cadre bleu à huit côtés, trait doré |
-| Banu | Bille au bout de sa tige, dans un hexagone |
-| Gatac | Traits brisés, qui s'ouvrent en losange autour d'un cristal |
-| Crusader | Levier couché qui passe de gauche à droite, dans un anneau lumineux |
-| MISC | Curseur crème sur une plaque dorée, et un voyant turquoise |
-| Esperia | Plaquette qui monte sur une grille, le long d'un arc rouge |
-| Greycat | Grosse touche en deux moitiés ; celle du haut s'éclaire en jaune |
-| Aopoa | Pyramide qui se retourne |
-| Vanduul | Griffe à écailles qui rougeoie |
-| Tumbril | Poignée crantée sur une glissière, et un voyant |
+| DRC | Levier en forme de garde d'épée, voyant orange en écu |
+| Anvil | Levier vertical chromé, voyant vert d'eau |
+| Aegis | Basculeur horizontal, moitié rose vif allumée |
+| Argo | Basculeur horizontal entre quatre équerres claires, moitié orange allumée |
+| Consolidated Outland | Palette bleue verticale sur une plaque d'aluminium, voyant turquoise |
+| Drake | Levier vertical de laiton, voyant ambré |
+| Kruger | Boule noire, entourée d'un arc lumineux quand elle est allumée |
+| Mirai | Touche inclinée, turquoise entre deux traits magenta |
+| Origin | Bouton hexagonal en aluminium, cerclé de bleu |
+| RSI | Touche octogonale, orange clair entre des repères jaunes |
+| Banu | Pastille orange sur une dalle de verre |
+| Gatac | Hexagone gravé, violet entre deux chevrons |
+| Crusader | Levier vertical noir dans un anneau, voyant bleu ciel |
+| MISC | Touche jaune à double contour |
+| Esperia | Touche rouge entre deux arcs |
+| Greycat | Curseur horizontal jaune, sur une plaque kaki vissée |
+| Aopoa | Sphère à facettes turquoise |
+| Vanduul | Orbe rouge entre deux côtes d'os |
+| Tumbril | Levier vertical cranté, voyant jaune pâle |
 
 Les polices sont intégrées à DRCTouch : rien n'est téléchargé d'Internet. Ce ne sont pas celles du jeu, mais des polices libres qui leur ressemblent.
 
 **Choisir le thème.** Au milieu du bandeau du bas, un bouton montre le thème : « Auto · Drake » en automatique, « Drake » si tu l'as choisi (une pastille de couleur sur un petit téléphone debout). Touche-le pour ouvrir la liste :
 
 - **Auto** suit la marque de ton vaisseau : la page change dès que tu prends place, et revient au thème par défaut environ deux secondes après que tu as quitté le vaisseau. Si tu passes d'un vaisseau à un autre, le changement est immédiat.
-- **DRCTouch** ou une **marque** reste affiché, quel que soit ton vaisseau, à pied aussi.
+- **DRC** ou une **marque** reste affiché, quel que soit ton vaisseau, à pied aussi.
 - L'**étoile** d'une ligne en fait le thème **par défaut** : celui qu'Auto affiche à pied, hors du jeu ou quand la marque du vaisseau n'est pas reconnue. D'origine, c'est DRC.
 
 Le choix et l'étoile sont **enregistrés sur le PC**, pour chaque appareil : ils restent après une mise à jour, un redémarrage de DRCTouch ou un nettoyage du navigateur. Si tu appaires de nouveau un appareil, donne-lui le **même nom** pour retrouver son thème. Supprimer l'appareil dans la page d'administration efface aussi son thème, sauf si un autre appareil du même nom le garde. Un choix fait pendant que le PC est injoignable est envoyé à la reconnexion.
@@ -391,7 +392,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | Touche | Ce qu'elle montre | Ce que fait un appui |
 | --- | --- | --- |
 | Action | L'icône de l'action et son nom ; un rond pour les quelques actions sans icône dans StarDeck. Pour une action dangereuse (éjection, sortie d'urgence, autodestruction, larguer la cargaison) : hachures et MAINTENIR | Déclenche l'action du jeu |
-| Interrupteur à bascule (Tablette) | Un basculeur dans son boîtier, avec l'icône de l'action : en haut et allumé, ON dessous ; en bas et éteint, OFF dessus ; au milieu en mouvement (DÉPLOIE, RENTRE), sur un système pas installé (N/I) ou sans donnée (---), ces deux derniers avec un boîtier en pointillé. À bord d'un vaisseau d'une marque connue, c'est l'interrupteur de cette marque ; en mouvement, il clignote sans bouger. Sur PILOTE : ÉNERGIE, seule ; les autres sont en rangées (ci-dessous) | Toute la case : bascule le système, d'un appui comme avant. Le basculeur suit le jeu, pas ton doigt. |
+| Interrupteur à bascule (Tablette) | L'interrupteur du thème affiché, avec l'icône de l'action et le mot ON ou OFF ; en mouvement, le mot et la position demandés, le voyant clignote ; grisé, « - - - » sans donnée et N/I pas installé. Sur PILOTE : ÉNERGIE, sur deux cases, son nom à gauche ; les autres sont en rangées (ci-dessous) | Toute la case : bascule le système, d'un appui. L'interrupteur suit le jeu, pas ton doigt. |
 | Rangée (Tablette, PILOTE, cinq cases) | TRAIN, VTOL, TRANSFO, FEUX et AMPL LUM, cinq interrupteurs à bascule dans un même cadre, le nom dessous | Chaque zone, sur toute la hauteur du bloc : bascule son système. Masquée sans énergie |
 | Contre-mesures (Tablette, PILOTE) | LEURRES et BRUIT : ce qu'il en reste, en rouge à zéro ; un tiret sans donnée | Rien |
 | Écran des boucliers (Tablette, PILOTE, quatre cases sur trois rangées) | Le vaisseau vu de dessus, un arc et un pourcentage par bouclier, et le TOTAL (plus bas : « Les boucliers ») | **+** : renforce ce bouclier. **↻** : remet tout à égalité. Hors d'un vaisseau, ces boutons disparaissent. Le reste : rien |
@@ -417,7 +418,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 
 **Le limiteur de vitesse.** Sur PILOTE, garde le doigt 0,7 s sur **VITESSE** (sur Tablette, tout le centre du bloc de vol), le temps que le contour se remplisse : le limiteur s'allume ou se coupe. Allumé, la touche porte la pastille **LIM**, à côté de la vitesse sur Tablette, dessous sur Mobile. Un appui court ne fait rien ; glisser le doigt de côté hors de la touche annule. Pour le régler, glisse sur **VITESSE** : vers le haut il augmente, vers le bas il diminue. Le réglage continue tant que tu gardes le doigt, même immobile, et sa vitesse dépend de la distance : près du départ, de petits coups espacés ; plus loin, des coups rapprochés ; à une hauteur de touche ou plus, ils s'enchaînent presque sans pause. **LIM +** à **LIM +++** (ou **−**) s'affiche à la place de la pastille pendant le geste. Reviens au point de départ pour arrêter, passe de l'autre côté pour inverser, lève le doigt pour finir. Le jeu ne donne pas la vitesse réglée : la touche ne peut pas l'afficher. Le réglage s'arrête au plus un tiers de seconde après le doigt. Essayé dans le jeu : il réagit bien. Pour aller toujours vite, `"steady": true` dans `slide` (`deck.json`) donne la cadence la plus rapide à toute distance.
 
-**Prêt au vol et énergie.** Une seule touche, **ÉNERGIE** (sur PILOTE, tout en bas : à droite de QUANTIQUE sur Tablette ; et sur BORD, Tablette). Un appui court prépare le vaisseau au vol. Garde le doigt 0,7 s : l'énergie du vaisseau se coupe ou se rallume. La touche porte le symbole d'alimentation. Le voyant ON/OFF montre l'énergie : il suit les centrales électriques du vaisseau, comme « Vaisseau on/off » sur la page Vaisseau.
+**Prêt au vol et énergie.** Une seule touche, **ÉNERGIE** (sur PILOTE, tout en bas : à droite de QUANTIQUE, sur deux cases, sur Tablette ; et sur BORD, Tablette). Un appui court prépare le vaisseau au vol. Garde le doigt 0,7 s : l'énergie du vaisseau se coupe ou se rallume. La touche porte le symbole d'alimentation. Le voyant ON/OFF montre l'énergie : il suit les centrales électriques du vaisseau, comme « Vaisseau on/off » sur la page Vaisseau.
 
 **Le niveau d'énergie.** Sur BORD (Tablette), glisse sur ARMES, MOTEURS ou BCL : vers le haut, un cran de plus par segment parcouru ; vers le bas, un cran de moins. Sors par le haut de la boîte : le système passe au maximum ; par le bas, au minimum. Reviens en arrière avant que tout soit parti : le reste est annulé. Lève le doigt : ce qui est dû finit de partir, à huit crans par seconde environ. Un glissé n'allume ni ne coupe jamais un système, et ne fait rien s'il est coupé. Le jeu dit si un système est alimenté, jamais à quel niveau : celui-ci est estimé d'après tes appuis. « ? » et des segments en pointillé : pas encore calé, passe une fois par le haut ou par le bas (« ? +2 » : deux crans de plus qu'au départ). « ≈ 5 » : cinq segments ; au minimum, un système allumé en garde un ; « MAX−2 » : deux sous le maximum. Il se trompe si tu règles l'énergie autrement (au clavier, dans le cockpit, sur un autre appareil), ou si le jeu refuse un cran faute de puissance disponible : repasse par le haut ou par le bas. Il s'oublie avec un autre vaisseau, la Répartition égale ou une page rechargée. Ces réglages passent par le clavier (F5, F6, F7, avec Alt gauche pour diminuer : les touches d'origine du jeu) : Star Citizen doit être au premier plan sur le PC, sinon la page le dit et le niveau ne bouge pas.
 

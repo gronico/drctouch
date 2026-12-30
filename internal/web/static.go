@@ -41,6 +41,7 @@ var contentTypes = map[string]string{
 	".png":         "image/png",
 	".svg":         "image/svg+xml",
 	".txt":         "text/plain; charset=utf-8",
+	".webp":        "image/webp", // interrupteurs des marques (bascule-core.js)
 	".webmanifest": "application/manifest+json",
 	".woff2":       "font/woff2", // polices des thèmes (polices.css)
 }

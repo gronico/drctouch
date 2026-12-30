@@ -1,34 +1,42 @@
-// Interrupteurs à bascule des marques (bascule-core.js) : un dessin par marque et par état, en données.
+// Interrupteurs à bascule des marques (bascule-core.js) : une image par marque et par état, avec la place de l'icône et du mot.
 //   node --test tests/deck/
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 
-const require = createRequire(import.meta.url);
+const require = createRequire(import.meta.url), DIR = new URL("../../internal/web/static/", import.meta.url);
 const B = require("../../internal/web/static/bascule-core.js"), { SKINS } = require("../../internal/web/static/skin-core.js");
-const flat = (nodes) => nodes.flatMap(([tag, attrs, kids]) => [[tag, attrs], ...flat(kids || [])]);
+const STATES = ["on", "off", "deploying", "retracting", "unknown", "na"];
 
-test("une marque par habillage ; le style DRCTouch et une marque inconnue n'ont pas de dessin", () => {
-  assert.deepEqual([...B.MAKERS].sort(), Object.keys(SKINS).sort());
-  for (const none of ["", "XXXX", undefined]) { assert.equal(B.art(none, "on"), null); assert.deepEqual(B.defs(none), []); }
+test("un interrupteur par thème : DRC et les 18 marques ; une marque inconnue prend celui de DRC", () => {
+  assert.deepEqual([...B.MAKERS].sort(), ["DRC", ...Object.keys(SKINS)].sort());
+  for (const none of ["", "XXXX", undefined]) for (const s of STATES) assert.deepEqual(B.layers(none, s), B.layers("DRC", s));
 });
 
-for (const maker of B.MAKERS) test("interrupteur " + maker + " : trois états distincts, dégradés présents, icône et mot dans le cadre", () => {
-  const ids = flat(B.defs(maker)).filter(([tag]) => tag !== "stop").map(([, a]) => a.id), seen = new Set();
-  assert.equal(new Set(ids).size, ids.length);
-  for (const state of ["on", "off", "nd"]) {
-    const { nodes, icon, word } = B.art(maker, state), all = flat(nodes), text = JSON.stringify(nodes);
-    seen.add(text);
-    assert.ok(all.length > 3);
-    for (const [, id] of text.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(id), state + " : " + id);
-    for (const [tag, attrs] of all) {
-      assert.match(tag, /^(g|path|rect|circle|ellipse)$/);
-      assert.ok(!Object.keys(attrs).some((a) => /^(style|filter|on)/.test(a)), "ni style ni filtre : " + Object.keys(attrs));
-      for (const v of Object.values(attrs)) assert.ok(!/NaN|undefined/.test(String(v)), tag + " " + v);
+test("images : chacune existe, aucune ne traîne, toutes ensemble légères", () => {
+  const used = new Set(B.MAKERS.flatMap(B.images)), files = readdirSync(new URL("interrupteurs/", DIR));
+  for (const src of used) { assert.match(src, /^\/interrupteurs\/[a-z-]+\.webp$/); assert.ok(existsSync(new URL(src.slice(1), DIR)), src); }
+  assert.deepEqual(files.map((f) => "/interrupteurs/" + f).sort(), [...used].sort());
+  assert.ok(files.reduce((n, f) => n + statSync(new URL("interrupteurs/" + f, DIR)).size, 0) < 1e6);
+});
+
+for (const maker of B.MAKERS) test("interrupteur " + maker + " : allumé, éteint, en mouvement et sans donnée se distinguent, icône et mot dans le cadre", () => {
+  const image = (s) => B.layers(maker, s).map((l) => l.image);
+  assert.equal(new Set([...image("on"), ...image("off"), ...image("unknown")]).size, 3);
+  assert.deepEqual(image("na"), image("unknown"));
+  for (const s of STATES) {
+    const layers = B.layers(maker, s), moving = s === "deploying" || s === "retracting";
+    assert.deepEqual(layers.map((l) => l.lit), moving ? [false, true] : [false], s + " : seule l'image au voyant allumé clignote");
+    if (moving) assert.notEqual(layers[0].image, layers[1].image, s);
+    for (const { image: src, icon, word } of layers) {
+      assert.ok(B.images(maker).includes(src), "chargée d'avance");
+      const half = icon.size / 2; assert.ok(icon.x >= half && icon.x <= 100 - half && icon.y >= half && icon.y <= 84 - half, s + " : icône " + JSON.stringify(icon));
+      assert.ok(word.x >= word.width / 2 && word.x <= 100 - word.width / 2 && word.y >= word.size / 2 && word.y <= 84 - word.size * 0.35, s + " : mot " + JSON.stringify(word));
+      for (const c of [icon.ink, word.ink]) assert.match(c, /^#[0-9a-f]{6}$/);
+      assert.equal(icon.opacity < 1, s === "unknown" || s === "na");
     }
-    assert.ok(icon.x >= 0 && icon.y >= 0 && icon.x + icon.size <= 100 && icon.y + icon.size <= 84, state + " : icône " + JSON.stringify(icon));
-    assert.ok(word.x > 0 && word.x < 100 && word.y - word.size / 2 >= 0 && word.y + word.size / 2 <= 84, state + " : mot " + JSON.stringify(word));
-    for (const c of [icon.ink, word.ink]) assert.match(c, /^#[0-9a-f]{3,6}$/i);
   }
-  assert.equal(seen.size, 3);
+  // En mouvement, déjà dans la position demandée.
+  assert.equal(image("deploying")[1], image("on")[0]); assert.equal(image("retracting")[0], image("off")[0]);
 });
