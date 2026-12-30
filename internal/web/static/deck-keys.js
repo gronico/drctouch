@@ -641,6 +641,28 @@ const KEY_KINDS = {
     };
   },
 
+  // Rangée : des interrupteurs à bascule dans un même cadre, une zone chacun ; l'interrupteur en haut, le nom dessous.
+  "switch-row"(k) {
+    const box = el("div", "dk-switches"), names = [];
+    box.style.setProperty("--n", k.fields.length);
+    const zones = k.fields.map((id) => {
+      const f = fieldOf(id) || {}, node = el("button", "dk-switch"), svg = keyFrame(""), label = f.label || id;
+      setAttr(svg, "viewBox", "0 0 78 72");
+      const set = bascule(svg, DeckCore.toggleGlyph(f, deck.data.actions), 39 - BASCULE.w / 2, 5), name = svText(svg, 39, 65.5, 12, "dk-wide-name");
+      name.wide = true;
+      fitText(name, label, 12, 70);
+      node.append(svg);
+      names.push(f.long || label);
+      return { node, press: () => ({ button: sdkButton(f.toggle) }), update(rc) {
+        const s = DeckCore.toggleState(f, DeckCore.read(f, rc)), title = `${f.long || label} : ${{ on: "ON", off: "OFF", na: "non installé" }[s] || "état inconnu"}`;
+        set(s, stateWord(f, s));
+        setAttr(node, "aria-label", title); setAttr(node, "title", title); setAttr(node, "aria-pressed", s === "on");
+      } };
+    });
+    box.append(...zones.map((z) => z.node));
+    return { svg: box, title: names.join(", "), zones, update(rc) { for (const z of zones) z.update(rc); } };
+  },
+
   "quantum-drive"() {
     const svg = keyFrame("dk-qd");
     keyLabel(svg, "QUANTIQUE");
@@ -736,6 +758,7 @@ function keyNeeds(k) {
     case "master-mode": return ["vehicle.master_mode"];
     case "operator-mode": case "mode-tabs": return ["actor.state.operator_mode"]; // les touches du bloc annoncent les leurs
     case "power-circuit": return [k.field, ...(k.fields || [])].flatMap(f);
+    case "switch-row": return k.fields.flatMap(f);
     case "quantum-drive": return ["vehicle.quantum_travel"];
     case "pilot": return ["actor.state.crime_stat", "actor.state.player_name"];
     case "mission": return ["actor.state.tracked_contract"];

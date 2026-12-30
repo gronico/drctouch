@@ -124,7 +124,7 @@ func loadDeck(t testing.TB) deckFile {
 var deckKinds = map[string]bool{
 	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
 	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
-	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "mode-tabs": true, "power-circuit": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
+	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "mode-tabs": true, "power-circuit": true, "switch-row": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
 }
 
 // Molettes que deck.js sait dessiner.
@@ -341,7 +341,7 @@ func TestDeckMobile(t *testing.T) {
 					}
 					continue
 				}
-				if k.Kind == "power-circuit" { // de même ; ÉNERGIE est sur PILOTE
+				if k.Kind == "power-circuit" || k.Kind == "switch-row" { // de même ; ÉNERGIE est sur PILOTE
 					for _, part := range k.Fields {
 						keys[m.ID][part] = true
 					}
@@ -459,7 +459,7 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, PORTS et PORTES au bout. BORD : rangées 2 à 4 dans l'ordre voulu, « . » pour une place vide, et la fin de la dernière rangée.
+		// PILOTE : touches serrées à gauche, PORTS et PORTES au bout. BORD : rangées 2, 3 et 5 dans l'ordre voulu, « . » pour une place vide ; la 4e est un bloc (TestDeckSwitchRow).
 		for _, p := range m.Pages {
 			want := map[string]string{"Flight": "gear vtol transformation lights light_amp . v_toggle_all_portlocks doors_open"}[p.Name]
 			places := map[[2]int]bool{}
@@ -468,9 +468,9 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 			}
 			if p.Name == "Ship" {
 				for y, want := range map[int]string{
-					1: "pwr_all . . . v_set_refuel_mode . ifcs_g_safe_boost_off+ifcs_spacebrake_boost v_self_destruct", // le bloc Circuit tient 4 places
-					2: ". v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp v_emergency_exit",
-					3: "ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
+					1: "pwr_all . . . v_set_refuel_mode v_toggle_docking_request ifcs_g_safe_boost_off+ifcs_spacebrake_boost v_self_destruct", // le bloc Circuit tient 4 places
+					2: "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_target_hail ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp v_emergency_exit",
+					4: ". . . . . . . .",
 				} {
 					row := make([]string, 8)
 					for x := range row {
@@ -484,8 +484,8 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 					}
 				}
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 22 || len(places) != 22 || places[[2]int{2, 4}] || slices.Contains(where["g_current"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 22 attendues sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 15 || len(places) != 15 || slices.Contains(where["g_current"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 15 attendues sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
 				if id == "." { // place laissée vide
@@ -633,8 +633,38 @@ func TestDeckBascules(t *testing.T) {
 			}
 		}
 	}
-	if !maps.Equal(n, map[string]int{"tablette Flight": 6, "tablette Ship": 12}) {
+	if !maps.Equal(n, map[string]int{"tablette Flight": 6, "tablette Ship": 4}) {
 		t.Errorf("interrupteurs à bascule : %v", n)
+	}
+}
+
+// BORD de la Tablette : le contrôle de vol en une rangée de huit interrupteurs à bascule, plus en touches séparées. Mobile garde les siennes.
+func TestDeckSwitchRow(t *testing.T) {
+	const want = "ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability"
+	d, n := loadDeck(t), 0
+	for _, m := range d.Decks {
+		for _, p := range m.Pages {
+			for _, k := range p.all() {
+				if m.ID == "tablette" && slices.Contains(strings.Fields(want), k.Field) {
+					t.Errorf("tablette/%s : touche %s encore à part", p.Name, k.Field)
+				}
+				if k.Kind != "switch-row" {
+					continue
+				}
+				n++
+				if m.ID != "tablette" || p.Name != "Ship" || k.X != 0 || k.Y != 3 || k.W != 8 || strings.Join(k.Fields, " ") != want {
+					t.Errorf("%s/%s : rangée %+v", m.ID, p.Name, k)
+				}
+				for _, f := range k.Fields {
+					if d.Fields[f].Toggle == "" {
+						t.Errorf("rangée : %s sans bascule", f)
+					}
+				}
+			}
+		}
+	}
+	if n != 1 {
+		t.Errorf("%d rangées, 1 attendue", n)
 	}
 }
 
@@ -725,6 +755,11 @@ func TestDeckPilotEject(t *testing.T) {
 			for _, k := range p.Keys {
 				at[p.Name][[2]int{k.X, k.Y}] = k.id()
 				where[k.id()] = append(where[k.id()], p.Name)
+				if k.Kind == "switch-row" {
+					for _, f := range k.Fields {
+						where[f] = append(where[f], p.Name)
+					}
+				}
 			}
 		}
 		if slices.Contains(where["ifcs_g_safe"], "Flight") || !slices.Contains(where["ifcs_g_safe"], "Ship") || !slices.Equal(where["v_eject"], []string{"Flight"}) || !slices.Equal(where["ifcs_cruise"], []string{"Ship"}) {
@@ -849,6 +884,11 @@ func TestDeckIFCSInShip(t *testing.T) {
 			if at := has[p.Name]; at != nil {
 				for _, k := range p.Keys {
 					at[k.id()] = true
+					if k.Kind == "switch-row" {
+						for _, f := range k.Fields {
+							at[f] = true
+						}
+					}
 				}
 			}
 			if m.ID != "tablette" {
@@ -1033,7 +1073,7 @@ func TestDoorLocksRemoved(t *testing.T) {
 			}
 		}
 		for place, id := range map[string]map[string]string{
-			"tablette": {"Flight 5,2": "", "Ship 0,4": "v_toggle_docking_request", "Ship 1,4": "v_target_hail", "Ship 5,2": "v_flight_advanced_hud_toggle", "Ship 6,2": "ifcs_esp", "Ship 6,1": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 6,2": "v_toggle_all_portlocks", "Flight 7,2": "doors_open"},
+			"tablette": {"Flight 5,2": "", "Ship 5,1": "v_toggle_docking_request", "Ship 3,2": "v_target_hail", "Ship 5,2": "v_flight_advanced_hud_toggle", "Ship 6,2": "ifcs_esp", "Ship 6,1": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 6,2": "v_toggle_all_portlocks", "Flight 7,2": "doors_open"},
 			"mobile":   {"Ship 0,3": "pwr_shields", "Ship 3,3": "Settings", "Ship 7,3": "v_toggle_docking_request", "Ship 8,3": "v_target_hail", "Settings 3,1": "", "Settings 4,1": "", "Ship 1,1": "doors_open", "Ship 2,1": "", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
 		}[m.ID] {
 			if at[place] != id {

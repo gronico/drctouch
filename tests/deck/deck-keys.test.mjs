@@ -399,6 +399,26 @@ test("bloc Circuit (Tablette) : gestes d'ÉNERGIE, une zone par système, point 
   const before = writes.n; r.update(reader({}).rc); assert.equal(writes.n, before, "mêmes valeurs, rien à réécrire");
 });
 
+test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa propre action, position et mot d'après le jeu", () => {
+  const all = allKeys.filter((x) => x.k.kind === "switch-row");
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Ship", 8]]);
+  const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), F = data.fields, S = "vehicle.flight.settings.";
+  assert.equal(r.zones.length, 8); assert.ok(!r.press && !r.long, "le bloc lui-même ne fait rien");
+  assert.deepEqual(r.zones.map((z) => z.press().button), k.fields.map((f) => "sdk:" + F[f].toggle)); assert.equal(new Set(r.zones.map((z) => z.press().button)).size, 8);
+  assert.ok(r.zones.every((z) => !z.long && !z.slide));
+  const see = (z) => [z.node.one("dk-bascule").dataset.state, z.node.one("dk-state").textContent, z.node.getAttribute("aria-pressed")];
+  r.update(reader({}).rc); assert.deepEqual(r.zones.map(see), k.fields.map(() => ["unknown", "---", "false"]));
+  assert.deepEqual(r.zones.map((z) => z.node.one("dk-wide-name").textContent), k.fields.map((f) => F[f].label));
+  const at = (f) => r.zones[k.fields.indexOf(f)];
+  r.update(reader({ [S + "ifcs_core.enabled"]: true, [S + "ifcs_core.active"]: true }).rc);
+  assert.deepEqual(see(at("ifcs_core")), ["on", "ON", "true"]); assert.match(at("ifcs_core").node.getAttribute("aria-label"), /: ON$/);
+  assert.deepEqual(see(at("ifcs_stability")), ["na", "N/I", "false"], "les autres zones gardent leur état");
+  r.update(reader({ [S + "ifcs_core.enabled"]: true, [S + "ifcs_core.active"]: false }).rc);
+  assert.deepEqual(see(at("ifcs_core")), ["off", "OFF", "false"]);
+  for (const f of k.fields) assert.ok([F[f].path, ...(F[f].paths || [])].filter(Boolean).every((path) => keyNeeds(k).some((n) => under(path, n))), f + " : redessinée quand sa valeur change");
+  const before = writes.n; r.update(reader({ [S + "ifcs_core.enabled"]: true, [S + "ifcs_core.active"]: false }).rc); assert.equal(writes.n, before, "mêmes valeurs, rien à réécrire");
+});
+
 test("BOOST : tenu avec le doigt, à lire seulement sans bouton", () => {
   for (const { k, ctx } of allKeys.filter((x) => x.k.kind === "boost")) assert.equal(KEY_KINDS.boost(k, ctx).press().button, "boost");
   assert.equal(KEY_KINDS.boost({ kind: "boost" }, {}).press, undefined);
@@ -477,8 +497,8 @@ test("interrupteurs à bascule (Tablette) : la position et le mot disent l'état
   assert.ok(all.every((x) => x.ctx.model.id === "tablette"), "Mobile garde ses touches");
   assert.deepEqual(["Flight", "Ship"].map((p) => all.filter((x) => x.ctx.page.name === p).map((x) => id(x.k)).sort().join(" ")), [
     "gear light_amp lights pwr_all transformation vtol",
-    "ifcs_command_behaviour ifcs_core ifcs_coupled ifcs_cruise ifcs_esp ifcs_g_safe ifcs_gravity_comp ifcs_prox_assist ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle v_set_refuel_mode"]);
-  assert.equal(all.length, 18);
+    "ifcs_coupled ifcs_esp v_flight_advanced_hud_toggle v_set_refuel_mode"]);
+  assert.equal(all.length, 10);
   for (const { k, ctx } of all) {
     const r = KEY_KINDS[k.kind](k, ctx), plain = KEY_KINDS[k.kind]({ ...k, settings: {} }, ctx);
     r.update(reader({}).rc); plain.update(reader({}).rc);

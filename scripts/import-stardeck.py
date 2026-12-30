@@ -129,8 +129,8 @@ LAMPS = ["ann_pwr", "ann_wpn", "ann_thr", "ann_shld", "ann_cool", "ann_qdrv", "a
 LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
 LAMPS_BESIDE = ["v_eject"]
 
-# BORD sur la Tablette (arrange_ship) : armes (remplacées par la rangée Mode OP), énergie, tourelles et vol, puis IFCS. AMARRAGE et HÉLER
-# (SHIP_LAST) font la 5e rangée. SHIP_TO_FLIGHT : ses touches qui passent
+# BORD sur la Tablette (arrange_ship) : armes (remplacées par la rangée Mode OP), énergie, tourelles et vol, puis IFCS, qui devient la
+# rangée d'interrupteurs à bascule (ship_blocks). AMARRAGE et HÉLER (SHIP_LAST) y ont leur place ; la 5e rangée reste vide. SHIP_TO_FLIGHT : ses touches qui passent
 # sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO, JEU et VERROUS
 # (sans effet dans le jeu). La place de FREIN (ifcs_spacebrake_boost) se libère quand GAUGE_GROUPS le réunit avec GSF BST.
 SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock", "pwr_all",
@@ -139,7 +139,7 @@ SHIP_TO_FLIGHT = [".", "v_toggle_all_portlocks", "doors_open"]  # « . » : plac
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified .",
     "v_flightready pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_spacebrake_boost ifcs_g_safe_boost_off v_self_destruct",
-    ". v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp v_emergency_exit",
+    "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 . ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp v_emergency_exit",
     "ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
 
@@ -159,7 +159,7 @@ SHIP_FOLD = 5
 # FOCUS + et FOCUS − en une touche : glisser vers le haut ou le bas.
 FOCUS = {"kind": "trigger", "label": "FOCUS", "slide": {"up": "v_inc_scan_focus_level", "down": "v_dec_scan_focus_level"}}
 # Touches de PILOTE qui passent sur la dernière rangée de BORD.
-SHIP_LAST = ["v_toggle_docking_request", "v_target_hail"]
+SHIP_LAST = {"v_toggle_docking_request": (5, 1), "v_target_hail": (3, 2)}  # leur place sur la Tablette
 
 # Dossiers de Mobile que la Tablette n'a pas : page d'où ils s'ouvrent et icône.
 MOBILE_FOLDERS = {
@@ -198,8 +198,7 @@ GLYPHS = {
 # Touches de la Tablette dessinées en interrupteur à bascule (« toggle_style » : « bascule »), par page. Mobile garde le voyant.
 BASCULES = {
     "Flight": "gear vtol transformation lights light_amp pwr_all".split(),
-    "Ship": ("ifcs_coupled ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability "
-             "ifcs_wind_comp ifcs_esp v_set_refuel_mode v_flight_advanced_hud_toggle").split(),
+    "Ship": "ifcs_coupled ifcs_esp v_set_refuel_mode v_flight_advanced_hud_toggle".split(),  # la 4e rangée les a d'elle-même
 }
 
 # Automatisme du PC allumé ou éteint par un appui long sur une touche (« long », comme dans layout.json).
@@ -641,7 +640,8 @@ def group_gauges(decks: list) -> None:
 
 
 def ship_blocks(decks: list) -> None:
-    """Tablette, BORD : la rangée Mode OP en un bloc à onglets (ses touches et ses modes sont les siens), et ÉNERGIE avec ses trois systèmes en un autre."""
+    """Tablette, BORD : la rangée Mode OP en un bloc à onglets (ses touches et ses modes sont les siens), ÉNERGIE avec ses trois systèmes
+    en un autre, et la 4e rangée en une rangée d'interrupteurs à bascule. AMARRAGE et HÉLER vont à leur place (SHIP_LAST)."""
     ship = next(p for d in decks if d["id"] == "tablette" for p in d["pages"] if p["name"] == "Ship")
 
     def inside(keys: list) -> list:
@@ -653,8 +653,18 @@ def ship_blocks(decks: list) -> None:
         raise SystemExit(f"BORD : MODE OP, puis ÉNERGIE et ses systèmes attendus à gauche des deux premières rangées, {names}")
     tabs = {"x": 0, "y": 0, "kind": "mode-tabs", "w": 8, "keys": inside(rows[0][1:]),
             "modes": {mode: inside(keys) for mode, keys in ship.pop("modes").items()}}
+    switches = sorted((k for k in ship["keys"] if k["y"] == 3), key=lambda k: k["x"])
+    if len(switches) != 8 or any(k["kind"] != "state-toggle" for k in switches):
+        raise SystemExit("BORD : huit bascules attendues sur la 4e rangée")
     circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[1:]}
-    ship["keys"] = [tabs, circuit, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4])]
+    ship["keys"] = [tabs, circuit, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4] + switches)]
+    ship["keys"].append({"x": 0, "y": 3, "kind": "switch-row", "w": 8, "fields": [k["field"] for k in switches]})
+    for k in ship["keys"]:
+        if k.get("game_action") in SHIP_LAST:
+            k["x"], k["y"] = SHIP_LAST[k["game_action"]]
+    if len({(k["x"], k["y"]) for k in ship["keys"]}) != len(ship["keys"]):
+        raise SystemExit("BORD : deux touches à la même place")
+    ship["keys"].sort(key=lambda k: (k["y"], k["x"]))
 
 
 def place_bascules(decks: list) -> None:
