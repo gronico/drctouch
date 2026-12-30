@@ -80,7 +80,7 @@ function makeHologram(makerOf) {
     const g = canvas.getContext("2d"), k = w / HOLO_W, colors = ChasseurCore.colors(makerOf());
     if (mode === "hors") { drawHologram(g, ship, fighterMesh, HOLO_W, k, yaw, colors); return true; }
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
-    drawFighter(g, fighterMesh, { plan: true, yaw: 0, pitch: 0, persp: 0, scale: 0.92 * k, x: w / 2, y: h / 2 + 9 * k, px: k, colors });
+    drawFighter(g, fighterMesh, { plan: true, yaw: 0, pitch: 0, persp: 0, scale: 0.86 * k, x: w / 2, y: h / 2 + 4 * k, px: k, colors });
     return true;
   };
   const frame = (now) => {

@@ -39,7 +39,7 @@ test("le chasseur tient dans l'écran sous tous les angles ; vu de dessus, dans 
   for (let a = 0; a < 72; a++) for (const [x, y] of reach((a * Math.PI) / 36, 1.02, 430)) {
     assert.ok(Math.abs(x * 1.42) < 233 && 148 + y * 1.42 > 0 && 148 + y * 1.42 < 359, "angle " + a);
   }
-  for (const [x, y] of reach(0, 0, 0)) assert.ok(Math.abs(x * 0.92) <= 96 && Math.abs(9 + y * 0.92) <= 105);
+  for (const [x, y] of reach(0, 0, 0)) assert.ok(Math.abs(x * 0.86) <= 95 && Math.abs(4 + y * 0.86) <= 94); // sous AVANT, au-dessus d'ARRIÈRE
 });
 
 test("couleurs : une par thème, claires sur sombre ; DRC pour une marque inconnue", () => {
