@@ -22,7 +22,7 @@ const settle = (read, ok, what) => attend(read, ok, what, fail);
 const data = mkdtempSync(join(tmpdir(), "drctouch-deck-"));
 const server = startServer(exe, data, { DRCTOUCH_HORS_LIGNE: "1" });
 
-const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-minage.png", "deck-mode-recup.png", "deck-mode-scan.png", "deck-a-pied-tablette.png", "deck-dossier-tablette.png", "deck-divers-tablette.png", "deck-divers-telephone.png", "deck-telephone.png", "deck-telephone-couche.png",
+const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-minage.png", "deck-mode-recup.png", "deck-mode-scan.png", "deck-a-pied-tablette.png", "deck-dossier-tablette.png", "deck-divers-tablette.png", "deck-divers-telephone.png", "deck-a-pied-telephone.png", "deck-telephone.png", "deck-telephone-couche.png",
   "anvil-pilote-tablette.png", "anvil-bord-tablette.png", "anvil-pilote-telephone.png",
   "aegis-pilote-tablette.png", "aegis-bord-tablette.png", "aegis-pilote-telephone.png",
   "argo-pilote-tablette.png", "argo-bord-tablette.png", "argo-pilote-telephone.png",
@@ -49,6 +49,13 @@ async function waitFor(f, what, ms = 10000) {
   const end = Date.now() + ms;
   while (Date.now() < end) { const v = await f(); if (v) return v; await new Promise((r) => setTimeout(r, 100)); }
   fail("délai dépassé : " + what + "\n" + server.output().slice(-2000));
+}
+// Capture sans le message temporaire (toast).
+async function shot(p, name) {
+  const hide = (v) => p.evaluate((x) => { document.getElementById("toast").style.visibility = x; }, v);
+  await hide("hidden");
+  await p.screenshot({ path: join(shots, name) });
+  await hide("");
 }
 const overflows = (p) => p.evaluate(() => { const g = document.querySelector("#page"); return g.scrollWidth > g.clientWidth + 1; });
 const keyAt = (p, x, y) => p.locator(`.dk-key[data-x="${x}"][data-y="${y}"]`);
@@ -150,11 +157,11 @@ try {
   console.log("mise à jour de la page PILOT :", upd.toFixed(2), "ms");
   if (upd > 25) fail("mise à jour du Deck trop lente : " + upd + " ms");
   await page.waitForTimeout(600);
-  await page.screenshot({ path: join(shots, "deck-xl-tablette.png") });
+  await shot(page, "deck-xl-tablette.png");
   await page.setViewportSize({ width: 820, height: 1180 });
   await instruments("tablette debout");
   await page.waitForTimeout(400);
-  await page.screenshot({ path: join(shots, "deck-tablette-debout.png") });
+  await shot(page, "deck-tablette-debout.png");
   const faceK = () => page.$eval(".dk-face", (f) => parseInt(f.style.getPropertyValue("--k"), 10)), standing = await faceK();
   console.log("touches de PILOTE debout :", standing);
   await page.setViewportSize({ width: 1180, height: 820 });
@@ -169,7 +176,7 @@ try {
   const lit = await settle(() => autoKey(keyAt(page, 1, 3)), (k) => k.auto && k.pill && /^dk-empty-/.test(k.anim), "PING automatique : touche orange, pastille et contour");
   await waitFor(async () => (await autoKey(keyAt(page, 1, 3))).beat !== lit.beat, "contour relancé au ping suivant", 5000);
   await page.waitForTimeout(700);
-  await page.screenshot({ path: join(shots, "deck-ping-auto.png") });
+  await shot(page, "deck-ping-auto.png");
   await page.click('#tabs button[data-deck="On Foot"]');
   await waitFor(async () => (await deckPageName(page)) === "On Foot", "page À PIED");
   await page.click('#tabs button[data-deck="Flight"]');
@@ -240,16 +247,16 @@ try {
   if (!/MODULE 1.*LARGUER MAINTENIR/.test(await zoneText(page))) fail("minage : MODULE 1 à LARGUER attendues, " + (await zoneText(page)));
   if (delay < 900) fail("la zone Mode OP doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(shots, "deck-mode-minage.png") });
+  await shot(page, "deck-mode-minage.png");
   // Récupération et scan : seule la rangée Mode OP change.
   await page.evaluate(() => { window.__kept = [...document.querySelectorAll(".dk-key:not(.dk-modes-keys .dk-key), .dk-mode-tab")]; });
-  for (const [name, op, shot] of [["salvage", "SALVAGE", "recup"], ["scan", "SCANNING", "scan"]]) {
+  for (const [name, op, file] of [["salvage", "SALVAGE", "recup"], ["scan", "SCANNING", "scan"]]) {
     await setMode(page, name);
     await waitFor(async () => (await zoneMode(page)) === op, "zone Mode OP : " + op, 5000);
     if (op === "SCANNING" && !/FOCUS SLIDE/.test(await zoneText(page))) fail("scan : FOCUS attendu, " + (await zoneText(page)));
     if ((await page.locator('.dk-mode-tab[aria-pressed="true"]').allTextContents()).join() !== { salvage: "RÉCUP", scan: "SCAN" }[name]) fail(name + " : son onglet seul allumé");
     await page.waitForTimeout(300);
-    await page.screenshot({ path: join(shots, `deck-mode-${shot}.png`) });
+    await shot(page, `deck-mode-${file}.png`);
   }
   if (!(await page.evaluate(() => window.__kept.length === 27 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
   // Onglets du bloc MODE OP : commande directe, et MISSILES en deux appuis, le second quand le jeu annonce CANONS.
@@ -301,7 +308,7 @@ try {
   await waitFor(async () => (await deckPageName(page)) === "On Foot" && (await page.locator(".dk-key").count()) === 44, "À PIED : grille 9×5, dont une touche de deux cases");
   if ((await faceK()) !== pilotK) fail("À PIED : touches de " + (await faceK()) + " px, " + pilotK + " sur PILOTE");
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(shots, "deck-a-pied-tablette.png") });
+  await shot(page, "deck-a-pied-tablette.png");
   const emotes = (p, group) => p.locator(`.dk-key[data-group="${group}"]`).count(), openGroup = (p) => p.$$eval(".dk-key.open", (bs) => bs.map((b) => b.querySelector(".dk-name").textContent + " " + b.getAttribute("aria-expanded")).join());
   await keyAt(page, 1, 2).click();
   await waitFor(async () => (await emotes(page, "Signal")) === 11, "SIGNES : onze émotes sous les touches");
@@ -309,7 +316,7 @@ try {
   await settle(() => openGroup(page), (t) => t === "SIGNES true", "SIGNES : touche allumée");
   if ((await deckPageName(page)) !== "On Foot" || (await page.locator(".dk-key").count()) !== 44 || (await page.locator('.dk-key[data-kind="back"]').count())) fail("émotes ouvertes : même page, même grille, sans touche RETOUR");
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(shots, "deck-dossier-tablette.png") });
+  await shot(page, "deck-dossier-tablette.png");
   await keyAt(page, 2, 2).click();
   await waitFor(async () => (await emotes(page, "Happy")) === 9 && (await emotes(page, "Signal")) === 0, "JOIE remplace SIGNES");
   await settle(() => openGroup(page), (t) => t === "JOIE true", "JOIE seule allumée");
@@ -325,13 +332,13 @@ try {
   if (await keyAt(page, 8, 0).evaluate((b) => b.classList.contains("holding"))) fail("SORTIE : aucun appui long attendu");
   // DIVERS : touches de la taille de PILOTE, puis les performances et les alertes, larges comme la grille, sans défiler.
   const below = (p) => p.evaluate(() => { const r = (e) => e.getBoundingClientRect(), g = r(document.querySelector(".dk-grid")), row = [...document.querySelectorAll('.dk-key[data-y="0"]')].map(r), root = document.querySelector("#page"), cards = [...document.querySelectorAll(".dk-below")];
-    return { types: cards.map((c) => c.dataset.type).join(), aligned: cards.every((c) => Math.abs(r(c).left - row[0].left) < 8 && Math.abs(r(c).right - row[row.length - 1].right) < 8), order: cards.every((c, i) => r(c).top >= (i ? r(cards[i - 1]).bottom : g.bottom) - 1),
+    return { types: cards.map((c) => c.dataset.type).join(), aligned: cards.every((c) => Math.abs(r(c).left - row[0].left) < 8 && Math.abs(r(c).right - row[row.length - 1].right) < 8), full: cards.every((c) => c.scrollHeight <= c.clientHeight + 1), order: cards.every((c, i) => r(c).top >= (i ? r(cards[i - 1]).bottom : g.bottom) - 1),
       cut: [...document.querySelectorAll(".dk-below *")].some((e) => r(e).width && r(e).right > innerWidth + 1), wide: root.scrollWidth > root.clientWidth + 1, scrolls: root.scrollHeight > root.clientHeight + 1,
       touch: Math.min(...[...document.querySelectorAll(".alert-row button")].map((b) => Math.min(r(b).width, r(b).height))), perf: document.querySelector('[data-type="perf"]').textContent }; });
   await page.click('#tabs button[data-deck="Misc"]');
   await waitFor(async () => (await deckPageName(page)) === "Misc" && (await page.locator(".dk-key").count()) === 8, "DIVERS : une rangée de neuf cases, dont une touche de deux");
   if ((await faceK()) !== pilotK) fail("DIVERS : touches de " + (await faceK()) + " px, " + pilotK + " sur PILOTE");
-  await settle(() => below(page), (d) => d.types === "perf,alertes" && d.aligned && d.order && !d.cut && !d.wide && !d.scrolls && d.touch >= 44 && /28[.,]6/.test(d.perf), "tablette, DIVERS : performances puis alertes sous les touches");
+  await settle(() => below(page), (d) => d.types === "perf,alertes" && d.aligned && d.full && d.order && !d.cut && !d.wide && !d.scrolls && d.touch >= 44 && /28[.,]6/.test(d.perf), "tablette, DIVERS : performances puis alertes sous les touches");
   // KEEP ALIVE : l'appui demande l'automatisme au PC. La demande est retenue ici : allumé, il jouerait un geste au clavier.
   await page.evaluate(() => { window.__send = app.ws.send; window.__modes = []; app.ws.send = (m) => { const x = JSON.parse(m); if (x.t === "mode") window.__modes.push(x.name + " " + x.on); else window.__send.call(app.ws, m); }; });
   await keyAt(page, 4, 0).click();
@@ -339,7 +346,7 @@ try {
   await page.evaluate(() => onMessage({ t: "mode", name: "keepalive", state: { on: true, next: "2026-12-30T22:29:41+01:00", result: "OK", gesture: "flashlight" } }));
   await settle(() => keyText(page, 4, 0), (t) => /KEEP ALIVE/.test(t) && /prochain geste/.test(t) && /22:29/.test(t), "KEEP ALIVE allumé : heure du prochain geste");
   await page.waitForTimeout(500);
-  await page.screenshot({ path: join(shots, "deck-divers-tablette.png") });
+  await shot(page, "deck-divers-tablette.png");
   await page.evaluate(() => { onMessage({ t: "mode", name: "keepalive", state: { on: false } }); app.ws.send = window.__send; });
   await settle(() => keyText(page, 4, 0), (t) => /arrêté/.test(t), "KEEP ALIVE éteint");
   // Alertes : l'écran rouge se coupe et se rallume, l'essai le montre.
@@ -379,7 +386,8 @@ try {
   await waitFor(async () => (await page.locator(".dk-key:not(.dk-modes-keys .dk-key)").count()) === 19, "Tablette, page BORD : grille 9×5");
   if (await page.locator(".dk-dials").count()) fail("Tablette, page BORD : les bandes tactiles doivent avoir disparu");
   await settle(() => page.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.bottom > window.innerHeight + 1; }), (spill) => !spill, "Tablette, page BORD : la façade déborde de l'écran");
-  await page.screenshot({ path: join(shots, "deck-bord-tablette.png") });
+  await page.waitForTimeout(800); // valeurs et icônes de la page arrivées
+  await shot(page, "deck-bord-tablette.png");
 
   // deck.json personnalisé : un modèle de plus (4×2 touches, 4 molettes) fait apparaître le choix du modèle.
   const own = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1180, height: 820 }, hasTouch: true });
@@ -448,7 +456,7 @@ try {
   await checkGrid("3×9", "Flight", "téléphone debout");
   await lampBlock(pp, 3, "téléphone debout");
   await pp.waitForTimeout(500);
-  await pp.screenshot({ path: join(shots, "deck-telephone.png") });
+  await shot(pp, "deck-telephone.png");
   await pp.setViewportSize({ width: 360, height: 740 });
   await checkGrid("3×9", "Flight", "petit téléphone debout");
   await pp.setViewportSize({ width: 360, height: 640 });
@@ -466,14 +474,14 @@ try {
   await lampBlock(pp, 3, "téléphone couché");
   await footFree("téléphone couché");
   await pp.waitForTimeout(500);
-  await pp.screenshot({ path: join(shots, "deck-telephone-couche.png") });
+  await shot(pp, "deck-telephone-couche.png");
   // Rangée Mode OP de BORD sur Mobile : huit places après MODE OP, couché puis debout.
   await pp.click('#tabs button[data-deck="Ship"]');
   await waitFor(async () => (await deckPageName(pp)) === "Ship", "téléphone : page BORD");
   await setMode(pp, "mining");
   await waitFor(async () => (await zoneMode(pp)) === "MINING" && (await pp.locator(".dk-key[data-zone]").count()) === 8, "téléphone : zone Mode OP sur le minage", 5000);
   await checkGrid("9×4", "Ship", "téléphone couché, minage");
-  await pp.screenshot({ path: join(shots, "deck-mode-minage-telephone.png") });
+  await shot(pp, "deck-mode-minage-telephone.png");
   await pp.setViewportSize({ width: 390, height: 844 });
   await checkGrid("5×8", "Ship", "téléphone debout, minage");
   if ((await zoneMode(pp)) !== "MINING") fail("téléphone tourné : la zone Mode OP doit rester sur le minage");
@@ -483,7 +491,7 @@ try {
   await checkGrid("9×4", "Ship", "téléphone recouché");
   // À PIED : les émotes s'ouvrent sous les touches, la page défile jusqu'à elles, les touches gardent leur taille.
   const phoneK = () => pp.$eval(".dk-face", (f) => parseInt(f.style.getPropertyValue("--k"), 10));
-  const emotesOpen = async (label, group, n, where) => {
+  const emotesOpen = async (label, group, n, where, picture) => {
     await pp.click('#tabs button[data-deck="On Foot"]');
     await waitFor(async () => (await deckPageName(pp)) === "On Foot", where + " : page À PIED");
     const k = await phoneK(), key = pp.locator('.dk-key[data-kind="group"]', { hasText: label });
@@ -491,21 +499,22 @@ try {
     await waitFor(async () => (await emotes(pp, group)) === n && (await openGroup(pp)) === label + " true", `${where} : ${label}, ${n} émotes`);
     await settle(() => pp.evaluate(() => { const all = document.querySelectorAll(".dk-key[data-group]"), b = all[all.length - 1].getBoundingClientRect(), g = document.querySelector("#page").getBoundingClientRect(); return b.bottom <= g.bottom + 2 && b.top >= g.top - 2; }), (seen) => seen, where + " : dernière émote en vue");
     if ((await phoneK()) !== k || (await overflows(pp))) fail(where + " : émotes ouvertes, touches rapetissées ou page qui déborde");
+    if (picture) await shot(pp, picture);
     await key.click();
     await waitFor(async () => (await pp.locator(".dk-key[data-group]").count()) === 0, where + " : émotes refermées");
   };
   await emotesOpen("SIGNES", "Signal", 11, "téléphone couché");
   await pp.setViewportSize({ width: 390, height: 844 });
   await checkGrid("3×9", "On Foot", "téléphone debout");
-  await emotesOpen("HUMEUR", "Mood", 8, "téléphone debout");
+  await emotesOpen("HUMEUR", "Mood", 8, "téléphone debout", "deck-a-pied-telephone.png");
   // DIVERS : mêmes touches et mêmes cartes, rien ne dépasse en largeur.
   const standingK = await phoneK();
   await pp.click('#tabs button[data-deck="Misc"]');
   await checkGrid("3×3", "Misc", "téléphone debout, DIVERS");
   if ((await phoneK()) !== standingK) fail("téléphone, DIVERS : touches de " + (await phoneK()) + " px au lieu de " + standingK);
-  await settle(() => below(pp), (d) => d.types === "perf,alertes" && d.order && !d.cut && !d.wide && d.touch >= 44, "téléphone debout, DIVERS : performances puis alertes sous les touches");
+  await settle(() => below(pp), (d) => d.types === "perf,alertes" && d.full && d.order && !d.cut && !d.wide && d.touch >= 44, "téléphone debout, DIVERS : performances puis alertes sous les touches");
   await pp.waitForTimeout(400);
-  await pp.screenshot({ path: join(shots, "deck-divers-telephone.png") });
+  await shot(pp, "deck-divers-telephone.png");
   await pp.setViewportSize({ width: 844, height: 390 });
   await checkGrid("9×1", "Misc", "téléphone couché, DIVERS");
   // Dossier RÉGLAGES de BORD : gardé à la rotation, onglet BORD allumé, RETOUR en haut à gauche.
@@ -544,7 +553,7 @@ try {
     await p.evaluate(() => Promise.all([...document.querySelectorAll(".theme-logo")].map((n) => { const i = new Image(), u = n.style.getPropertyValue("--logo").match(/"(.+)"/); if (!u) return null; i.src = u[1]; return i.decode().catch(() => null); })));
     await waitFor(() => p.evaluate(() => !document.querySelector("#toast").classList.contains("show")), name + " : message parti");
     await p.waitForTimeout(400);
-    await p.screenshot({ path: join(shots, `theme-panneau-${name}.png`) });
+    await shot(p, `theme-panneau-${name}.png`);
     await p.keyboard.press("Escape");
     if (await p.locator("#themes").isVisible()) fail(name + " : Échap doit fermer le panneau des thèmes");
   }
@@ -578,13 +587,13 @@ try {
       await waitFor(async () => (await skinOf(ap)) === skin, `${name} : habillage ${skin}`);
       await waitFor(async () => (await ap.locator('.dk-lampbox[data-lamp="nominal"]').count()) > 0, `${name}, ${skin} : voyants allumés`);
       await ap.waitForTimeout(500);
-      await ap.screenshot({ path: join(shots, `${skin}-pilote-${name}.png`) });
+      await shot(ap, `${skin}-pilote-${name}.png`);
       if (name === "tablette") {
         await ap.click('#tabs button[data-deck="Ship"]');
         await settle(() => ap.locator(".dk-rack-line:not([hidden])").count(), (n) => n > 0, skin + " : page BORD");
         if ((await skinOf(ap)) !== skin) fail("l'habillage doit rester en changeant de page");
         await ap.waitForTimeout(500);
-        await ap.screenshot({ path: join(shots, skin + "-bord-tablette.png") });
+        await shot(ap, skin + "-bord-tablette.png");
       }
       await ctx.close();
     }

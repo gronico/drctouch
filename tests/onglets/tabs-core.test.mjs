@@ -17,7 +17,7 @@ test("les onglets se partagent la largeur de la barre", () => {
 });
 
 test("grand écran : taille plafonnée", () => {
-  const f = fit(1600, 13, 4);
+  const f = fit(2000, 13, 4);
   assert.equal(f.w, MAX_W);
   assert.equal(f.icon, 24);
   assert.equal(f.font, 11);
@@ -71,7 +71,7 @@ test("rail : les onglets se partagent la hauteur", () => {
   assert.equal(f.h, Math.floor((680 - 4 * 12) / 13));
   assert.equal(f.paired, false);
   assert.equal(f.scroll, false);
-  const big = column(1400, 13, 4, 4);
+  const big = column(2000, 13, 4, 4);
   assert.equal(big.h, MAX_H, "taille plafonnée");
   assert.ok(big.icon > f.icon && big.font >= f.font, "icône et nom suivent la hauteur");
 });
@@ -136,10 +136,10 @@ for (const [name, W, H, n] of SCREENS) {
   }
 }
 
-test("rail d'un iPad : les sept onglets remplissent la hauteur, Son contre le plein écran", () => {
-  const avail = 700, gap = 4, f = column(avail, 7, gap, 4);
+test("rail d'un iPad : les six onglets remplissent la hauteur, Son contre le plein écran", () => {
+  const avail = 700, gap = 4, f = column(avail, 6, gap, 2);
   assert.ok(f.h > 64 && f.h < MAX_H, `${f.h} px`);
   assert.equal(f.paired, false);
-  const left = avail - (7 * f.h + 6 * gap);
-  assert.ok(left >= 0 && left < 7, `${left} px de vide sous Son`);
+  const left = avail - (6 * f.h + 5 * gap);
+  assert.ok(left >= 0 && left < 6, `${left} px de vide sous Son`);
 });

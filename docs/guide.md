@@ -330,13 +330,21 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 **Les émotes** (page À PIED). **SIGNES**, **JOIE**, **HOSTILE** et **HUMEUR** ouvrent chacune leurs émotes juste sous les touches, sans quitter la page. La touche du groupe ouvert reste allumée, sa petite flèche vers le haut. Touche un autre groupe : il prend la place. Touche le même : il se referme, et les places redeviennent vides. Le groupe se referme aussi quand tu changes de page.
 
+![Page À PIED sur une tablette](captures/deck-a-pied-tablette.png)
+
 ![Émotes du groupe SIGNES, ouvertes sous les touches de la page À PIED](captures/deck-dossier-tablette.png)
+
+![Émotes du groupe HUMEUR sur un téléphone debout](captures/deck-a-pied-telephone.png)
 
 **La page DIVERS** s'ouvre à la main : le changement automatique n'y mène jamais, et n'en sort qu'à ton prochain changement de place. De haut en bas :
 
 - **Les touches** : CANAL (canal radio suivant), VR ON, THÉÂTRE et VR CTR (casque VR), **KEEP ALIVE** sur deux cases ([plus bas](#keep-alive)), et SORTIE tout à droite, comme sur les autres pages ;
 - **Performances et serveur** : les mesures techniques du jeu (ci-dessous) ;
 - **Alertes du vaisseau** : les interrupteurs ÉCRAN ROUGE et VOIX, et ESSAYER, pour cet appareil ([détail](#alertes-sur-tout-lécran-et-à-voix-haute)).
+
+![Page DIVERS sur une tablette](captures/deck-divers-tablette.png)
+
+![Page DIVERS sur un téléphone debout](captures/deck-divers-telephone.png)
 
 **Performances et serveur**, en quatre groupes :
 
