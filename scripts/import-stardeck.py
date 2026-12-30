@@ -132,15 +132,15 @@ LAMPS_BESIDE = ["v_eject"]
 # BORD sur la Tablette (arrange_ship) : armes (remplacées par la rangée Mode OP), énergie, tourelles et vol, puis IFCS. AMARRAGE et HÉLER
 # (SHIP_LAST) font la 5e rangée. SHIP_TO_FLIGHT : ses touches qui passent
 # sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO, JEU et VERROUS
-# (sans effet dans le jeu).
+# (sans effet dans le jeu). La place de FREIN (ifcs_spacebrake_boost) se libère quand GAUGE_GROUPS le réunit avec GSF BST.
 SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock", "pwr_all",
                 "v_ifcs_speed_limiter_down", "v_ifcs_speed_limiter_up"}
 SHIP_TO_FLIGHT = [".", "v_toggle_all_portlocks", "doors_open"]  # « . » : place vide
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified .",
-    "v_flightready pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_wind_comp ifcs_g_safe_boost_off v_self_destruct",
-    ". v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_flight_advanced_hud_toggle ifcs_esp ifcs_spacebrake_boost v_emergency_exit",
-    "ifcs_coupled ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
+    "v_flightready pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_spacebrake_boost ifcs_g_safe_boost_off v_self_destruct",
+    ". v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp v_emergency_exit",
+    "ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
 
 # Rangée Mode OP, la première de BORD (place_modes) : MODE OP, puis à partir de la 2e colonne les touches de visée et, à leur
