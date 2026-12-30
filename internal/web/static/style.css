@@ -326,6 +326,11 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-svg .dk-name { fill: var(--text); }
 /* Dessins des habillages (themes.css), posés par deck-svg.js : fond d'un nom, plaque d'une valeur, crans d'une jauge, médaillon d'une icône. */
 .dk-tag, .dk-plate, .dk-medal { display: none; } .dk-tag-top, .dk-bar-cut { fill: none; stroke: none; } .dk-logo { display: none; }
+/* Thèmes sans logo (DRCTouch, Vanduul) : leur nom en grand à la place, au centre des deux cases sur deux ; les cases vides n'y montrent plus leur bord. */
+html:is(:not([data-skin]), [data-skin="vanduul"]) .dk-logo.high { display: grid; place-items: center; position: absolute; inset: 0 auto auto 0; width: calc(var(--k) * 2.12); height: calc(var(--k) * 2.12); pointer-events: none; }
+html:is(:not([data-skin]), [data-skin="vanduul"]) .dk-grid .dk-logo.high::before { content: "DRCTOUCH"; width: auto; height: auto; background: none; -webkit-mask: none; mask: none; opacity: 1; color: var(--brand-text); font: 700 calc(var(--k) * .38)/1 var(--font-num); letter-spacing: .03em; white-space: nowrap; }
+html[data-skin="vanduul"] .dk-grid .dk-logo.high::before { content: "VANDUUL"; }
+html:not([data-skin]) .dk-key.has-logo { overflow: visible; } html:not([data-skin]) :has(> .has-logo > .dk-logo.high) > .dk-key.empty { box-shadow: none; }
 .dk-svg[data-level="warning"] .dk-value, .dk-svg[data-level="warn"] .dk-value { fill: var(--warn); }
 .dk-svg[data-level="danger"] .dk-value, .dk-svg[data-level="critical"] .dk-value, .dk-svg[data-level="bad"] .dk-value { fill: var(--bad); }
 .dk-svg[data-level="ok"] .dk-value { fill: var(--ok); }

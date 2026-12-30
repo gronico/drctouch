@@ -24,6 +24,12 @@ test("HUD AVANCÉ : crochets épais, visibles éteints, sans masque ni couleur �
   const xs = [...new Set(pts.map((p) => p[0]))].sort((a, b) => a - b), ys = [...new Set(pts.map((p) => p[1]))].sort((a, b) => a - b);
   assert.ok(xs[1] - xs[0] >= 10 && ys[1] - ys[0] >= 10, "traits d'au moins un dixième du dessin");
 });
+test("thèmes sans logo : DRCTouch et Vanduul écrivent leur nom à la place, les autres gardent le leur", () => {
+  const named = [...css.matchAll(/([^{}]*\.dk-logo\.high::before) \{ content: "(\w+)"/g)].map((m) => m[2]);
+  assert.deepEqual(named, ["DRCTOUCH", "VANDUUL"]);
+  for (const n of NAMES) assert.equal(/--logo: transparent/.test(SKINS[n]), n === "vanduul", n);
+  assert.match(css, /\.dk-logo\.high \{[^}]*pointer-events: none/, "à regarder, jamais à toucher");
+});
 // Couleurs opaques d'un dégradé, écrites en entier.
 const stops = (paint) => [...paint.matchAll(/#[0-9a-f]{3,8}\b/gi)].map(([h]) => (h.length <= 5 ? "#" + [...h.slice(1)].map((c) => c + c).join("") : h)).filter((h) => h.length === 7);
 const painted = (name, skin) => { const m = SKINS[skin].match(new RegExp(`--${name}: ([^;]+);`)); assert.ok(m, `${skin} : --${name} absente`); return m[1]; };

@@ -110,7 +110,7 @@ Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent t
 
 ### Couleurs de ton vaisseau
 
-Toute la page prend l'allure du cockpit de ton vaisseau : couleurs, formes, **police**, et le logo de la marque en haut de PILOTE sur une tablette (sauf Vanduul, qui n'en a pas). Dans chaque thème, ce qui **se lit** (écrans) et ce qui **se touche** (commandes) ont deux allures différentes.
+Toute la page prend l'allure du cockpit de ton vaisseau : couleurs, formes, **police**, et le logo de la marque en haut de PILOTE sur une tablette (DRCTouch et Vanduul, qui n'en ont pas, y écrivent leur nom). Dans chaque thème, ce qui **se lit** (écrans) et ce qui **se touche** (commandes) ont deux allures différentes.
 
 À bord d'un **Anvil** : écrans et touches vert d'eau, valeurs sombres sur une plaque claire, onglet ouvert et titres en bandeau clair, cadre lumineux autour de la page. À surveiller, un voyant passe au **jaune sur fond sombre**.
 
