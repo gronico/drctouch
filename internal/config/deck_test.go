@@ -349,8 +349,8 @@ func TestDeckMobile(t *testing.T) {
 		t.Errorf("RÉGLAGES : ouvert depuis BORD %v, page parente %q", opened, parent)
 	}
 	for _, id := range []string{"ifcs_core", "ifcs_command_behaviour", "ifcs_stability",
-		"ifcs_wind_comp", "v_flight_advanced_hud_toggle", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost",
-		"v_set_refuel_mode", "v_target_hail", "v_toggle_docking_request", "v_atc_request"} {
+		"ifcs_wind_comp", "v_flight_advanced_hud_toggle", "ifcs_g_safe_boost_off+ifcs_spacebrake_boost",
+		"v_set_refuel_mode", "v_atc_request"} {
 		if !settings[id] {
 			t.Errorf("RÉGLAGES : %s absent", id)
 		}
@@ -444,15 +444,15 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 		if m.ID != "tablette" {
 			continue
 		}
-		// PILOTE : touches serrées à gauche, AMARRAGE, PORTS et PORTES au bout. BORD : sept places vides en haut, une sous ÉNERGIE et une à gauche de PRÉCISION.
+		// PILOTE : touches serrées à gauche, PORTS et PORTES au bout. BORD : une place vide sous ÉNERGIE, une à droite de PRÉCISION, et la fin de la dernière rangée.
 		for _, p := range m.Pages {
-			want := map[string]string{"Flight": "gear vtol transformation lights light_amp v_toggle_docking_request v_toggle_all_portlocks doors_open"}[p.Name]
+			want := map[string]string{"Flight": "gear vtol transformation lights light_amp . v_toggle_all_portlocks doors_open"}[p.Name]
 			places := map[[2]int]bool{}
 			for _, k := range p.Keys {
 				places[[2]int{k.X, k.Y}] = true
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 31 || len(places) != 31 || places[[2]int{0, 2}] || places[[2]int{4, 2}] || !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.X == 2 && k.Y == 3 && k.id() == "ifcs_cruise" }) || slices.Contains(where["g_current"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 31 attendues avec RÉGUL en 2,3, sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 32 || len(places) != 32 || places[[2]int{0, 2}] || places[[2]int{6, 2}] || places[[2]int{2, 4}] || !slices.ContainsFunc(p.Keys, func(k deckKey) bool { return k.X == 2 && k.Y == 3 && k.id() == "ifcs_cruise" }) || slices.Contains(where["g_current"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 32 attendues avec RÉGUL en 2,3, sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
 			}
 			for x, id := range strings.Fields(want) {
 				if id == "." { // place laissée vide
@@ -502,7 +502,7 @@ func TestDeckHold(t *testing.T) {
 	}
 }
 
-// Rangée Mode OP, la dernière de BORD : MODE OP, les touches de visée, et à leur place celles du minage, de la récupération ou du
+// Rangée Mode OP, la première de BORD : MODE OP, les touches de visée, et à leur place celles du minage, de la récupération ou du
 // scan. Elle ne recouvre rien d'autre ; PILOTE n'a plus ni MODE OP ni zone. PING y est toujours à droite d'ATC.
 func TestDeckModeRow(t *testing.T) {
 	aim := "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified"
@@ -544,14 +544,14 @@ func TestDeckModeRow(t *testing.T) {
 			if p.Columns != m.Columns || p.Rows != m.Rows+1 || len(p.Dials) != 0 {
 				t.Errorf("%s/BORD : %d×%d, une rangée de plus que le modèle attendue", m.ID, p.Columns, p.Rows)
 			}
-			if got := ids(p.Keys, m.Rows, 0); got != "operator-mode "+aim {
+			if got := ids(p.Keys, 0, 0); got != "operator-mode "+aim {
 				t.Errorf("%s : rangée Mode OP %s", m.ID, got)
 			}
 			if len(p.Modes) != 3 {
 				t.Errorf("%s : %d modes, 3 attendus", m.ID, len(p.Modes))
 			}
 			for mode, w := range want[m.ID] {
-				got := ids(p.Modes[mode], m.Rows, 1)
+				got := ids(p.Modes[mode], 0, 1)
 				if got != w || len(strings.Fields(got)) != len(p.Modes[mode]) {
 					t.Errorf("%s, mode %s : %s\nattendu : %s", m.ID, mode, got, w)
 				}
@@ -595,7 +595,7 @@ func TestDeckLampBlock(t *testing.T) {
 					shown[[2]int{k.X, k.Y}] = k.id() // la touche du mode remplace celle de PILOTE
 					cells += max(k.W, 1)
 				}
-				free := map[string]int{"tablette": 8, "mobile": 6}[m.ID] // MODE OP (sur BORD), PRÉCISION (Tablette, sur BORD), JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette), RÉGUL (sur BORD), ATC CARGO (sur ATC)
+				free := map[string]int{"tablette": 10, "mobile": 8}[m.ID] // MODE OP, AMARRAGE et HÉLER (sur BORD), PRÉCISION (Tablette, sur BORD), JEU (bandeau du bas), COQUE et CARB QT (deux jauges par touche), VERROUS (Tablette), RÉGUL (sur BORD), ATC CARGO (sur ATC)
 				if mode == "" && cells != m.Columns*m.Rows-free {
 					t.Errorf("%s : %d places remplies sur %d", m.ID, cells, m.Columns*m.Rows-free)
 				}
@@ -641,7 +641,7 @@ func TestDeckPilotEject(t *testing.T) {
 			}
 			continue
 		}
-		for place, id := range map[[2]int]string{{7, 0}: "quantum-drive", {7, 1}: "v_emergency_exit", {6, 3}: "", {4, 1}: "", {5, 1}: "", {0, 0}: "shields+hull+h2_fuel+qt_fuel", {5, 3}: "v_target_hail", {6, 1}: "v_eject"} {
+		for place, id := range map[[2]int]string{{7, 0}: "quantum-drive", {7, 1}: "v_emergency_exit", {6, 3}: "", {4, 1}: "", {5, 1}: "", {0, 0}: "shields+hull+h2_fuel+qt_fuel", {5, 3}: "", {6, 1}: "v_eject"} {
 			if got := at["Flight"][place]; got != id {
 				t.Errorf("PILOTE %v : %s, attendu %s", place, got, id)
 			}
@@ -734,7 +734,7 @@ func TestDeckWeaponsInShip(t *testing.T) {
 // Page IFCS réunie avec BORD (Tablette), sans bandes
 // tactiles ; chaque bande reste sur une autre page, sauf PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION, retirées partout.
 func TestDeckIFCSInShip(t *testing.T) {
-	want := []string{"ifcs_g_safe_boost_off", "ifcs_spacebrake_boost", "ifcs_g_safe",
+	want := []string{"ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "ifcs_g_safe",
 		"ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp"}
 	for _, m := range loadDeck(t).Decks {
 		has := map[string]map[string]bool{"Flight": {}, "Ship": {}}
@@ -745,7 +745,7 @@ func TestDeckIFCSInShip(t *testing.T) {
 			}
 			if at := has[p.Name]; at != nil {
 				for _, k := range p.Keys {
-					at[cmp.Or(k.Field, k.GameAction, k.Kind)] = true
+					at[k.id()] = true
 				}
 			}
 			if m.ID != "tablette" {
@@ -930,8 +930,8 @@ func TestDoorLocksRemoved(t *testing.T) {
 			}
 		}
 		for place, id := range map[string]map[string]string{
-			"tablette": {"Flight 5,2": "v_toggle_docking_request", "Flight 6,2": "v_toggle_all_portlocks", "Flight 7,2": "doors_open"},
-			"mobile":   {"Ship 1,1": "doors_open", "Ship 2,1": "", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
+			"tablette": {"Flight 5,2": "", "Ship 0,4": "v_toggle_docking_request", "Ship 1,4": "v_target_hail", "Ship 4,2": "v_flight_advanced_hud_toggle", "Ship 5,2": "ifcs_esp", "Ship 6,1": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 6,2": "v_toggle_all_portlocks", "Flight 7,2": "doors_open"},
+			"mobile":   {"Ship 0,3": "pwr_shields", "Ship 3,3": "Settings", "Ship 7,3": "v_toggle_docking_request", "Ship 8,3": "v_target_hail", "Settings 3,1": "", "Settings 4,1": "", "Ship 1,1": "doors_open", "Ship 2,1": "", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
 		}[m.ID] {
 			if at[place] != id {
 				t.Errorf("%s, %s : %q, attendu %q", m.ID, place, at[place], id)

@@ -232,20 +232,21 @@ test("rangée Mode OP de BORD : MODE OP, puis les touches du mode ; PILOTE ne ch
   const salvage = "v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right v_salvage_cycle_modifiers_structural v_salvage_focus_fracture v_salvage_focus_disintegrate v_salvage_toggle_gimbal_mode";
   for (const m of [...deck.decks, tall]) {
     const p = m.pages.find((x) => x.name === "Ship"), flight = m.pages.find((x) => x.name === "Flight"), mobile = m.id === "mobile", folded = m === tall;
-    const { columns, rows } = D.pageGrid(m, p), where = `${m.id} ${columns}×${rows}`, first = folded ? 6 : m.rows;
+    const { columns, rows } = D.pageGrid(m, p), where = `${m.id} ${columns}×${rows}`, top = folded ? 2 : 1, noPower = ["v_toggle_docking_request", "v_target_hail"];
     assert.equal(where, folded ? "mobile 5×8" : mobile ? "mobile 9×4" : "tablette 8×5");
     // Touches montrées de la rangée, dans l'ordre des places.
-    const row = (op, seat = "pilot", off = false) => D.modeKeys(p, off ? "" : op).filter((k) => k.y >= first && D.keyShown(k, op, seat, p, off)).sort((a, b) => a.y - b.y || a.x - b.x);
+    const row = (op, seat = "pilot", off = false) => D.modeKeys(p, off ? "" : op).filter((k) => k.y < top && D.keyShown(k, op, seat, p, off)).sort((a, b) => a.y - b.y || a.x - b.x);
     const want = { MINING: mining + (mobile ? " " + scan : ""), SALVAGE: salvage + (mobile ? " v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing" : ""), SCANNING: scan + " FOCUS", COMBAT: aim, "": aim, UNSPECIFIED: aim,
       FLIGHT: "", TURRET: "", MISSILE: "", QUANTUM_NAVIGATION: "", REFUEL: "", INACTIVE: "", INCONNU: "", constructor: "" };
     for (const [op, keys] of Object.entries(want)) {
       const got = row(op), all = D.modeKeys(p, op);
       assert.equal(got.map(id).join(" "), ("operator-mode " + keys).trim(), `${where}, ${op}`);
-      got.forEach((k, i) => assert.deepEqual([k.x, k.y], folded ? [i % 5, 6 + Math.floor(i / 5)] : [i, m.rows], `${where}, ${op} : ${id(k)} à la suite`));
+      got.forEach((k, i) => assert.deepEqual([k.x, k.y], folded ? [i % 5, Math.floor(i / 5)] : [i, 0], `${where}, ${op} : ${id(k)} à la suite`));
       assert.equal(new Set(all.map((k) => k.x + "," + k.y)).size, all.length, `${where}, ${op} : deux touches à la même place`);
-      for (const k of p.keys) if (k.y < first) assert.ok(all.includes(k), `${where}, ${op} : ${id(k)} ne bouge pas`);
+      for (const k of p.keys) if (k.y >= top) assert.ok(all.includes(k), `${where}, ${op} : ${id(k)} ne bouge pas`);
       assert.deepEqual(row(op, "pilot", true), [], `${where}, ${op} : rangée vide sans énergie`);
-      for (const k of p.keys) if (k.y < first) assert.equal(D.keyShown(k, op, "pilot", p, true), true, `${where} : ${id(k)} reste sans énergie`);
+      for (const k of p.keys) if (k.y >= top) assert.equal(D.keyShown(k, op, "pilot", p, true), !noPower.includes(k.game_action), `${where} : ${id(k)}, seules AMARRAGE et HÉLER partent sans énergie`);
+      for (const a of noPower) assert.ok(p.keys.some((k) => k.game_action === a && D.keyShown(k, op, "pilot", p, false)), `${where}, ${op} : ${a} dans tous les modes`);
       assert.deepEqual(row(op, "gunner"), got, `${where}, ${op} : même rangée en tourelle`);
       assert.equal(D.modeKeys(flight, op), flight.keys, `${where}, ${op} : PILOTE ne change pas`);
       for (const k of flight.keys) assert.equal(D.keyShown(k, op, "pilot", flight, false), true, `${where}, ${op} : ${id(k)} reste sur PILOTE`);

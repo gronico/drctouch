@@ -130,12 +130,12 @@ const made = deckKeys(model, open);
     } else assert.deepEqual(guns, pilot, where + " : autre page, rien ne change");
     for (const role of ["CREW", "PILOT"]) { g.step(seat("COMBAT", role), 20000); g.step(seat("COMBAT", role), 21100); assert.deepEqual(keys(), pilot, where + ", " + role); }
   }
-  assert.deepEqual(seen, { "tablette, Ship": "ifcs_g_safe_boost_off ifcs_spacebrake_boost operator-mode v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Ship": "folder operator-mode v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back ifcs_g_safe_boost_off ifcs_spacebrake_boost" });
+  assert.deepEqual(seen, { "tablette, Ship": "gauge-pair operator-mode v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Ship": "folder operator-mode v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back gauge-pair" });
 });
 
-test("sans énergie : onze touches de PILOTE et la rangée Mode OP de BORD masquées, le reste et ÉNERGIE en place", () => {
-  const HIDDEN = ["gear", "vtol", "transformation", "lights", "light_amp", "ifcs_esp", "v_target_hail", "v_invoke_ping", "v_toggle_docking_request", "master-mode", "quantum-drive"].sort();
-  const ROW = ["operator-mode", ...Object.keys(page.DeckCore.ONLY_IN)].sort();
+test("sans énergie : huit touches de PILOTE, et la rangée Mode OP, AMARRAGE et HÉLER de BORD masquées, le reste et ÉNERGIE en place", () => {
+  const HIDDEN = ["gear", "vtol", "transformation", "lights", "light_amp", "v_invoke_ping", "master-mode", "quantum-drive"].sort();
+  const ROW = ["operator-mode", "v_target_hail", "v_toggle_docking_request", ...Object.keys(page.DeckCore.ONLY_IN)].sort();
   const id = (k) => k.game_action || k.field || k.kind;
   for (const model of data.decks) for (const open of model.pages) {
     const touch = { down: false }, app = { values: {}, state: null };
@@ -155,7 +155,7 @@ const made = deckKeys(model, open);
     const gone = open.name === "Ship" ? ROW : HIDDEN;
     const off = keys();
     assert.equal(all.filter((k) => !off.includes(k)).join(" "), gone.filter((k) => all.includes(k)).join(" "), where);
-    assert.ok(open.name === "Ship" ? all.filter((k) => ROW.includes(k)).length === 8 : all.filter((k) => HIDDEN.includes(k)).length >= 10 && g.keys.some((x) => x.k.tap === "v_flightready"), where + " : ÉNERGIE rallume");
+    assert.ok(open.name === "Ship" ? all.filter((k) => ROW.includes(k)).length === 10 : all.filter((k) => HIDDEN.includes(k)).length === 8 && g.keys.some((x) => x.k.tap === "v_flightready"), where + " : ÉNERGIE rallume");
     g.step(false, "MINING"); assert.deepEqual(keys(), off, where + " : pas de touche de minage sans énergie");
     g.step(true, "MINING"); if (open.name === "Flight") assert.deepEqual(keys(), all, where + " : le mode n'y change rien"); else assert.ok(keys().includes("v_mining_use_consumable1") && keys().includes("operator-mode"), where + " : le minage revient avec l'énergie");
   }
@@ -201,7 +201,7 @@ const made = deckKeys(model, flight);
       assert.equal(place(b), place(before[i]), "chaque touche à sa place");
       assert.equal(b === before[i], !flight.modes.MINING.some((k) => k.x + "," + k.y === place(b)), `${model.id} ${place(b)}`);
       assert.equal(b.dataset.zone, zone.has(place(b)) ? "MINING" : undefined);
-      if (b !== before[i]) assert.equal(+b.dataset.y, model.rows, "une seule rangée est refaite");
+      if (b !== before[i]) assert.equal(+b.dataset.y, 0, "une seule rangée est refaite");
     }
     assert.equal(g.keys.length, size + (model.id === "tablette" ? 6 : 7), "les anciennes touches ne sont plus redessinées");
     assert.ok(g.keys.some((x) => x.k.game_action === "v_mining_use_consumable1") && g.keys.some((x) => x.k.kind === "operator-mode"), "MODE OP reste");
@@ -446,7 +446,7 @@ test("PORTES : appui court pour ouvrir ou fermer, appui long pour verrouiller ou
 
 test("deux jauges dans une touche : chacune sa valeur, sa barre et son niveau, rien à toucher", () => {
   const I = "vehicle.flight.instruments.", pairs = allKeys.filter((x) => x.k.kind === "gauge-pair");
-  assert.equal(pairs.length, 8, "boucliers et coque, H2 et quantique (Mobile), température et intoxication, faim et soif, gravité et radiations, sur chaque modèle");
+  assert.equal(pairs.length, 10, "GSF BST et frein (BORD ou RÉGLAGES), boucliers et coque, H2 et quantique (Mobile), température et intoxication, faim et soif, gravité et radiations, sur chaque modèle");
   const { k, ctx } = pairs.find((x) => x.k.gauges[0].field === "h2_fuel"), r = KEY_KINDS[k.kind](k, ctx), halves = r.svg.all("dk-half");
   const show = (v) => { r.update(reader(v).rc); return halves.map((h) => h.one("dk-value").textContent + " " + (h.dataset.level || "-")); };
   assert.deepEqual(halves.map((h) => h.one("dk-label").textContent), ["CARB H2", "CARB QT"]);

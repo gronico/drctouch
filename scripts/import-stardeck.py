@@ -83,19 +83,19 @@ IFCS_ORDER = [
     "ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp",
 ]
 
-# Pages du modèle Mobile (build_mobile), sans la rangée Mode OP de BORD (mode_row) : trois rangées de neuf touches, nommées par leur
+# Pages du modèle Mobile (build_mobile), sans la rangée Mode OP de BORD, au-dessus (mode_row) : trois rangées de neuf touches, nommées par leur
 # valeur, leur action, leur cible ou leur type ; « . » : place vide. Pouces à gauche et à
 # droite, jauges, voyants et statut au centre. Dans les dossiers, 0,0 reste à RETOUR (deck.js).
 MOBILE_PAGES = {
     "Flight": [
         "master-mode quantum-drive speed shields hull h2_fuel qt_fuel . transformation",
-        "gear vtol lights annunciators . . v_eject v_target_hail .",
-        "v_atc_request v_invoke_ping boost v_toggle_docking_request . . v_emergency_exit light_amp v_flightready",
+        "gear vtol lights annunciators . . v_eject . .",
+        "v_atc_request v_invoke_ping boost . . . v_emergency_exit light_amp v_flightready",
     ],
     "Ship": [
-        "pwr_shields pwr_engines pwr_weapons Settings . . . . .",
         ". doors_open . v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
         "v_toggle_all_portlocks ifcs_coupled ifcs_cruise v_emergency_exit . v_self_destruct ifcs_gravity_comp . .",
+        "pwr_shields pwr_engines pwr_weapons Settings . . . v_toggle_docking_request v_target_hail",
     ],
     "On Foot": [
         "mobiglas v_starmap toggle_flashlight health heart_rate oxygen operator-mode foip_pushtotalk foip_pushtotalk_proximity",
@@ -114,7 +114,7 @@ MOBILE_PAGES = {
     ],
     "Settings": [
         ". . . . ifcs_core ifcs_command_behaviour ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle",
-        "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_set_refuel_mode v_target_hail v_toggle_docking_request v_atc_request . . .",
+        "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_set_refuel_mode . . v_atc_request . . .",
         ". . . . . . . . .",
     ],
 }
@@ -129,20 +129,21 @@ LAMPS = ["ann_pwr", "ann_wpn", "ann_thr", "ann_shld", "ann_cool", "ann_qdrv", "a
 LAMPS_WIDTH = {"tablette": 4, "mobile": 3}
 LAMPS_BESIDE = ["v_eject"]
 
-# BORD sur la Tablette (arrange_ship), 8×4 : armes, énergie, vol et tourelles, puis IFCS. SHIP_TO_FLIGHT : ses touches qui passent
+# BORD sur la Tablette (arrange_ship) : armes (remplacées par la rangée Mode OP), énergie, tourelles et vol, puis IFCS. AMARRAGE et HÉLER
+# (SHIP_LAST) font la 5e rangée. SHIP_TO_FLIGHT : ses touches qui passent
 # sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO, JEU et VERROUS
 # (sans effet dans le jeu).
 SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock", "pwr_all",
                 "v_ifcs_speed_limiter_down", "v_ifcs_speed_limiter_up"}
-SHIP_TO_FLIGHT = [".", "v_toggle_all_portlocks", "doors_open"]  # « . » : place d'AMARRAGE (place_modes)
+SHIP_TO_FLIGHT = [".", "v_toggle_all_portlocks", "doors_open"]  # « . » : place vide
 SHIP_ROWS = [
-    "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified v_flight_advanced_hud_toggle",
+    "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified .",
     "v_flightready pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_wind_comp ifcs_g_safe_boost_off v_self_destruct",
-    ". v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 . ifcs_esp ifcs_spacebrake_boost v_emergency_exit",
+    ". v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_flight_advanced_hud_toggle ifcs_esp ifcs_spacebrake_boost v_emergency_exit",
     "ifcs_coupled ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
 
-# Rangée Mode OP, ajoutée en bas de BORD (place_modes) : MODE OP, puis à partir de la 2e colonne les touches de visée et, à leur
+# Rangée Mode OP, la première de BORD (place_modes) : MODE OP, puis à partir de la 2e colonne les touches de visée et, à leur
 # place, celles de chaque mode. Mobile a la place d'en montrer plus (MODE_MOBILE).
 MODE_ROW = "operator-mode wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified".split()
 MODE_KEYS = {
@@ -157,8 +158,8 @@ MODE_MOBILE = {"MINING": ["v_scanning_trigger_scan"], "SALVAGE": ["v_salvage_dec
 SHIP_FOLD = 5
 # FOCUS + et FOCUS − en une touche : glisser vers le haut ou le bas.
 FOCUS = {"kind": "trigger", "label": "FOCUS", "slide": {"up": "v_inc_scan_focus_level", "down": "v_dec_scan_focus_level"}}
-# Touches de PILOTE déplacées sur la Tablette : AMARRAGE à gauche de PORTS et PORTES, HÉLER au bout des places libres.
-FLIGHT_PLACES = {"v_toggle_docking_request": (5, 2), "v_target_hail": (5, 3)}
+# Touches de PILOTE qui passent sur la dernière rangée de BORD.
+SHIP_LAST = ["v_toggle_docking_request", "v_target_hail"]
 
 # Dossiers de Mobile que la Tablette n'a pas : page d'où ils s'ouvrent et icône.
 MOBILE_FOLDERS = {
@@ -564,21 +565,18 @@ def place_atc(decks: list) -> None:
             keys.sort(key=lambda k: (k["y"], k["x"]))
 
 
-def mode_row(ship: dict, pool: dict, columns: int, y: int, more: dict) -> None:
-    """Ajoute la rangée Mode OP (MODE_ROW, MODE_KEYS) en bas de BORD ; more : touches de plus, par mode."""
-    ship["columns"], ship["rows"] = columns, y + 1
-    ship["keys"] += [{**pool[n], "x": x, "y": y} for x, n in enumerate(MODE_ROW)]
-    ship["modes"] = {mode: [{**pool[n], "x": x, "y": y} for x, n in enumerate(names + more.get(mode, []), 1)] for mode, names in MODE_KEYS.items()}
+def mode_row(ship: dict, pool: dict, columns: int, rows: int, more: dict) -> None:
+    """Ajoute la rangée Mode OP (MODE_ROW, MODE_KEYS) en haut de BORD, dont la première rangée est libre ; more : touches de plus, par mode."""
+    ship["columns"], ship["rows"] = columns, rows
+    ship["keys"] = [{**pool[n], "x": x, "y": 0} for x, n in enumerate(MODE_ROW)] + ship["keys"]
+    ship["modes"] = {mode: [{**pool[n], "x": x, "y": 0} for x, n in enumerate(names + more.get(mode, []), 1)] for mode, names in MODE_KEYS.items()}
 
 
 def place_modes(decks: list) -> None:
     """MODE OP et les touches de chaque mode passent de PILOTE à la rangée Mode OP de BORD, avec les touches de visée ; FOCUS + et
-    FOCUS − en une touche. Range AMARRAGE et HÉLER. Une touche du mode qui n'est ni dans MODE_KEYS ni sur PILOTE arrête l'import."""
+    FOCUS − en une touche. AMARRAGE et HÉLER (SHIP_LAST) y passent aussi. Une touche du mode qui n'est ni dans MODE_KEYS ni sur PILOTE arrête l'import."""
     for d in decks:
         flight, ship = (next(p for p in d["pages"] if p["name"] == n) for n in ("Flight", "Ship"))
-        for k in flight["keys"]:
-            if k.get("game_action") in FLIGHT_PLACES:
-                k["x"], k["y"] = FLIGHT_PLACES[k["game_action"]]
         always = {k.get("game_action") for k in flight["keys"]}
         modes = flight.pop("modes")
         for mode, keys in modes.items():
@@ -589,11 +587,15 @@ def place_modes(decks: list) -> None:
         pool |= {k.get("field") or k["kind"]: k for k in flight["keys"] + ship["keys"]}
         flight["keys"] = sorted((k for k in flight["keys"] if k["kind"] != "operator-mode"), key=lambda k: (k["y"], k["x"]))
         ship["keys"] = [k for k in ship["keys"] if k.get("field") not in MODE_ROW]
-        mode_row(ship, pool, d["columns"], d["rows"], {})
+        last = {k["game_action"]: k for k in flight["keys"] if k.get("game_action") in SHIP_LAST}
+        flight["keys"] = [k for k in flight["keys"] if k.get("game_action") not in SHIP_LAST]
+        ship["keys"] += [{**last[n], "x": x, "y": d["rows"]} for x, n in enumerate(SHIP_LAST)]
+        mode_row(ship, pool, d["columns"], d["rows"] + 1, {})
 
 
 # Jauges réunies dans une touche (group_gauges), par page : le type, ses jauges, puis sa place sur la Tablette et sur Mobile.
-# « gauge-list » : des lignes, sur deux cases.
+# None : pas sur ce modèle. « gauge-list » : des lignes, sur deux cases.
+BOOST_LINKS = [{"field": "ifcs_g_safe_boost_off"}, {"field": "ifcs_spacebrake_boost"}]
 GAUGE_GROUPS = {
     "Flight": [
         ("gauge-pair", [{"field": "shields", "settings": {"visual": "progress", "progress_style": "segments"}}, {"field": "hull"}], (2, 0), (3, 0)),
@@ -605,6 +607,8 @@ GAUGE_GROUPS = {
         ("gauge-pair", [{"field": "gravity", "settings": {"range_min": "0", "range_max": "2"}}, {"field": "ambient_radiation"}], (0, 1), (2, 2)),
         ("gauge-list", [{"field": "breathable"}, {"field": "ext_temp"}, {"field": "pressure"}], (1, 1), (3, 2)),
     ],
+    "Ship": [("gauge-pair", BOOST_LINKS, (6, 1), None)],
+    "Settings": [("gauge-pair", BOOST_LINKS, None, (0, 1))],
 }
 
 
@@ -616,7 +620,10 @@ def group_gauges(decks: list) -> None:
             fields = {g["field"] for _, gauges, *_ in groups for g in gauges}
             keys = [k for k in p["keys"] if k.get("field") not in fields]
             for kind, gauges, tablette, mobile in groups:
-                x, y = tablette if d["id"] == "tablette" else mobile
+                place = tablette if d["id"] == "tablette" else mobile
+                if place is None:
+                    continue
+                x, y = place
                 keys.append({"x": x, "y": y, "kind": kind, **({"w": 2} if kind == "gauge-list" else {}), "gauges": gauges})
             p["keys"] = sorted(keys, key=lambda k: (k["y"], k["x"])) if groups else p["keys"]
 
@@ -676,7 +683,9 @@ def build_mobile(decks: list) -> None:
             if k["kind"] == "annunciators":
                 k["w"] = LAMPS_WIDTH["mobile"]
         if p["name"] == "Ship":
-            mode_row(page, pool, 9, 3, MODE_MOBILE)
+            for k in page["keys"]:
+                k["y"] += 1
+            mode_row(page, pool, 9, 4, MODE_MOBILE)
             page["fold"] = SHIP_FOLD
         pages.append(page)
     decks.append({"id": "mobile", "label": "Mobile", "columns": 9, "rows": 3, "fold": 3, "pages": pages})

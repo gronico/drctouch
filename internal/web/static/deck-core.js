@@ -505,12 +505,12 @@
   const ONLY_IN = { wpn_gimbal: GUNS, wpn_stagger: GUNS, wpn_prec_lines: GUNS, wpn_single_pip: GUNS, wpn_lag_pip: GUNS, wpn_pip_fade: GUNS, wpn_magnified: GUNS };
   // Dans une tourelle habitée (siège « gunner »), le jeu refuse les commandes du vaisseau : ces pages n'y gardent
   // que la visée, les touches du mode opérateur, ces actions, et ce qui sert à lire ou à changer de page.
-  const TURRET = { pages: ["Ship", "Settings"], actions: ["v_self_destruct", "v_emergency_exit", "v_enter_remote_turret_1", "v_enter_remote_turret_2", "v_enter_remote_turret_3"], kinds: ["gauge", "annunciators", "operator-mode", "folder", "back"] };
+  const TURRET = { pages: ["Ship", "Settings"], actions: ["v_self_destruct", "v_emergency_exit", "v_enter_remote_turret_1", "v_enter_remote_turret_2", "v_enter_remote_turret_3"], kinds: ["gauge", "gauge-pair", "annunciators", "operator-mode", "folder", "back"] };
   const turretKeeps = (k) => Object.prototype.hasOwnProperty.call(ONLY_IN, k.field) || TURRET.actions.includes(k.game_action) || TURRET.kinds.includes(k.kind);
-  // Énergie du vaisseau coupée : ces touches ne font rien, leur place reste vide. Sur BORD, seule la rangée Mode OP.
+  // Énergie du vaisseau coupée : ces touches ne font rien, leur place reste vide. Sur BORD : la rangée Mode OP, AMARRAGE et HÉLER.
   const NO_POWER = {
     Flight: { fields: ["gear", "vtol", "transformation", "lights", "light_amp"], actions: ["v_target_hail", "v_invoke_ping", "v_toggle_docking_request"], kinds: ["master-mode", "quantum-drive", "operator-mode"] },
-    Ship: { fields: Object.keys(ONLY_IN), actions: [], kinds: ["operator-mode"] },
+    Ship: { fields: Object.keys(ONLY_IN), actions: ["v_target_hail", "v_toggle_docking_request"], kinds: ["operator-mode"] },
   };
   const needsPower = (k, n) => !!n && (n.fields.includes(k.field) || n.actions.includes(k.game_action) || n.kinds.includes(k.kind));
   // Vrai seulement si le jeu dit les centrales éteintes ; faux s'il ne dit rien (à pied, pas connecté).
@@ -573,16 +573,16 @@
 
   // Page debout : un modèle qui a « fold » (nombre de colonnes) replie sa grille par blocs de cette
   // largeur, posés l'un sous l'autre dans l'ordre (gauche, centre, droite). Sans fold, ou page
-  // couchée : le modèle tel quel. Les rangées qu'une page a de plus que le modèle (Mode OP sur BORD) se
-  // replient à part, tout en bas : leurs touches restent ensemble. Une page peut avoir son propre « fold ».
+  // couchée : le modèle tel quel. La rangée Mode OP du haut d'une page (BORD) se replie à part : ses touches
+  // restent ensemble, au-dessus des autres. Une page peut avoir son propre « fold ».
   function fold(m, portrait) {
     if (!portrait || !m || !(m.fold > 0)) return m;
     const turned = (g, n) => ({ columns: Math.min(n, g.columns), rows: Math.ceil(g.columns / n) * g.rows });
     return {
       ...m, ...turned(m, m.fold),
       pages: m.pages.map((p) => {
-        const n = p.fold > 0 ? p.fold : m.fold, g = pageGrid(m, p), base = Math.min(g.rows, m.rows), blocks = Math.ceil(g.columns / n);
-        const row = (k, part) => (k.y < base ? part * base + k.y : blocks * k.y + part);
+        const n = p.fold > 0 ? p.fold : m.fold, g = pageGrid(m, p), top = zonePlaces(p).size && [...zonePlaces(p)].every((at) => at.endsWith(",0")) ? 1 : 0, base = g.rows - top, blocks = Math.ceil(g.columns / n);
+        const row = (k, part) => (k.y < top ? part : blocks * top + part * base + k.y - top);
         const move = (keys) => keys.map((k) => ({ ...k, x: k.x % n, y: row(k, Math.floor(k.x / n)) }));
         const modes = p.modes && { modes: Object.fromEntries(Object.entries(p.modes).map(([mode, keys]) => [mode, move(keys)])) };
         return { ...p, ...turned(g, n), keys: move(p.keys), ...modes };

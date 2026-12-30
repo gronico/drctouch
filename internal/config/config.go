@@ -267,6 +267,7 @@ var previousDefaults = map[string][]string{
 		"749134ecc1a208dc70a15d3480cfe0597444efe54bb239854a30ba94df32c72a", // develop 227a9d4 (zone Mode OP par-dessus des touches de PILOTE)
 		"8c1e5ecf810d1074a9b81aca929ec9690c0f78871e2da4828b246a870397f445", // develop 22b67c7 (BOOST, VITESSE et jauges à part sur PILOTE)
 		"1f0a14a3b8effc6fff988aa8f216990c4092d3cfda05987c4017ed39602e3a43", // develop 6661363 (MODE OP et ses touches sur PILOTE)
+		"7a32248517fa71a1cf1245806fa8f4321919db647b5835f5e4cd782a2b9ffbe5", // develop c75c0cf (rangée Mode OP en bas de BORD)
 	},
 }
 
