@@ -16,7 +16,7 @@ html[data-skin] .dk-key { isolation: isolate; border-radius: var(--r); clip-path
 html[data-skin] .dk-key::before { content: ""; position: absolute; inset: var(--bw); z-index: -1; height: auto; border-radius: var(--ri); clip-path: var(--shape); background: var(--bfill); }
 html[data-skin] .dk-key.passive { background: var(--rim); }
 html[data-skin] .dk-key.passive::before { background: var(--fill); }
-html[data-skin] :is(.dk-modes, .dk-circuit) .dk-key:not(.flash-ok, .flash-warn, .flash-bad)::before { inset: 0; border-radius: 0 !important; clip-path: none !important; }
+html[data-skin] :is(.dk-modes, .dk-circuit, .dk-actions) .dk-key:not(.flash-ok, .flash-warn, .flash-bad)::before { inset: 0; border-radius: 0 !important; clip-path: none !important; }
 html[data-skin] .dk-mode-tab { font-weight: 600; letter-spacing: var(--ls); }
 html[data-skin] .dk-key.empty { background: none; clip-path: none; }
 html[data-skin] .dk-key.empty::before { content: none; }

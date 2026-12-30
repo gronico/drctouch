@@ -550,7 +550,7 @@
   const ONLY_IN = { wpn_gimbal: GUNS, wpn_stagger: GUNS, wpn_prec_lines: GUNS, wpn_single_pip: GUNS, wpn_lag_pip: GUNS, wpn_pip_fade: GUNS, wpn_magnified: GUNS };
   // Dans une tourelle habitée (siège « gunner »), le jeu refuse les commandes du vaisseau : ces pages n'y gardent
   // que la visée, les touches du mode opérateur, ces actions, et ce qui sert à lire ou à changer de page.
-  const TURRET = { pages: ["Ship", "Settings"], actions: ["v_self_destruct", "v_emergency_exit", "v_enter_remote_turret_1", "v_enter_remote_turret_2", "v_enter_remote_turret_3"], kinds: ["gauge", "gauge-pair", "annunciators", "operator-mode", "mode-tabs", "folder", "back"] };
+  const TURRET = { pages: ["Ship", "Settings"], actions: ["v_self_destruct", "v_emergency_exit", "v_enter_remote_turret_1", "v_enter_remote_turret_2", "v_enter_remote_turret_3"], kinds: ["gauge", "gauge-pair", "annunciators", "operator-mode", "mode-tabs", "action-row", "folder", "back"] };
   const turretKeeps = (k) => Object.prototype.hasOwnProperty.call(ONLY_IN, k.field) || TURRET.actions.includes(k.game_action) || TURRET.kinds.includes(k.kind);
   // Énergie du vaisseau coupée : ces touches ne font rien, leur place reste vide. Sur BORD : la rangée Mode OP, AMARRAGE et HÉLER.
   const NO_POWER = {

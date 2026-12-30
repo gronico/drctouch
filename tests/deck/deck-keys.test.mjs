@@ -130,7 +130,7 @@ const made = deckKeys(model, open);
     } else assert.deepEqual(guns, pilot, where + " : autre page, rien ne change");
     for (const role of ["CREW", "PILOT"]) { g.step(seat("COMBAT", role), 20000); g.step(seat("COMBAT", role), 21100); assert.deepEqual(keys(), pilot, where + ", " + role); }
   }
-  assert.deepEqual(seen, { "tablette, Ship": "gauge-pair mode-tabs v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Ship": "folder operator-mode v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back gauge-pair" });
+  assert.deepEqual(seen, { "tablette, Ship": "action-row gauge-pair mode-tabs v_emergency_exit v_self_destruct", "mobile, Ship": "folder operator-mode v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back gauge-pair" });
 });
 
 test("sans énergie : huit touches de PILOTE, et la rangée Mode OP, AMARRAGE et HÉLER de BORD masquées, le reste et ÉNERGIE en place", () => {
@@ -386,14 +386,14 @@ test("bloc Circuit (Tablette) : gestes d'ÉNERGIE, une zone par système, point 
   assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Ship", 4]]);
   const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), [main, ...systems] = r.zones;
   assert.equal(main.press().button, "sdk:v_flightready"); assert.equal(main.long().button, "sdk:v_power_toggle");
-  assert.deepEqual(systems.map((z) => z.press().button), ["sdk:v_power_toggle_shields", "sdk:v_power_toggle_thrusters", "sdk:v_power_toggle_weapons"]);
+  assert.deepEqual(systems.map((z) => z.press().button), ["sdk:v_power_toggle_weapons", "sdk:v_power_toggle_thrusters", "sdk:v_power_toggle_shields"]);
   assert.ok(systems.every((z) => !z.long && !z.slide));
   const P = "vehicle.power.", show = (v) => { r.update(reader(v).rc); return [r.svg.dataset.power, main.node.one("dk-state").textContent, ...systems.map((z) => (z.node.dataset.lit ? "plein" : "creux") + " " + z.node.dataset.state + z.node.one("dk-sub").textContent)]; };
   const on = { [P + "powerplants"]: true, [P + "shield_generators"]: true, [P + "engines"]: true, [P + "weapons"]: true };
   assert.deepEqual(show(on), ["on", "ON", "plein on", "plein on", "plein on"]);
-  assert.match(systems[0].node.getAttribute("aria-label"), /: ON$/);
-  assert.deepEqual(show({ ...on, [P + "shield_generators"]: false }), ["on", "ON", "creux off", "plein on", "plein on"]);
-  assert.match(systems[0].node.getAttribute("aria-label"), /: OFF$/); assert.equal(systems[0].node.getAttribute("aria-pressed"), "false");
+  assert.match(systems[2].node.getAttribute("aria-label"), /: ON$/);
+  assert.deepEqual(show({ ...on, [P + "shield_generators"]: false }), ["on", "ON", "plein on", "plein on", "creux off"]);
+  assert.match(systems[2].node.getAttribute("aria-label"), /: OFF$/); assert.equal(systems[2].node.getAttribute("aria-pressed"), "false");
   assert.deepEqual(show({ ...on, [P + "powerplants"]: false }), ["off", "OFF", "creux on", "creux on", "creux on"], "sans énergie, tout s'éteint");
   assert.deepEqual(show({}), ["off", "---", "creux unknown---", "creux unknown---", "creux unknown---"]);
   const before = writes.n; r.update(reader({}).rc); assert.equal(writes.n, before, "mêmes valeurs, rien à réécrire");
@@ -401,8 +401,8 @@ test("bloc Circuit (Tablette) : gestes d'ÉNERGIE, une zone par système, point 
 
 test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa propre action, position et mot d'après le jeu", () => {
   const all = allKeys.filter((x) => x.k.kind === "switch-row");
-  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Ship", 8]]);
-  const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), F = data.fields, S = "vehicle.flight.settings.";
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Ship", 4], ["tablette", "Ship", 8]]);
+  const { k, ctx } = all[1], r = KEY_KINDS[k.kind](k, ctx), F = data.fields, S = "vehicle.flight.settings.";
   assert.equal(r.zones.length, 8); assert.ok(!r.press && !r.long, "le bloc lui-même ne fait rien");
   assert.deepEqual(r.zones.map((z) => z.press().button), k.fields.map((f) => "sdk:" + F[f].toggle)); assert.equal(new Set(r.zones.map((z) => z.press().button)).size, 8);
   assert.ok(r.zones.every((z) => !z.long && !z.slide));
@@ -417,6 +417,26 @@ test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa pr
   assert.deepEqual(see(at("ifcs_core")), ["off", "OFF", "false"]);
   for (const f of k.fields) assert.ok([F[f].path, ...(F[f].paths || [])].filter(Boolean).every((path) => keyNeeds(k).some((n) => under(path, n))), f + " : redessinée quand sa valeur change");
   const before = writes.n; r.update(reader({ [S + "ifcs_core.enabled"]: true, [S + "ifcs_core.active"]: false }).rc); assert.equal(writes.n, before, "mêmes valeurs, rien à réécrire");
+});
+
+test("bloc des quatre interrupteurs : RAVITAIL et HUD AVANCÉ y lisent leur état ailleurs, DÉCOUPLÉ et PRÉCISION le leur", () => {
+  const { k, ctx } = allKeys.find((x) => x.k.kind === "switch-row" && x.k.w === 4), r = KEY_KINDS[k.kind](k, ctx), H = "vehicle.flight.settings.advanced_hud_enabled_scm";
+  assert.deepEqual(r.zones.map((z) => z.press().button), ["sdk:v_set_refuel_mode", "sdk:v_ifcs_vector_decoupling_toggle", "sdk:v_flight_advanced_hud_toggle", "sdk:v_ifcs_toggle_esp"]);
+  const show = (v) => { r.update(reader(v).rc); return r.zones.map((z) => z.node.one("dk-bascule").dataset.state + " " + z.node.one("dk-state").textContent); };
+  assert.deepEqual(show({}), Array(4).fill("unknown ---"));
+  const got = show({ "actor.state.operator_mode": "REFUEL", "vehicle.master_mode.current": "SCM", [H]: false }); assert.equal(got[0], "on ON"); assert.equal(got[2], "off OFF");
+  r.update(reader({ "actor.state.operator_mode": "FLIGHT" }).rc);
+  const word = (i) => Number(r.zones[i].node.one("dk-state").getAttribute("y")); assert.ok(word(0) < 23, "éteint : le mot est dans la moitié du haut");
+  for (const path of ["actor.state.operator_mode", "vehicle.master_mode.current", H]) assert.ok(keyNeeds(k).some((n) => under(path, n)), path);
+  assert.ok(r.zones.every((z) => z.node.all("dk-icon").length === 1), "l'icône de chacun sur son basculeur");
+});
+
+test("bloc des tourelles : trois touches dans un cadre, chacune sa tourelle", () => {
+  const all = allKeys.filter((x) => x.k.kind === "action-row");
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Ship", 3]]);
+  const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx);
+  assert.deepEqual(r.zones.map((z) => z.press().button), [1, 2, 3].map((n) => "sdk:v_enter_remote_turret_" + n));
+  assert.ok(!r.press && !r.long, "le cadre ne se touche pas"); assert.ok(r.zones.every((z) => z.node.all("dk-icon").length === 1 && z.node.getAttribute("aria-label")));
 });
 
 test("BOOST : tenu avec le doigt, à lire seulement sans bouton", () => {
@@ -496,9 +516,7 @@ test("interrupteurs à bascule (Tablette) : la position et le mot disent l'état
   const isB = (x) => x.k.settings && x.k.settings.toggle_style === "bascule", all = allKeys.filter(isB), id = (k) => k.field || k.game_action;
   assert.ok(all.every((x) => x.ctx.model.id === "tablette"), "Mobile garde ses touches");
   assert.deepEqual(["Flight", "Ship"].map((p) => all.filter((x) => x.ctx.page.name === p).map((x) => id(x.k)).sort().join(" ")), [
-    "gear light_amp lights pwr_all transformation vtol",
-    "ifcs_coupled ifcs_esp v_flight_advanced_hud_toggle v_set_refuel_mode"]);
-  assert.equal(all.length, 10);
+    "gear light_amp lights pwr_all transformation vtol", ""], "sur BORD, ils sont en blocs");
   for (const { k, ctx } of all) {
     const r = KEY_KINDS[k.kind](k, ctx), plain = KEY_KINDS[k.kind]({ ...k, settings: {} }, ctx);
     r.update(reader({}).rc); plain.update(reader({}).rc);
@@ -508,7 +526,7 @@ test("interrupteurs à bascule (Tablette) : la position et le mot disent l'état
     assert.equal(plain.svg.all("dk-bascule").length, 0);
   }
   const pick = (name) => { const { k, ctx } = all.find((x) => id(x.k) === name), r = KEY_KINDS[k.kind](k, ctx); return (v) => { r.update(reader(v).rc); const b = r.svg.one("dk-bascule"), w = b.one("dk-state"); return [b.dataset.state, w.textContent, Number(w.getAttribute("y"))]; }; };
-  const refuel = pick("v_set_refuel_mode"), on = refuel({ "actor.state.operator_mode": "REFUEL" }), off = refuel({ "actor.state.operator_mode": "FLIGHT" });
+  const gear = pick("gear"), on = gear({ "vehicle.flight.state.gear": "DEPLOYED" }), off = gear({ "vehicle.flight.state.gear": "RETRACTED" });
   assert.deepEqual([on.slice(0, 2), off.slice(0, 2)], [["on", "ON"], ["off", "OFF"]]); assert.ok(on[2] > 23 && off[2] < 23, "le mot est dans la moitié libre");
   assert.deepEqual(pick("gear")({ "vehicle.flight.state.gear": "DEPLOYING" }).slice(0, 2), ["deploying", "DÉPLOIE"]);
 });

@@ -127,10 +127,6 @@ const KEY_KINDS = {
     const frame = keyFrame("dk-trigger"), svg = k.long ? sv("g", { class: "dk-long-body" }, frame) : frame;
     const name = k.game_action || (k.slide && k.slide.up);
     const label = k.label || actionLabel(name);
-    if (isBascule(k) && DeckCore.ACTION_STATE[name]) { // l'action ne change pas ; son état se lit ailleurs
-      const set = basculeKey(frame, label, DeckCore.actionGlyph(deck.data.actions, name));
-      return { svg: frame, title: label, press: () => ({ button: sdkButton(name) }), update(rc) { const s = DeckCore.ACTION_STATE[name].state(rc); set(s, stateWord({}, s)); } };
-    }
     const { danger, sign, held } = keyDanger(name), low = danger && !held ? 5 : 0, two = !!(k.long_action || k.slide); // sans « MAINTENIR », tout descend un peu
     // Icône de l'action (assets.toml de StarDeck), en rouge avec le panneau ⚠ ;
     // sans icône, un rond.
@@ -642,20 +638,36 @@ const KEY_KINDS = {
     };
   },
 
+  // Des actions dans un même cadre (TOURELLE 1 à 3), une touche chacune, dessinée comme celles du bloc MODE OP.
+  "action-row"(k, ctx) {
+    const box = el("div", "dk-actions");
+    box.style.setProperty("--n", k.actions.length);
+    const zones = k.actions.map((game_action) => {
+      const r = KEY_KINDS["mode-key"]({ kind: "trigger", game_action }, ctx), node = el("button", "dk-key");
+      node.append(r.svg);
+      node.title = r.title; setAttr(node, "aria-label", r.title);
+      return { node, press: r.press };
+    });
+    box.append(...zones.map((z) => z.node));
+    return { svg: box, title: zones.map((z) => z.node.title).join(", "), zones, update() {} };
+  },
+
   // Rangée : des interrupteurs à bascule dans un même cadre, une zone chacun ; l'interrupteur en haut, le nom dessous.
+  // Une zone est une bascule du catalogue, ou une action dont l'état se lit ailleurs (DeckCore.ACTION_STATE : RAVITAIL, HUD AVANCÉ).
   "switch-row"(k) {
     const box = el("div", "dk-switches"), names = [];
     box.style.setProperty("--n", k.fields.length);
     const zones = k.fields.map((id) => {
-      const f = fieldOf(id) || {}, node = el("button", "dk-switch"), svg = keyFrame(""), label = f.label || id;
+      const own = DeckCore.ACTION_STATE[id], f = own ? { label: actionLabel(id), toggle: id } : fieldOf(id) || {}, node = el("button", "dk-switch"), svg = keyFrame(""), label = f.label || id;
+      const glyph = own ? DeckCore.actionGlyph(deck.data.actions, id) : DeckCore.toggleGlyph(f, deck.data.actions);
       setAttr(svg, "viewBox", "0 0 78 72");
-      const set = bascule(svg, DeckCore.toggleGlyph(f, deck.data.actions), 39 - BASCULE.w / 2, 5), name = svText(svg, 39, 65.5, 12, "dk-wide-name");
+      const set = bascule(svg, glyph, 39 - BASCULE.w / 2, 5), name = svText(svg, 39, 65.5, 12, "dk-wide-name");
       name.wide = true;
       fitText(name, label, 12, 70);
       node.append(svg);
       names.push(f.long || label);
       return { node, press: () => ({ button: sdkButton(f.toggle) }), update(rc) {
-        const s = DeckCore.toggleState(f, DeckCore.read(f, rc)), title = `${f.long || label} : ${{ on: "ON", off: "OFF", na: "non installé" }[s] || "état inconnu"}`;
+        const s = own ? own.state(rc) : DeckCore.toggleState(f, DeckCore.read(f, rc)), title = `${f.long || label} : ${{ on: "ON", off: "OFF", na: "non installé" }[s] || "état inconnu"}`;
         set(s, stateWord(f, s));
         setAttr(node, "aria-label", title); setAttr(node, "title", title); setAttr(node, "aria-pressed", s === "on");
       } };
@@ -750,7 +762,6 @@ function keyNeeds(k) {
   switch (k.kind) {
     case "gauge": case "state-toggle": return k.hold ? [...f(k.field), ...f(k.hold)] : f(k.field);
     case "gauge-pair": case "gauge-list": return (k.gauges || []).flatMap((g) => f(g.field));
-    case "trigger": return (isBascule(k) && (DeckCore.ACTION_STATE[k.game_action] || {}).needs) || [];
     case "annunciator": return f(k.field);
     case "annunciators": return (k.fields || []).flatMap(f);
     case "flight-core": return [...f(k.field), ...f(k.hold), ...(k.gauges || []).flatMap((g) => f(g.field)), "vehicle.flight.instruments.boost"];
@@ -759,7 +770,7 @@ function keyNeeds(k) {
     case "master-mode": return ["vehicle.master_mode"];
     case "operator-mode": case "mode-tabs": return ["actor.state.operator_mode"]; // les touches du bloc annoncent les leurs
     case "power-circuit": return [k.field, ...(k.fields || [])].flatMap(f);
-    case "switch-row": return k.fields.flatMap(f);
+    case "switch-row": return k.fields.flatMap((id) => (DeckCore.ACTION_STATE[id] || {}).needs || f(id));
     case "quantum-drive": return ["vehicle.quantum_travel"];
     case "pilot": return ["actor.state.crime_stat", "actor.state.player_name"];
     case "mission": return ["actor.state.tracked_contract"];

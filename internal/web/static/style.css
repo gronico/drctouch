@@ -383,11 +383,11 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-core .dk-core-touch.dk-key { width: 100%; height: 100%; border: 0 solid var(--sep, var(--line)); border-width: 0 1px; border-radius: 0; clip-path: none; box-shadow: none; }
 .dk-core .dk-core-touch.dk-key::before { inset: 0; border-radius: 0; clip-path: none; }
 .dk-core .dk-core-touch.dk-key.pressed, .dk-core .dk-core-touch.dk-key:active { transform: none; }
-/* Touches et zones d'un bloc (MODE OP, Circuit) : collées dans le cadre du bloc, un filet entre elles. */
+/* Touches et zones d'un bloc (MODE OP, Circuit, tourelles) : collées dans le cadre du bloc, un filet entre elles. */
 .dk-key.wide { grid-column: span var(--w, 1); width: auto; }
-:is(.dk-modes, .dk-circuit) .dk-key { width: 100%; height: 100%; border: 0 solid var(--sep, var(--line)); border-right-width: 1px; border-radius: 0 !important; clip-path: none !important; }
-:is(.dk-modes, .dk-circuit) .dk-key:not([class*="flash-"]) { box-shadow: none; }
-:is(.dk-modes, .dk-circuit) .dk-key:is(.pressed, :active) { transform: none; }
+:is(.dk-modes, .dk-circuit, .dk-actions) .dk-key { width: 100%; height: 100%; border: 0 solid var(--sep, var(--line)); border-right-width: 1px; border-radius: 0 !important; clip-path: none !important; }
+:is(.dk-modes, .dk-circuit, .dk-actions) .dk-key:not([class*="flash-"]) { box-shadow: none; }
+:is(.dk-modes, .dk-circuit, .dk-actions) .dk-key:is(.pressed, :active) { transform: none; }
 :is(.dk-mode-tab, .dk-circuit-sys, .dk-switch) { min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--soft); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 :is(.dk-mode-tab, .dk-circuit-sys, .dk-switch):is(.pressed, :active) { filter: brightness(1.35); }
 :is(.dk-mode-tab, .dk-circuit-sys, .dk-switch).flash-ok { box-shadow: inset 0 0 0 3px var(--ok); } :is(.dk-mode-tab, .dk-circuit-sys, .dk-switch).flash-warn { box-shadow: inset 0 0 0 3px var(--warn); } :is(.dk-mode-tab, .dk-circuit-sys, .dk-switch).flash-bad { box-shadow: inset 0 0 0 3px var(--bad); }
@@ -407,7 +407,8 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 .dk-mode-tab[aria-pressed="true"] { background: var(--name, var(--text)); color: var(--well); }
 /* Bloc Circuit : ÉNERGIE, puis le trait et une boîte par système. Allumé : trait et contour vifs, point plein ; coupé : point creux. */
 /* Rangée d'interrupteurs à bascule : une zone chacun, sur toute la hauteur du bloc. */
-.dk-switches { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); height: 100%; padding: var(--bw, 1px); }
+:is(.dk-switches, .dk-actions) { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); height: 100%; padding: var(--bw, 1px); }
+.dk-actions .dk-key:last-child { border-right: 0; }
 .dk-switch { height: 100%; overflow: hidden; } .dk-switch + .dk-switch { border-left: 1px solid var(--sep, var(--line)); }
 .dk-circuit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 100%; padding: var(--bw, 1px); }
 .dk-circuit-sys { position: relative; height: 100%; overflow: hidden; }

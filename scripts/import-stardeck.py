@@ -95,7 +95,7 @@ MOBILE_PAGES = {
     "Ship": [
         ". doors_open . v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
         "v_toggle_all_portlocks ifcs_coupled ifcs_cruise v_emergency_exit . v_self_destruct ifcs_gravity_comp . .",
-        "pwr_shields pwr_engines pwr_weapons Settings . . . v_toggle_docking_request v_target_hail",
+        "pwr_weapons pwr_engines pwr_shields Settings . . . v_toggle_docking_request v_target_hail",
     ],
     "On Foot": [
         "mobiglas v_starmap toggle_flashlight health heart_rate oxygen operator-mode foip_pushtotalk foip_pushtotalk_proximity",
@@ -138,8 +138,8 @@ SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_curr
 SHIP_TO_FLIGHT = [".", "v_toggle_all_portlocks", "doors_open"]  # « . » : place vide
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified .",
-    "v_flightready pwr_shields pwr_engines pwr_weapons v_set_refuel_mode ifcs_spacebrake_boost ifcs_g_safe_boost_off v_self_destruct",
-    "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 . ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp v_emergency_exit",
+    "v_flightready pwr_shields pwr_engines pwr_weapons . ifcs_spacebrake_boost ifcs_g_safe_boost_off v_self_destruct",
+    "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_set_refuel_mode ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp v_emergency_exit",
     "ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
 
@@ -159,7 +159,7 @@ SHIP_FOLD = 5
 # FOCUS + et FOCUS − en une touche : glisser vers le haut ou le bas.
 FOCUS = {"kind": "trigger", "label": "FOCUS", "slide": {"up": "v_inc_scan_focus_level", "down": "v_dec_scan_focus_level"}}
 # Touches de PILOTE qui passent sur la dernière rangée de BORD.
-SHIP_LAST = {"v_toggle_docking_request": (5, 1), "v_target_hail": (3, 2)}  # leur place sur la Tablette, avant que le bloc MODE OP ne prenne sa 2e rangée
+SHIP_LAST = {"v_toggle_docking_request": (5, 1), "v_target_hail": (4, 1)}  # leur place sur la Tablette, avant que le bloc MODE OP ne prenne sa 2e rangée
 
 # Dossiers de Mobile que la Tablette n'a pas : page d'où ils s'ouvrent et icône.
 MOBILE_FOLDERS = {
@@ -198,7 +198,6 @@ GLYPHS = {
 # Touches de la Tablette dessinées en interrupteur à bascule (« toggle_style » : « bascule »), par page. Mobile garde le voyant.
 BASCULES = {
     "Flight": "gear vtol transformation lights light_amp pwr_all".split(),
-    "Ship": "ifcs_coupled ifcs_esp v_set_refuel_mode v_flight_advanced_hud_toggle".split(),  # la 4e rangée les a d'elle-même
 }
 
 # Automatisme du PC allumé ou éteint par un appui long sur une touche (« long », comme dans layout.json).
@@ -656,9 +655,14 @@ def ship_blocks(decks: list) -> None:
     switches = sorted((k for k in ship["keys"] if k["y"] == 3), key=lambda k: k["x"])
     if len(switches) != 8 or any(k["kind"] != "state-toggle" for k in switches):
         raise SystemExit("BORD : huit bascules attendues sur la 4e rangée")
-    circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[1:]}
-    ship["keys"] = [tabs, circuit, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4] + switches)]
-    ship["keys"].append({"x": 0, "y": 3, "kind": "switch-row", "w": 8, "fields": [k["field"] for k in switches]})
+    third = sorted((k for k in ship["keys"] if k["y"] == 2 and k["x"] < 7), key=lambda k: k["x"])  # tourelles, puis quatre interrupteurs
+    ids = [k.get("field") or k["game_action"] for k in third]
+    if len(ids) != 7 or not all(n.startswith("v_enter_remote_turret_") for n in ids[:3]):
+        raise SystemExit(f"BORD : trois tourelles puis quatre bascules attendues sur la 3e rangée, {ids}")
+    circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[:0:-1]}  # ARMES d'abord
+    ship["keys"] = [tabs, circuit, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4] + third + switches)]
+    ship["keys"] += [{"x": 0, "y": 2, "kind": "action-row", "w": 3, "actions": ids[:3]}, {"x": 3, "y": 2, "kind": "switch-row", "w": 4, "fields": ids[3:]},
+                     {"x": 0, "y": 3, "kind": "switch-row", "w": 8, "fields": [k["field"] for k in switches]}]
     for k in ship["keys"]:
         if k.get("game_action") in SHIP_LAST:
             k["x"], k["y"] = SHIP_LAST[k["game_action"]]
