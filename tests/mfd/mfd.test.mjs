@@ -68,6 +68,13 @@ test("appuis comptés depuis MIN ou depuis MAX, sans dépasser", () => {
   assert.equal(levels("wmin", "w+").read("s", true).text, "?", "chaque système a son compte");
 });
 
+test("colonnes ajoutées par le Deck : les mêmes boutons ont le même compte, dans un ordre ou dans l'autre", () => {
+  const deck = [{ up: "w+", down: "w-", min: "wmin", max: "wmax" }];
+  const a = levels("wmin", "w+").add(deck, "reset"); assert.equal(a.read("w+", true).text, "≈ 1"); a.press("w+"); assert.equal(a.read("w", true).text, "≈ 2");
+  const b = new Levels(deck, "reset"); b.press("wmax"); b.add(COLUMNS, "reset"); b.press("w-"); assert.equal(b.read("w", true).text, "≈ MAX − 1"); assert.equal(b.read("w+", true).text, "≈ MAX − 1");
+  b.press("reset"); assert.equal(b.read("w", true).text, "?");
+});
+
 test("répartition égale ou autre vaisseau : niveaux oubliés ; système coupé : dit comme tel", () => {
   const l = levels("wmin", "w+");
   assert.deepEqual(l.read("w", false), { text: "Coupé", lit: 0 });

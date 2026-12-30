@@ -146,14 +146,14 @@ function deckPress(node, button, onEnd) {
 // que les autres boutons (press, release, confirmation, appui long protégé).
 // Les touches de page et de dossier (local) ne font que changer de page sur l'appareil.
 // long : automatisme du PC allumé ou éteint par un appui long (bindLong, buttons.js), ou, comme which, une
-// fonction qui donne le bouton à presser. which null : l'appui court ne fait rien ; long absent, avec slide : l'appui long non plus. slide { button(sens), steady } : bouton tenu en glissant.
+// fonction qui donne le bouton à presser. which null : l'appui court ne fait rien ; long absent, avec slide : l'appui long non plus. slide { button(sens), steady } : bouton tenu en glissant ; { levels… } : voir bindLong.
 function bindPress(node, which, long, slide) {
   let end = null; // appui en cours : la fonction qui le termine
   const press = (r) => deckPress(node, r.button, () => { end = null; });
   node.addEventListener("contextmenu", (ev) => ev.preventDefault());
   if (long || slide) {
     const tap = (w) => () => { const r = w && w(), stop = r && press(r); if (stop) stop(); };
-    bindLong(node, typeof long === "function" ? tap(long) : long, tap(which), slide && { press: (sense) => press(slide.button(sense)), steady: slide.steady });
+    bindLong(node, typeof long === "function" ? tap(long) : long, tap(which), slide && (slide.levels ? slide : { press: (sense) => press(slide.button(sense)), steady: slide.steady }));
     return;
   }
   node.addEventListener("pointerdown", (ev) => {

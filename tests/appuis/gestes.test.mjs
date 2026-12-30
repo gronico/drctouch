@@ -23,6 +23,7 @@ assert.ok(presses.includes("function startPress("), "startPress introuvable");
 const BUTTONS = {
   "sdk:eject": { label: "Éjection", protect: "hold", hold_ms: 1500 }, "sdk:brake": { label: "Freins", mode: "hold" }, "sdk:gear": { label: "Train" },
   eject: { label: "Éjection", protect: "hold", hold_ms: 1500 }, ping: { label: "Ping" }, "sdk:ping": { label: "Ping" }, "sdk:limiter": { label: "Limiteur" }, "sdk:up": { label: "+", mode: "hold" }, "sdk:down": { label: "−", mode: "hold" },
+  ...Object.fromEntries(["w", "s"].flatMap((n) => ["up", "down", "max", "min"].map((k) => [n + "_" + k, { label: n + k }]))), "sdk:w": { label: "Armes" }, "sdk:s": { label: "BCL" },
   "sdk:doors": { label: "Portes" }, "sdk:locks": { label: "Verrous" },
 };
 
@@ -99,6 +100,8 @@ function makeDeckPage() {
   node.keys.focus = new Node(); bindPress(node.keys.focus, null, undefined, { button: (s) => ({ button: s > 0 ? "sdk:up" : "sdk:down" }) });
   node.keys.steady = new Node(); bindPress(node.keys.steady, null, () => ({ button: "sdk:limiter" }), { button: (s) => ({ button: s > 0 ? "sdk:up" : "sdk:down" }), steady: true });
   node.keys.doors = new Node(); bindPress(node.keys.doors, () => ({ button: "sdk:doors" }), () => ({ button: "sdk:locks" }));
+  node.on = {};
+  for (const n of ["w", "s"]) { const k = new Node(); node.on[n] = true; bindPress(k, () => ({ button: "sdk:" + n }), undefined, { levels: { up: n + "_up", down: n + "_down", max: n + "_max", min: n + "_min" }, can: () => node.on[n], segments: 8, box: k }); node.keys[n] = k; }
   return { widgets: [{ node, update() {} }], paths: [] };
 }
 ${presses}
@@ -106,7 +109,7 @@ ${["connect", "send", "onMessage"].map((n) => fn("app.js", n)).join("")}
 ${["everywhere", "showPage", "maybeFollow"].map((n) => fn("nav.js", n)).join("")}
 ${fn("buttons.js", "bindLong")}${fn("buttons.js", "makeButton")}${fn("deck-svg.js", "deckPress")}${fn("deck-svg.js", "bindPress")}
 ${["deckOpenPage", "deckAutoSwitch"].map((n) => fn("deck.js", n)).join("")}
-({ app, deck, place, held, connect, showPage, makeButton, deckOpenPage, deckAutoSwitch });`, vm.createContext({
+({ app, deck, place, held, keyQueue, connect, showPage, makeButton, deckOpenPage, deckAutoSwitch });`, vm.createContext({
     PressCore: core("press-core.js"), LayoutCore: core("layout-core.js"), WidgetsCore: core("widgets-core.js"), WebSocket, Node, root, document, navigator: {}, performance: { now: () => clock }, location: { host: "pc" }, localStorage: { getItem: () => "jeton", setItem() {}, removeItem() {} },
     setTimeout: (f, ms) => { timers.set(++timerId, { f, left: ms }); return timerId; }, clearTimeout: (id) => timers.delete(id), setInterval: () => 0, clearInterval() {},
   }));
@@ -548,4 +551,71 @@ test("un doigt tient une touche pendant qu'un autre glisse sur VITESSE", () => {
   brake.up(1); assert.equal(count(p, "release sdk:brake"), 1);
   const n = count(p, "press sdk:up"); p.run(1000); assert.ok(count(p, "press sdk:up") > n, "le glissé continue");
   speed.up(2); assert.equal(p.held.any(), false);
+});
+
+// ---------- Niveaux d'énergie : une boîte de 100 px, de y = 0 à 100, 8 segments de 12,5 px ; le glissé part à 22 px. ----------
+
+// Faux clavier : répond ms après l'appui, comme le PC une fois les touches relâchées ; status : la réponse. Note les appuis et vérifie qu'un seul est en cours.
+function keyboard(p, ms = 60) {
+  const kb = { sent: [], at: [], status: "KEYS_SENT", now: 0, busy: null };
+  let seen = p.pc.got.length;
+  kb.run = (total) => { for (let t = 0; t < total; t += 10) {
+    p.wait(10); kb.now += 10;
+    kb.look();
+    if (kb.busy && kb.now >= kb.busy.end) { const id = kb.busy.id; kb.busy = null; p.keyQueue.done(id, kb.status); kb.look(); }
+  } };
+  kb.look = () => { for (const m of p.pc.got.slice(seen)) { seen++; if (!/^press [ws]_/.test(m)) continue; assert.equal(kb.busy, null, "deux frappes en même temps"); kb.sent.push(m.slice(6)); kb.at.push(kb.now); kb.busy = { id: p.app.reqId, end: kb.now + (/max|min/.test(m) ? 800 : ms) }; } };
+  kb.take = () => kb.sent.splice(0).join(" ");
+  return kb;
+}
+// Le doigt se pose à y et va aux hauteurs données.
+const press = (k, y, id = 1) => k.fire("pointerdown", { clientX: 50, clientY: y, pointerId: id }), to = (k, y, id = 1) => k.fire("pointermove", { clientX: 50, clientY: y, pointerId: id });
+
+test("niveau : un appui par segment parcouru, le premier au départ du glissé, un seul à la fois ; un appui court allume ou coupe", () => {
+  const p = open(), { w } = p.keys(), kb = keyboard(p);
+  press(w, 90); to(w, 70); kb.run(300); assert.equal(kb.take(), "", "20 px : pas encore un glissé");
+  to(w, 67); kb.run(300); assert.equal(kb.take(), "w_up");
+  to(w, 40); w.up(); kb.run(2000); assert.equal(kb.take(), "w_up w_up", "ce qui est dû part après le lever, puis plus rien");
+  assert.ok(kb.at.slice(1).every((t, i) => t - kb.at[i] >= 120), "60 ms de frappe, puis 60 ms de repos : " + kb.at);
+  press(w, 10); to(w, 45); w.up(); kb.run(1000); assert.equal(kb.take(), "w_down w_down");
+  assert.equal(count(p, "press sdk:w"), 0, "un glissé n'allume ni ne coupe");
+  press(w, 50); to(w, 45); w.up(); kb.run(300); assert.equal(count(p, "press sdk:w"), 1); assert.equal(kb.take(), "");
+});
+
+test("niveau : le doigt revient, les appuis pas encore partis sont annulés", () => {
+  const p = open(), { w } = p.keys(), kb = keyboard(p);
+  press(w, 95); to(w, 10); kb.run(20); to(w, 74); kb.run(1500);
+  assert.equal(kb.take(), "w_up", "six segments voulus, un parti, retour au premier");
+  to(w, 95); kb.run(1500); assert.equal(kb.take(), "w_down", "puis vers le bas depuis là");
+  w.up(); kb.run(500); assert.equal(kb.take(), "");
+});
+
+test("niveau : sorti par le haut ou par le bas, un seul MAX ou MIN, compté depuis le bord ensuite", () => {
+  const p = open(), { w } = p.keys(), kb = keyboard(p);
+  press(w, 60); to(w, -5); kb.run(3000); to(w, -80); kb.run(1000); to(w, -3); to(w, 5); to(w, -6); kb.run(3000);
+  assert.equal(kb.take(), "w_max", "pas de répétition dehors, ni en tremblant sur le bord");
+  to(w, 30); kb.run(1000); assert.equal(kb.take(), "w_down w_down");
+  to(w, 130); kb.run(3000); assert.equal(kb.take(), "w_min"); w.up(); kb.run(1000); assert.equal(kb.take(), "");
+  assert.equal(count(p, "press sdk:w"), 0);
+});
+
+test("niveau : deux boîtes en même temps, les frappes alternent sans se mêler", () => {
+  const p = open(), { w, s } = p.keys(), kb = keyboard(p);
+  press(w, 90, 1); press(s, 10, 2); to(w, 40, 1); to(s, 60, 2); kb.run(2000);
+  assert.equal(kb.take(), "w_up s_down w_up s_down w_up s_down");
+});
+
+test("niveau : système coupé, le glissé ne fait rien, pas même l'allumer ; coupé en route, il s'arrête", () => {
+  const p = open(), { w } = p.keys(), kb = keyboard(p), node = p.app.widgets[0].node;
+  node.on.w = false; press(w, 90); to(w, 20); node.on.w = true; to(w, 10); w.up(); kb.run(1000);
+  assert.equal(kb.take(), ""); assert.equal(count(p, "press sdk:w"), 0);
+  press(w, 95); to(w, 10); kb.run(20); node.on.w = false; kb.run(1000); w.up(); assert.equal(kb.take(), "w_up");
+});
+
+test("niveau : refusé par le PC, un seul essai ; trop rapproché, refait ; sans réponse ou page quittée, abandonné", () => {
+  const p = open(), { w } = p.keys(), kb = keyboard(p);
+  kb.status = "NOT_FOREGROUND"; press(w, 95); to(w, 10); kb.run(1500); to(w, -5); kb.run(1500); w.up(); assert.equal(kb.take(), "w_up", "jeu pas au premier plan");
+  kb.status = "DEBOUNCED"; press(w, 90); to(w, 65); kb.run(65); kb.status = "KEYS_SENT"; kb.run(1000); w.up(); assert.equal(kb.take(), "w_up w_up");
+  press(w, 95); to(w, 10); kb.run(20); p.hide(); kb.run(1500); assert.equal(kb.take(), "w_up", "page masquée : le reste n'est pas envoyé");
+  press(w, 95); to(w, 60); p.wait(3000); kb.busy = null; kb.run(500); assert.equal(count(p, "press w_up"), 5, "sans réponse : plus rien pour ce geste");
 });

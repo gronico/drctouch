@@ -596,6 +596,10 @@
     };
   }
 
+  // Bloc Circuit à niveaux : il monte dans le vide que le bloc MODE OP laisse sous lui (style.css, --rise). Trop peu de vide (petites
+  // touches, dont les onglets gardent 44 px) : une rangée, sans les niveaux. k : taille d'une touche.
+  const circuitRises = (k) => 1.12 * k - Math.max(44, 0.6 * k) - 6 >= 0.35 * k;
+
   // Les trois boutons d'une molette (◀ ● ▶) tiennent-ils sous sa bande, à 44 px au moins chacun ?
   // width : largeur disponible pour la façade, k : taille d'une touche.
   const KNOBS_MIN_W = 3 * 44 + 2 * 6;
@@ -710,7 +714,7 @@
   }
 
   const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, quantum, place, Tracker, faceState, resolve, pickPage, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, circuitRises, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

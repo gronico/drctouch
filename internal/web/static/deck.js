@@ -290,6 +290,7 @@ function deckKey(k, x, y, ctx) {
   if (r.danger) b.classList.add("danger");
   if (r.danger && !r.sign) b.classList.add("unsigned"); // hachures, mais lettrage du thème
   if (k.long_action || (k.slide && k.kind === "trigger") || (k.settings && k.settings.toggle_style === "bascule")) b.classList.add("two"); // deux textes, ou un interrupteur à bascule : pas d'hexagone sur Gatac
+  if (k.levels && ctx.page.keys.some((m) => m.kind === "mode-tabs" && m.y + m.h === k.y)) b.classList.add("rise"); // sous le bloc MODE OP : il prend le vide
   b.append(r.svg);
   b.title = r.title || "";
   b.setAttribute("aria-label", r.title || k.kind);
@@ -401,6 +402,7 @@ function fitDeck(face, m, page, head) {
     const { across, down } = DeckCore.faceUnits(m, page);
     const k = Math.max(40, Math.min(150, Math.floor(Math.min(w / across, h / down))));
     face.style.setProperty("--k", k + "px");
+    face.classList.toggle("flat", !DeckCore.circuitRises(k));
     // Page étroite : les flèches des molettes se recouvriraient. On tourne alors en glissant sur la bande.
     face.classList.toggle("tight", !DeckCore.knobsFit(m, w, k));
   };

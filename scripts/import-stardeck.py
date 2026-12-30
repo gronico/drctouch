@@ -659,7 +659,8 @@ def ship_blocks(decks: list) -> None:
     ids = [k.get("field") or k["game_action"] for k in third]
     if len(ids) != 7 or not all(n.startswith("v_enter_remote_turret_") for n in ids[:3]):
         raise SystemExit(f"BORD : trois tourelles puis quatre bascules attendues sur la 3e rangée, {ids}")
-    circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[:0:-1]}  # ARMES d'abord
+    circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[:0:-1],  # ARMES d'abord
+               "levels": [{s: f"{n}_{s}" for s in ("up", "down", "max", "min")} for n in ("weapons", "engines", "shields")], "reset": "power_reset"}
     ship["keys"] = [tabs, circuit, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4] + third + switches)]
     ship["keys"] += [{"x": 0, "y": 2, "kind": "action-row", "w": 3, "actions": ids[:3]}, {"x": 3, "y": 2, "kind": "switch-row", "w": 4, "fields": ids[3:]},
                      {"x": 0, "y": 3, "kind": "switch-row", "w": 8, "fields": [k["field"] for k in switches]}]

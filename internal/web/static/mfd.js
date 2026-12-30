@@ -6,6 +6,12 @@ const MFD_KEY = "drctouch.mfd";
 const mfd = { levels: null }; // niveaux d'énergie estimés, gardés tant que l'application est ouverte
 const MISSILE_KEEP_MS = 3000; // après la fin de l'alerte : un doigt déjà parti ne touche pas le bouton d'en dessous
 
+// Les niveaux de l'application, les mêmes pour cette page et le bloc Circuit du Deck.
+function energyLevels(columns, reset) {
+  mfd.levels = mfd.levels ? mfd.levels.add(columns, reset) : new MfdCore.Levels(columns, reset);
+  return mfd.levels;
+}
+
 // Appelée par onResult (buttons.js) pour chaque appui que le jeu a reçu.
 function mfdPressed(button) {
   if (mfd.levels && mfd.levels.press(button)) render();
@@ -220,7 +226,7 @@ function makeShieldFaces(w) {
 function makePowerLevels(w) {
   const node = card(w, "power_levels"), cols = el("div", "pl-cols"), parts = [];
   const g = w.global || {};
-  if (!mfd.levels) mfd.levels = new MfdCore.Levels(w.columns, g.reset);
+  energyLevels(w.columns, g.reset);
   const btn = (button, text, more) => {
     const b = button && makeButton({ button, text, cls: "pl-btn", ...more });
     if (b) parts.push(b);

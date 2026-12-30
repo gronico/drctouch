@@ -220,9 +220,9 @@ try {
   const delay = Date.now() - t0;
   console.log("zone Mode OP sur le minage :", delay, "ms");
   if ((await page.locator(".dk-key").count()) !== 20 || (await page.locator(".dk-modes-keys .dk-key").count()) !== 6) fail("bloc MODE OP : 6 touches de minage");
-  // Bloc haut : des onglets d'au moins 44 px, des touches hautes comme les autres, et un vide avant la rangée suivante.
-  const sizes = await page.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(), b = box('.dk-key[data-kind="mode-tabs"]'), next = box('.dk-key[data-kind="power-circuit"]'); return { onglet: box(".dk-mode-tab").height, touche: box(".dk-modes-keys .dk-key").height, tuile: next.height, vide: next.top - b.bottom, ecart: box('.dk-key[data-kind="switch-row"]').top - box('.dk-key[data-x="0"][data-y="3"]').bottom }; });
-  if (sizes.onglet < 43.5 || Math.abs(sizes.touche - sizes.tuile) > 1.5 || sizes.vide <= sizes.ecart + 5) fail("bloc MODE OP : tailles " + JSON.stringify(sizes));
+  // Bloc haut : des onglets d'au moins 44 px, des touches hautes comme les autres, et le bloc Circuit monté dans le vide jusqu'à l'écart normal, son bas aligné sur HÉLER.
+  const sizes = await page.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(), b = box('.dk-key[data-kind="mode-tabs"]'), next = box('.dk-key[data-kind="power-circuit"]'); return { onglet: box(".dk-mode-tab").height, touche: box(".dk-modes-keys .dk-key").height, tuile: box('.dk-key[data-x="4"][data-y="2"]').height, vide: next.top - b.bottom, haut: next.height, bas: next.bottom - box('.dk-key[data-x="4"][data-y="2"]').bottom, ecart: box('.dk-key[data-x="0"][data-y="4"]').top - box('.dk-key[data-x="0"][data-y="3"]').bottom }; });
+  if (sizes.onglet < 43.5 || Math.abs(sizes.touche - sizes.tuile) > 1.5 || Math.abs(sizes.vide - sizes.ecart) > 1.5 || sizes.haut < 1.35 * sizes.tuile || Math.abs(sizes.bas) > 1.5) fail("bloc MODE OP : tailles " + JSON.stringify(sizes));
   if (!/MODULE 1.*LARGUER MAINTENIR/.test(await zoneText(page))) fail("minage : MODULE 1 à LARGUER attendues, " + (await zoneText(page)));
   if (delay < 900) fail("la zone Mode OP doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);

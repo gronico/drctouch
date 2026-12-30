@@ -67,6 +67,8 @@ type deckKey struct {
 	W, H                int                      // largeur et hauteur en cases ; 0 : une
 	Fields              []string                 // bloc de voyants, Circuit, rangée d'interrupteurs
 	Actions             []string                 // bloc d'actions (tourelles)
+	Levels              []map[string]string      // Circuit : boutons d'actions.json qui règlent le niveau de chaque système
+	Reset               string                   // Circuit : le bouton qui remet les niveaux à égalité
 	Gauges              []struct{ Field string } // plusieurs jauges dans une touche
 	Settings            map[string]any
 	Keys                []deckKey            // bloc MODE OP : ses touches sans mode (la visée), x compté dans le bloc
@@ -686,6 +688,16 @@ func TestDeckSwitchRow(t *testing.T) {
 // BORD de la Tablette : ÉNERGIE et les trois systèmes qu'elle alimente en un bloc de quatre cases, plus en touches séparées. Mobile garde les siennes.
 func TestDeckPowerCircuit(t *testing.T) {
 	d := loadDeck(t)
+	var doc struct {
+		Buttons map[string]struct{ Keys, Mode, Protect string }
+	}
+	raw, err := defaults.ReadFile("defaults/actions.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
 	for _, m := range d.Decks {
 		for _, p := range m.Pages {
 			for _, k := range p.all() {
@@ -701,6 +713,23 @@ func TestDeckPowerCircuit(t *testing.T) {
 				for _, f := range append([]string{k.Field}, k.Fields...) {
 					if d.Fields[f].Toggle == "" {
 						t.Errorf("bloc Circuit : %s sans bascule", f)
+					}
+				}
+				// Niveaux : des boutons d'actions.json, un appui simple au clavier ; jamais une touche libre.
+				names := map[string]string{"pwr_weapons": "weapons", "pwr_engines": "engines", "pwr_shields": "shields"}
+				if len(k.Levels) != len(k.Fields) || k.Reset != "power_reset" || doc.Buttons[k.Reset].Keys == "" {
+					t.Fatalf("bloc Circuit : niveaux %v, remise à égalité %q", k.Levels, k.Reset)
+				}
+				for i, f := range k.Fields {
+					want := map[string]string{}
+					for _, s := range []string{"up", "down", "max", "min"} {
+						want[s] = names[f] + "_" + s
+						if b := doc.Buttons[want[s]]; b.Keys == "" || b.Mode != "" || b.Protect != "" {
+							t.Errorf("actions.json : %s doit être un appui simple au clavier, %+v", want[s], b)
+						}
+					}
+					if !maps.Equal(k.Levels[i], want) {
+						t.Errorf("bloc Circuit, %s : niveaux %v, attendus %v", f, k.Levels[i], want)
 					}
 				}
 			}

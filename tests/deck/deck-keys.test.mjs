@@ -13,15 +13,16 @@ const { State, under } = require("../../internal/web/static/values-core.js");
 const data = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
 
 const page = {
-  DeckCore: require("../../internal/web/static/deck-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
+  DeckCore: require("../../internal/web/static/deck-core.js"), MfdCore: require("../../internal/web/static/mfd-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
   app: { link: { state: "connected" }, hello: { device: {}, buttons: {} }, modes: {} }, LINK_TEXT: {}, deckData: data,
 };
-const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], page, `const deck = { data: deckData, dialTabs: {}, history: new Map() };
+const { KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], page, `const deck = { data: deckData, dialTabs: {}, history: new Map() };
 const { ENUM_FR } = WidgetsCore;
+let levels = new MfdCore.Levels(); const energyLevels = (columns, reset) => levels.add(columns, reset); // mfd.js
 function onPointerEnd() {} // buttons.js : les appuis ne sont pas testés ici
 const modeOn = (name) => !!(app.modes[name] && app.modes[name].on);
 const fieldOf = (id) => deckData.fields[id], actionLabel = (n) => n, sdkButton = (n) => (n ? "sdk:" + n : ""), deckStale = () => false;
-({ KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs });`);
+({ KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs, levels });`);
 
 // Zone Mode OP : le vrai deckKeys (deck.js), et une page dont on suit les mises à jour.
 const deckSource = readFileSync(new URL("../../internal/web/static/deck.js", import.meta.url), "utf8");
@@ -387,16 +388,39 @@ test("bloc Circuit (Tablette) : gestes d'ÉNERGIE, une zone par système, point 
   const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), [main, ...systems] = r.zones;
   assert.equal(main.press().button, "sdk:v_flightready"); assert.equal(main.long().button, "sdk:v_power_toggle");
   assert.deepEqual(systems.map((z) => z.press().button), ["sdk:v_power_toggle_weapons", "sdk:v_power_toggle_thrusters", "sdk:v_power_toggle_shields"]);
-  assert.ok(systems.every((z) => !z.long && !z.slide));
+  assert.ok(systems.every((z) => !z.long)); assert.ok(!main.slide);
+  assert.deepEqual(systems.map((z) => z.slide.levels.up), ["weapons_up", "engines_up", "shields_up"]);
   const P = "vehicle.power.", show = (v) => { r.update(reader(v).rc); return [r.svg.dataset.power, main.node.one("dk-state").textContent, ...systems.map((z) => (z.node.dataset.lit ? "plein" : "creux") + " " + z.node.dataset.state + z.node.one("dk-sub").textContent)]; };
   const on = { [P + "powerplants"]: true, [P + "shield_generators"]: true, [P + "engines"]: true, [P + "weapons"]: true };
   assert.deepEqual(show(on), ["on", "ON", "plein on", "plein on", "plein on"]);
-  assert.match(systems[2].node.getAttribute("aria-label"), /: ON$/);
+  assert.match(systems[2].node.getAttribute("aria-label"), /: ON, niveau inconnu/);
   assert.deepEqual(show({ ...on, [P + "shield_generators"]: false }), ["on", "ON", "plein on", "plein on", "creux off"]);
   assert.match(systems[2].node.getAttribute("aria-label"), /: OFF$/); assert.equal(systems[2].node.getAttribute("aria-pressed"), "false");
   assert.deepEqual(show({ ...on, [P + "powerplants"]: false }), ["off", "OFF", "creux on", "creux on", "creux on"], "sans énergie, tout s'éteint");
   assert.deepEqual(show({}), ["off", "---", "creux unknown---", "creux unknown---", "creux unknown---"]);
   const before = writes.n; r.update(reader({}).rc); assert.equal(writes.n, before, "mêmes valeurs, rien à réécrire");
+});
+
+test("bloc Circuit, dessin haut : niveau estimé commun avec la page MFD, inconnu, coupé ; on ne glisse que sur un système allumé", () => {
+  const { k, ctx } = allKeys.find((x) => x.k.kind === "power-circuit"), r = KEY_KINDS[k.kind](k, ctx), [, ...systems] = r.zones, P = "vehicle.power.";
+  const on = { [P + "powerplants"]: true, [P + "shield_generators"]: true, [P + "engines"]: true, [P + "weapons"]: true, "vehicle.class_name": "DRAK_Cutlass" };
+  const see = (v) => { r.update(reader(v).rc); return systems.map((z) => [z.node.one("dk-energy").textContent, z.node.one("dk-level-bars").all("lit").length, z.node.one("dk-level-bars").dataset.unknown, z.slide.can()].join(" ")); };
+  assert.deepEqual(see(on), ["? 0 1 true", "? 0 1 true", "? 0 1 true"]); assert.match(systems[0].node.getAttribute("aria-label"), /ON, niveau inconnu, glisser/);
+  // La page MFD règle avec les mêmes boutons, sous un autre nom de bascule.
+  levels.add([{ toggle: "power_weapons", up: "weapons_up", down: "weapons_down", max: "weapons_max", min: "weapons_min" }], "power_reset");
+  for (const b of ["weapons_min", "weapons_up", "weapons_up", "weapons_up", "engines_max", "engines_down", "shields_up"]) levels.press(b);
+  assert.deepEqual(see(on), ["≈ 3 3  true", "MAX−1 7  true", "? +1 0 1 true"]); assert.equal(levels.read("power_weapons", true).text, "≈ 3");
+  assert.match(systems[0].node.getAttribute("aria-label"), /niveau estimé 3/);
+  assert.deepEqual(see({ ...on, [P + "weapons"]: false }), ["OFF 0  false", "MAX−1 7  true", "? +1 0 1 true"]);
+  assert.deepEqual(see({ ...on, [P + "powerplants"]: false }), Array(3).fill("OFF 0  false"), "sans énergie : tout est coupé");
+  assert.deepEqual(see({}), Array(3).fill("--- 0  false"));
+  levels.press("power_reset"); assert.deepEqual(see(on), Array(3).fill("? 0 1 true"));
+  levels.press("weapons_max"); assert.equal(see({ ...on, "vehicle.class_name": "AEGS_Gladius" })[0], "? 0 1 true", "autre vaisseau : oublié"); assert.ok(keyNeeds(k).includes("vehicle.class_name"));
+  assert.ok(systems.every((z) => z.node.one("dk-level-bars").childNodes.length === page.MfdCore.SEGMENTS));
+});
+
+test("bloc Circuit : il ne monte que s'il y a la place", () => {
+  assert.deepEqual([40, 55, 62, 87, 100, 118, 150].map(page.DeckCore.circuitRises), [false, false, false, true, true, true, true]);
 });
 
 test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa propre action, position et mot d'après le jeu", () => {

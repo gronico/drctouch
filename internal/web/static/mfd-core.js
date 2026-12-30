@@ -42,17 +42,27 @@
     // columns et reset : ceux de la carte (identifiants des boutons d'actions.json).
     constructor(columns, reset) {
       this.effects = new Map();
-      this.reset = reset;
+      this.names = new Map(); // toggle ou « up » d'une colonne → son compte
+      this.resets = new Set();
       this.known = new Map(); // bouton ON / OFF de la colonne → { from: "min", "max" ou null (inconnu), n }
       this.ship = undefined;
+      this.add(columns, reset);
+    }
+
+    // La page MFD et le Deck donnent chacun leurs colonnes : les mêmes boutons ont le même compte.
+    add(columns, reset) {
+      if (reset) this.resets.add(reset);
       for (const c of columns || []) {
-        for (const kind of ["up", "down", "min", "max"]) if (c[kind]) this.effects.set(c[kind], { id: c.toggle, kind });
+        const same = this.effects.get(c.up), id = same ? same.id : c.toggle || c.up;
+        for (const name of [c.toggle, c.up]) if (name) this.names.set(name, id);
+        for (const kind of ["up", "down", "min", "max"]) if (c[kind]) this.effects.set(c[kind], { id, kind });
       }
+      return this;
     }
 
     // Un appui que le jeu a reçu. Rend vrai si un niveau a pu changer.
     press(button) {
-      if (button === this.reset) { this.known.clear(); return true; }
+      if (this.resets.has(button)) { this.known.clear(); return true; }
       const e = this.effects.get(button);
       if (!e) return false;
       if (e.kind === "min" || e.kind === "max") { this.known.set(e.id, { from: e.kind, n: 0 }); return true; }
@@ -75,7 +85,7 @@
     // Ce que montre une colonne : { text, lit, unknown }, lit = segments allumés sur SEGMENTS.
     read(id, on) {
       if (!on) return { text: "Coupé", lit: 0 };
-      const now = this.known.get(id);
+      const now = this.known.get(this.names.get(id) || id);
       if (!now || !now.from) return { text: !now || !now.n ? "?" : `? ${now.n > 0 ? "+" : "−"}${Math.abs(now.n)}`, lit: 0, unknown: true };
       if (now.from === "min") return { text: now.n ? `≈ ${now.n}` : "MIN", lit: Math.min(SEGMENTS, now.n) };
       return { text: now.n ? `≈ MAX − ${now.n}` : "MAX", lit: Math.max(0, SEGMENTS - now.n) };

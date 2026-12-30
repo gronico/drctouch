@@ -115,7 +115,100 @@
     stop() { this.clock.clear(this.timer); this.sense = this.level = 0; if (this.end) this.release(); }
   }
 
-  const api = { needsRelease, Held, SLIDE, Slide };
+  // Frappes de clavier d'un glissé (niveaux d'énergie) : une seule à la fois pour tout l'appareil, car les boutons « moins » partagent
+  // LAlt. La suivante part REST ms après la réponse du PC, donc une fois les touches relâchées : le jeu voit chaque relâchement, même à
+  // 20 images par seconde. Deux boîtes réglées ensemble alternent. Sans réponse au bout de REPLY ms : tant pis pour ce glissé.
+  const REST = 60, REPLY = 2500;
+
+  class KeyQueue {
+    // press(node, button) envoie l'appui et renvoie son numéro, 0 s'il ne part pas. clock : set, clear.
+    constructor(press, clock) { Object.assign(this, { press, clock, turns: [], busy: null, resting: false }); }
+
+    add(slide) { if (!this.turns.includes(slide)) this.turns.push(slide); this.pump(); }
+
+    pump() {
+      while (!this.busy && !this.resting && this.turns.length) {
+        const slide = this.turns.shift(), button = slide.next();
+        if (!button) continue; // plus rien à envoyer
+        const id = this.press(slide.node, button);
+        if (!id) { slide.drop(true); continue; }
+        this.busy = { id, slide, timer: this.clock.set(() => this.done(id, "TIMEOUT"), REPLY) };
+      }
+    }
+
+    // Réponse du PC à un appui ; faux s'il ne vient pas d'ici.
+    done(id, status) {
+      if (!this.busy || this.busy.id !== id) return false;
+      const { slide, timer } = this.busy;
+      this.clock.clear(timer);
+      this.busy = null;
+      if (status === "DEBOUNCED") slide.again(); // un autre appareil vient d'appuyer : à refaire
+      else if (status !== "OK" && status !== "KEYS_SENT") slide.drop(true); // refusé : le dire une fois, pas huit
+      if (!this.turns.includes(slide)) this.turns.push(slide); // en fin de file : chacun son tour
+      this.resting = true;
+      this.clock.set(() => { this.resting = false; this.pump(); }, REST);
+      return true;
+    }
+  }
+
+  // Glisser sur une boîte à niveaux : un appui « up » ou « down » par segment parcouru, le premier au départ du glissé (même distance que
+  // VITESSE). want : segments voulus d'après le doigt, sent : appuis partis ; revenir en arrière retire donc d'abord ce qui n'est pas parti.
+  // Doigt sorti par le haut ou par le bas de la boîte : un seul « max » ou « min », et le compte repart de ce bord.
+  const START = SLIDE[0].from;
+
+  class LevelSlide {
+    // buttons : { up, down, max, min } ; can() : le système est allumé ; segments : par hauteur de boîte.
+    constructor(node, buttons, can, segments, queue) {
+      Object.assign(this, { node, buttons, can, segments, queue, want: 0, sent: 0, edge: "", last: 0, refused: false, sense: 0, level: 0 });
+    }
+
+    // Le doigt se pose en y ; box : haut et bas de la boîte. Ce que le glissé d'avant doit encore finit de partir.
+    start(box, y) {
+      Object.assign(this, { box, from: y, size: (box.bottom - box.top) / this.segments, origin: null, out: "", refused: false, sent: this.sent - this.want, want: 0 });
+    }
+
+    // up : distance vers le haut depuis le départ, en hauteurs de boîte.
+    move(up, y) {
+      if (this.origin === null) {
+        if (Math.abs(up) < START) return;
+        this.level = 1;
+        this.origin = this.from + Math.sign(up) * (this.size - START * (this.box.bottom - this.box.top)); // un segment au départ du glissé
+      }
+      if (!this.can()) this.drop(true); // coupé pendant le glissé : il ne reprend pas
+      if (this.refused) return;
+      const out = y < this.box.top && y < this.from ? "max" : y > this.box.bottom && y > this.from ? "min" : "";
+      if (out) {
+        if (out === this.out) return;
+        Object.assign(this, { out, edge: out, want: 0, sent: 0, origin: out === "max" ? this.box.top : this.box.bottom, sense: out === "max" ? 1 : -1 });
+      } else {
+        const at = (this.origin - y) / this.size + 1e-6 * Math.sign(this.origin - y), before = this.want;
+        while (at - this.want >= 1) this.want++;
+        while (this.want - at >= 1) this.want--;
+        if (this.want === before) return;
+        this.sense = Math.sign(this.want - before); this.out = "";
+      }
+      this.queue.add(this);
+    }
+
+    // Prochain bouton à envoyer, "" s'il n'y en a plus.
+    next() {
+      if (!this.can()) this.drop(true);
+      if (this.edge) { this.last = this.edge; this.edge = ""; return this.buttons[this.last]; }
+      this.last = Math.sign(this.want - this.sent);
+      this.sent += this.last;
+      return this.last ? this.buttons[this.last > 0 ? "up" : "down"] : "";
+    }
+
+    again() { if (typeof this.last === "string") this.edge = this.edge || this.last; else this.sent -= this.last; }
+
+    // Oublie ce qui n'est pas parti ; refused : jusqu'au prochain appui du doigt.
+    drop(refused) { this.sent = this.want; this.edge = ""; this.refused = this.refused || !!refused; }
+
+    // lifted : le doigt s'est levé, ce qui est dû part encore. Sinon (page quittée, geste interrompu) : rien de plus.
+    stop(lifted) { this.sense = this.level = 0; if (!lifted) this.drop(); }
+  }
+
+  const api = { needsRelease, Held, SLIDE, Slide, KeyQueue, LevelSlide, REST };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.PressCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
