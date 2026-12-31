@@ -183,6 +183,7 @@ var previousDefaults = map[string][]string{
 		"9e803ffebc581fffe32da9588cbafb531af19c0f39d45a7c6aa13d615991f179", // develop 38b2169 (Précision sous le nom ESP)
 		"fcd75f5e52c864a914e855b7449cca86838fc4c3f442da085677041acae1fcb6", // develop 2b34994 (avant Boost)
 		"3db0229f3acfac4dd39eb137c34f7b9e10a49e0ec04cb1cd90e89aedfe2a3560", // develop 192974c à 5d21774 (avant les boucliers par face)
+		"38c4c219a37d42b57a44d4e05fdd7cc2092f9c3352e09017bc53928fe580f431", // jusqu'à 0.18.0 (avant les boutons des missiles)
 	},
 	"layout.json": {
 		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1
@@ -284,6 +285,7 @@ var previousDefaults = map[string][]string{
 		"de95a415b0d6cfbb000af1f8308c4989b29e5b58b986b350c3ab34f81167138d", // develop 5ea7a7b (PILOTE et BORD sur 8 colonnes)
 		"6198f4df9c8a1bb8d7a0a81b07cc5e14e92e58e4cd3bc312157afe1fb52d7dc1", // develop 5b9d2b3 (BORD sur 9 colonnes, PILOTE sur 8)
 		"ede30168ebbf15be71d717cbaa326349eadf72f568215fa1c20b4b757b6eaae6", // develop 8886962 (émotes et VR en dossiers, MODE OP, PARLER et commandes de vaisseau sur À PIED)
+		"75c56dc4f935e60a120cd26d93259bd450bed22cb4dd4f88c0a442e2bdb6b20e", // jusqu'à 0.18.0 (avant les touches du mode MISSILES)
 	},
 }
 

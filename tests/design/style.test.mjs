@@ -31,8 +31,13 @@ test("logo de PILOTE : un par thème, sauf Vanduul qui n'a que son nom ; le nom 
   for (const n of NAMES) assert.equal(/--logo: transparent/.test(SKINS[n]), n === "vanduul", n);
   assert.match(themes, /\.dk-logo \{[^}]*pointer-events: none/, "à regarder, jamais à toucher");
 });
-test("BORD : à côté du bloc MODE OP, plus haut, SORTIE garde sa taille et s'aligne sur les touches du mode", () => {
-  assert.match(css, /\.dk-grid\.tabbed > \.dk-key:not\(\.tall, \[data-kind="mode-tabs"\]\) \{ align-self: end; \}/);
+test("BORD : à côté du bloc MODE OP, plus haut, SORTIE garde sa taille et s'aligne sur le haut du bloc", () => {
+  assert.match(css, /\.dk-grid\.tabbed > \.dk-key:not\(\.tall, \[data-kind="mode-tabs"\]\) \{ align-self: start; \}/);
+});
+test("RESTE à zéro : plaque rouge et texte sombre, plus forts que l'encre des grandes touches", () => {
+  assert.match(css, /\.dk-svg\[data-left="none"\] \.dk-left-plate \{ fill: var\(--bad\); \}/);
+  assert.match(themes, /html\[data-skin\] \.dk-key\.cap\.dk-key \.dk-svg\[data-left="none"\] \.dk-left \{ fill: var\(--on-state\); \}/);
+  assert.match(css, /\.dk-left-plate \{ fill: none; \}/, "sinon, rien derrière le nombre");
 });
 // Couleurs opaques d'un dégradé, écrites en entier.
 const stops = (paint) => [...paint.matchAll(/#[0-9a-f]{3,8}\b/gi)].map(([h]) => (h.length <= 5 ? "#" + [...h.slice(1)].map((c) => c + c).join("") : h)).filter((h) => h.length === 7);

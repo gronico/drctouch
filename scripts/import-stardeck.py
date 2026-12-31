@@ -147,6 +147,22 @@ MODE_KEYS = {
                 "v_salvage_focus_fracture", "v_salvage_focus_disintegrate", "v_salvage_toggle_gimbal_mode"],
     "SCANNING": ["v_scanning_trigger_scan", "FOCUS"],
 }
+# Mode MISSILES, ajouté par DRCTouch (mode_row) : le jeu n'a pas d'action native, chaque touche nomme un bouton d'actions.json. La colonne de la
+# rangée est la même sur les deux modèles : les missiles à gauche, les contre-mesures (« left » : ce qui reste) à droite.
+MISSILE_KEYS = {
+    1: {"button": "missile_minus", "label": "MOINS", "glyph": "5-modes/missiles_mode__derived_minus.svg"},
+    2: {"button": "missile_plus", "label": "PLUS", "glyph": "5-modes/missiles_mode__derived_plus.svg"},
+    3: {"button": "missile_reset", "label": "RAZ", "glyph": "5-modes/v_salvage_cycle_modifiers_left__icon_common_reset.svg"},
+    4: {"button": "missile_type", "label": "TYPE SUIV", "glyph": "5-modes/v_operator_mode_cycle_forward__arrow_encased_carat_right.svg"},
+    7: {"button": "decoy", "label": "LEURRE", "glyph": "8-other/countermeasures__Engineering_Icon_ItemCountermeasure.svg", "left": "decoy"},
+    8: {"button": "noise", "label": "BRUIT", "glyph": "6-flight/v_ifcs_wind_compensation_toggle__icon_common_signal_strength.svg", "left": "noise"},
+}
+# Icônes de MOINS et PLUS (derived_icons) : le missile de CIG, décalé à gauche, et le signe à sa droite.
+MISSILE_ICON = "5-modes/missiles_mode__missile_bomb.svg"
+MISSILE_SIGNS = {
+    "minus": '<rect x="21" y="14.4" width="10" height="3.2"/>',
+    "plus": '<rect x="21" y="14.4" width="10" height="3.2"/><rect x="24.4" y="11" width="3.2" height="10"/>',
+}
 MODE_MOBILE = {"MINING": ["v_scanning_trigger_scan"], "SALVAGE": ["v_salvage_decrease_beam_spacing", "v_salvage_increase_beam_spacing"]}
 # Page debout, BORD de Mobile se replie par blocs de cinq colonnes (5×8), pas de trois comme les autres pages.
 SHIP_FOLD = 5
@@ -604,10 +620,11 @@ def place_atc(decks: list) -> None:
 
 
 def mode_row(ship: dict, pool: dict, columns: int, rows: int, more: dict) -> None:
-    """Ajoute la rangée Mode OP (MODE_ROW, MODE_KEYS) en haut de BORD, dont la première rangée est libre ; more : touches de plus, par mode."""
+    """Ajoute la rangée Mode OP (MODE_ROW, MODE_KEYS, MISSILE_KEYS) en haut de BORD, dont la première rangée est libre ; more : touches de plus, par mode."""
     ship["columns"], ship["rows"] = columns, rows
     ship["keys"] = [{**pool[n], "x": x, "y": 0} for x, n in enumerate(MODE_ROW)] + ship["keys"]
     ship["modes"] = {mode: [{**pool[n], "x": x, "y": 0} for x, n in enumerate(names + more.get(mode, []), 1)] for mode, names in MODE_KEYS.items()}
+    ship["modes"]["MISSILE"] = [{"x": x, "y": 0, "kind": "trigger", **k} for x, k in MISSILE_KEYS.items()]
 
 
 def place_modes(decks: list) -> None:
@@ -756,7 +773,7 @@ def build_mobile(decks: list) -> None:
     Mêmes pages que la Tablette, sans bandes tactiles, plus le dossier RÉGLAGES (MOBILE_FOLDERS), ouvert depuis BORD.
     """
     def name(k: dict) -> str:
-        return k.get("field") or k.get("game_action") or k.get("target") or (k["label"] if "slide" in k else k["kind"])
+        return k.get("field") or k.get("game_action") or k.get("button") or k.get("target") or (k["label"] if "slide" in k else k["kind"])
 
     tablette = next(d for d in decks if d["id"] == "tablette")
     pool: dict[str, dict] = {}
@@ -786,10 +803,20 @@ def build_mobile(decks: list) -> None:
     decks.append({"id": "mobile", "label": "Mobile", "columns": 9, "rows": 3, "fold": 3, "pages": pages})
 
 
+def derived_icons() -> None:
+    """Dessine les icônes de MOINS et PLUS (MISSILE_SIGNS) à partir de celle des missiles, tout juste copiée."""
+    svg = (ICONS / MISSILE_ICON).read_text(encoding="utf-8")
+    shapes = re.search(r"<svg[^>]*>\n?(.*?)</svg>", svg, re.S)[1]
+    for name, sign in MISSILE_SIGNS.items():
+        (ICONS / "5-modes" / f"missiles_mode__derived_{name}.svg").write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#FFFFFF"><g transform="translate(-6 0)">\n{shapes}</g>{sign}</svg>\n',
+            encoding="utf-8", newline="\n")
+
+
 def copy_icons(src: pathlib.Path) -> int:
     """Copie tools/sc-icons et l'emblème de StarDeck dans sc-icons/ ; renvoie le nombre de fichiers.
 
-    La copie remplace l'ancienne : une icône retirée par CIG disparaît aussi.
+    La copie remplace l'ancienne : une icône retirée par CIG disparaît aussi. Celles de DRCTouch sont refaites (derived_icons).
     LICENSE.md (licence des visuels de CIG) voyage avec les fichiers.
     """
     if ICONS.exists():
@@ -797,6 +824,7 @@ def copy_icons(src: pathlib.Path) -> int:
     shutil.copytree(src / "tools" / "sc-icons", ICONS)
     (ICONS / "brand").mkdir()
     shutil.copy2(src / "tools" / "brand" / "stardeck_emblem.svg", ICONS / "brand" / "stardeck_emblem.svg")
+    derived_icons()
     return sum(1 for f in ICONS.rglob("*") if f.is_file())
 
 
@@ -804,6 +832,7 @@ def missing_icons(acts: dict, decks: list) -> list[str]:
     """Icônes nommées par deck.json et absentes de la copie."""
     want = {a["glyph"] for a in acts.values() if "glyph" in a}
     want |= {p["icon"] for d in decks for page in d["pages"] for p in [page, *page.get("groups", [])] if "icon" in p}
+    want |= {k["glyph"] for d in decks for page in d["pages"] for k in all_keys(page) if "glyph" in k}
     return sorted(w for w in want if not (ICONS / w).is_file())
 
 

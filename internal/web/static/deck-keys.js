@@ -85,8 +85,8 @@ function holdState(svg, title, id, icon, bare, { width = 72, height = 72, place 
 // Action dangereuse pour le jeu (deck.json), ou protégée par un appui long ou une confirmation
 // (actions.json) : hachures. sign : panneau ⚠ et lettrage d'alerte, sauf sur ÉJECTION, SORTIE, PORTS, PORTES, AUTODESTR et LARGUER (UNSIGNED), au lettrage du thème. held : il faut tenir ; sinon un simple appui suffit (SORTIE, PORTES).
 const UNSIGNED = ["v_eject", "v_emergency_exit", "v_toggle_all_portlocks", "v_toggle_all_doors", "v_self_destruct", "v_jettison_volatile_cargo"];
-function keyDanger(name) {
-  const act = (deck.data.actions || {})[name] || {}, def = ((app.hello && app.hello.buttons) || {})[sdkButton(name)] || {};
+function keyDanger(name, button = sdkButton(name)) {
+  const act = (deck.data.actions || {})[name] || {}, def = ((app.hello && app.hello.buttons) || {})[button] || {};
   const danger = !!(act.danger || def.protect);
   return { danger, sign: danger && !UNSIGNED.includes(name), held: !!def.protect };
 }
@@ -193,18 +193,30 @@ function note(svg, y, text) {
   t.min = 6;
   fitText(t, text, 9, CAP_ROOM);
 }
+// Ce qui reste d'une contre-mesure (« left » : decoy ou noise), sous le nom de LEURRE et BRUIT : un tiret sans donnée ; à zéro, une
+// plaque rouge derrière, pour se lire sur toutes les photos de touche.
+function leftState(svg, x, y, id) {
+  sv("rect", { x: x - 29, y: y - 9, width: 58, height: 11.6, rx: 3, class: "dk-left-plate" }, svg);
+  const t = svText(svg, x, y, 9.5, "dk-sub dk-left");
+  return (rc) => {
+    const n = DeckCore.countermeasures(rc.values["weapons.countermeasures"])[id];
+    fitText(t, "RESTE " + (n === null ? DeckCore.NO_DATA : n), 9.5, 54);
+    setAttr(svg, "data-left", n === 0 ? "none" : "");
+  };
+}
 
 const KEY_KINDS = {
   // Déclencher : une icône et le nom de l'action. long_action (ATC) : une autre action par un appui long, écrite sous le nom.
-  // slide sans game_action (FOCUS) : deux actions en glissant, un simple appui ne fait rien.
+  // slide sans game_action (FOCUS) : deux actions en glissant, un simple appui ne fait rien. button (MISSILES) : un bouton
+  // d'actions.json au lieu d'une action du jeu, avec son nom (label), son icône (glyph) et, facultatif, ce qui reste (left).
   trigger(k) {
     const frame = capFrame("dk-trigger"), svg = k.long ? sv("g", { class: "dk-long-body" }, frame) : frame;
     const name = k.game_action || (k.slide && k.slide.up);
     const label = k.label || actionLabel(name);
-    const { danger, sign, held } = keyDanger(name), low = danger && !held ? 5 : 0, two = !!(k.long_action || k.slide); // sans « MAINTENIR », tout descend un peu
+    const { danger, sign, held } = keyDanger(name, k.button), low = danger && !held ? 5 : 0, two = !!(k.long_action || k.slide || k.left); // sans « MAINTENIR », tout descend un peu
     // Icône de l'action (assets.toml de StarDeck), en rouge avec le panneau ⚠ ;
     // sans icône, un rond.
-    const glyph = DeckCore.actionGlyph(deck.data.actions, name);
+    const glyph = k.button ? DeckCore.iconHref(k.glyph) : DeckCore.actionGlyph(deck.data.actions, name);
     if (glyph) svIcon(svg, glyph, danger || two ? 21 : 18, danger || two ? 5 + low : 7, danger || two ? 30 : 36, sign ? "danger" : "");
     else {
       sv("circle", { cx: 36, cy: danger ? 20 + low : 25, r: 12, class: "dk-glyph" }, svg);
@@ -223,7 +235,7 @@ const KEY_KINDS = {
       sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
       return { cap: true, svg: frame, title: `${label} (appui long : ${other})`, danger, press: () => ({ button: sdkButton(name) }), long: () => ({ button: sdkButton(k.long_action) }), update() {} };
     }
-    return { cap: true, svg: frame, title: label, danger, sign, press: () => ({ button: sdkButton(name) }), update() {}, ...(k.long ? longState(frame, label, k.long) : {}) };
+    return { cap: true, svg: frame, title: label, danger, sign, press: () => ({ button: k.button || sdkButton(name) }), update: k.left ? leftState(svg, 36, 62, k.left) : () => {}, ...(k.long ? longState(frame, label, k.long) : {}) };
   },
 
   // Basculer : le nom, l'icône, et en bas un voyant qui dit l'état. Avec tap (ÉNERGIE), l'appui court lance cette action ;
@@ -639,7 +651,7 @@ const KEY_KINDS = {
   },
 
   // Bloc MODE OP « Choix direct » (BORD, Tablette) : un onglet par mode, celui que le jeu annonce allumé, et dessous les touches
-  // de ce mode (« keys » : la visée, « modes » : comme ceux d'une page, une place par septième). Seules ces touches changent avec le mode.
+  // de ce mode (« keys » : la visée, « modes » : comme ceux d'une page, une place par huitième). Seules ces touches changent avec le mode.
   "mode-tabs"(k, ctx) {
     const box = el("div", "dk-modes"), bar = el("div", "dk-modes-bar"), row = el("div", "dk-modes-keys");
     const own = { name: ctx.page.name, keys: k.keys, modes: k.modes };
@@ -679,18 +691,18 @@ const KEY_KINDS = {
 
   // Touche du bloc MODE OP, à la taille des autres touches : l'icône, le nom dessous, puis l'état d'une bascule ou le geste attendu.
   "mode-key"(k) {
-    const f = k.field && (fieldOf(k.field) || {}), name = f ? f.toggle : k.game_action || k.slide.up, label = k.label || (f ? f.label : actionLabel(name));
-    const svg = capFrame(f ? "dk-toggle" : "dk-trigger", 78), { danger, sign, held } = keyDanger(name), sub = k.slide ? "SLIDE" : held ? "MAINTENIR" : "";
-    const glyph = f ? DeckCore.toggleGlyph(f, deck.data.actions) : DeckCore.actionGlyph(deck.data.actions, name);
-    const top = f ? 4 : sub ? 7 : 11, side = f ? 26 : 30; // la place de l'icône, d'après ce qui est écrit sous le nom
+    const f = k.field && (fieldOf(k.field) || {}), name = f ? f.toggle : k.button ? "" : k.game_action || k.slide.up, label = k.label || (f ? f.label : actionLabel(name));
+    const svg = capFrame(f ? "dk-toggle" : "dk-trigger", 78), { danger, sign, held } = keyDanger(name, k.button), sub = k.slide ? "SLIDE" : held ? "MAINTENIR" : "";
+    const glyph = f ? DeckCore.toggleGlyph(f, deck.data.actions) : k.button ? DeckCore.iconHref(k.glyph) : DeckCore.actionGlyph(deck.data.actions, name);
+    const top = f ? 4 : sub || k.left ? 7 : 11, side = f ? 26 : 30; // la place de l'icône, d'après ce qui est écrit sous le nom
     if (glyph) svIcon(svg, glyph, 39 - side / 2, top, side, f ? "dk-toggle-icon" : "");
     else { sv("circle", { cx: 39, cy: top + side / 2, r: 12, class: "dk-glyph" }, svg); sv("circle", { cx: 39, cy: top + side / 2, r: 4, class: "dk-glyph-dot" }, svg); }
     const text = (y, size, cls, t, room) => { const n = svText(svg, 39, y, size, cls); fitText(n, t, size, room); return n; };
-    text(f ? 42.5 : sub ? 50.5 : 57, 13, "dk-name", label, CAP_ROOM);
+    text(f ? 42.5 : sub || k.left ? 50.5 : 57, 13, "dk-name", label, CAP_ROOM);
     if (sub) text(62.5, 9.5, "dk-sub", sub, CAP_ROOM);
     if (!f) {
       const title = label + (k.slide ? " (glisser vers le haut : +, vers le bas : −)" : "");
-      return { cap: true, svg, title, danger, sign, press: k.slide ? null : () => ({ button: sdkButton(name) }), slide: k.slide && slideState(svg, k.slide, "", { transform: "translate(3 0)" }), update() {} };
+      return { cap: true, svg, title, danger, sign, press: k.slide ? null : () => ({ button: k.button || sdkButton(name) }), slide: k.slide && slideState(svg, k.slide, "", { transform: "translate(3 0)" }), update: k.left ? leftState(svg, 39, 62.5, k.left) : () => {} };
     }
     sv("rect", { x: 14, y: 48.5, width: 50, height: 16.5, rx: 3, class: "dk-lamp-box" }, svg);
     const st = svText(svg, 39, 61.2, 13, "dk-state");
@@ -992,6 +1004,7 @@ function keyNeeds(k) {
     case "switch-row": return k.fields.flatMap((id) => (DeckCore.ACTION_STATE[id] || {}).needs || f(id));
     case "weapon-rack": return ["weapons", "vehicle.power"];
     case "countermeasures": return ["weapons.countermeasures"];
+    case "trigger": return k.left ? ["weapons.countermeasures"] : [];
     case "shield-screen": return ["vehicle.shields", "vehicle.class_name", "vehicle.name"];
     case "quantum-drive": return ["vehicle.quantum_travel"];
     case "pilot": return ["actor.state.crime_stat", "actor.state.player_name"];

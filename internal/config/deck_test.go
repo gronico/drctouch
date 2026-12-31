@@ -66,7 +66,8 @@ type deckKey struct {
 	Long                string
 	LongAction          string                     `json:"long_action"` // autre action, par un appui long
 	LongLabel           string                     `json:"long_label"`
-	Button              string                     // bouton d'actions.json (BOOST)
+	Button              string                     // bouton d'actions.json (BOOST, mode MISSILES)
+	Label, Glyph, Left  string                     // nom et icône d'une touche à button ; contre-mesure dont elle montre ce qui reste
 	Hold                string                     // réglage basculé par un appui long
 	Tap                 string                     // action d'un appui court, l'état affiché passant sur l'appui long
 	GameAction          string                     `json:"game_action"`
@@ -91,7 +92,7 @@ func (k deckKey) id() string {
 	if k.Kind == "trigger" && k.Slide != nil { // deux actions en glissant (FOCUS)
 		return k.Slide.Up + "/" + k.Slide.Down
 	}
-	return cmp.Or(k.Field, k.GameAction, k.Target, k.Kind)
+	return cmp.Or(k.Field, k.GameAction, k.Button, k.Target, k.Kind)
 }
 
 func (k deckKey) gauges() []string {
@@ -164,6 +165,11 @@ func TestDeckProfiles(t *testing.T) {
 	official := map[string]bool{}
 	for _, a := range OfficialActions() {
 		official[a.Name] = true
+	}
+	s, _ := Open(t.TempDir(), secret.Plain{})
+	buttons, err := s.Buttons()
+	if err != nil {
+		t.Fatal(err)
 	}
 	for _, m := range d.Decks {
 		w, ok := want[m.ID]
@@ -242,7 +248,10 @@ func TestDeckProfiles(t *testing.T) {
 				if k.Slide != nil && (!official[k.Slide.Up] || !official[k.Slide.Down]) {
 					t.Errorf("%s %s : glissé %+v absent de la liste officielle", where, at, k.Slide)
 				}
-				if k.Kind == "trigger" && k.Slide == nil && !official[k.GameAction] {
+				if k.Kind == "trigger" && k.Button != "" && (buttons[k.Button] == nil || k.GameAction != "" || k.Slide != nil || k.Label == "" || k.Glyph == "") {
+					t.Errorf("%s %s : %+v, un bouton d'actions.json avec son nom et son icône attendu", where, at, k)
+				}
+				if k.Kind == "trigger" && k.Slide == nil && k.Button == "" && !official[k.GameAction] {
 					t.Errorf("%s %s : action %q absente de la liste officielle", where, at, k.GameAction)
 				}
 				for _, a := range k.Actions {
@@ -583,17 +592,21 @@ func TestDeckModeRow(t *testing.T) {
 	mining := "v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_toggle_mining_laser_type v_jettison_volatile_cargo"
 	salvage := "v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right v_salvage_cycle_modifiers_structural v_salvage_focus_fracture v_salvage_focus_disintegrate v_salvage_toggle_gimbal_mode"
 	scan := "v_scanning_trigger_scan v_inc_scan_focus_level/v_dec_scan_focus_level"
+	missiles := "missile_minus missile_plus missile_reset missile_type . . decoy noise" // « . » : place vide
 	want := map[string]map[string]string{
-		"tablette": {"MINING": mining, "SALVAGE": salvage, "SCANNING": scan},
-		"mobile":   {"MINING": mining + " v_scanning_trigger_scan", "SALVAGE": salvage + " v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing", "SCANNING": scan},
+		"tablette": {"MINING": mining, "SALVAGE": salvage, "SCANNING": scan, "MISSILE": missiles},
+		"mobile":   {"MINING": mining + " v_scanning_trigger_scan", "SALVAGE": salvage + " v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing", "SCANNING": scan, "MISSILE": missiles},
 	}
 	for _, m := range loadDeck(t).Decks {
-		// ids : les touches d'une rangée, à la suite depuis la colonne from.
+		// ids : les touches d'une rangée, depuis la colonne from.
 		ids := func(keys []deckKey, y, from int) string {
 			got := []string{}
 			for _, k := range keys {
 				if k.Y != y {
 					continue
+				}
+				for from+len(got) < k.X {
+					got = append(got, ".")
 				}
 				if k.X != from+len(got) {
 					t.Errorf("%s : %s en %d,%d, colonne %d attendue", m.ID, k.id(), k.X, k.Y, from+len(got))
@@ -632,14 +645,53 @@ func TestDeckModeRow(t *testing.T) {
 			if got := ids(top, 0, 0); got != first {
 				t.Errorf("%s : rangée Mode OP %s", m.ID, got)
 			}
-			if len(modes) != 3 {
-				t.Errorf("%s : %d modes, 3 attendus", m.ID, len(modes))
+			if len(modes) != 4 {
+				t.Errorf("%s : %d modes, 4 attendus", m.ID, len(modes))
 			}
 			for mode, w := range want[m.ID] {
 				got := ids(modes[mode], 0, from)
-				if got != w || len(strings.Fields(got)) != len(modes[mode]) {
+				if got != w || len(strings.Fields(strings.ReplaceAll(got, ".", ""))) != len(modes[mode]) {
 					t.Errorf("%s, mode %s : %s\nattendu : %s", m.ID, mode, got, w)
 				}
+			}
+		}
+	}
+}
+
+// Mode MISSILES : pas d'action native, des boutons d'actions.json au clavier. Ceux des missiles ne partent que dans ce mode, sinon G
+// change les cardans et le clic droit tire ; LEURRE et BRUIT, seuls, montrent ce qui reste.
+func TestDeckMissileKeys(t *testing.T) {
+	s, _ := Open(t.TempDir(), secret.Plain{})
+	buttons, err := s.Buttons()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]struct{ keys, mode, left string }{
+		"missile_minus": {"", "MISSILE", ""}, "missile_plus": {"G", "MISSILE", ""}, "missile_reset": {"LAlt+G", "MISSILE", ""},
+		"missile_type": {"MouseRight", "MISSILE", ""}, "decoy": {"H", "", "decoy"}, "noise": {"J", "", "noise"},
+	}
+	for id, w := range want {
+		if b := buttons[id]; b == nil || b.Keys != w.keys || b.OnlyMode != w.mode || b.Native != "" || b.Mode != "" || b.Protect != "" {
+			t.Errorf("%s : %+v", id, b)
+		}
+	}
+	if c := buttons["missile_minus"].CountDown; c == nil || c.Reset != "missile_reset" || c.Plus != "missile_plus" {
+		t.Errorf("MOINS : %+v", c)
+	}
+	for _, m := range loadDeck(t).Decks {
+		for _, p := range m.Pages {
+			n := 0
+			for _, k := range p.all() {
+				if k.Kind != "trigger" || k.Button == "" {
+					continue
+				}
+				n++
+				if w, ok := want[k.Button]; !ok || k.Left != w.left {
+					t.Errorf("%s/%s : %+v", m.ID, p.Name, k)
+				}
+			}
+			if attendu := map[string]int{"Ship": 6}[p.Name]; n != attendu {
+				t.Errorf("%s/%s : %d touches d'actions.json, attendu %d", m.ID, p.Name, n, attendu)
 			}
 		}
 	}
@@ -1278,7 +1330,7 @@ func TestDeckBoost(t *testing.T) {
 			for _, k := range p.all() {
 				if k.Kind == "boost" && p.Name == "Flight" && k.Button == "boost" {
 					n++
-				} else if k.Kind == "boost" || k.Button != "" {
+				} else if k.Kind == "boost" || k.Button != "" && k.Kind != "trigger" {
 					t.Errorf("%s/%s : %+v", m.ID, p.Name, k)
 				}
 			}

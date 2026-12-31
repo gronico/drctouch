@@ -155,6 +155,7 @@ const RESULT_TEXT = {
   DEBOUNCED: null, CANCELLED: ["Annulé : maintiens plus longtemps", "warn"],
   CONFIRM_EXPIRED: ["Confirmation expirée", "warn"], NOT_FOREGROUND: ["Star Citizen n'est pas au premier plan", "warn"],
   UNAVAILABLE: ["Action indisponible", "bad"], ERROR: ["Erreur", "bad"], UNKNOWN_BUTTON: ["Bouton inconnu", "bad"],
+  WRONG_MODE: ["Touche non envoyée", "warn"],
 };
 
 // Dernier geste d'un automatisme du PC : { text, bad }. Une touche envoyée ne dit pas si le jeu a réagi.

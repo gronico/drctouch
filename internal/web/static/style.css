@@ -322,6 +322,7 @@ html.narrow .dk-below { width: 100%; } /* téléphone debout : trois colonnes de
 .dk-svg text { fill: var(--text); font-weight: 700; letter-spacing: .02em; }
 .dk-svg .dk-label { fill: var(--soft); }
 .dk-svg .dk-sub { fill: var(--muted); }
+.dk-left-plate { fill: none; } .dk-svg[data-left="none"] .dk-left-plate { fill: var(--bad); } .dk-svg[data-left="none"] .dk-left { fill: var(--on-state); } /* LEURRE, BRUIT : plus rien */
 .dk-svg .dk-value { fill: var(--value, var(--text)); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .dk-svg .dk-name { fill: var(--text); }
 /* Dessins des habillages (themes.css), posés par deck-svg.js : fond d'un nom, plaque d'une valeur, crans d'une jauge. */
@@ -352,7 +353,7 @@ html.narrow .dk-below { width: 100%; } /* téléphone debout : trois colonnes de
 .dk-grid { --tabs: max(44px, calc(var(--k) * .6)); }
 .dk-grid.tabbed { grid-template-rows: calc(var(--tabs) + var(--k) + 2px + 2 * var(--bw, 1px)); }
 .dk-key[data-kind="mode-tabs"] { height: 100%; }
-.dk-grid.tabbed > .dk-key:not(.tall, [data-kind="mode-tabs"]) { align-self: end; } /* dans cette rangée plus haute, une touche seule s'aligne sur celles du mode */
+.dk-grid.tabbed > .dk-key:not(.tall, [data-kind="mode-tabs"]) { align-self: start; } /* dans cette rangée plus haute, une touche seule (SORTIE) garde sa taille, en haut comme le bloc */
 .dk-modes { display: grid; grid-template-rows: calc(var(--tabs) + 2px) minmax(0, 1fr); height: 100%; padding: var(--bw, 1px); }
 .dk-modes-bar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-bottom: 2px solid var(--gauge); }
 .dk-modes-keys { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); min-height: 0; }

@@ -62,6 +62,7 @@ html[data-skin] .dk-key.cap.flash-ok { --glow: var(--ok); } html[data-skin] .dk-
 html[data-skin] .dk-key.cap:is(.auto, .flash-ok, .flash-warn, .flash-bad)::before { inset: 0; filter: drop-shadow(0 0 calc(2 * var(--u)) var(--glow)) drop-shadow(0 0 calc(4 * var(--u)) var(--glow)); }
 html[data-skin] .dk-key.cap.dk-key .dk-svg :is(.dk-icon-ink, .dk-sign, .dk-glyph-dot) { fill: var(--face-ink); } html[data-skin] .dk-key.cap :is(.dk-glyph, .dk-arrow) { stroke: var(--face-ink); }
 html[data-skin] .dk-key.cap.dk-key .dk-svg .dk-name { fill: var(--face-name); } html[data-skin] .dk-key.cap.dk-key .dk-svg .dk-sub { fill: var(--face-note); } html[data-skin] .dk-key.cap .dk-folder-tag { stroke: var(--face-note); }
+html[data-skin] .dk-key.cap.dk-key .dk-svg[data-left="none"] .dk-left { fill: var(--on-state); } /* sur sa plaque rouge */
 html[data-skin] .dk-key.cap .dk-toggle:is([data-state="off"], [data-state="na"], [data-state="unknown"]) .dk-state { fill: var(--face-name); } html[data-skin] .dk-key.cap .dk-toggle:is([data-state="off"], [data-state="na"], [data-state="unknown"]) .dk-lamp-box { stroke: var(--face-name); }
 html[data-skin] .dk-key.cap.danger .dk-svg text:not(.dk-state) { stroke-width: 2.4px; }
 

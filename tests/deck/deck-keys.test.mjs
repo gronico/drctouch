@@ -390,6 +390,8 @@ test("bloc MODE OP (Tablette) : l'onglet allumé suit le jeu, les touches du mod
   const kept = row.childNodes.slice(); assert.equal(show("MINING"), false, "même mode : rien n'est refait"); assert.deepEqual(row.childNodes, kept);
   show("COMBAT"); assert.deepEqual(lit(), ["COMBAT"]); assert.equal(names().length, 7); assert.ok(names().includes("CARDANS"));
   show("SCANNING"); assert.match(names().join(" "), /^v_scanning\S* FOCUS$/); assert.equal(row.one("dk-sub").textContent, "SLIDE");
+  show("MISSILE"); assert.deepEqual(lit(), ["MISSILE"]); assert.deepEqual(names(), ["MOINS", "PLUS", "RAZ", "TYPE SUIV", "LEURRE", "BRUIT"]);
+  assert.deepEqual(row.childNodes.map((b) => b.style["grid-column"]).map(Number), [1, 2, 3, 4, 7, 8], "les contre-mesures à droite, deux places vides avant");
   show("REFUEL"); assert.deepEqual(lit(), ["REFUEL"]); assert.equal(row.childNodes.length, 0, "aucune touche : la place reste vide, dans le cadre");
   for (const [op, name] of [["TURRET", "TOUR"], ["INACTIVE", "OFF"]]) { show(op); assert.deepEqual(lit(), []); assert.equal(row.textContent, name); }
   show("INCONNU"); assert.deepEqual(lit(), []); assert.equal(row.textContent, "");
@@ -512,6 +514,23 @@ test("interrupteur d'une marque : son image, l'icône et le mot à leur place, r
     }
   }
   const before = writes.n; set("na", "N/I"); assert.ok(writes.n - before <= 1, "même état : rien n'est redessiné"); assert.equal(loaded.length, BasculeCore.images("DRC").length + BasculeCore.caps("DRC").length);
+});
+
+test("mode MISSILES : chaque touche envoie son bouton d'actions.json ; RESTE sous LEURRE et BRUIT, un tiret sans donnée, rouge à zéro", () => {
+  const all = allKeys.filter((x) => x.k.kind === "trigger" && x.k.button), drawn = all.filter((x) => x.ctx.model.id === "mobile" || x.ctx.draw), P = "weapons.countermeasures";
+  assert.deepEqual(drawn.map((x) => x.ctx.model.id + " " + x.k.button), ["mobile", "tablette"].flatMap((m) => ["missile_minus", "missile_plus", "missile_reset", "missile_type", "decoy", "noise"].map((b) => m + " " + b)));
+  for (const { k, ctx } of drawn) {
+    const r = KEY_KINDS[ctx.draw || k.kind](k, ctx), where = ctx.model.id + " " + k.button, sub = () => r.svg.all("dk-sub").map((t) => t.textContent).join("|");
+    const show = (list) => { r.update(reader(list ? { [P]: list } : {}).rc); return [sub(), r.svg.dataset.left || r.svg.getAttribute("data-left") || ""].join(" / "); };
+    assert.equal(r.press().button, k.button, where); assert.ok(!r.long && !r.slide && !r.danger, where + " : un simple appui");
+    assert.equal(r.svg.one("dk-name").textContent, k.label, where); assert.equal(r.svg.all("dk-glyph").length, 0, where + " : son icône, pas un rond");
+    if (!k.left) { assert.deepEqual([...keyNeeds(k)], [], where); assert.equal(show([{ type: "DECOY", amount: 24 }]), " / ", where + " : aucun nombre de missiles"); continue; }
+    const type = k.left.toUpperCase();
+    assert.deepEqual([...keyNeeds(k)], [P], where);
+    assert.equal(show(null), "RESTE — / ", where); assert.equal(show([{ type, amount: 24 }]), "RESTE 24 / ", where);
+    assert.equal(show([{ type, amount: 0 }]), "RESTE 0 / none", where + " : à zéro, la plaque rouge"); assert.equal(show([{ type, amount: 3 }]), "RESTE 3 / ", where);
+    const before = writes.n; r.update(reader({ [P]: [{ type, amount: 3 }] }).rc); assert.equal(writes.n, before, where + " : mêmes valeurs, rien à réécrire");
+  }
 });
 
 test("contre-mesures (Tablette) : LEURRES et BRUIT dans une touche à lire, un tiret sans donnée", () => {

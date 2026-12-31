@@ -322,11 +322,11 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 **Sur un téléphone.** Mobile a les mêmes pages et les mêmes commandes que Tablette, sans la zone INSTRUMENTS, l'écran des boucliers, les contre-mesures ni la liste des armes : 9×3 touches quand le téléphone est couché, les commandes sous les pouces, les jauges et les voyants au centre. Debout, la grille se replie toute seule en 3×9 : la partie gauche en haut, puis le centre, puis la droite. BORD a une ligne de plus, la zone Mode OP : 9×4 couché, 5×8 debout. La page ouverte reste ouverte quand tu tournes le téléphone. Les réglages qui ne tiennent pas sur BORD (IFCS, stabilité, vent, atterrissage, ravitaillement…) sont dans son dossier **RÉGLAGES**, avec ATC (appui long : ATC CARGO). Sur À PIED, les émotes s'ouvrent sous les touches, et la page défile jusqu'à elles ; sur DIVERS, les performances et les alertes suivent les touches : fais défiler la page.
 
-**Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes, armes et contrôle de vol du vaisseau), **À PIED** (état du corps, équipement, suivi de tête, caméra, émotes). DRCTouch y ajoute **DIVERS** (canal radio, casque VR, Keep Alive, performances et alertes). Les pages MINAGE, RÉCUP et SCAN de StarDeck sont réunies avec BORD, dans sa **zone Mode OP** (plus bas). La page SOCIAL est réunie avec À PIED et DIVERS ; ses touches de vaisseau (PING, ATC, AMARRAGE, HÉLER) sont sur PILOTE et BORD, et ses touches pour parler, dans l'onglet **Diagnostic**. Les pages ARMES et IFCS sont réunies avec BORD, qui a 9×5 touches sur Tablette : la zone Mode OP sur la première ligne, plus haute, avec SORTIE à sa droite, puis l'énergie (bloc Circuit) et la liste des armes, avec HÉLER, AMARRAGE et, tout à droite, AUTODESTR, les tourelles et un bloc de quatre interrupteurs (RAVITAIL, DÉCOUPLÉ, HUD AVANCÉ, PRÉCISION), et le contrôle de vol en une rangée (G-Safe, proximité, compensations, stabilité…). Chaque onglet de page a son icône : manche de vol (PILOTE), cadran (BORD), silhouette qui marche (À PIED), trois carrés et un rond (DIVERS). Les onglets changent de page, et ramènent aussi au Deck depuis Diagnostic ou Son. Les touches de page de StarDeck (PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL), en double avec eux, sont retirées. La touche **dossier** RÉGLAGES, sur BORD de Mobile, ouvre une sous-page ; sa touche en haut à gauche ramène à BORD.
+**Les pages.** Comme StarDeck, avec les libellés traduits en français : **PILOTE** (vol), **BORD** (systèmes, armes et contrôle de vol du vaisseau), **À PIED** (état du corps, équipement, suivi de tête, caméra, émotes). DRCTouch y ajoute **DIVERS** (canal radio, casque VR, Keep Alive, performances et alertes). Les pages MINAGE, RÉCUP et SCAN de StarDeck sont réunies avec BORD, dans sa **zone Mode OP** (plus bas). La page SOCIAL est réunie avec À PIED et DIVERS ; ses touches de vaisseau (PING, ATC, AMARRAGE, HÉLER) sont sur PILOTE et BORD, et ses touches pour parler, dans l'onglet **Diagnostic**. Les pages ARMES et IFCS sont réunies avec BORD, qui a 9×5 touches sur Tablette : la zone Mode OP sur la première ligne, plus haute, avec SORTIE à sa droite, alignée sur le haut de la zone, puis l'énergie (bloc Circuit) et la liste des armes, avec HÉLER, AMARRAGE et, tout à droite, AUTODESTR, les tourelles et un bloc de quatre interrupteurs (RAVITAIL, DÉCOUPLÉ, HUD AVANCÉ, PRÉCISION), et le contrôle de vol en une rangée (G-Safe, proximité, compensations, stabilité…). Chaque onglet de page a son icône : manche de vol (PILOTE), cadran (BORD), silhouette qui marche (À PIED), trois carrés et un rond (DIVERS). Les onglets changent de page, et ramènent aussi au Deck depuis Diagnostic ou Son. Les touches de page de StarDeck (PILOTE, BORD, ARMES, IFCS, À PIED, SOCIAL), en double avec eux, sont retirées. La touche **dossier** RÉGLAGES, sur BORD de Mobile, ouvre une sous-page ; sa touche en haut à gauche ramène à BORD.
 
 ![Page BORD sur une tablette : 9×5 touches](captures/deck-bord-tablette.png)
 
-**Touches de visée** (page BORD, dans la zone Mode OP). CARDANS, DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE ne servent qu'en mode CANONS, aux commandes comme dans une tourelle. Dans tous les autres modes, elles sont masquées : leurs places restent vides, ou prennent les touches du minage, de la récupération ou du scan. Elles suivent le mode 1 seconde après lui, et jamais sous un doigt. Sans mode connu (à pied, jeu pas connecté), elles sont affichées.
+**Touches de visée** (page BORD, dans la zone Mode OP). CARDANS, DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE ne servent qu'en mode CANONS, aux commandes comme dans une tourelle. Dans tous les autres modes, elles sont masquées : leurs places restent vides, ou prennent les touches des missiles, du minage, de la récupération ou du scan. Elles suivent le mode 1 seconde après lui, et jamais sous un doigt. Sans mode connu (à pied, jeu pas connecté), elles sont affichées.
 
 **En tourelle habitée**, le jeu refuse les commandes du vaisseau : la page BORD ne garde que la zone Mode OP (sur Tablette ses onglets, sur Mobile MODE OP, et les touches du mode, dont la visée en mode CANONS), TOURELLE 1 à 3, AUTODESTR, SORTIE, et la touche GSF BST et FREIN et la liste des armes, qui se lisent seulement. Sur Mobile, RÉGLAGES reste aussi, avec les siennes. Tout revient dès que tu quittes la tourelle. Une tourelle télécommandée est un autre poste pour le jeu : rien n'y est masqué, sauf la visée hors du mode CANONS.
 
@@ -384,9 +384,26 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 | Minage | MODULE 1 à 3, MOD PERM, FRAC/EXT (type de laser) et LARGUER ; sur Mobile, SCAN aussi |
 | Récupération | MOD G, MOD D, MOD STR (modificateurs), RÉC FRAC (fracture), RÉC DÉS (désintégration) et RÉC CARD (cardan) ; sur Mobile, ÉCART − et ÉCART + aussi |
 | Scan | SCAN et FOCUS |
-| Tous les autres (vol, tourelle, missiles, quantique, ravitaillement…) | Aucune : les places restent vides |
+| Missiles | À gauche : MOINS, PLUS, RAZ et TYPE SUIV ; à droite, après deux places vides : LEURRE et BRUIT |
+| Tous les autres (vol, tourelle, quantique, ravitaillement…) | Aucune : les places restent vides |
 
 **FOCUS** se règle en glissant le doigt, comme le limiteur sur VITESSE : vers le haut pour augmenter, vers le bas pour diminuer. Le réglage continue tant que tu gardes le doigt, d'autant plus vite qu'il est loin, et s'arrête quand tu le lèves. Un simple appui ne fait rien. La touche l'écrit : SLIDE.
+
+**Les touches des missiles.** Le jeu n'ouvre pas ces actions aux applications : DRCTouch simule les touches par défaut du jeu, donc Star Citizen doit être au premier plan.
+
+| Touche | Ce qu'elle fait | Touche du jeu |
+| --- | --- | --- |
+| MOINS | Un missile de moins dans la salve : le jeu n'a pas de commande pour ça, DRCTouch remet à un puis en rajoute (de 4 à 3 : RAZ, PLUS, PLUS) | `LAlt+G`, puis `G` |
+| PLUS | Un missile de plus dans la salve | `G` |
+| RAZ | Revient à un missile | `LAlt+G` |
+| TYPE SUIV | Type de missile suivant | clic droit |
+| LEURRE | Lance un leurre ; dessous, RESTE et ce qu'il en reste | `H` |
+| BRUIT | Lance un bruit ; dessous, RESTE et ce qu'il en reste | `J` |
+
+RESTE affiche un tiret sans donnée, et passe sur une plaque rouge à zéro. Il n'y a pas de touche de tir. Ces touches viennent du wiki et n'ont pas encore été essayées dans le jeu ; si les tiennes sont différentes, adapte `actions.json` (voir [configuration](configuration.md#actionsjson--les-boutons)).
+
+- **MOINS, PLUS, RAZ et TYPE SUIV ne partent qu'en mode MISSILES.** Ailleurs, les mêmes touches changent les cardans ou tirent. Le PC vérifie le mode annoncé par le jeu avant chaque frappe ; dans un autre mode, ou sans nouvelles du jeu depuis 3 secondes, rien ne part et la page répond « Touche non envoyée ». Le refus est noté au journal.
+- **MOINS se fie à un compte tenu par DRCTouch**, car le jeu ne donne pas le nombre de missiles choisis. Ce compte est le même pour tous tes appareils, n'est jamais affiché, et repart à un quand tu changes de vaisseau. Il devient faux si tu changes le nombre au clavier ou à la manette, ou si tu appuies sur PLUS au-delà du maximum du vaisseau. Un appui sur RAZ remet tout d'accord.
 
 **ATC** est à gauche de PILOTE (4ᵉ rangée sur Tablette, tout en bas sur Mobile) dans tous les modes, et reste là sans énergie. Un appui court demande l'atterrissage ou le décollage ; garde le doigt 0,7 s pour la zone de chargement (ATC CARGO). La touche l'écrit : LONG : CARGO. **PING** est toujours juste à sa droite. **AMARRAGE** et **HÉLER** sont sur BORD (Tablette : à droite d'ÉNERGIE), dans tous les modes ; l'énergie coupée les masque, une tourelle habitée aussi. ATC marche de la même façon dans RÉGLAGES (Mobile).
 
@@ -618,6 +635,7 @@ Messages après un appui :
 | Pas disponible ici | L'action n'a pas de sens dans la situation actuelle |
 | Refusé par le jeu | Le jeu bloque les actions (menu ouvert, cinématique) |
 | Star Citizen n'est pas au premier plan | Touche simulée impossible : remettre le jeu au premier plan |
+| Touche non envoyée | Cette touche ne sert que dans un mode du jeu (MOINS, PLUS, RAZ et TYPE SUIV : mode MISSILES), et le jeu n'y est pas, ou son mode est inconnu |
 
 ## Gérer les appareils
 

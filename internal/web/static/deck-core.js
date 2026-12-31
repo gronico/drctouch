@@ -509,7 +509,7 @@
   }
 
   // Zone Mode OP : les places d'une page dont les touches changent avec le mode opérateur du jeu.
-  // « modes » donne les touches de ces places pour chaque mode (MINING, SALVAGE, SCANNING). Une place
+  // « modes » donne les touches de ces places pour chaque mode (MISSILE, MINING, SALVAGE, SCANNING). Une place
   // que le mode ne cite pas, un mode absent de « modes » ou inconnu : la touche de la page (« keys »).
   const placeOf = (k) => k.x + "," + k.y;
   const zoneMode = (page, operator) => (operator && Object.prototype.hasOwnProperty.call(page.modes || {}, operator) ? operator : "");
