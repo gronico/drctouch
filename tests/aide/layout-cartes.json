@@ -1,0 +1,90 @@
+{
+  "pages": [
+    {
+      "id": "perso", "title": "Personnage",
+      "widgets": [
+        {"type": "gauge", "style": "ring", "label": "Santé", "path": "actor.vitals.health.current", "max_path": "actor.vitals.health.max", "low": {"warning": 50, "danger": 25, "critical": 10}, "w": 1},
+        {"type": "gauge", "style": "ring", "label": "Oxygène", "path": "actor.vitals.oxygen.current", "max_path": "actor.vitals.oxygen.max", "low": {"warning": 50, "danger": 25, "critical": 10}, "w": 1},
+        {"type": "gauge", "style": "ring", "label": "Faim", "path": "actor.vitals.hunger.current", "max_path": "actor.vitals.hunger.max", "w": 1},
+        {"type": "gauge", "style": "ring", "label": "Soif", "path": "actor.vitals.thirst.current", "max_path": "actor.vitals.thirst.max", "w": 1},
+        {"type": "group", "label": "Corps", "w": 2, "items": [
+          {"label": "Temp. corps", "path": "actor.vitals.body_temperature.current", "unit": "°C", "digits": 1, "low": {"warning": 35.5, "danger": 35, "critical": 34}, "high": {"warning": 38, "danger": 39, "critical": 40}},
+          {"label": "Cœur", "path": "actor.vitals.heart_rate", "unit": "bpm", "digits": 0}
+        ]},
+        {"type": "group", "label": "Environnement", "w": 2, "items": [
+          {"label": "Temp. extérieure", "path": "actor.environment.external_temperature", "unit": "°C", "digits": 0, "low": {"warning": -20}, "high": {"warning": 40}},
+          {"label": "Radiations", "path": "actor.environment.ambient_radiation_rate", "digits": 3, "high": {"warning": 0.3, "danger": 0.7, "critical": 1.5}},
+          {"label": "Pression", "path": "actor.vitals.pressure", "unit": "hPa", "digits": 0, "scale": 1013.25},
+          {"label": "Gravité", "path": "actor.vitals.gravity", "unit": "G", "digits": 2},
+          {"kind": "indicator", "label": "Air respirable", "path": "actor.environment.breathable_atmosphere", "on": [true]}
+        ]},
+        {"type": "contract", "label": "Pilote", "path": "actor.state.tracked_contract", "w": 2, "items": [
+          {"label": "Nom", "path": "actor.state.player_name"},
+          {"label": "Solde", "path": "actor.state.uec_balance", "unit": "aUEC", "digits": 0, "thousands": true},
+          {"label": "CrimeStat", "path": "actor.state.crime_stat", "digits": 0, "high": {"warning": 1, "danger": 3}}
+        ]},
+        {"type": "stack", "w": 2, "widgets": [
+          {"type": "location", "label": "Position", "path": "actor.state.location", "items": [
+            {"kind": "indicator", "label": "Zone d'armistice", "path": "actor.state.location.armistice_zone", "on": [true]}
+          ]},
+          {"type": "panel", "label": "Communication", "widgets": [
+            {"type": "button", "button": "ptt"},
+            {"type": "button", "button": "ptt_proximity"}
+          ]}
+        ]},
+        {"type": "keepalive", "label": "Keep Alive"},
+        {"type": "panel", "label": "Interface", "w": 3, "widgets": [
+          {"type": "button", "button": "mobiglas"},
+          {"type": "button", "button": "starmap"},
+          {"type": "button", "button": "flashlight"}
+        ]},
+        {"type": "panel", "label": "Interactions", "w": 4, "widgets": [
+          {"type": "button", "button": "crouch"},
+          {"type": "button", "button": "visor_wipe"},
+          {"type": "button", "button": "helmet"},
+          {"type": "button", "button": "headtrack_recenter"},
+          {"type": "button", "button": "emote_wave"},
+          {"type": "button", "button": "emote_salute"},
+          {"type": "button", "button": "emote_clap"},
+          {"type": "button", "button": "emote_dance"},
+          {"type": "button", "button": "emote_cheer"},
+          {"type": "button", "button": "emote_point"},
+          {"type": "button", "button": "emote_sit"},
+          {"type": "button", "button": "emote_wait"}
+        ]},
+        {"type": "events", "label": "Journal", "w": 4}
+      ]
+    },
+    {
+      "id": "vaisseau", "title": "Vaisseau",
+      "widgets": [
+        {"type": "ship", "label": "Vaisseau", "path": "vehicle.class_name", "name_path": "vehicle.name", "w": 2},
+        {"type": "ship_stats", "label": "Modèle", "path": "vehicle.class_name", "name_path": "vehicle.name", "w": 2},
+        {"type": "power", "label": "Alimentation", "path": "vehicle.power", "w": 2},
+        {"type": "button", "button": "power", "state_path": "vehicle.power.powerplants", "on": [true]},
+        {"type": "button", "button": "doors_toggle", "state_path": "vehicle.doors.open_state", "on": ["OPENED"]},
+        {"type": "button", "button": "lights", "state_path": "vehicle.lights_enabled", "on": [true]},
+        {"type": "button", "button": "atc_cargo"},
+        {"type": "button", "button": "ports_lock"},
+        {"type": "button", "button": "nightvision", "state_path": "vehicle.flight.settings.flight_light_amplification", "on": [true]},
+        {"type": "button", "button": "op_prev"},
+        {"type": "button", "button": "op_next"},
+        {"type": "heading", "label": "Commandes protégées (appui long)"},
+        {"type": "button", "button": "ports_unlock"},
+        {"type": "button", "button": "emergency_exit"},
+        {"type": "button", "button": "eject"},
+        {"type": "button", "button": "self_destruct"}
+      ]
+    },
+    {
+      "id": "diag", "title": "Diagnostic",
+      "widgets": [
+        {"type": "perf", "label": "Performances et serveur", "path": "game.debug", "clock_path": "header.game_time_unix_ms", "w": 4},
+        {"type": "link", "label": "Liaison", "w": 2},
+        {"type": "enum", "label": "État du jeu", "path": "game.state", "w": 1},
+        {"type": "value", "label": "Mode de jeu", "path": "game.game_mode", "w": 1},
+        {"type": "events", "label": "Journal", "w": 4}
+      ]
+    }
+  ]
+}

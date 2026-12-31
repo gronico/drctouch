@@ -4,19 +4,19 @@ import assert from "node:assert/strict";
 import { runPage, writes } from "../aide/faux-dom.mjs";
 
 const HELLO = {
-  version: "0.0.0", device: { name: "Test", role: "control" },
+  version: "0.0.0", device: { name: "Test" },
   buttons: { gear: { label: "Train", native: "v_gear", keys: "N" }, "sdk:v_gear": { label: "v_gear" }, "sdk:v_eject": { label: "v_eject", protect: "hold" } },
   layout: { pages: [{ id: "vol", title: "Vol", widgets: [{ type: "value", path: "vehicle.speed" }, { type: "button", button: "gear", state_path: "vehicle.gear", on: ["DEPLOYED"] }] }] },
   debug: {
     telemetry: [{ path: "vehicle.speed", kind: "number" }, { path: "vehicle.gear", kind: "enum", enum: ["DEPLOYED", "RETRACTED"] }, { path: "vehicle.name", kind: "string" }, { path: "weapons.list", kind: "list" }, { path: "zone", kind: "number", optional: true }],
     actions: [{ name: "v_gear", category: "spaceship_general", button: "sdk:v_gear" }, { name: "v_eject", category: "seat_general", button: "sdk:v_eject" }],
-    game_actions: [{ name: "v_gear" }, { name: "v_nouvelle", category: "seat_general" }], modes: ["keepalive"],
+    game_actions: [{ name: "v_gear" }, { name: "v_nouvelle", category: "seat_general" }], modes: ["keepalive", "autoping"],
   },
 };
 
 // Suite de la page ouverte sur un état : rows() donne le texte de chaque ligne de télémétrie.
 function open(values) {
-  const p = runPage(["ship.js", "power.js", "widgets.js", "debug.js"], HELLO, "makeDebugSections");
+  const p = runPage(["ship.js", "widgets.js", "debug.js"], HELLO, "makeDebugSections");
   p.app.state.replace(values);
   const debug = { widgets: p.makeDebugSections(["link", "events"]) };
   p.app.widgets = debug.widgets;
@@ -125,11 +125,23 @@ test("un message sans rapport n'écrit rien dans les sections de boutons", () =>
   assert.equal(writes.n, before);
 });
 
-test("automatisme : l'appui demande l'inverse de l'état connu", () => {
+test("automatisme : l'appui demande l'inverse de l'état connu ; Keep Alive n'y est pas, il a sa touche sur DIVERS", () => {
   const d = open({});
-  const b = d.all("btn").find((x) => x.textContent.startsWith("Keep Alive"));
+  const modes = d.debug.widgets.find((w) => w.node.className.includes("dbg-modes")).node;
+  assert.equal(modes.all("dbg-cell").length, 1);
+  assert.ok(!modes.textContent.includes("Keep Alive"));
+  const b = modes.one("btn");
+  assert.match(b.textContent, /^Ping radar automatique/);
   b.fire("click");
-  d.app.modes.keepalive = { on: true };
+  d.app.modes.autoping = { on: true };
   b.fire("click");
-  assert.equal(d.sent.map((m) => `${m.t} ${m.name} ${m.on}`).join("|"), "mode keepalive true|mode keepalive false");
+  assert.equal(d.sent.map((m) => `${m.t} ${m.name} ${m.on}`).join("|"), "mode autoping true|mode autoping false");
+});
+
+test("automatisme : refus et nouvel essai en clair", () => {
+  const { modeText } = runPage(["ship.js", "widgets.js", "debug.js"], HELLO, "modeText");
+  const next = new Date().toISOString();
+  assert.match(modeText({ on: true, next, retry: true, result: "NOT_FOREGROUND" }), /nouvel essai : .* · résultat : Star Citizen n'est pas au premier plan/);
+  assert.match(modeText({ on: true, next, result: "KEYS_SENT" }), /prochain : .* · résultat : touche envoyée/);
+  assert.match(modeText({ on: true, next, gesture: "crouch", result: "KEYS_SENT" }), /geste : accroupi · résultat : touche envoyée/);
 });

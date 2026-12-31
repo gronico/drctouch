@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"drctouch/internal/actions"
@@ -12,6 +13,7 @@ import (
 	"drctouch/internal/config"
 	"drctouch/internal/fakegame"
 	"drctouch/internal/game"
+	"drctouch/internal/gamemem"
 	"drctouch/internal/hub"
 	"drctouch/internal/keepalive"
 	"drctouch/internal/schema"
@@ -91,6 +93,7 @@ func (a *App) openEngine(ctx context.Context) error {
 	}); err != nil {
 		return err
 	}
+	a.startGameKeys(ctx, buttons)
 	a.Game.OnLink(func(l game.Link, msg string) {
 		a.log.Info("liaison avec le jeu", "état", l, "détail", msg)
 		if a.opt.OnLink != nil {
@@ -117,7 +120,7 @@ func (a *App) openSound(ctx context.Context) error {
 	} else {
 		a.log.Warn("réglage du son indisponible", "erreur", err)
 	}
-	a.Audio = audio.NewMixer(sound, audio.Options{Logger: a.log, Priority: func() []string {
+	a.Audio = audio.NewMixer(sound, audio.Options{Logger: a.log, Media: a.openMedia(), Priority: func() []string {
 		if p := a.Config.Settings().AudioPriority; p != nil {
 			return p
 		}
@@ -129,6 +132,20 @@ func (a *App) openSound(ctx context.Context) error {
 	return nil
 }
 
+// openMedia prépare les lecteurs de l'onglet Son (Spotify, Deezer,
+// navigateurs…) ; nil s'ils sont indisponibles : les volumes marchent sans.
+func (a *App) openMedia() audio.MediaBackend {
+	if a.opt.Fake {
+		return audio.NewFakeMedia()
+	}
+	b, err := audio.SystemMedia()
+	if err != nil {
+		a.log.Warn("contrôles multimédias indisponibles", "erreur", err)
+		return nil
+	}
+	return b
+}
+
 // openHub prépare la liaison avec les tablettes : accueil, automatismes, son.
 func (a *App) openHub(context.Context) error {
 	layout, err := a.Config.Layout()
@@ -136,12 +153,18 @@ func (a *App) openHub(context.Context) error {
 		return err
 	}
 	paths := state.SchemaPaths(a.Schema.StreamResponse, state.DefaultMapping)
+	memory := gamemem.New()
+	if a.opt.Fake {
+		memory = gamemem.Fixed(12_600_000_000)
+	}
 	a.Hub = hub.New(a.Store, a.Engine, a.Registry, hub.Options{
-		Interval: time.Duration(a.Config.Settings().IntervalMs) * time.Millisecond,
-		Audio:    a.Audio,
-		Logger:   a.log,
-		Modes:    a.modes(),
-		Link:     func() (string, string) { l, m := a.Game.Link(); return string(l), m },
+		Interval:   time.Duration(a.Config.Settings().IntervalMs) * time.Millisecond,
+		Audio:      a.Audio,
+		SetTheme:   a.Registry.SetTheme,
+		GameMemory: memory.Bytes,
+		Logger:     a.log,
+		Modes:      a.modes(),
+		Link:       func() (string, string) { l, m := a.Game.Link(); return string(l), m },
 		Hello: func(security.Device) map[string]any {
 			return map[string]any{"version": Version, "buttons": a.Engine.Buttons(), "layout": json.RawMessage(layout),
 				"debug": a.debugHello(a.nativeActions, paths)}
@@ -150,19 +173,36 @@ func (a *App) openHub(context.Context) error {
 	return nil
 }
 
+// powerOff dit si le jeu annonce les centrales du vaisseau éteintes. Le jeu omet une valeur fausse :
+// elle manque alors que son groupe est là. Sans le groupe (à pied, pas connecté), on ne sait pas : faux.
+func (a *App) powerOff() bool {
+	const group = "vehicle.power"
+	v := a.Store.Current().Values
+	if on, ok := v[group+".powerplants"].(bool); ok {
+		return !on
+	}
+	for k := range v {
+		if k == group || strings.HasPrefix(k, group+".") {
+			return true
+		}
+	}
+	return false
+}
+
 // modes renvoie les automatismes pilotés depuis les tablettes. Leurs appuis
 // passent par le moteur comme les autres.
 //
-//	keepalive : lampe et/ou accroupi au hasard toutes les 2 à 3 minutes ;
-//	autoping  : ping radar toutes les 3 secondes (appui long sur Ping radar).
+//	keepalive : lampe ou accroupi, tiré au hasard toutes les 2 à 3 minutes, plus tôt après un refus ;
+//	autoping  : ping radar toutes les 3 secondes (appui long sur Ping radar),
+//	            en pause tant que l'énergie du vaisseau est coupée.
 func (a *App) modes() map[string]hub.Mode {
 	out := map[string]hub.Mode{}
 	for name, r := range map[string]*keepalive.Runner{
 		"keepalive": {},
-		"autoping":  {Min: 3 * time.Second, Max: 3 * time.Second, Fixed: []string{"ping"}},
+		"autoping":  {Min: 3 * time.Second, Max: 3 * time.Second, Fixed: []string{"ping"}, Hold: a.powerOff},
 	} {
 		r.Press = func(ctx context.Context, button string) string {
-			return string(a.Engine.Press(ctx, name, button, true, nil).Status)
+			return string(a.Engine.Press(ctx, name, button, nil).Status)
 		}
 		a.onStop(r.Stop)
 		out[name] = hub.Mode{Status: func() any { return r.Status() }, Set: func(on bool) {

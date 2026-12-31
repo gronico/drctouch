@@ -6,7 +6,6 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { MIN_W, MAX_W, COMPACT_W, TOUCH, MAX_H, fit, column } = require("../../internal/web/static/tabs-core.js");
-const { ANGLES, size } = require("../../internal/web/static/rotation-core.js");
 const { RAIL_W, describe } = require("../../internal/web/static/layout-core.js");
 
 test("les onglets se partagent la largeur de la barre", () => {
@@ -18,7 +17,7 @@ test("les onglets se partagent la largeur de la barre", () => {
 });
 
 test("grand écran : taille plafonnée", () => {
-  const f = fit(1600, 13, 4);
+  const f = fit(2000, 13, 4);
   assert.equal(f.w, MAX_W);
   assert.equal(f.icon, 24);
   assert.equal(f.font, 11);
@@ -72,7 +71,7 @@ test("rail : les onglets se partagent la hauteur", () => {
   assert.equal(f.h, Math.floor((680 - 4 * 12) / 13));
   assert.equal(f.paired, false);
   assert.equal(f.scroll, false);
-  const big = column(1400, 13, 4, 4);
+  const big = column(2000, 13, 4, 4);
   assert.equal(big.h, MAX_H, "taille plafonnée");
   assert.ok(big.icon > f.icon && big.font >= f.font, "icône et nom suivent la hauteur");
 });
@@ -105,7 +104,7 @@ test("rail vraiment trop court : cibles de 44 px, et la liste défile", () => {
 });
 
 // Place réelle des onglets (style.css). Rail : hauteur moins les marges, la pastille « Jeu connecté »
-// (72 px avec « auto coupé »), les boutons du bas (44 px) et le blason (122 px). Barre : largeur moins
+// (72 px avec « auto coupé »), le plein écran (44 px) et le blason (122 px). Barre : largeur moins
 // les marges, et moins l'état du jeu (260 px au plus) quand il est sur la même ligne.
 function tabsRoom(v) {
   const d = describe(v.w, v.h);
@@ -113,18 +112,16 @@ function tabsRoom(v) {
   return { d, avail: v.w - 16 - (d.stacked ? 0 : 260) };
 }
 const SCREENS = [
-  ["tablette", 1180, 820, 12], ["iPad", 1024, 768, 12], ["iPad mini", 1133, 744, 12], ["iPad Pro", 1366, 1024, 12],
-  ["PC", 1920, 1080, 12], ["téléphone couché", 844, 390, 10], ["téléphone debout", 390, 844, 10], ["petit téléphone", 360, 640, 10],
+  ["tablette", 1180, 820, 13], ["iPad", 1024, 768, 13], ["iPad mini", 1133, 744, 13], ["iPad Pro", 1366, 1024, 13],
+  ["PC", 1920, 1080, 13], ["téléphone couché", 844, 390, 10], ["téléphone debout", 390, 844, 10], ["petit téléphone", 360, 640, 10],
 ];
 
 for (const [name, W, H, n] of SCREENS) {
-  for (const a of ANGLES) {
-    test(`${name} ${W}×${H} tourné à ${a}° : ${n} onglets tiennent sans défiler`, () => {
-      const v = size(a, W, H); // page tournée : largeur et hauteur échangées à 90° et 270°
-      if (a % 180) assert.deepEqual(v, { w: H, h: W });
+  for (const v of [{ w: W, h: H }, { w: H, h: W }]) {
+    test(`${name} ${v.w}×${v.h} : ${n} onglets tiennent sans défiler`, () => {
       const { d, avail } = tabsRoom(v);
       if (d.nav === "rail") {
-        const f = column(avail, n, 4, 3), rows = f.paired ? n - 1 : n;
+        const f = column(avail, n, 4, 6), rows = f.paired ? n - 3 : n; // 6 onglets après ceux du Deck
         assert.equal(f.scroll, false, `défilement inutile (hauteur ${avail})`);
         assert.ok(f.h >= TOUCH && f.h * rows + 4 * (rows - 1) <= avail, `${f.h} × ${rows} dans ${avail}`);
         assert.ok(f.icon + f.font <= f.h, "icône et nom tiennent dans l'onglet");
@@ -138,3 +135,11 @@ for (const [name, W, H, n] of SCREENS) {
     });
   }
 }
+
+test("rail d'un iPad : les six onglets remplissent la hauteur, Son contre le plein écran", () => {
+  const avail = 700, gap = 4, f = column(avail, 6, gap, 2);
+  assert.ok(f.h > 64 && f.h < MAX_H, `${f.h} px`);
+  assert.equal(f.paired, false);
+  const left = avail - (6 * f.h + 5 * gap);
+  assert.ok(left >= 0 && left < 6, `${left} px de vide sous Son`);
+});

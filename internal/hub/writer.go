@@ -25,11 +25,16 @@ type writer struct {
 
 	link  string
 	modes map[string]sentMode
+	now   func() time.Time // heure du PC, jointe à l'état d'un automatisme
 
 	// Page Son ouverte : stopAudio n'est pas nil tant que les niveaux sont suivis.
 	stopAudio func()
 	audioVer  uint64
 	levels    json.RawMessage
+
+	// Page Diagnostic ouverte (diag) : dernière mémoire du jeu envoyée.
+	diag   bool
+	memory uint64
 }
 
 // sentMode est l'état d'un automatisme déjà envoyé, tel quel et en JSON.
@@ -39,7 +44,7 @@ type sentMode struct {
 }
 
 func newWriter(c *client) *writer {
-	return &writer{c: c, out: c.write, modes: map[string]sentMode{}}
+	return &writer{c: c, out: c.write, modes: map[string]sentMode{}, now: time.Now}
 }
 
 // run envoie l'accueil, puis les changements à chaque tic et les messages
@@ -85,13 +90,17 @@ func (w *writer) hello(ctx context.Context) error {
 		m = w.c.h.opt.Hello(w.c.dev)
 	}
 	m["t"] = "hello"
-	m["device"] = map[string]any{"id": w.c.dev.ID, "name": w.c.dev.Name, "role": w.c.dev.Role}
+	dev := map[string]any{"id": w.c.dev.ID, "name": w.c.dev.Name}
+	if w.c.dev.Theme != nil {
+		dev["theme"] = w.c.dev.Theme
+	}
+	m["device"] = dev
 	return w.out(ctx, m)
 }
 
 // changes envoie tout ce qui a changé, dans un ordre fixe.
 func (w *writer) changes(ctx context.Context) error {
-	for _, send := range []func(context.Context) error{w.sendLink, w.sendModes, w.sendValues, w.sendAudio} {
+	for _, send := range []func(context.Context) error{w.sendLink, w.sendModes, w.sendValues, w.sendMemory, w.sendAudio} {
 		if err := send(ctx); err != nil {
 			return err
 		}
@@ -121,7 +130,8 @@ func (w *writer) sendModes(ctx context.Context) error {
 		if last.json != nil && bytes.Equal(b, last.json) {
 			continue
 		}
-		if err := w.out(ctx, map[string]any{"t": "mode", "name": name, "state": st}); err != nil {
+		// now : la page en tire le temps qui reste, même si son horloge n'est pas à l'heure du PC.
+		if err := w.out(ctx, map[string]any{"t": "mode", "name": name, "state": st, "now": w.now()}); err != nil {
 			return err
 		}
 	}
@@ -150,6 +160,24 @@ func (w *writer) sendValues(ctx context.Context) error {
 	}
 	w.known.Apply(d)
 	return w.out(ctx, map[string]any{"t": "delta", "seq": snap.Seq, "time_ms": snap.TimeMs, "values": d})
+}
+
+// sendMemory, sur la page DIVERS seulement : mémoire vive du jeu, à
+// l'ouverture de la page puis quand elle change.
+func (w *writer) sendMemory(ctx context.Context) error {
+	if w.c.h.opt.GameMemory == nil {
+		return nil
+	}
+	if sub := w.c.sub.Load(); sub == nil || sub.page != PerfPage {
+		w.diag = false
+		return nil
+	}
+	n := w.c.h.opt.GameMemory()
+	if w.diag && n == w.memory {
+		return nil
+	}
+	w.diag, w.memory = true, n
+	return w.out(ctx, map[string]any{"t": "memory", "game": n})
 }
 
 // sendAudio, sur la page Son seulement : état du mélangeur quand il change,

@@ -50,10 +50,12 @@ Chaque bouton a un identifiant. La page ne peut déclencher que les boutons de c
 | `label` | Texte du bouton |
 | `native` | Nom de l'action du jeu : une des 193 de la liste officielle (`internal/config/defaults/actions-officielles.json`) ; `actions-du-jeu.json` donne celles que ton jeu accepte réellement |
 | `keys` | Touches à simuler, par exemple `N`, `LAlt+N`, `RCtrl+F5` |
+| `game_action` | Nom de l'action dans les réglages de touches de Star Citizen (`crouch`, `toggle_flashlight`) : si tu y as choisi une autre touche de clavier, elle remplace `keys`, qui reste obligatoire et sert de secours (réglage absent, illisible, souris, manette ou touche inconnue). DRCTouch lit `<canal>\user\client\0\Profiles\default\actionmaps.xml` du jeu, sans jamais l'écrire, et le relit quand il change. Une action réglée sur « hold » est tenue 1,5 s. Utilisé pour la lampe, l'accroupi et le boost |
 | `prefer` | `keys` pour toujours utiliser les touches même si l'action native existe |
-| `mode` | `hold` : maintenu tant que le doigt est posé (10 s maximum). En natif, seulement pour les actions que le jeu déclare maintenables (`holdable`) ; sinon touches, ou simple appui |
+| `mode` | `hold` : maintenu tant que le doigt est posé (10 s maximum). En natif, seulement pour les actions que le jeu déclare maintenables (`holdable`), et l'action part au relâchement, avec la durée de l'appui ; sinon touches, ou simple appui |
 | `protect` | `hold` : appui long exigé ; `confirm` : un second appui dans les 5 s exigé |
 | `hold_ms` | Durée de l'appui long pour `protect: hold` (1500 ms par défaut) |
+| `danger` | `true` : aspect rouge d'un bouton protégé, sans appui long |
 | `tap_ms` | Durée d'une frappe simple (60 ms par défaut) |
 
 Noms de touches reconnus : lettres `A` à `Z`, chiffres `0` à `9`, `F1` à `F12`, `Space`, `Enter`, `Tab`, `Esc`, `Backspace`, flèches (`Up`, `Down`, `Left`, `Right`), `Insert`, `Delete`, `Home`, `End`, `PageUp`, `PageDown`, pavé numérique (`Num0` à `Num9`, `NumPlus`...), modificateurs `LAlt`, `RAlt`, `LCtrl`, `RCtrl`, `LShift`, `RShift`. La liste exacte est dans `internal/actions/keys.go`.
@@ -62,37 +64,47 @@ Les touches sont envoyées en codes de balayage (scan codes), comme un vrai clav
 
 ## deck.json : le mode Deck
 
-Les profils de l'onglet Deck : ce que montre chaque touche et chaque molette de chaque modèle de Stream Deck. Ils sont importés de StarDeck (plugin Stream Deck officiel de CIG) par `scripts/import-stardeck.py` ; comme `layout.json`, le fichier est mis à jour tout seul avec DRCTouch tant que tu ne l'as pas modifié.
+Les profils de l'onglet Deck : ce que montre chaque touche et chaque zone sous les touches des deux modèles, Tablette et Mobile. Ils sont importés de StarDeck (plugin Stream Deck officiel de CIG) par `scripts/import-stardeck.py` ; comme `layout.json`, le fichier est mis à jour tout seul avec DRCTouch tant que tu ne l'as pas modifié.
 
 ```json
 {
-  "switch": {"pilot": "Flight", "crew": "Ship", "gunner": "Ship Weapons", "on_foot": "On Foot",
-             "mining": "Mining", "salvage": "Salvage", "scanning": "Scanning", "switch_ms": 1000, "altitude_ms": 3000},
+  "switch": {"pilot": "Flight", "crew": "Ship", "gunner": "Ship", "on_foot": "On Foot",
+             "mining": "Ship", "salvage": "Ship", "scanning": "Ship", "switch_ms": 1000, "altitude_ms": 3000},
   "fields": {"gear": {"path": "vehicle.flight.state.gear", "label": "TRAIN", "kind": "Enum", "toggle": "v_toggle_landing_system"}},
   "actions": {"v_lights": {"label": "FEUX", "category": "Vaisseau", "glyph": "3-ship/v_lights__Engineering_Icon_NotificationLights_on.svg"}},
-  "decks": [{"id": "xl", "label": "Stream Deck XL", "columns": 8, "rows": 4, "pages": [
+  "decks": [{"id": "tablette", "label": "Tablette", "columns": 8, "rows": 4, "pages": [
     {"name": "Flight", "label": "PILOTE", "keys": [
-      {"x": 1, "y": 2, "kind": "state-toggle", "field": "gear"},
-      {"x": 2, "y": 3, "kind": "trigger", "game_action": "v_invoke_ping"}
-    ]}
+      {"x": 0, "y": 2, "kind": "state-toggle", "field": "gear"},
+      {"x": 1, "y": 3, "kind": "trigger", "game_action": "v_invoke_ping"}
+    ]},
+    {"name": "Ship", "label": "BORD", "columns": 8, "rows": 5, "keys": [
+      {"x": 0, "y": 0, "kind": "operator-mode"},
+      {"x": 1, "y": 0, "kind": "state-toggle", "field": "wpn_gimbal"}
+    ], "modes": {"MINING": [{"x": 1, "y": 0, "kind": "trigger", "game_action": "v_mining_use_consumable1"}]}}
   ]}]
 }
 ```
 
 | Partie | Rôle |
 | --- | --- |
-| `switch` | Règles du changement de page automatique : page pour le siège pilote (`pilot`), dans l'espace (`space`, `same` = comme `pilot`), équipage (`crew`), artilleur (`gunner`), à pied (`on_foot`), EVA (`eva`), minage, salvage, scan ; `none` = ne pas changer. `switch_ms` et `altitude_ms` : délais avant de changer ; `manual` : `stay` (une page choisie à la main reste jusqu'au changement de place), `return` (elle revient après `return_s` secondes) ou `hold` ; `stale_s` : délai sans réponse du PC avant FIGÉ (3 secondes au moins) ; `dead_timeout_s` : durée maximale de la teinte rouge |
-| `fields` | Catalogue des valeurs (`fields.toml` de CIG) : `path` (chemin de télémétrie) ou `extract` (valeur calculée : face de bouclier, contre-mesures, lieu…), `label` (8 caractères), `unit`, `kind`, `precision`, `transform`, `sentinel`, `summarize`, `low`, `high`, `words`, `short` ; `toggle` (action d'un interrupteur, `invert` si l'action fait l'inverse), `cycle` (deux actions : sortir, rentrer) |
-| `actions` | Libellé court et catégorie de chaque action du jeu ; `glyph` : son icône, chemin sous `internal/web/static/sc-icons/` (sans `glyph`, la touche garde un simple rond) ; `danger` : icône en rouge, hachures, ⚠ et MAINTENIR (comme pour toute action protégée dans `actions.json`) |
-| `decks` | Les modèles : `columns`, `rows`, `encoders` (molettes), et leurs `pages` (`name`, `label`, `folder` et `parent` pour un dossier, `icon` pour l'icône d'un dossier) |
+| `switch` | Règles du changement de page automatique : page pour le siège pilote (`pilot`), dans l'espace (`space`, `same` = comme `pilot`), équipage (`crew`), artilleur (`gunner`), à pied (`on_foot`), EVA (`eva`), minage, salvage, scan (mode du siège au moment où tu t'assois ; en changer ensuite ne change pas la page) ; `none` = ne pas changer. `switch_ms` et `altitude_ms` : délais avant de changer ; `manual` : `stay` (une page choisie à la main reste jusqu'au changement de place), `return` (elle revient après `return_s` secondes) ou `hold` ; `stale_s` : délai sans réponse du PC avant FIGÉ (3 secondes au moins) ; `dead_timeout_s` : durée maximale de la teinte rouge |
+| `fields` | Catalogue des valeurs (`fields.toml` de CIG) : `path` (chemin de télémétrie) ou `extract` (valeur calculée : face de bouclier, contre-mesures, lieu…), `label` (9 caractères), `unit`, `kind`, `precision`, `transform`, `sentinel`, `summarize`, `low`, `high`, `words`, `short` ; `toggle` (action d'un interrupteur, `invert` si l'action fait l'inverse), `cycle` (deux actions : sortir, rentrer ; pour la transformation, `v_transform_cycle` quand l'état est inconnu) |
+| `actions` | Libellé court et catégorie de chaque action du jeu ; `glyph` : son icône, chemin sous `internal/web/static/sc-icons/` (sans `glyph`, la touche garde un simple rond) ; `danger` : hachures, icône en rouge et ⚠, sauf pour ÉJECTION, SORTIE, PORTS, PORTES, AUTODESTR et LARGUER, au lettrage du thème (comme pour toute action protégée dans `actions.json`, qui porte en plus le mot MAINTENIR) |
+| `decks` | Les modèles : `id`, `label` (nom affiché ; le Stream Deck + XL de StarDeck est `tablette`, et son ancien identifiant `plus-xl` marche encore), `columns`, `rows`, `encoders` (molettes ; sur `tablette`, zones à parts égales sur la largeur, avec leurs boutons ailleurs), `fold` (facultatif : page debout, la grille se replie par blocs de ce nombre de colonnes, l'un sous l'autre ; `3` pour Mobile, qui passe de 9×3 à 3×9 ; sans lui, la grille ne change pas ; une page peut avoir le sien : `5` pour BORD de Mobile, qui passe de 9×4 à 5×8), et leurs `pages` (`name`, `label`, `folder` et `parent` pour un dossier, `icon` pour l'icône d'un dossier, `columns` et `rows` si la page a une autre grille que le modèle, comme PILOTE et BORD de la Tablette, avec une rangée de plus ; sans `dials`, une page n'a pas de bandes tactiles et ses touches prennent la place ; `modes`, facultatif : la zone Mode OP, voir plus bas). Dans les `dials` d'une page, `instruments` est la zone d'affichage des instruments de vol, sans aucun geste ; les bandes tactiles à onglets de StarDeck (`encoder-pilot`, `encoder-navigation`, `encoder-mission`, `encoder-instruments`, `encoder-game`, `encoder-ship`) ne servent plus dans le fichier livré mais marchent toujours. Une touche `trigger` peut avoir `long` : l'automatisme du PC qu'un appui long allume ou éteint, comme dans `layout.json` (`autoping` sur PING) ; ou `long_action` : une autre action, envoyée par un appui long et écrite en bas de la touche (« LONG : CARGO » sur ATC), avec son nom court dans `long_label` ; ou, sans `game_action`, `slide` (`{"up": …, "down": …}`) et `label` : deux actions en glissant le doigt (FOCUS), un simple appui ne fait rien. Les mots du voyant d'un `state-toggle` se changent avec `words` dans son champ (`{"on": "OUVERT", "off": "FERMÉ"}`) ; sans lui, ON et OFF. Une `gauge` peut avoir `slide` (`{"up": …, "down": …}`), avec `hold` : les actions tenues en glissant le doigt vers le haut ou le bas (VITESSE et le limiteur) ; la vitesse suit la distance du doigt, ou reste la plus rapide avec `"steady": true`. Une touche `boost` peut avoir `button` : le bouton d'`actions.json` tenu avec le doigt. Un `state-toggle` peut avoir `tap` : l'action d'un appui court, l'état de `field` se basculant alors par un appui long (ÉNERGIE, dont l'appui court prépare au vol). Une `gauge` ou un `state-toggle` peut avoir `hold` : un champ de `fields` avec `toggle`, qu'un appui long bascule dans le jeu ; une pastille avec le premier mot de son `label` s'affiche quand il est allumé (`ifcs_speed_limiter` sur VITESSE) |
 
-Une touche a une place (`x`, `y`, à partir de 0 en haut à gauche) et un `kind` : `trigger` (`game_action`), `state-toggle` (`field`), `gauge` (`field`, et dans `settings` : `visual` = `number`, `progress`, `ring`, `led_arc` ou `graph`, `progress_style` = `segments`, `range_min`, `range_max`, `accent_color`, `low`, `high`, `press_kind` = `game` avec `press_action`), `annunciator` (`field`), `page` ou `folder` (`target`, `also` = autres pages où elle est allumée), `boost`, `flight-instrument` (`settings.fi_metric` = `speed`, `heading`, `alt`, `radar_alt`, `vsi`, `density`, `g`), `master-mode` (`settings.mm_press` = `cycle`, `nav`, `scm` ou `nav_scm`), `operator-mode`, `quantum-drive`, `pilot`, `mission`, `navigation`, `status`. Une page a aussi ses `dials` : `{"at": 0, "dial": "encoder-pilot"}` (`encoder-pilot`, `encoder-navigation`, `encoder-mission`, `encoder-instruments`, `encoder-game`, `encoder-ship`).
+La **zone Mode OP** d'une page est son champ `modes` : pour chaque mode opérateur du jeu (`MINING`, `SALVAGE`, `SCANNING` dans le fichier livré, mais aussi `FLIGHT`, `COMBAT`, `TURRET`, `MISSILE`, `QUANTUM_NAVIGATION` ou `REFUEL`), les touches qui remplacent celles de `keys` aux mêmes places. Une place que le mode ne cite pas, ou un mode absent, garde la touche de `keys`. Dans le fichier livré, c'est la première rangée de BORD : MODE OP dans `keys`, suivie des touches de visée, que les trois modes remplacent ; sur Tablette, ces touches sont dans un bloc `mode-tabs`, qui a ses propres `keys` et `modes`. Un `deck.json` personnalisé qui a encore ses pages `Mining`, `Salvage` et `Scanning`, avec les règles `switch` correspondantes, marche comme avant.
+
+**Sous les touches.** Deux champs facultatifs d'une page : `groups`, des groupes de touches (`name`, `label`, `icon` et `keys`, sans places) qu'une touche `group` ouvre à la suite, sur les rangées suivantes, un seul à la fois (les émotes d'À PIED) ; `cards`, des cartes posées sous les touches, dans l'ordre : `perf` (performances et serveur) et `alertes` (réglages des alertes de l'appareil), comme sur DIVERS.
+
+L'appareil choisit entre `mobile` (téléphone) et `tablette` ; s'il en manque un, il prend le modèle le plus proche. Tu peux ajouter d'autres modèles : une liste apparaît alors au-dessus du Deck, avec **Automatique** en tête, et le choix est gardé par appareil. Avec le fichier livré, la liste n'existe pas et un ancien choix est effacé.
+
+Une touche a une place (`x`, `y`, à partir de 0 en haut à gauche) et un `kind` : `trigger` (`game_action`), `state-toggle` (`field` ; `settings.toggle_style` = `bascule` la dessine en interrupteur à bascule, au lieu de l'icône et du voyant), `gauge` (`field`, et dans `settings` : `visual` = `number`, `progress`, `ring`, `led_arc` ou `graph`, `progress_style` = `segments`, `range_min`, `range_max`, `accent_color`, `low`, `high`, `press_kind` = `game` avec `press_action`), `gauge-pair` (deux jauges l'une sous l'autre, à regarder seulement : `gauges`, deux fois `{"field": …, "label": …, "settings": …}`, avec les réglages `progress_style`, `range_min`, `range_max`, `low` et `high` de `gauge`), `gauge-list` (les mêmes `gauges` en lignes, le nom à gauche et la valeur à droite, sans barre ; `w`, sa largeur en cases), `keepalive` (interrupteur du Keep Alive, avec le temps qui reste avant le prochain geste ; `w`, sa largeur en cases), `group` (`target`, le nom d'un groupe de la page : ouvre ses touches dessous, ou les referme), `flight-core` (bloc de vol : `field`, la vitesse, avec `hold` et `slide` pour les gestes de son centre ; `gauges`, deux jauges à gauche puis deux à droite ; `w`, sa largeur en cases ; le boost s'y affiche seulement), `mode-tabs` (bloc MODE OP : un onglet par mode, et dessous ses propres `keys` et `modes`, sept places de `x` = 0 à 6 comptées dans le bloc ; `w`, sa largeur en cases ; sur la première rangée, que ses onglets rendent plus haute), `power-circuit` (bloc Circuit : `field` et `tap`, comme une touche `state-toggle` ; `fields`, les systèmes sur le trait ; `levels`, facultatif, pour chaque système dans le même ordre, les boutons d'`actions.json` qui règlent son niveau : `up`, `down`, `max`, `min` ; `reset`, celui de la répartition égale ; `w` et `h`, sa largeur et sa hauteur en cases ; avec `levels` et deux rangées, il montre les niveaux en colonnes de segments), `switch-row` (rangée d'interrupteurs à bascule : `fields`, une bascule par zone, dans l'ordre, ou les actions `v_set_refuel_mode` et `v_flight_advanced_hud_toggle`, dont l'état se lit ailleurs ; `w`, sa largeur en cases), `shield-screen` (écran des boucliers : `raise`, les boutons d'`actions.json` qui renforcent l'avant, l'arrière, la gauche et la droite, dans cet ordre ; `reset`, celui de la remise à égalité ; `w` et `h`, sa taille en cases, prévue pour quatre sur trois), `countermeasures` (leurres et bruit restants, à lire seulement), `action-row` (bloc d'actions : `actions`, une touche chacune ; `w`, sa largeur en cases), `weapon-rack` (liste des armes du groupe actif, à lire seulement ; `w`, sa largeur en cases, quatre pour que tout tienne), `annunciator` (`field`, un voyant sur toute la touche), `annunciators` (bloc de voyants à regarder seulement : `fields`, ses voyants dans l'ordre, cinq par rangée, et `w`, sa largeur en cases, dont celles de droite restent vides dans `keys` ; pas dans une zone Mode OP), `page` ou `folder` (`target`, `also` = autres pages où elle est allumée ; l'import retire les touches `page`, car les onglets ouvrent déjà chaque page, mais tu peux en remettre ; dans un dossier, la place 0,0 est laissée à la touche RETOUR), `boost`, `flight-instrument` (`settings.fi_metric` = `speed`, `heading`, `alt`, `radar_alt`, `vsi`, `density`, `g`), `master-mode` (`settings.mm_press` = `cycle`, `nav`, `scm` ou `nav_scm`), `operator-mode`, `quantum-drive`, `pilot`, `mission`, `navigation`, `status`. Une page a aussi ses `dials` : `{"at": 0, "dial": "encoder-pilot"}` (`encoder-pilot`, `encoder-navigation`, `encoder-mission`, `encoder-instruments`, `encoder-game`, `encoder-ship`).
 
 `accent_color` est la couleur donnée par StarDeck à une jauge : la page la montre par un petit filet en haut de la touche. Le niveau reste en blanc cassé, puis orange et rouge aux seuils `low` et `high` : la barre de SANTÉ, rouge dans StarDeck même à 100 %, passerait sinon pour une alerte.
 
 `name` (page) et les identifiants restent ceux de StarDeck : les règles de `switch` et les `target` des touches s'en servent. Seul ce qui s'affiche est en français (`label`, `long`, `words`, `short`, `levels`, catégories) ; la traduction est dans `scripts/stardeck-fr.json`, que l'import applique et qui signale ce qui manque.
 
-Une touche ne peut déclencher qu'une action du jeu (bouton `sdk:<action>`) : pas de touche de clavier libre. Les icônes (`glyph`, `icon`) viennent du dossier `tools` de StarDeck : l'import le recopie dans `internal/web/static/sc-icons/` (avec `LICENSE.md`, la licence des visuels de CIG, et l'emblème de StarDeck dans `brand/`) et signale une icône nommée mais absente. Une icône ajoutée à la main dans `deck.json` doit donc être un des fichiers de ce dossier. Pour réimporter une version plus récente de StarDeck :
+Une touche ne peut déclencher qu'une action du jeu (bouton `sdk:<action>`), ou un bouton d'`actions.json` là où il est nommé (`button` du BOOST, `levels` du bloc Circuit) : pas de touche de clavier libre. Les icônes (`glyph`, `icon`) viennent du dossier `tools` de StarDeck : l'import le recopie dans `internal/web/static/sc-icons/` (avec `LICENSE.md`, la licence des visuels de CIG, et l'emblème de StarDeck dans `brand/`) et signale une icône nommée mais absente. Une icône ajoutée à la main dans `deck.json` doit donc être un des fichiers de ce dossier. Pour réimporter une version plus récente de StarDeck :
 
 ```sh
 git clone https://github.com/cig-oss/sc-stardeck-plugin /tmp/sc-stardeck-plugin
@@ -104,7 +116,7 @@ python3 scripts/import-stardeck.py /tmp/sc-stardeck-plugin
 ```json
 {
   "pages": [
-    {"id": "vaisseau", "title": "Vaisseau", "widgets": [
+    {"id": "diag", "title": "Diagnostic", "widgets": [
       {"type": "power", "label": "Alimentation", "path": "vehicle.power", "w": 2},
       {"type": "button", "button": "lights", "state_path": "vehicle.lights_enabled", "on": [true]}
     ]}
@@ -112,7 +124,7 @@ python3 scripts/import-stardeck.py /tmp/sc-stardeck-plugin
 }
 ```
 
-Seules les pages **Vaisseau** (`vaisseau`) et **Diagnostic** (`diag`) de `layout.json` sont affichées, après celles du Deck (liste `DECK_APP_PAGES` dans `nav.js`). Diagnostic est toujours là, même retirée de `layout.json` : sous ses cartes, DRCTouch ajoute tout ce qu'il reçoit et sait faire. Chaque page peut avoir une `icon` pour son onglet : `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
+Seule la page **Diagnostic** (`diag`) de `layout.json` est affichée, après celles du Deck (liste `DECK_APP_PAGES` dans `nav.js`) ; les autres pages d'un ancien fichier sont ignorées. Diagnostic est toujours là, même retirée de `layout.json` : sous ses cartes, DRCTouch ajoute tout ce qu'il reçoit et sait faire. Chaque page peut avoir une `icon` pour son onglet : `vaisseau`, `diag`, `weapons`, `engines`, `shields` ou `bolt`. Par défaut, l'icône est celle qui porte l'`id` de la page.
 
 Types de widgets :
 
@@ -133,7 +145,8 @@ Types de widgets :
 | `contract` | Le contrat suivi ; `items` ajoute des lignes au-dessus (pilote, solde…) |
 | `events` | Les derniers événements (décollage, atterrissage...) |
 | `link` | L'état de la connexion au jeu |
-| `ship` | L'image du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` (voir le [guide](guide.md#image-du-vaisseau)) |
+| `perf` | Performances et serveur, en quatre groupes : `path` = `game.debug`, `clock_path` = `header.game_time_unix_ms`. La page DIVERS du Deck l'a déjà ; placée ailleurs, la carte ne reçoit pas la mémoire vive |
+| `ship` | L'image du vaisseau : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` |
 | `ship_stats` | Le nom, la fiche officielle RSI et les données de jeu du vaisseau (coque, boucliers, résistances, DPS, agilité, quantique, signatures ; Star Citizen Wiki) : `path` = `vehicle.class_name`, `name_path` = `vehicle.name` |
 | `heading` | Un titre de section |
 | `panel` | Une zone encadrée avec un titre qui regroupe d'autres widgets : `widgets` = leur liste. En général des boutons, mais aussi des mesures ; pas de `w` pour les widgets d'une zone |
@@ -142,7 +155,7 @@ Types de widgets :
 
 `w` donne la largeur en colonnes (1 par défaut).
 
-**Zones de commandes.** Au moins trois `button` à la suite, avec le `heading` qui les précède, sont réunis dans une zone de commandes sur toute la largeur (à droite du vaisseau sur la page Vaisseau). Une carte entre deux boutons coupe la zone : c'est l'ordre du fichier qui décide.
+**Zones de commandes.** Au moins trois `button` à la suite, avec le `heading` qui les précède, sont réunis dans une zone de commandes sur toute la largeur. Une carte entre deux boutons coupe la zone : c'est l'ordre du fichier qui décide.
 
 Options d'affichage, reprises du catalogue officiel de CIG (`fields.toml` du SDK) :
 

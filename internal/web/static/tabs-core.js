@@ -1,5 +1,5 @@
 // DRCTouch : taille des onglets, sans DOM (testé sous Node : tests/onglets).
-// Dans la barre du bas, les onglets (pages du Deck, Vaisseau, Diagnostic et
+// Dans la barre du bas, les onglets (pages du Deck, Diagnostic et
 // Son) se partagent la largeur : ils rétrécissent avec leur icône et leur nom,
 // puis passent sur une deuxième ligne si l'écran le permet, pour rester faciles
 // à toucher. Dans le rail de gauche, ils se partagent la hauteur ; quand elle
@@ -8,10 +8,10 @@
 "use strict";
 
 (function (root) {
-  const MIN_W = 28, MAX_W = 76, COMPACT_W = 46;
+  const MIN_W = 28, MAX_W = 140, COMPACT_W = 46;
   // Plus petite cible confortable pour un doigt, en px.
   const TOUCH = 44;
-  const MAX_H = 64;
+  const MAX_H = 140; // six onglets remplissent le rail, d'un iPad (820 px de haut) à un écran de 1080 px
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   // Part de chacun quand count éléments se partagent avail px, gap entre deux.
@@ -45,7 +45,7 @@
     const h = clamp(Math.floor(room), TOUCH, MAX_H);
     return {
       h, paired,
-      icon: Math.round(clamp(h * 0.42, 18, 26)),
+      icon: Math.round(clamp(h * 0.42, 18, 30)),
       font: Math.round(clamp(h * 0.23, 10, 12) * 2) / 2,
       scroll: room < TOUCH,
     };

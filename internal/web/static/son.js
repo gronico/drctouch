@@ -2,8 +2,10 @@
 // sortie (haut-parleurs, casque), du micro et de chaque application, choix
 // de la sortie par défaut et vumètres. Star Citizen, Discord et les
 // navigateurs d'abord (ordre choisi par le PC, réglable dans config.json).
+// Une application que Windows sait piloter (Spotify, Deezer, navigateurs…) a
+// aussi son morceau en cours et ses boutons.
 // Chargé après dom.js et app.js, dont il reprend les outils (el, send, app…) ; les
-// calculs sont dans son-core.js. Les noms d'applications passent par
+// calculs sont dans son-core.js. Les noms et les titres passent par
 // textContent, jamais en HTML brut.
 "use strict";
 
@@ -14,12 +16,15 @@ const SON_ICONS = {
   muted: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM15.5 9.9l1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg>',
   mic: '<svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3zM6 11h2a4 4 0 008 0h2a6 6 0 01-5 5.9V20h3v2H8v-2h3v-3.1A6 6 0 016 11z"/></svg>',
   micOff: '<svg viewBox="0 0 24 24"><path d="M3.3 2.3l18.4 18.4-1.4 1.4-4.6-4.6a6 6 0 01-2.7 1V20h3v2H8v-2h3v-1.5A6 6 0 016 13h2a4 4 0 005.8 3.5l-1.5-1.5A3 3 0 019 12v-1.6L1.9 3.7zM12 3a3 3 0 013 3v5.2L9.2 5.4A3 3 0 0112 3zM16 13h2a6 6 0 01-.6 2.6l-1.5-1.5c.1-.4.1-.7.1-1.1z"/></svg>',
+  previous: '<svg viewBox="0 0 24 24"><path d="M5 5h2.5v14H5zM19 5v14L8.5 12z"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15L19.5 12z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M16.5 5H19v14h-2.5zM5 5v14l10.5-7z"/></svg>',
 };
 
 const son = { state: null, levels: null, shape: "", items: new Map(), root: null };
 
 function sonIcon(name) { const s = el("span", "son-ico"); s.innerHTML = SON_ICONS[name]; return s; }
-const sonCanAct = () => app.hello && app.hello.device && app.hello.device.role === "control";
 function sonSend(cmd) { send({ t: "audio", id: ++app.reqId, audio: cmd }); }
 
 // Une ligne réglable : sortie, micro ou application.
@@ -82,49 +87,118 @@ function sonControl(kind, target, appId) {
     limiter.push(c.local);
     draw();
   };
-  if (sonCanAct()) {
-    track.addEventListener("pointerdown", (ev) => {
-      ev.preventDefault();
-      if (track.setPointerCapture) try { track.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur déjà relâché */ }
-      c.dragging = true;
-      move(ev);
-    });
-    track.addEventListener("pointermove", move);
-    const stop = () => {
-      if (!c.dragging) return;
-      c.dragging = false;
-      c.lastTouch = Date.now();
-      limiter.end();
-      setTimeout(draw, SonCore.HOLD_MS + 50); // revient à la valeur du PC
-    };
-    track.addEventListener("pointerup", stop);
-    track.addEventListener("pointercancel", stop);
-    mute.addEventListener("click", () => {
-      if (navigator.vibrate) navigator.vibrate(10);
-      c.muted = !c.muted;
-      draw();
-      sonSend(cmd({ op: "mute", on: c.muted }));
-    });
-  } else {
-    mute.disabled = true;
-    node.classList.add("readonly");
-  }
+  track.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    if (track.setPointerCapture) try { track.setPointerCapture(ev.pointerId); } catch (_) { /* pointeur déjà relâché */ }
+    c.dragging = true;
+    move(ev);
+  });
+  track.addEventListener("pointermove", move);
+  const stop = () => {
+    if (!c.dragging) return;
+    c.dragging = false;
+    c.lastTouch = Date.now();
+    limiter.end();
+    setTimeout(draw, SonCore.HOLD_MS + 50); // revient à la valeur du PC
+  };
+  track.addEventListener("pointerup", stop);
+  track.addEventListener("pointercancel", stop);
+  mute.addEventListener("click", () => {
+    if (navigator.vibrate) navigator.vibrate(10);
+    c.muted = !c.muted;
+    draw();
+    sonSend(cmd({ op: "mute", on: c.muted }));
+  });
   return c;
+}
+
+// Lecteur d'une application : pochette, morceau en cours, précédent, lecture/pause, suivant.
+function sonPlayer(appId) {
+  const node = el("div", "son-media");
+  const img = el("img", "son-cover");
+  img.alt = "";
+  img.hidden = true;
+  img.addEventListener("error", () => { img.hidden = true; });
+  const names = el("div", "son-names");
+  const title = el("div", "son-title"), artist = el("div", "son-artist");
+  names.append(title, artist);
+  const press = (action) => {
+    if (navigator.vibrate) navigator.vibrate(10);
+    sonSend({ op: "media", app: appId, action });
+  };
+  const button = (icon, label, f) => {
+    const b = el("button", "btn son-act");
+    b.type = "button";
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.append(sonIcon(icon));
+    b.addEventListener("click", f);
+    return b;
+  };
+  let m = {}, local, lastTouch = 0;
+  // Après un appui, le bouton montre tout de suite le nouvel état, puis celui du PC.
+  const playing = () => !!SonCore.shownValue(local, m.playing, false, lastTouch, Date.now());
+  const prev = button("previous", "Morceau précédent", () => press("previous"));
+  const toggle = button("play", "Lecture", () => {
+    local = !playing();
+    lastTouch = Date.now();
+    press(local ? "play" : "pause");
+    draw();
+    setTimeout(draw, SonCore.HOLD_MS + 50);
+  });
+  const next = button("next", "Morceau suivant", () => press("next"));
+  node.append(img, names, prev, toggle, next);
+  const setPlaying = onChange((on) => {
+    toggle.replaceChildren(sonIcon(on ? "pause" : "play"));
+    toggle.title = on ? "Pause" : "Lecture";
+    toggle.setAttribute("aria-label", toggle.title);
+  });
+  const setCover = onChange((hash) => {
+    img.hidden = !hash;
+    if (hash) img.src = "/api/son/pochette/" + encodeURIComponent(appId) + "?v=" + hash;
+  });
+  const [canPrev, canToggle, canNext] = [prev, toggle, next].map((b) => onChange((on) => { b.disabled = !on; }));
+  function draw() {
+    const on = playing();
+    setPlaying(on);
+    canPrev(!!m.previous);
+    canToggle(!!(on ? m.pause : m.play));
+    canNext(!!m.next);
+  }
+  const set = (media) => {
+    m = media;
+    setText(title, m.title || "Titre inconnu");
+    setText(artist, m.artist);
+    setCover(m.cover || "");
+    draw();
+  };
+  return { node, set };
+}
+
+// Pose, remplit ou retire le lecteur d'une ligne, sans refaire la page : un
+// curseur tenu à ce moment-là n'est pas perdu.
+function sonFillPlayer(c, a) {
+  if (!a.media) {
+    if (c.player) { c.player.node.remove(); c.player = null; }
+    return;
+  }
+  if (!c.player) { c.player = sonPlayer(a.id); c.node.append(c.player.node); }
+  c.player.set(a.media);
 }
 
 // Pastille d'une application : son icône (tirée de l'exe), sinon son initiale.
 function sonPicture(c, a) {
-  c.pic.replaceChildren();
+  const letter = () => c.pic.replaceChildren(el("span", "son-letter", (a.name || "?").slice(0, 1).toUpperCase()));
   if (a.icon) {
     const img = el("img");
     img.alt = "";
     img.src = "/api/son/icone/" + encodeURIComponent(a.id);
-    img.addEventListener("error", () => { c.pic.replaceChildren(el("span", "son-letter", (a.name || "?").slice(0, 1).toUpperCase())); });
-    c.pic.append(img);
+    img.addEventListener("error", letter);
+    c.pic.replaceChildren(img);
   } else if (a.id === "systeme") {
-    c.pic.append(sonIcon("speaker"));
+    c.pic.replaceChildren(sonIcon("speaker"));
   } else {
-    c.pic.append(el("span", "son-letter", (a.name || "?").slice(0, 1).toUpperCase()));
+    letter();
   }
 }
 
@@ -150,53 +224,62 @@ function sonBuild() {
     root.append(box);
     return;
   }
-  // Périphériques : sortie (avec le choix de la sortie par défaut) et micro.
+  root.append(sonDevices(st), sonApps(st));
+}
+
+// Ligne réglable retenue sous un nom (son.items), pour ses volumes et ses niveaux.
+function sonItem(key, c, title) {
+  c.name.textContent = title;
+  son.items.set(key, c);
+  return c;
+}
+
+// Périphériques : sortie (avec le choix de la sortie par défaut) et micro.
+function sonDevices(st) {
   const devs = el("section", "son-devs");
   if (st.output) {
-    const c = sonControl("output", "output");
+    const c = sonItem("output", sonControl("output", "output"), "Sortie");
     c.pic.append(sonIcon("speaker"));
-    c.name.textContent = "Sortie";
-    son.items.set("output", c);
+    if ((st.outputs || []).length > 1) c.node.append(sonOutputs(st));
     devs.append(c.node);
-    if ((st.outputs || []).length > 1) {
-      const pick = el("div", "son-outputs");
-      for (const o of st.outputs) {
-        const b = el("button", "chip son-out", o.name || o.id);
-        b.type = "button";
-        b.dataset.id = o.id;
-        const cur = o.id === st.output.id;
-        b.classList.toggle("on", cur);
-        b.setAttribute("aria-pressed", String(cur));
-        if (!sonCanAct()) b.disabled = true;
-        else b.addEventListener("click", () => { if (!cur) sonSend({ op: "device", device: o.id }); });
-        pick.append(b);
-      }
-      c.node.append(pick);
-    }
   } else {
     devs.append(el("div", "son-note", "Aucune sortie audio active."));
   }
   if (st.input) {
-    const c = sonControl("input", "input");
+    const c = sonItem("input", sonControl("input", "input"), "Micro");
     c.pic.append(sonIcon("mic"));
-    c.name.textContent = "Micro";
-    son.items.set("input", c);
     devs.append(c.node);
   }
-  root.append(devs);
-  // Applications.
+  return devs;
+}
+
+// Choix de la sortie par défaut de Windows.
+function sonOutputs(st) {
+  const pick = el("div", "son-outputs");
+  for (const o of st.outputs) {
+    const b = el("button", "chip son-out", o.name || o.id);
+    b.type = "button";
+    b.dataset.id = o.id;
+    const cur = o.id === st.output.id;
+    b.classList.toggle("on", cur);
+    b.setAttribute("aria-pressed", String(cur));
+    b.addEventListener("click", () => { if (!cur) sonSend({ op: "device", device: o.id }); });
+    pick.append(b);
+  }
+  return pick;
+}
+
+function sonApps(st) {
   const list = el("section", "son-apps");
   for (const a of st.apps || []) {
-    const c = sonControl("app", "app", a.id);
+    const c = sonItem("app:" + a.id, sonControl("app", "app", a.id), a.name);
     c.node.dataset.app = a.id;
     c.node.classList.toggle("pinned", !!a.pinned);
-    c.name.textContent = a.name;
     sonPicture(c, a);
-    son.items.set("app:" + a.id, c);
     list.append(c.node);
   }
   if (!(st.apps || []).length) list.append(el("div", "son-note", "Aucune application ne joue de son pour le moment."));
-  root.append(list);
+  return list;
 }
 
 // Valeurs : volumes, muet, états ; sans redessiner la page.
@@ -213,6 +296,7 @@ function sonFill() {
     c.set(a.volume, a.muted);
     c.node.classList.toggle("active", !!a.active);
     setText(c.sub, (a.active ? "En lecture" : "En pause") + (a.sessions > 1 ? ` · ${a.sessions} flux` : ""));
+    sonFillPlayer(c, a);
   }
   sonLevels();
 }
@@ -247,7 +331,7 @@ function makeSonPage() {
   son.levels = null;
   if (son.state) sonOnState(son.state);
   else sonBuild();
-  // Pas de télémétrie du jeu sur cette page : le PC envoie l'état du son
+  // Cette page ne demande pas de télémétrie : le PC envoie l'état du son
   // (message « audio ») et les niveaux (« levels ») aux pages Son.
   return { widgets: [{ node, update() {} }], paths: ["audio"] };
 }

@@ -11,19 +11,24 @@
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="/polices.css">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/themes.css">
+<script src="/ancien-nom.js"></script>
+<script src="/theme-debut.js"></script>
 </head>
 <body>
 <header id="bar">
   <nav id="tabs" aria-label="Pages"></nav>
   <div id="status">
-    <button id="follow" class="chip" title="Suivre le mode opérateur du jeu">Auto</button>
     <button id="link" class="chip" aria-pressed="true"><span id="link-text">…</span><small id="latency"></small><small id="link-auto">auto coupé</small></button>
     <button id="fullscreen" class="chip" title="Plein écran" aria-label="Plein écran" aria-pressed="false">⛶</button>
-    <button id="rotate" class="chip" title="Tourner l'application de -90°" aria-label="Tourner l'application de -90°">⟲</button>
   </div>
 </header>
+<section id="band" aria-label="Lieu et mission"></section>
+<section id="jump" hidden aria-label="Saut quantique"></section>
 <main id="page"></main>
+<section id="foot" aria-label="CrimeStat, thème, état du jeu et solde"></section>
 
 <section id="pair" hidden>
   <h1>Appairer cet appareil</h1>
@@ -36,6 +41,7 @@
   <p id="pair-error" class="error" role="alert"></p>
 </section>
 
+<div id="alert" hidden role="alert"><strong id="alert-text"></strong></div>
 <div id="confirm" hidden role="dialog" aria-modal="true">
   <div class="box">
     <p id="confirm-text"></p>
@@ -43,32 +49,48 @@
     <button id="confirm-no">Annuler</button>
   </div>
 </div>
+<div id="themes" hidden role="dialog" aria-modal="true" aria-labelledby="themes-title"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/ancien-nom.js"></script>
 <script src="/wake-core.js"></script>
-<script src="/rotation-core.js"></script>
 <script src="/layout-core.js"></script>
 <script src="/tabs-core.js"></script>
 <script src="/press-core.js"></script>
 <script src="/values-core.js"></script>
 <script src="/widgets-core.js"></script>
+<script src="/alerts-core.js"></script>
+<script src="/jump-core.js"></script>
+<script src="/band-core.js"></script>
+<script src="/panels-core.js"></script>
+<script src="/levels-core.js"></script>
+<script src="/perf-core.js"></script>
 <script src="/dom.js"></script>
 <script src="/icons.js"></script>
 <script src="/app.js"></script>
 <script src="/nav.js"></script>
 <script src="/screen.js"></script>
+<script src="/fingers.js"></script>
 <script src="/buttons.js"></script>
 <script src="/holo.js"></script>
 <script src="/ship.js"></script>
-<script src="/power.js"></script>
 <script src="/widgets.js"></script>
+<script src="/perf.js"></script>
 <script src="/deck-core.js"></script>
+<script src="/skin-core.js"></script>
+<script src="/bascule-core.js"></script>
+<script src="/chasseur-core.js"></script>
 <script src="/deck-svg.js"></script>
+<script src="/chasseur.js"></script>
 <script src="/deck-keys.js"></script>
 <script src="/deck-dials.js"></script>
 <script src="/deck.js"></script>
 <script src="/son-core.js"></script>
 <script src="/son.js"></script>
+<script src="/alerts.js"></script>
+<script src="/jump.js"></script>
+<script src="/band.js"></script>
+<script src="/skin.js"></script>
+<script src="/theme.js"></script>
+<script src="/panels.js"></script>
 <script src="/debug.js"></script>
 <script src="/boot.js"></script>
 </body>

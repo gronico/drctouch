@@ -23,7 +23,7 @@ type recorder struct {
 
 func newRecorder(opt Options) *recorder {
 	h := New(state.NewStore(), nil, nil, opt)
-	c := &client{h: h, dev: security.Device{ID: "tab", Name: "Tablette", Role: security.RoleControl}, out: make(chan any, 4)}
+	c := &client{h: h, dev: security.Device{ID: "tab", Name: "Tablette"}, out: make(chan any, 4)}
 	r := &recorder{c: c, w: newWriter(c)}
 	r.w.out = func(_ context.Context, v any) error {
 		b, err := json.Marshal(v)
@@ -107,7 +107,7 @@ func TestWriterLinkSentOnChange(t *testing.T) {
 }
 
 // Un automatisme est renvoyé quand son état change pour la page, pas quand
-// seule sa forme en mémoire change.
+// seule sa forme en mémoire change. L'heure du PC l'accompagne, sans provoquer d'envoi.
 func TestWriterModeSentOnChange(t *testing.T) {
 	type status struct {
 		On   bool      `json:"on"`
@@ -116,15 +116,16 @@ func TestWriterModeSentOnChange(t *testing.T) {
 	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	cur, reads := status{Next: at}, 0
 	r := newRecorder(Options{Modes: map[string]Mode{"keepalive": {Status: func() any { reads++; return cur }}}})
+	r.w.now = func() time.Time { return at.Add(-time.Minute) }
 	r.take(t) // liaison et premier état
-	if len(r.msgs) != 2 || r.msgs[1] != `{"name":"keepalive","state":{"on":false,"next":"2026-01-02T03:04:05Z"},"t":"mode"}` {
+	if len(r.msgs) != 2 || r.msgs[1] != `{"name":"keepalive","now":"2026-01-02T03:03:05Z","state":{"on":false,"next":"2026-01-02T03:04:05Z"},"t":"mode"}` {
 		t.Fatalf("premier envoi : %q", r.msgs)
 	}
 	r.want(t, "inchangé")
 	cur.Next = at.In(time.FixedZone("UTC", 0))
 	r.want(t, "même heure, autre fuseau en mémoire")
 	cur.On = true
-	r.want(t, "allumé", `{"name":"keepalive","state":{"on":true,"next":"2026-01-02T03:04:05Z"},"t":"mode"}`)
+	r.want(t, "allumé", `{"name":"keepalive","now":"2026-01-02T03:03:05Z","state":{"on":true,"next":"2026-01-02T03:04:05Z"},"t":"mode"}`)
 	r.want(t, "inchangé de nouveau")
 	if reads != 5 {
 		t.Errorf("état lu %d fois pour 5 envois", reads)
@@ -181,7 +182,7 @@ func TestWriterRun(t *testing.T) {
 	if err := r.w.run(ctx); !errors.Is(err, context.Canceled) {
 		t.Fatalf("fin = %v", err)
 	}
-	if len(r.msgs) != 5 || r.msgs[0] != `{"device":{"id":"tab","name":"Tablette","role":"control"},"t":"hello","version":"test"}` || r.msgs[4] != `{"t":"pong"}` {
+	if len(r.msgs) != 5 || r.msgs[0] != `{"device":{"id":"tab","name":"Tablette"},"t":"hello","version":"test"}` || r.msgs[4] != `{"t":"pong"}` {
 		t.Fatalf("messages = %q", r.msgs)
 	}
 	if n := a.watchers.Load(); n != 0 {

@@ -1,8 +1,34 @@
-// DRCTouch : molettes du Deck et leur bande tactile (Stream Deck + et + XL).
+// DRCTouch : zone INSTRUMENTS du Deck (Tablette), et molettes avec leur bande tactile (deck.json personnalisé).
 "use strict";
 
-// Sur le + XL, seules les bandes tactiles sont dessinées (pas de ◀ ● ▶) et elles
-// sont plus hautes ; l'appui de molette passe par le titre de la bande.
+// Zone INSTRUMENTS (« instruments ») : toutes les mesures côte à côte, à regarder seulement. Aucun geste : style.css
+// la rend transparente au doigt (pointer-events). Une mesure sans valeur garde sa place, avec un tiret.
+const INSTRUMENTS = ["heading", "vsi", "alt", "radar_alt", "atmo_density", "g_current", "g_max"];
+function makeInstruments() {
+  const node = el("div", "dk-dial dk-instruments");
+  node.dataset.dial = "instruments";
+  const cells = INSTRUMENTS.map((id) => {
+    const f = fieldOf(id), cell = el("div", "dk-instr"), name = el("span", "dk-instr-l", f.label), v = el("span", "dk-instr-v", "—");
+    if (f.unit && !f.label.startsWith(f.unit)) name.append(el("small", "", " " + f.unit));
+    cell.title = f.long;
+    cell.append(name, v);
+    node.append(cell);
+    return { id, f, bare: { ...f, unit: "" }, v }; // l'unité est à côté du nom
+  });
+  return { node, needs: ["vehicle.flight.instruments"], update(rc) {
+    for (const { id, f, bare, v } of cells) {
+      const raw = DeckCore.read(f, rc);
+      let text = DeckCore.format(bare, raw, "touch");
+      if (text.length > 6) text = DeckCore.format(bare, raw, "key"); // moins de décimales
+      const look = deckLook(), lead = look && look.zeros ? SkinCore.leadingZeros(id, text) : ""; // décor, ignoré par les lecteurs d'écran
+      if (lead && v.textContent !== lead + text) { const z = el("span", "dk-zeros", lead); setAttr(z, "aria-hidden", "true"); v.replaceChildren(z, text); } else if (!lead) setText(v, text);
+      v.classList.toggle("long", text.length > 6);
+    }
+  } };
+}
+
+// Sur la Tablette, une bande tactile d'un deck.json personnalisé n'a pas de ◀ ● ▶ et elle est
+// plus haute ; l'appui de molette passe par le titre de la bande.
 
 // Onglets de chaque molette, comme dans StarDeck. Chaque onglet renvoie des
 // lignes [libellé, texte] (bande tactile : texte complet, avec unités).
@@ -74,6 +100,7 @@ function fmtField(id, rc) {
 const enumFr = (v) => (v ? ENUM_FR[v] || String(v).replace(/_/g, " ") : "---");
 
 function makeDial(d, key, knobs = true) {
+  if (d.dial === "instruments") return makeInstruments();
   const def = DIALS[d.dial];
   const node = el("div", "dk-dial");
   node.dataset.dial = d.dial;
@@ -91,6 +118,8 @@ function makeDial(d, key, knobs = true) {
   });
   const body = el("div", "dk-strip-body");
   const title = el("div", "dk-strip-title", def.title);
+  // Titre qui répète un onglet (PILOTE) : inutile dans une bande basse.
+  title.classList.toggle("dk-strip-same", tabNames.some((t) => DIAL_TAB_FR[t] === def.title));
   strip.append(title, head, body);
   let shownHead = null;
   // Titre vivant (VAISSEAU) : logo teinté dans un petit SVG, puis le texte.
@@ -128,7 +157,7 @@ function makeDial(d, key, knobs = true) {
     knob.append(left, push, right);
     node.append(knob);
   } else if (def.push) {
-    // Sans bouton de molette (+ XL) : l'appui passe par le titre de la bande.
+    // Sans bouton de molette (Tablette) : l'appui passe par le titre de la bande.
     title.classList.add("dk-strip-push");
     title.setAttribute("role", "button");
     title.setAttribute("aria-label", def.title + " : appuyer sur la molette");

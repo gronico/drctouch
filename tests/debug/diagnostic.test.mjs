@@ -13,6 +13,7 @@ function fn(name) {
   return NAV.slice(from, to + 3);
 }
 
+// Page retirée des onglets, encore dans un layout.json gardé.
 const VAISSEAU = { id: "vaisseau", title: "Vaisseau", widgets: [{ type: "value", path: "vehicle.speed" }] };
 const DIAG = { id: "diag", title: "Diagnostic", widgets: [{ type: "link", label: "Liaison" }, { type: "value", label: "FPS", path: "game.debug.fps" }, { type: "events", label: "Journal" }] };
 const ALL = "dbg-bar dbg-info dbg-modes dbg-tel dbg-btns dbg-btns dbg-sdk";
@@ -20,15 +21,16 @@ const ALL = "dbg-bar dbg-info dbg-modes dbg-tel dbg-btns dbg-btns dbg-sdk";
 // Page aux vrais onglets (tabs, pickPage, showPage), avec ces pages dans layout.json.
 function open(layoutPages = [VAISSEAU, DIAG]) {
   const hello = {
-    version: "0.0.0", device: { name: "Test", role: "control" }, layout: { pages: layoutPages },
+    version: "0.0.0", device: { name: "Test" }, layout: { pages: layoutPages },
     buttons: { gear: { label: "Train", native: "v_gear" }, "sdk:v_gear": { label: "v_gear" } },
-    debug: { telemetry: [{ path: "vehicle.speed", kind: "number" }], actions: [{ name: "v_gear", button: "sdk:v_gear" }], game_actions: [], modes: ["keepalive"] },
+    debug: { telemetry: [{ path: "vehicle.speed", kind: "number" }], actions: [{ name: "v_gear", button: "sdk:v_gear" }], game_actions: [], modes: ["keepalive", "autoping"] },
   };
-  const p = runPage(["layout-core.js", "ship.js", "power.js", "widgets.js", "debug.js"], hello, `nav: (() => {
-const place = { deck: true, saved: null };
-const DECK_PAGE = { id: "deck", title: "Deck" }, SON_PAGE = { id: "son", title: "Son" }, DECK_APP_PAGES = ["vaisseau", "diag"];
-const hasDeck = () => place.deck, localStorage = { getItem: () => place.saved, setItem(_, v) { place.saved = v; } };
-const markTabs = () => {}, revealTab = () => {};
+  const p = runPage(["layout-core.js", "ship.js", "widgets.js", "debug.js"], hello, `nav: (() => {
+const place = { saved: null };
+const DECK_PAGE = { id: "deck", title: "Deck" }, SON_PAGE = { id: "son", title: "Son" }, DECK_APP_PAGES = ["diag"];
+const makeSonPage = () => ({ widgets: [makeWidget({ type: "value", path: "vehicle.speed" })], paths: ["vehicle.speed"] }); // une carte de décor
+const localStorage = { getItem: () => place.saved, setItem(_, v) { place.saved = v; } };
+const makePanels = () => null, everywhere = () => [], markTabs = () => {}, revealTab = () => {};
 ${["tabs", "pickPage", "showPage"].map(fn).join("")}
 return { place, tabs, pickPage, showPage };
 })()`);
@@ -46,7 +48,13 @@ return { place, tabs, pickPage, showPage };
 }
 
 test("onglets : un seul Diagnostic, Son en dernier", () => {
-  assert.equal(open().tabs(), "deck vaisseau diag son");
+  assert.equal(open().tabs(), "deck diag son");
+});
+
+test("onglets : Personnage, Vaisseau, Cockpit et MFD d'un ancien layout.json ne reviennent pas ; un appareil resté dessus rouvre le Deck", () => {
+  const p = open([{ id: "perso", title: "Personnage", widgets: [] }, VAISSEAU, { id: "cockpit", title: "Cockpit", widgets: [] }, { id: "mfd", title: "MFD", widgets: [] }, DIAG]);
+  assert.equal(p.tabs(), "deck diag son");
+  for (const old of ["perso", "vaisseau", "cockpit", "mfd"]) { p.nav.place.saved = old; assert.equal(p.nav.pickPage(), "deck"); }
 });
 
 test("les cartes d'abord, la suite après leur première image", () => {
@@ -58,12 +66,12 @@ test("les cartes d'abord, la suite après leur première image", () => {
   assert.equal(p.root.all("dbg-row").length, 1);
 });
 
-test("abonnement : tout l'état pour Diagnostic, ses chemins seulement pour Vaisseau", () => {
+test("abonnement : tout l'état pour Diagnostic, ses chemins seulement pour une autre page", () => {
   const p = open();
   p.show("diag");
   assert.equal(p.asked().page, "diag");
   assert.equal(JSON.stringify(p.asked().paths), '[""]');
-  p.show("vaisseau");
+  p.show("son");
   assert.equal(JSON.stringify(p.asked().paths), '["vehicle.speed"]');
 });
 
@@ -90,11 +98,11 @@ test("ni le journal ni la liaison ne sont montrés deux fois", () => {
 test("page quittée avant la suite : rien ne s'ajoute à la suivante, ni en double au retour", () => {
   const p = open();
   p.show("diag");
-  p.show("vaisseau");
+  p.show("son");
   p.settle();
   assert.equal(p.shown(), "value");
   p.show("diag");
-  p.show("vaisseau");
+  p.show("son");
   p.show("diag");
   p.settle();
   assert.equal(p.shown(), "link value events " + ALL);
@@ -115,13 +123,13 @@ test("une autre page s'ouvre en haut, même si la précédente avait défilé", 
   p.show("diag");
   p.settle();
   p.root.scrollTop = 4000;
-  p.show("vaisseau");
+  p.show("son");
   assert.equal(p.root.scrollTop, 0);
 });
 
 test("layout.json sans page Diagnostic, ou réduite : la suite reste là, avec liaison et journal", () => {
   const p = open([VAISSEAU]);
-  assert.equal(p.tabs(), "deck vaisseau diag son");
+  assert.equal(p.tabs(), "deck diag son");
   p.show("diag");
   p.settle();
   assert.equal(p.shown(), ALL + " dbg-events");
@@ -136,13 +144,8 @@ test("appareil resté sur l'ancien onglet Debug : Diagnostic s'ouvre", () => {
   const p = open();
   p.nav.place.saved = "debug";
   assert.equal(p.nav.pickPage(), "diag");
-  p.nav.place.saved = "vaisseau";
-  assert.equal(p.nav.pickPage(), "vaisseau");
+  p.nav.place.saved = "son";
+  assert.equal(p.nav.pickPage(), "son");
   p.nav.place.saved = "inconnue";
   assert.equal(p.nav.pickPage(), "deck");
-  // Sans le Deck, une page « debug » de layout.json reste une page comme les autres.
-  const q = open([VAISSEAU, { id: "debug", title: "À moi", widgets: [] }]);
-  q.nav.place.deck = false;
-  q.nav.place.saved = "debug";
-  assert.equal(q.nav.pickPage(), "debug");
 });

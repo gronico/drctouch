@@ -59,11 +59,20 @@ type Options struct {
 	// appareils quand il change.
 	Modes map[string]Mode
 	// Audio est le mélangeur de volume (onglet Son) ; nil = pas d'onglet Son.
-	Audio  AudioSource
-	Logger *slog.Logger
+	Audio AudioSource
+	// GameMemory donne la mémoire vive du jeu en octets, 0 si elle est inconnue ;
+	// demandée pour la page DIVERS seulement. nil = rien n'est envoyé.
+	GameMemory func() uint64
+	// SetTheme garde le thème choisi sur un appareil ; nil = rien n'est gardé.
+	SetTheme func(device string, t security.Theme) error
+	Logger   *slog.Logger
 	// SkipRequestCheck désactive CheckRequest (tests uniquement).
 	SkipRequestCheck bool
 }
+
+// PerfPage est la page du Deck qui montre les performances (DIVERS, makeDeckPage dans deck.js), la seule
+// qui reçoit la mémoire du jeu.
+const PerfPage = "divers"
 
 // Mode est un automatisme : son état et de quoi l'allumer ou l'éteindre.
 type Mode struct {
@@ -184,10 +193,8 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	conn.Close(websocket.StatusNormalClosure, "")
 }
 
-// Disconnect ferme toutes les connexions d'un appareil (révocation ou
-// changement de rôle) et rend tout ce qu'il tient. L'appareil se reconnecte
-// avec son jeton : il est refusé s'il a été révoqué, ou reprend avec son
-// nouveau rôle.
+// Disconnect ferme toutes les connexions d'un appareil révoqué et rend tout ce
+// qu'il tient. S'il se reconnecte avec son jeton, il est refusé.
 func (h *Hub) Disconnect(deviceID string) int {
 	h.mu.Lock()
 	n := 0

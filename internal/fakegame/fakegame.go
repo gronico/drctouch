@@ -85,6 +85,7 @@ var DefaultActions = []ActionDef{
 	{"v_ifcs_gravity_compensation_toggle", "spaceship_movement", false},
 	{"v_ifcs_speed_limiter_toggle", "spaceship_movement", false},
 	{"v_ifcs_speed_limiter_up", "spaceship_movement", true},
+	{"v_ifcs_speed_limiter_down", "spaceship_movement", true},
 	{"v_toggle_qdrive_engagement", "spaceship_quantum", false},
 	{"v_invoke_ping", "spaceship_radar", true},
 	{"v_power_toggle", "spaceship_power", false},
@@ -96,6 +97,10 @@ var DefaultActions = []ActionDef{
 	{"v_set_salvage_mode", "seat_general", false},
 	{"v_set_scan_mode", "seat_general", false},
 	{"v_set_flight_mode", "seat_general", false},
+	{"v_set_guns_mode", "seat_general", false},
+	{"v_set_quantum_mode", "seat_general", false},
+	{"v_set_refuel_mode", "seat_general", false},
+	{"v_operator_mode_cycle_forward", "seat_general", false},
 	{"mobiglas", "player", false},
 	{"toggle_flashlight", "player", false},
 	{"emote_wave", "player_emotes", false},
@@ -327,11 +332,30 @@ func (s *Server) apply(name string, hold uint32) (string, string) {
 		s.state["power"] = false
 	case "v_master_mode_set_nav", "v_master_mode_set_scm":
 		s.state["nav"] = name == "v_master_mode_set_nav"
-	case "v_set_mining_mode", "v_set_salvage_mode", "v_set_scan_mode", "v_set_flight_mode":
-		// Mode opérateur (le Deck change de page selon lui : MINE, SALV, SCAN).
-		s.state["mining"], s.state["salvage"], s.state["scan"] = name == "v_set_mining_mode", name == "v_set_salvage_mode", name == "v_set_scan_mode"
+	case "v_toggle_qdrive_engagement":
+		// Saut quantique : alignement, voyage, puis on recommence jusqu'au prochain appui.
+		s.state["quantum"] = !s.state["quantum"]
+	case "v_set_mining_mode", "v_set_salvage_mode", "v_set_scan_mode", "v_set_flight_mode", "v_set_guns_mode", "v_set_quantum_mode", "v_set_refuel_mode":
+		// Mode opérateur (le bloc MODE OP de BORD change selon lui).
+		s.setOperatorMode(strings.TrimSuffix(strings.TrimPrefix(name, "v_set_"), "_mode"))
+	case "v_operator_mode_cycle_forward":
+		// Vol, minage, récupération, scan, puis vol ; canons, missiles, puis vol. Missiles n'a pas d'action directe, comme dans le jeu.
+		next := "mining"
+		for _, m := range operatorModes {
+			if s.state["mode."+m.name] {
+				next = m.next
+			}
+		}
+		s.setOperatorMode(next)
 	}
 	return "OK", ""
+}
+
+// setOperatorMode allume un mode opérateur et éteint les autres.
+func (s *Server) setOperatorMode(name string) {
+	for _, m := range operatorModes {
+		s.state["mode."+m.name] = m.name == name
+	}
 }
 
 func (s *Server) handleList(_ any, ctx context.Context, dec func(any) error, _ grpc.UnaryServerInterceptor) (any, error) {
@@ -382,6 +406,49 @@ func shipClassFromEnv() string {
 	return "RSI_Aurora_MR"
 }
 
+// maker est le constructeur annoncé, d'après le début de la classe : ANVL_Hornet_F7C
+// est un Anvil. Roberts Space Industries pour les autres.
+func maker(class string) string {
+	code, _, _ := strings.Cut(class, "_")
+	switch code {
+	case "AEGS":
+		return "Aegis Dynamics"
+	case "ANVL":
+		return "Anvil Aerospace"
+	case "BANU":
+		return "Banu"
+	case "GAMA":
+		return "Gatac Manufacture"
+	case "CRUS":
+		return "Crusader Industries"
+	case "MISC":
+		return "Musashi Industrial & Starflight Concern"
+	case "ESPR":
+		return "Esperia"
+	case "GRIN":
+		return "Greycat Industrial"
+	case "XNAA":
+		return "Aopoa"
+	case "VNCL":
+		return "Vanduul"
+	case "TMBL":
+		return "Tumbril Land Systems"
+	case "ARGO":
+		return "Argo Astronautics"
+	case "CNOU":
+		return "Consolidated Outland"
+	case "DRAK":
+		return "Drake Interplanetary"
+	case "KRIG":
+		return "Kruger Intergalactic"
+	case "MRAI":
+		return "Mirai"
+	case "ORIG":
+		return "Origin Jumpworks"
+	}
+	return "Roberts Space Industries"
+}
+
 // Scenario produit la trame i d'un vol simulé : un Aurora en vol stationnaire
 // au-dessus d'une station, vitesse et cap qui varient, boucliers pleins.
 func Scenario(i int, gear, lights, power bool) string {
@@ -427,7 +494,7 @@ func ScenarioState(i int, st map[string]bool) string {
 	return fmt.Sprintf(`{
   "header": {"sequence": "%d", "gameTimeUnixMs": "%d"},
   "vehicle": {"state": {
-    "name": "%s_1001", "className": "%s", "manufacturer": "Roberts Space Industries",
+    "name": "%s_1001", "className": "%s", "manufacturer": %q,
     "type": "VEHICLE_TYPE_SPACESHIP", "lightsEnabled": %v,
     "doors": {"openState": "DOOR_OPEN_STATE_CLOSED", "lockState": "DOOR_LOCK_STATE_LOCKED"},
     "annunciators": {"pwr": %q, "wpn": %q, "thr": %q, "shld": %q, "cool": %q, "qdrv": %q, "radr": %q, "prox": "ANNUNCIATOR_STATE_NOMINAL", "hit": "ANNUNCIATOR_STATE_NOMINAL", "misl": "ANNUNCIATOR_STATE_NOMINAL"},
@@ -441,31 +508,65 @@ func ScenarioState(i int, st map[string]bool) string {
     "shields": {"level": %.3f, "faces": [%.3f, %.3f, %.3f, %.3f]},
     "health": 0.97,
     "masterMode": {"mode": %q, "spooled": true},
-    "quantumTravel": {"state": "QUANTUM_TRAVEL_STATE_IDLE"}
+    "quantumTravel": %s
   }},
   "weapons": {"presetIndex": 1, "presetName": "Groupe 1",
-    "weapons": [{"name": "BEHR_LaserCannon_S2_1", "isPowered": %v, "readyToFire": %v, "containedInPreset": true},
-                {"name": "BEHR_LaserCannon_S2_2", "isPowered": %v, "readyToFire": %v, "containedInPreset": true}],
+    "weapons": %s,
     "countermeasures": [{"type": "COUNTERMEASURE_TYPE_DECOY", "amount": 24}, {"type": "COUNTERMEASURE_TYPE_NOISE", "amount": 2}]},
   "actor": {
     "vitals": {"health": {"current": 100, "max": 100}, "oxygen": {"current": 1, "max": 1}, "hunger": {"current": 72, "max": 100},
       "thirst": {"current": 64, "max": 100}, "bodyTemperature": {"current": 36.5, "max": 100}, "heartRate": %.1f, "gravity": 1, "pressure": 1},
     "state": {"locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", "crewRole": "ACTOR_CREW_ROLE_PILOT", "seatName": "pilot_seat",
       "uecBalance": "1284355", "operatorMode": %q, "playerName": "Testeur",
-      "location": {"hierarchy": [{"id": "stanton", "displayName": "Stanton"}, {"id": "crusader", "displayName": "Crusader"}], "armisticeZone": false},
+      "location": {"hierarchy": [{"id": "stanton", "displayName": "Stanton"}, {"id": "crusader", "displayName": "Crusader"}], "jurisdiction": {"id": "uee", "displayName": "UEE"}, "armisticeZone": false},
       "trackedContract": %s},
     "environment": {"externalTemperature": -12, "breathableAtmosphere": false}
   },
-  "game": {"state": "GAME_STATE_IN_GAME", "gameMode": "PU"}
+  "game": {"state": "GAME_STATE_IN_GAME", "gameMode": "PU", "debug": {
+    "fps": 72.4, "frameTimeMs": 13.8, "mainThreadMs": 11.2, "renderThreadMs": 8.6, "gpuMs": 12.9,
+    "vram": {"usedMb": 9870, "budgetMb": 15360},
+    "network": {"pingMs": 38, "packetLossPercent": 0.2, "bitsPerSecondIn": 1240000, "bitsPerSecondOut": 96000},
+    "server": {"fps": 28.6, "minFrameTimeMs": 31.2, "maxFrameTimeMs": 48.9, "hitchCount": 2},
+    "universeTimeUnixMs": "%d", "shardId": "faux-shard-001", "shardName": "Faux shard 001"}}
 }`,
-		i, time.Now().UnixMilli(), ShipClass, ShipClass, lights,
+		i, time.Now().UnixMilli(), ShipClass, ShipClass, maker(ShipClass), lights,
 		annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann), annOr(power, ann),
 		gearState, avail(st["coupled"]), avail(st["esp"]), avail(st["gsafe"]), avail(st["gravity"]), avail(st["limiter"]), speed, alt, alt-4, 3*math.Cos(t/5), heading,
 		power, power, power, power, power, power, power,
 		shield, shield, shield*0.9, shield*0.95, shield,
-		masterMode(st), power, power, power, power,
+		masterMode(st), quantumJSON(i, st["quantum"]), weaponsJSON(power),
 		72+5*math.Sin(t), operatorMode(st), contractJSON(i),
+		time.Now().AddDate(965, 0, 0).UnixMilli(),
 	)
+}
+
+// weaponsJSON : neuf armes de quatre modèles, dont deux jamais prêtes, sous les deux formes de nom (affiché et code).
+func weaponsJSON(power bool) string {
+	list := []string{}
+	for _, w := range []struct {
+		name         string
+		count, ready int
+	}{{"CF-227 Badger Laser Repeater", 4, 3}, {"BEHR_LaserCannon_S2_%d", 2, 2}, {"KLWE_LaserRepeater_S3_%d", 2, 2}, {"BEHR_LaserCannon_S3_%d", 1, 0}} {
+		for i := range w.count {
+			list = append(list, fmt.Sprintf(`{"name": %q, "isPowered": %v, "readyToFire": %v, "containedInPreset": true}`, strings.Replace(w.name, "%d", fmt.Sprint(i+1), 1), power, power && i < w.ready))
+		}
+	}
+	return "[" + strings.Join(list, ", ") + "]"
+}
+
+// quantumJSON : moteur prêt, ou saut en boucle vers Hurston : 10 s d'alignement,
+// puis 50 s de voyage.
+func quantumJSON(i int, on bool) string {
+	if !on {
+		return `{"state": "QUANTUM_TRAVEL_STATE_IDLE"}`
+	}
+	const dest = `"destination": {"id": "hurston", "displayName": "Hurston"}`
+	t := math.Mod(float64(i)/20, 60)
+	if t < 10 {
+		return fmt.Sprintf(`{"state": "QUANTUM_TRAVEL_STATE_ALIGNING", "spoolRatio": %.3f, "calibrationRatio": %.3f, %s}`, math.Min(1, t/6), t/10, dest)
+	}
+	left := 60 - t
+	return fmt.Sprintf(`{"state": "QUANTUM_TRAVEL_STATE_TRAVELING", "spoolRatio": 1, "calibrationRatio": 1, %s, "etaSeconds": %.1f, "remainingDistanceM": %.0f}`, dest, left, left*4.4e8)
 }
 
 func masterMode(st map[string]bool) string {
@@ -475,14 +576,18 @@ func masterMode(st map[string]bool) string {
 	return "VEHICLE_MASTER_MODE_SCM"
 }
 
+// operatorModes : les modes du faux jeu, et celui où mène « mode suivant ». Le mode en cours est dans l'état, sous « mode.<nom> » ; aucun : vol.
+var operatorModes = []struct{ name, value, next string }{
+	{"flight", "FLIGHT", "mining"}, {"mining", "MINING", "salvage"}, {"salvage", "SALVAGE", "scan"}, {"scan", "SCANNING", "flight"},
+	{"guns", "COMBAT", "missile"}, {"missile", "MISSILE", "flight"},
+	{"quantum", "QUANTUM_NAVIGATION", "flight"}, {"refuel", "REFUEL", "flight"},
+}
+
 func operatorMode(st map[string]bool) string {
-	switch {
-	case st["mining"]:
-		return "ACTOR_OPERATOR_MODE_MINING"
-	case st["salvage"]:
-		return "ACTOR_OPERATOR_MODE_SALVAGE"
-	case st["scan"]:
-		return "ACTOR_OPERATOR_MODE_SCANNING"
+	for _, m := range operatorModes {
+		if st["mode."+m.name] {
+			return "ACTOR_OPERATOR_MODE_" + m.value
+		}
 	}
 	return "ACTOR_OPERATOR_MODE_FLIGHT"
 }

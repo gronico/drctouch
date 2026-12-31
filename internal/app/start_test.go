@@ -122,6 +122,27 @@ func TestDebugActionsFromLastGameList(t *testing.T) {
 	}
 }
 
+// Énergie coupée : valeur omise mais groupe présent. Sans le groupe, on ne sait pas.
+func TestPowerOff(t *testing.T) {
+	a := &App{Store: state.NewStore()}
+	for _, c := range []struct {
+		v    state.Values
+		want bool
+	}{
+		{state.Values{}, false},
+		{state.Values{"vehicle.type": "SPACESHIP", "vehicle.powered": true}, false},
+		{state.Values{"vehicle.power.powerplants": true}, false},
+		{state.Values{"vehicle.power.powerplants": false}, true},
+		{state.Values{"vehicle.power.life_support": true}, true},
+		{state.Values{"vehicle.power": map[string]any{}}, true},
+	} {
+		a.Store.Publish(c.v, 0)
+		if got := a.powerOff(); got != c.want {
+			t.Errorf("%v : %v", c.v, got)
+		}
+	}
+}
+
 // Les automatismes annoncés à la page Diagnostic sont ceux du hub, éteints au
 // démarrage.
 func TestModesMatchDebugTab(t *testing.T) {

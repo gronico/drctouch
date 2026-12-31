@@ -6,9 +6,9 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 // La clé arrive dans le fragment de l'adresse ouverte par DRCTouch.
 const frag = new URLSearchParams(location.hash.slice(1));
 if (frag.get("k")) { sessionStorage.setItem("drctouch.admin", frag.get("k")); history.replaceState(null, "", location.pathname); }
-// « Appairer un appareil… » du menu de l'icône ajoute pair=control : les QR codes
+// « Appairer un appareil… » du menu de l'icône ajoute pair=1 : les QR codes
 // d'appairage s'affichent tout de suite (une seule fois : le fragment est effacé).
-const PAIR = frag.get("pair");
+const PAIR = frag.has("pair");
 const KEY = sessionStorage.getItem("drctouch.admin") || sessionStorage.getItem("grotouch.admin") || "";
 
 async function api(path, body) {
@@ -34,7 +34,7 @@ function showPairing(p) {
   $("#pair-qr").src = p.pair_qr || "";
   $("#code").textContent = p.code;
   const left = Math.max(0, Math.round((new Date(p.expires) - Date.now()) / 1000));
-  $("#expires").textContent = `${p.role === "read" ? "lecture seule" : "avec boutons"}, valable ${left} s`;
+  $("#expires").textContent = `valable ${left} s`;
 }
 
 async function refresh() {
@@ -48,16 +48,12 @@ async function refresh() {
     showPairing(pairing);
     const online = new Map((s.clients || []).map((c) => [c.device, c]));
     $("#devices").replaceChildren(...(s.devices || []).map((d) => {
-      const li = el("li"), left = el("span"), right = el("span");
+      const li = el("li"), left = el("span");
       const c = online.get(d.id);
       left.append(el("b", "", d.name), el("span", "small", c ? ` · connecté, page ${c.page || "?"}, ${c.latency_ms} ms` : ` · vu ${new Date(d.last_seen).toLocaleString("fr-FR")}`));
-      const role = el("button", "", d.role === "control" ? "Avec boutons" : "Lecture seule");
-      role.title = "Changer les droits";
-      role.onclick = () => api(`devices/${d.id}/role`, { role: d.role === "control" ? "read" : "control" }).then(refresh);
       const rev = el("button", "", "Révoquer");
       rev.onclick = () => { if (confirm(`Révoquer ${d.name} ?`)) api(`devices/${d.id}/revoke`, {}).then(refresh); };
-      right.append(role, " ", rev);
-      li.append(left, right);
+      li.append(left, rev);
       return li;
     }));
     if (!(s.devices || []).length) $("#devices").replaceChildren(el("li", "small", "Aucun appareil pour l'instant."));
@@ -72,15 +68,15 @@ async function refresh() {
   }
 }
 
-$("#pair-control").onclick = () => api("pairing", { role: "control" }).then(showPairing).then(refresh);
-$("#pair-read").onclick = () => api("pairing", { role: "read" }).then(showPairing).then(refresh);
+const newPairing = () => api("pairing", {}).then(showPairing).then(refresh);
+$("#pair-device").onclick = newPairing;
 $("#pass-form").onsubmit = (ev) => { ev.preventDefault(); api("passphrase", { passphrase: $("#pass").value }).then(() => { $("#pass").value = ""; refresh(); }, (e) => { $("#err").textContent = e.message; }); };
 $("#channel").onchange = () => api("channel", { channel: $("#channel").value }).then(refresh);
 $("#usercfg").onclick = () => api("usercfg", {}).then((r) => {
   $("#usercfg-msg").textContent = r.added && r.added.length ? `Ajouté : ${r.added.join(", ")}. Relance le jeu.` : "Déjà en place.";
 }, (e) => { $("#usercfg-msg").textContent = e.message; });
-if (PAIR === "control" || PAIR === "read") {
-  api("pairing", { role: PAIR }).then(showPairing).then(refresh).then(() => $("#pairing").scrollIntoView({ block: "center" }), (e) => { $("#err").textContent = e.message; });
+if (PAIR) {
+  newPairing().then(() => $("#pairing").scrollIntoView({ block: "center" }), (e) => { $("#err").textContent = e.message; });
 } else {
   refresh();
 }

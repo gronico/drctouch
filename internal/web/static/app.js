@@ -5,16 +5,15 @@
 
 const TOKEN_KEY = "drctouch.token";
 const PAGE_KEY = "drctouch.page";
-const FOLLOW_KEY = "drctouch.follow";
-const ROTATION_KEY = "drctouch.rotation";
 const STALE_MS = 1000;
 
 const app = {
   ws: null, hello: null, page: null, widgets: [], events: [],
+  always: [], // dessinés sur toutes les pages : alertes (alerts.js), saut quantique (jump.js)
   state: new ValuesCore.State(), // valeurs du jeu, groupes présents et changements à dessiner
   get values() { return this.state.values; },
   lastUpdate: 0, lastMessage: 0, reqId: 0, retry: 500, pingTimer: null, wakeLock: null,
-  follow: localStorage.getItem(FOLLOW_KEY) === "1",
+  memory: 0, // mémoire vive du jeu en octets, 0 si inconnue ; reçue sur DIVERS seulement
   modes: {}, // automatismes du PC : keepalive, autoping
 };
 
@@ -105,6 +104,7 @@ function onMessage(m) {
       app.hello = m;
       app.pingTimer = setInterval(() => send({ t: "ping", ts: Date.now() }), 2000);
       held.reconnected();
+      if (typeof themeOnHello === "function") themeOnHello(m.device && m.device.theme); // thème gardé sur le PC (skin.js)
       buildTabs();
       showPage(pickPage());
       break;
@@ -116,7 +116,6 @@ function onMessage(m) {
     case "delta":
       app.state.merge(m.values);
       app.lastUpdate = Date.now();
-      maybeFollow();
       renderChanges();
       break;
     case "event":
@@ -131,7 +130,11 @@ function onMessage(m) {
       setLink(m.game, m.message);
       break;
     case "mode":
-      app.modes[m.name] = m.state;
+      app.modes[m.name] = { ...m.state, now: m.now, at: Date.now() }; // now : heure du PC à l'envoi ; at : heure d'arrivée, à l'horloge de l'appareil
+      render();
+      break;
+    case "memory": // page DIVERS : mémoire vive du jeu (perf.js)
+      app.memory = m.game || 0;
       render();
       break;
     case "audio": // onglet Son (son.js) : état du mélangeur du PC
@@ -189,7 +192,7 @@ function renderChanges() {
     const changes = app.state.take(), all = renderAll;
     renderQueued = renderAll = false; // avant les cartes : l'une d'elles peut changer de page
     let done = false;
-    try { updateWidgets(app.widgets, all ? undefined : changes); done = true; }
+    try { updateWidgets(app.widgets, all ? undefined : changes); updateWidgets(app.always, all ? undefined : changes); done = true; }
     finally { if (!done) renderAll = true; } // une carte en erreur : tout redessiner la fois d'après
   });
 }

@@ -6,8 +6,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
-const { TABLET_MIN, RAIL_W, BRAND_MIN_H, CMDS_MIN, describe, room, cross, zones } = require("../../internal/web/static/layout-core.js");
-const { ANGLES, size } = require("../../internal/web/static/rotation-core.js");
+const { TABLET_MIN, RAIL_W, BRAND_MIN_H, CMDS_MIN, describe, isPhone, room, zones } = require("../../internal/web/static/layout-core.js");
 
 test("tablette ou PC en paysage : rail à gauche", () => {
   for (const [w, h] of [[1180, 820], [1024, 768], [1133, 744], [1366, 1024], [1920, 1080]]) {
@@ -34,7 +33,7 @@ test("page debout : barre en bas, état du jeu sur sa ligne", () => {
 
 test("téléphone couché : barre en bas, sur une seule ligne", () => {
   const d = describe(844, 390);
-  assert.deepEqual(d, { nav: "bar", stacked: false, size: "phone", orient: "paysage", narrow: false, short: true, brand: false });
+  assert.deepEqual(d, { nav: "bar", stacked: false, size: "phone", orient: "paysage", narrow: false, short: true, tiny: false, brand: false });
 });
 
 test("limites : tablette dès 600 px, blason dès 860 px de haut, page carrée en paysage", () => {
@@ -45,10 +44,11 @@ test("limites : tablette dès 600 px, blason dès 860 px de haut, page carrée e
   assert.equal(describe(900, 900).orient, "paysage");
   assert.equal(describe(520, 900).narrow, true);
   assert.equal(describe(521, 900).narrow, false);
+  assert.deepEqual([[360, 640], [375, 680], [375, 681], [640, 360]].map(([w, h]) => describe(w, h).tiny), [true, true, false, false], "petit téléphone debout");
 });
 
-test("place laissée au contenu : l'écran moins le rail ou la barre", () => {
-  assert.deepEqual(room(1180, 820), { w: 1180 - RAIL_W, h: 820 });
+test("place laissée au contenu : l'écran moins les bandeaux et le rail ou la barre", () => {
+  assert.deepEqual(room(1180, 820), { w: 1180 - RAIL_W, h: 820 - 57 - 28 });
   for (const [w, h] of [[820, 1180], [390, 844], [844, 390]]) {
     const r = room(w, h);
     assert.equal(r.w, w, "la barre prend toute la largeur");
@@ -57,21 +57,21 @@ test("place laissée au contenu : l'écran moins le rail ou la barre", () => {
   assert.ok(room(390, 844).h < 844 - 116, "deux lignes d'onglets sur téléphone debout");
 });
 
-test("quatre angles : la disposition suit la page tournée, pas l'écran", () => {
-  for (const [W, H] of [[1180, 820], [820, 1180], [390, 844], [844, 390]]) {
-    for (const a of ANGLES) {
-      const v = size(a, W, H);
-      assert.deepEqual(describe(v.w, v.h), a % 180 ? describe(H, W) : describe(W, H), `${W}×${H} à ${a}°`);
-    }
+test("téléphone ou tablette : l'écran d'un appareil tactile, la page d'un PC", () => {
+  const view = (w, h) => ({ w, h }), screen = (width, height) => ({ width, height });
+  for (const [w, h, phone] of [[390, 844, true], [360, 740, true], [430, 932, true], [744, 1133, false], [768, 1024, false], [1180, 820, false], [600, 960, false], [599, 960, true]]) {
+    assert.equal(isPhone(true, screen(w, h), view(w, h)), phone, `${w}×${h}`);
+    assert.equal(isPhone(true, screen(h, w), view(h, w)), phone, `${h}×${w} : même réponse une fois tourné`);
+    assert.equal(isPhone(true, screen(w, h), view(h, w)), phone, "iPad : l'écran garde ses côtés quand la page tourne");
   }
-});
-
-test("croix de Safari en plein écran : le bord dégagé suit l'angle", () => {
-  // Coin haut gauche de l'écran réel, vu de la page : haut gauche, bas gauche, bas droite, haut droite.
-  assert.deepEqual([0, 90, 180, 270].map((a) => cross("rail", a)), ["bar-top", "bar-bottom", "page-bottom", "page-top"]);
-  assert.deepEqual([0, 90, 180, 270].map((a) => cross("bar", a)), ["page-top", "bar-left", "bar-right", "page-top"]);
-  assert.equal(cross("rail", undefined), "bar-top", "angle inconnu : comme à 0°");
-  assert.equal(cross("bar", 45), "page-top");
+  // Tablette tactile : clavier, barres du navigateur, zoom ou partage de l'écran ne changent rien.
+  for (const v of [view(1280, 380), view(800, 540), view(533, 853)]) assert.equal(isPhone(true, screen(1280, 800), v), false, `${v.w}×${v.h}`);
+  // PC : la fenêtre compte.
+  assert.equal(isPhone(false, screen(1920, 1080), view(1600, 900)), false);
+  assert.equal(isPhone(false, screen(1920, 1080), view(500, 900)), true, "fenêtre réduite");
+  // Écran inconnu : d'après la page.
+  assert.equal(isPhone(true, undefined, view(390, 700)), true);
+  assert.equal(isPhone(true, screen(0, 0), view(1180, 820)), false);
 });
 
 test("boutons à la suite : une zone de commandes, avec son titre", () => {
@@ -98,6 +98,5 @@ test("layout.json livré : chaque carte est posée une seule fois, dans l'ordre"
     }
     assert.equal(next, p.widgets.length, p.id);
   }
-  const ship = layout.pages.find((p) => p.id === "vaisseau").widgets.map((w) => w.type);
-  assert.equal(zones(ship).filter((z) => z.cmds).length, 2, "Vaisseau : commandes, puis commandes protégées");
+  assert.deepEqual(layout.pages.map((p) => p.id), ["diag"], "Personnage et Vaisseau n'y sont plus");
 });

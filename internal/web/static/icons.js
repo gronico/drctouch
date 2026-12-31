@@ -3,12 +3,11 @@
 
 // Icônes dessinées ici (SVG fixe, aucun texte venant du jeu).
 const PP_ICONS = {
-  vol: '<svg viewBox="0 0 24 24"><path d="M12 2l3 8 7 3-7 2-3 7-3-7-7-2 7-3z"/></svg>',
-  combat: '<svg viewBox="0 0 24 24"><path d="M11 2h2v5h-2zM11 17h2v5h-2zM2 11h5v2H2zM17 11h5v2h-5zM12 8a4 4 0 110 8 4 4 0 010-8zm0 2a2 2 0 100 4 2 2 0 000-4z"/></svg>',
+  "band-place": '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.5a7.5 7.5 0 0 0-7.5 7.5c0 5.4 7.5 13.5 7.5 13.5S19.5 14.4 19.5 9A7.5 7.5 0 0 0 12 1.5zM12 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg>',
+  "band-mission": '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>',
   minage: '<svg viewBox="0 0 24 24"><path d="M12 2l7 6-7 14L5 8zm0 3.2L8 8.6l4 8.2 4-8.2z"/></svg>',
   salvage: '<svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM20 4h-6v2h4v4h2zM4 20h6v-2H6v-4H4zM20 20h-6v-2h4v-4h2zM9 9h6v6H9z"/></svg>',
   perso: '<svg viewBox="0 0 24 24"><path d="M12 3a4 4 0 110 8 4 4 0 010-8zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg>',
-  energie: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>',
   vaisseau: '<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 4v3l-7-2-1 5 2 2v1h-8v-1l2-2-1-5-7 2v-3l7-4z"/></svg>',
   son: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 8.5a5 5 0 010 7l-1.4-1.4a3 3 0 000-4.2zM18.8 5.7a9 9 0 010 12.6l-1.4-1.4a7 7 0 000-9.8z"/></svg>',
   diag: '<svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6v2h-4.7L13 23 9 9l-1.7 5H2z"/></svg>',
@@ -22,6 +21,8 @@ const PP_ICONS = {
   "deck-armes": '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M12 4a8 8 0 110 16 8 8 0 010-16zm0 2a6 6 0 100 12 6 6 0 000-12zM11 1h2v6h-2zM11 17h2v6h-2zM1 11h6v2H1zM17 11h6v2h-6zM12 10.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3z"/></svg>',
   "deck-ifcs": '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M6 6h12v12H6zm3 3v6h6V9zM8 2h2v3H8zM14 2h2v3h-2zM8 19h2v3H8zM14 19h2v3h-2zM2 8h3v2H2zM2 14h3v2H2zM19 8h3v2h-3zM19 14h3v2h-3z"/></svg>',
   "deck-a-pied": '<svg viewBox="0 0 24 24"><path d="M13.5 2a2.2 2.2 0 110 4.4 2.2 2.2 0 010-4.4zM10.8 7.4l3.2.6 1.5 3.4 3 1.4-.8 1.8-3.6-1.6-.8-1.6-.9 3.6 2.6 2.6V23h-2v-4.7l-2.6-2.4L9 23H7l2.3-9.3-1.6.8V18h-2v-4.8z"/></svg>',
+  "deck-divers": '<svg viewBox="0 0 24 24"><path d="M4 3h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM14 3h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM4 13h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1ZM17 13.2a3.8 3.8 0 1 1 0 7.6a3.8 3.8 0 0 1 0-7.6Z"/></svg>',
+  lecture: '<svg viewBox="0 0 24 24"><path d="M6 3.6v16.8a1 1 0 0 0 1.5.86l14-8.4a1 1 0 0 0 0-1.72l-14-8.4A1 1 0 0 0 6 3.6Z"/></svg>', // ESSAYER, sur la carte des alertes
   "deck-social": '<svg viewBox="0 0 24 24"><path d="M2 3h13a1 1 0 011 1v8a1 1 0 01-1 1H7l-4 3.5V13H2a1 1 0 01-1-1V4a1 1 0 011-1zM18 7h4a1 1 0 011 1v8a1 1 0 01-1 1h-1v3.5L17 17h-7a1 1 0 01-1-1v-1h8a2 2 0 002-2V7z"/></svg>',
   "deck-scan": '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm0 2a8 8 0 100 16 8 8 0 000-16zm0 3a5 5 0 110 10 5 5 0 010-10zm0 2a3 3 0 100 6 3 3 0 000-6zM12 11l7.1-7.1 1.4 1.4L13.4 12.4A1.5 1.5 0 1112 11z"/></svg>',
   deck: '<svg viewBox="0 0 24 24"><path d="M3 5h5v5H3zM9.5 5h5v5h-5zM16 5h5v5h-5zM3 11.5h5v5H3zM9.5 11.5h5v5h-5zM16 11.5h5v5h-5zM5 19a2 2 0 104 0 2 2 0 00-4 0zM15 19a2 2 0 104 0 2 2 0 00-4 0z"/></svg>',

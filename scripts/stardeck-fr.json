@@ -1,10 +1,12 @@
 {
- "_doc": "Libellés français des profils de StarDeck, appliqués par scripts/import-stardeck.py. Seul ce qui s'affiche est traduit : noms de pages, identifiants d'actions et de valeurs restent ceux de CIG.",
+ "_doc": "Libellés français des profils de StarDeck, appliqués par scripts/import-stardeck.py. Seul ce qui s'affiche est traduit : noms de modèles et de pages, identifiants d'actions et de valeurs restent ceux de CIG.",
  "pages": {
   "Flight": "PILOTE", "Ship": "BORD", "On Foot": "À PIED", "Social": "SOCIAL", "Mining": "MINAGE",
   "Salvage": "RÉCUP", "Scanning": "SCAN", "Ship Weapons": "ARMES", "Ship IFCS": "IFCS",
-  "Signal": "SIGNES", "Happy": "JOIE", "Hostile": "HOSTILE", "Mood": "HUMEUR"
+  "Signal": "SIGNES", "Happy": "JOIE", "Hostile": "HOSTILE", "Mood": "HUMEUR", "Settings": "RÉGLAGES",
+  "Misc": "DIVERS"
  },
+ "models": {"tablette": "Tablette", "mobile": "Mobile"},
  "key_labels": {
   "PILOT": "PILOTE", "COMMS": "RADIO", "HEART RATE": "POULS", "G METER": "G-MÈTRE", "PWR": "ÉNERGIE"
  },
@@ -31,8 +33,8 @@
   "hmd_recenter": "VR CTR", "hmd_theater_mode_toggle": "THÉÂTRE", "hmd_toggle": "VR ON",
   "v_close_all_doors": "FERM PORT", "v_lock_all_doors": "VERR PORT", "v_lock_all_ports": "VERR SAS",
   "v_open_all_doors": "OUVR PORT", "v_toggle_all_doorlocks": "VERROUS", "v_toggle_all_doors": "PORTES",
-  "v_toggle_all_portlocks": "SAS VERR", "v_unlock_all_doors": "DÉVR PORT", "v_unlock_all_ports": "DÉVR SAS",
-  "v_eject": "ÉJECTION", "v_emergency_exit": "SORTIE URG",
+  "v_toggle_all_portlocks": "PORTS", "v_unlock_all_doors": "DÉVR PORT", "v_unlock_all_ports": "DÉVR SAS",
+  "v_eject": "ÉJECTION", "v_emergency_exit": "SORTIE",
   "v_enter_remote_turret_1": "TOURELLE 1", "v_enter_remote_turret_2": "TOURELLE 2", "v_enter_remote_turret_3": "TOURELLE 3",
   "v_light_amplification_off": "AMPL OFF", "v_light_amplification_on": "AMPL ON", "v_light_amplification_toggle": "AMPL LUM",
   "v_operator_mode_cycle_back": "MODE PRÉC", "v_operator_mode_cycle_forward": "MODE SUIV",
@@ -53,7 +55,7 @@
   "v_ifcs_speed_limiter_off": "LIM OFF", "v_ifcs_speed_limiter_on": "LIM ON", "v_ifcs_speed_limiter_toggle": "LIM VIT",
   "v_ifcs_speed_limiter_down": "LIM −", "v_ifcs_speed_limiter_up": "LIM +",
   "v_ifcs_stability_off": "STAB OFF", "v_ifcs_stability_on": "STAB ON", "v_ifcs_stability_toggle": "STAB",
-  "v_ifcs_toggle_esp": "ESP",
+  "v_ifcs_toggle_esp": "PRÉCISION",
   "v_ifcs_vector_decoupling_off": "COUPLÉ", "v_ifcs_vector_decoupling_on": "DÉCPL ON", "v_ifcs_vector_decoupling_toggle": "DÉCOUPLÉ",
   "v_ifcs_wind_compensation_off": "VENT OFF", "v_ifcs_wind_compensation_on": "VENT ON", "v_ifcs_wind_compensation_toggle": "COMP VENT",
   "v_ifcs_throttle_swap_mode": "MODE GAZ", "v_ifcs_throttle_set_sticky": "GAZ FIXE", "v_ifcs_throttle_set_normal": "NORMAL",
@@ -103,7 +105,7 @@
   "vtol": {"label": "VTOL", "long": "Propulseurs VTOL"},
   "transformation": {"label": "TRANSFO", "long": "Transformation"},
   "ifcs_coupled": {"label": "DÉCOUPLÉ", "long": "Vol découplé"},
-  "ifcs_esp": {"label": "ESP", "long": "Précision accrue du manche (ESP)"},
+  "ifcs_esp": {"label": "PRÉCISION", "long": "Précision accrue du manche (ESP)"},
   "ifcs_gravity_comp": {"label": "COMP GRV", "long": "Compensation de gravité"},
   "ifcs_g_safe": {"label": "G-SAFE", "long": "G-Safe"},
   "ifcs_cruise": {"label": "RÉGUL.", "long": "Régulateur de vitesse"},
@@ -152,7 +154,7 @@
   "veh_type": {"label": "TYPE", "long": "Type de véhicule",
    "words": {"SPACESHIP": "VAISSEAU", "GROUND": "TERRESTRE", "GRAVLEV": "GRAVLEV", "BOAT": "BATEAU"}},
   "lights": {"label": "FEUX", "long": "Feux extérieurs"},
-  "doors_open": {"label": "PORTES", "long": "Portes"},
+  "doors_open": {"label": "PORTES", "long": "Portes", "words": {"on": "OUVERT", "off": "FERMÉ"}},
   "doors_lock": {"label": "VERROUS", "long": "Verrous des portes"},
   "ann_pwr": {"label": "ÉNERG", "long": "Voyant énergie"},
   "ann_wpn": {"label": "ARMES", "long": "Voyant armes"},
@@ -204,7 +206,7 @@
   "wpn_ready_count": {"label": "PRÊTES", "long": "Armes prêtes à tirer"},
   "wpn_total_count": {"label": "ARMES", "long": "Armes installées"},
   "wpn_preset_name": {"label": "PRÉRÉGL", "long": "Préréglage d'armes actif"},
-  "pwr_all": {"label": "ÉNERGIE", "long": "Tous les systèmes d'énergie"},
+  "pwr_all": {"label": "ÉNERGIE", "long": "Énergie du vaisseau"},
   "light_amp": {"label": "AMPL LUM", "long": "Amplification de lumière"},
   "ff_ang_x_res": {"label": "AX RÉS", "long": "Résistance en tangage"},
   "ff_ang_x_damp": {"label": "AX AMORT", "long": "Amortissement en tangage"},

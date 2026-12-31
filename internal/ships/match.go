@@ -163,100 +163,114 @@ func gameWords(s string) []string {
 	return out
 }
 
-// MatchRSIShip choisit le vaisseau de la liste RSI qui correspond au
-// vaisseau du jeu (voir les règles en tête de fichier).
-func MatchRSIShip(list []RSIShip, class, name string) (RSIShip, bool) {
-	code, model := "", class
+// candidate est un vaisseau de la liste retenu par l'une des trois règles.
+type candidate struct {
+	ship            RSIShip
+	rule            int
+	common, missing int // mots du nom officiel trouvés ou non dans le nom du jeu
+}
+
+// before dit si a passe devant b. À égalité, non : l'ordre de la liste décide
+// (le modèle de base d'abord).
+func (a candidate) before(b candidate) bool {
+	if a.rule != b.rule {
+		return a.rule < b.rule
+	}
+	switch a.rule {
+	case 1:
+		return a.common > b.common
+	case 2:
+		return a.missing < b.missing
+	}
+	return 2*a.common-a.missing > 2*b.common-b.missing
+}
+
+// gameShip est le vaisseau du jeu, prêt à être comparé à la liste.
+type gameShip struct {
+	code  string          // constructeur, d'après la classe
+	have  map[string]bool // tous ses mots : nom, classe, alias
+	model []string        // mots du modèle d'après la classe, que la règle 2 veut tous retrouver
+}
+
+func newGameShip(class, name string) gameShip {
+	g := gameShip{have: map[string]bool{}}
+	model := class
 	if i := strings.IndexByte(class, '_'); i > 0 {
-		code, model = strings.ToUpper(class[:i]), class[i+1:]
+		g.code, model = strings.ToUpper(class[:i]), class[i+1:]
+	}
+	for _, w := range gameWords(name + " " + strings.ReplaceAll(class, "_", " ")) {
+		g.have[w] = true
 	}
 	model = strings.ReplaceAll(model, "_", " ")
-	have := map[string]bool{}
-	for _, w := range gameWords(name + " " + strings.ReplaceAll(class, "_", " ")) {
-		have[w] = true
-	}
-	// Mots qui décrivent le modèle d'après la classe (sans le constructeur ni
-	// les alias) : la règle 2 exige de tous les retrouver.
-	var modelWords []string
 	for _, w := range strings.Fields(strings.ReplaceAll(normalize(splitCamel(model)), "-", " ")) {
 		if strings.HasPrefix(w, "mk") && len(w) > 2 {
 			continue // Mk2 : vérifié par les règles 1 et 3
 		}
-		modelWords = append(modelWords, w)
+		g.model = append(g.model, w)
 	}
+	return g
+}
 
-	type cand struct {
-		ship                     RSIShip
-		rule, common, missing, i int
+// has dit si le mot officiel est dans le nom du jeu, entier ou en parties.
+func (g gameShip) has(u unit) bool {
+	if g.have[u.joined] {
+		return true
 	}
-	better := func(a, b cand) bool { // a passe-t-il devant b ?
-		if a.rule != b.rule {
-			return a.rule < b.rule
+	for _, p := range u.parts {
+		if !g.have[p] {
+			return false
 		}
-		switch a.rule {
-		case 1:
-			if a.common != b.common {
-				return a.common > b.common
-			}
-		case 2:
-			if a.missing != b.missing {
-				return a.missing < b.missing
-			}
-		default:
-			if sa, sb := 2*a.common-a.missing, 2*b.common-b.missing; sa != sb {
-				return sa > sb
-			}
-		}
-		return a.i < b.i // à égalité, l'ordre de la liste (le modèle de base d'abord)
 	}
-	pick := func(sameMaker bool) (RSIShip, bool) {
-		var best *cand
-		for i, s := range list {
-			if sameMaker && !strings.EqualFold(s.Code, code) {
-				continue
-			}
-			units := officialUnits(s.Name)
-			common, missing := 0, 0
-			for _, u := range units {
-				ok := have[u.joined]
-				if !ok && len(u.parts) > 1 {
-					ok = true
-					for _, p := range u.parts {
-						ok = ok && have[p]
-					}
-				}
-				if ok {
-					common++
-				} else {
-					missing++
-				}
-			}
-			c := cand{ship: s, common: common, missing: missing, i: i}
-			switch {
-			case common > 0 && missing == 0:
-				c.rule = 1
-			case sameMaker && len(modelWords) > 0 && containsAll(units, modelWords):
-				c.rule = 2
-			case common >= 2 && 2*common-missing > 0:
-				c.rule = 3
-			default:
-				continue
-			}
-			if best == nil || better(c, *best) {
-				best = &c
-			}
+	return len(u.parts) > 1
+}
+
+// compare applique les trois règles à un vaisseau de la liste.
+func (g gameShip) compare(s RSIShip, sameMaker bool) (candidate, bool) {
+	c := candidate{ship: s}
+	units := officialUnits(s.Name)
+	for _, u := range units {
+		if g.has(u) {
+			c.common++
+		} else {
+			c.missing++
 		}
-		if best == nil {
-			return RSIShip{}, false
-		}
-		return best.ship, true
 	}
-	if code != "" {
-		if s, ok := pick(true); ok {
+	switch {
+	case c.common > 0 && c.missing == 0:
+		c.rule = 1
+	case sameMaker && len(g.model) > 0 && containsAll(units, g.model):
+		c.rule = 2
+	case c.common >= 2 && 2*c.common-c.missing > 0:
+		c.rule = 3
+	}
+	return c, c.rule > 0
+}
+
+// pick choisit le meilleur vaisseau de la liste, parmi ceux du même
+// constructeur ou parmi tous.
+func (g gameShip) pick(list []RSIShip, sameMaker bool) (RSIShip, bool) {
+	var best candidate
+	for _, s := range list {
+		if sameMaker && !strings.EqualFold(s.Code, g.code) {
+			continue
+		}
+		if c, ok := g.compare(s, sameMaker); ok && (best.rule == 0 || c.before(best)) {
+			best = c
+		}
+	}
+	return best.ship, best.rule > 0
+}
+
+// MatchRSIShip choisit le vaisseau de la liste RSI qui correspond au
+// vaisseau du jeu (voir les règles en tête de fichier).
+func MatchRSIShip(list []RSIShip, class, name string) (RSIShip, bool) {
+	g := newGameShip(class, name)
+	if g.code != "" {
+		if s, ok := g.pick(list, true); ok {
 			return s, true
 		}
 	}
-	return pick(false)
+	return g.pick(list, false)
 }
 
 // containsAll dit si chaque mot se retrouve dans le nom officiel, en entier

@@ -70,10 +70,13 @@ export class Node {
     for (const n of list) { if (n.parentNode) n.parentNode.childNodes = n.parentNode.childNodes.filter((x) => x !== n); n.parentNode = this; }
     this.childNodes.splice(at, 0, ...list);
   }
+  get lastChild() { return this.childNodes.at(-1) || null; }
   append(...nodes) { this.insert(nodes, this.childNodes.length); }
   prepend(...nodes) { this.insert(nodes, 0); }
+  insertBefore(n, ref) { this.insert([n], this.childNodes.indexOf(ref)); return n; }
   appendChild(n) { this.append(n); return n; }
   replaceChildren(...nodes) { for (const n of this.childNodes) n.parentNode = null; this.childNodes = []; this.insert(nodes, 0); }
+  replaceWith(n) { const p = this.parentNode, at = p.childNodes.indexOf(this); this.remove(); p.insert([n], at); }
   remove() { if (!this.parentNode) return; writes.n++; this.parentNode.childNodes = this.parentNode.childNodes.filter((x) => x !== this); this.parentNode = null; }
 
   addEventListener(type, f) { (this.listeners[type] ||= []).push(f); }
@@ -89,7 +92,7 @@ export class Node {
 export function makeDocument() {
   const fixed = new Map();
   return {
-    visibilityState: "visible", addEventListener() {},
+    visibilityState: "visible", documentElement: new Node("html"), addEventListener() {},
     createElement: (tag) => new Node(tag),
     createElementNS: (_, tag) => new Node(tag),
     createTextNode: (t) => Object.assign(new Node("#text"), { data: String(t) }),
@@ -108,19 +111,19 @@ export function run(files, globals, tail) {
 // Page de DRCTouch avec le vrai app.js, sans PC au bout : files en plus de l'essentiel, tail comme
 // pour run. frame() joue l'image suivante, later() les délais en attente, sent liste les messages
 // envoyés au PC.
-export function runPage(files, hello, tail) {
+export function runPage(files, hello, tail, storage = { getItem: () => null, setItem() {}, removeItem() {} }) {
   const frames = [], sent = [], timers = new Map();
   let timerId = 0;
   const socket = { readyState: 1, send: (m) => sent.push(JSON.parse(m)), close() {} };
   const globals = {
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, navigator: {}, location: { host: "pc" }, WebSocket: { OPEN: 1 },
+    localStorage: storage, navigator: {}, location: { host: "pc" }, WebSocket: { OPEN: 1 },
     setTimeout: (f) => { timers.set(++timerId, f); return timerId; }, clearTimeout: (id) => timers.delete(id),
     requestAnimationFrame: (f) => frames.push(f), fetch: () => new Promise(() => {}), testHello: hello, testSocket: socket,
   };
   const page = run(["press-core.js", "values-core.js", "widgets-core.js", "dom.js", "icons.js", "app.js", "buttons.js", ...files], globals, `
 // nav.js : les onglets ne sont pas testés ici.
 function pages() { return (app.hello.layout && app.hello.layout.pages) || []; }
-function buildTabs() {} function showPage() {} function pickPage() {} function maybeFollow() {} function updateAutoChip() {}
+function buildTabs() {} function showPage() {} function pickPage() {} function updateAutoChip() {} function countLevel() {} const deck = { auto: true };
 app.hello = testHello; app.ws = testSocket;
 ({ app, document, onMessage, render, renderChanges, updateWidgets, held, pending, ${tail} });`);
   const later = () => { const due = [...timers.values()]; timers.clear(); for (const f of due) f(); };

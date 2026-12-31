@@ -30,8 +30,8 @@ func (e *Engine) direct(device string) *Conn {
 // tâche : un appel lent au jeu ne bloque pas l'appelant. Un ReleaseAsync
 // appelé après PressAsync agit toujours sur cet appui. reply reçoit la
 // réponse, avant tout appel à notify.
-func (c *Conn) PressAsync(ctx context.Context, button string, canAct bool, reply, notify func(Result)) {
-	run := c.begin(button, canAct, notify)
+func (c *Conn) PressAsync(ctx context.Context, button string, reply, notify func(Result)) {
+	run := c.begin(button, notify)
 	go run(ctx, reply)
 }
 

@@ -79,3 +79,36 @@ func TestAudioIcon(t *testing.T) {
 		t.Errorf("requête d'ailleurs : %d", w.Code)
 	}
 }
+
+func TestAudioCover(t *testing.T) {
+	s, _ := newServer(t)
+	h := s.HTTPSHandler()
+	get := func(id, from, host string) (int, string, string) {
+		w := req(h, "GET", "/api/son/pochette/"+id, from, host, "", "")
+		return w.Code, w.Header().Get("Content-Type"), w.Body.String()
+	}
+	if code, _, _ := get("spotify", tablet, httpsHost); code != 404 {
+		t.Errorf("sans onglet Son : %d", code)
+	}
+	const jpeg = "\xff\xd8\xff\xe0"
+	s.d.AudioCover = func(id string) ([]byte, error) {
+		switch id {
+		case "spotify":
+			return []byte(jpeg), nil
+		case "page":
+			return []byte("<html><script>"), nil
+		}
+		return nil, errors.New("pas de pochette")
+	}
+	if code, typ, body := get("spotify", tablet, httpsHost); code != 200 || typ != "image/jpeg" || body != jpeg {
+		t.Errorf("pochette : %d %q %q", code, typ, body)
+	}
+	for _, id := range []string{"inconnue", "page"} { // jamais autre chose qu'une image
+		if code, _, _ := get(id, tablet, httpsHost); code != 404 {
+			t.Errorf("%s : %d", id, code)
+		}
+	}
+	if code, _, _ := get("spotify", public, "exemple.com"); code != 403 {
+		t.Errorf("requête d'ailleurs : %d", code)
+	}
+}

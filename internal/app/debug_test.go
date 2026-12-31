@@ -25,7 +25,7 @@ func TestDebugTab(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := startIn(t, dir)
-	c := h.dial(h.pairDevice("control", "Tablette debug"))
+	c := h.dial(h.pairDevice("Tablette debug"))
 	hello := c.until("hello", isType("hello"))
 	dbg, ok := hello["debug"].(map[string]any)
 	if !ok {

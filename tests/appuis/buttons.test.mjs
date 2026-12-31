@@ -6,10 +6,10 @@ import { runPage } from "../aide/faux-dom.mjs";
 
 const BUTTONS = {
   tape: { label: "Train", keys: "N" }, tenu: { label: "Freins", keys: "X", mode: "hold" },
-  protege: { label: "Éjection", native: "v_eject", protect: "hold", hold_ms: 2000 }, ping: { label: "Ping", keys: "Tab" },
+  protege: { label: "Éjection", native: "v_eject", protect: "hold", hold_ms: 2000 }, ping: { label: "Ping", keys: "Tab" }, rouge: { label: "Sortie", native: "v_emergency_exit", danger: true },
 };
-function open(role = "control") {
-  const p = runPage([], { device: { role }, buttons: BUTTONS }, "makeButton, onResult, askConfirm");
+function open() {
+  const p = runPage([], { device: {}, buttons: BUTTONS }, "makeButton, onResult, askConfirm");
   const log = () => p.sent.splice(0).map((m) => [m.t, m.button || m.name || m.token, m.on].filter((x) => x !== undefined).join(" ")).join(", ");
   return { ...p, log };
 }
@@ -46,6 +46,15 @@ test("bouton protégé : la jauge d'appui long dure ce que demande le PC", () =>
   node.fire("pointercancel");
   assert.equal(node.classList.contains("holding"), false);
   assert.equal(p.log(), "press protege, release protege", "geste repris par le système : relâché aussi");
+});
+
+test("bouton rouge sans protection (Sortie) : même aspect, il agit tout de suite", () => {
+  const p = open(), { node } = p.makeButton({ button: "rouge" });
+  assert.equal(node.classList.contains("protected"), true);
+  node.fire("pointerdown", { pointerId: 1 });
+  assert.equal(node.classList.contains("holding"), false);
+  assert.equal(p.log(), "press rouge");
+  lift(node);
 });
 
 test("la page change pendant un appui : le PC reçoit le relâchement tout de suite", () => {

@@ -1,4 +1,4 @@
-// Dessin des cartes de layout.json (widgets.js, buttons.js, power.js, ship.js) et boucle de dessin
+// Dessin des cartes de layout.json (widgets.js, buttons.js, ship.js) et boucle de dessin
 // (app.js), sous Node avec un faux document : node --test tests/cartes/
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -9,9 +9,10 @@ import { runPage, writes } from "../aide/faux-dom.mjs";
 const require = createRequire(import.meta.url);
 const { under } = require("../../internal/web/static/values-core.js");
 const json = (name) => JSON.parse(readFileSync(new URL("../../internal/config/defaults/" + name, import.meta.url), "utf8"));
-const layout = json("layout.json");
-const HELLO = { device: { role: "control" }, buttons: { ...json("actions.json").buttons }, layout };
-const page = () => runPage(["ship.js", "power.js", "widgets.js"], HELLO, "makeWidget, get");
+// Disposition d'essai : les cartes que la disposition livrée n'a plus (vaisseau, jauges, contrat…) restent contrôlées.
+const layout = json("../../../tests/aide/layout-cartes.json"), shipped = json("layout.json");
+const HELLO = { device: {}, buttons: { ...json("actions.json").buttons }, layout };
+const page = () => runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], HELLO, "makeWidget, get");
 
 // Un vaisseau en vol : une valeur plausible pour chaque type de carte.
 const FLYING = {
@@ -26,13 +27,13 @@ const FLYING = {
 };
 const every = (ws, f) => { for (const w of ws || []) { f(w); every(w.widgets, f); } };
 
-test("chaque carte de layout.json se dessine, et ne lit que les chemins qu'elle annonce", () => {
+for (const [name, tested, want] of [["livrée", shipped, 4], ["d'essai", layout, 52]]) test(`disposition ${name} : chaque carte se dessine, et ne lit que les chemins qu'elle annonce`, () => {
   const { app, makeWidget } = page();
   let read = new Set(), cards = 0;
   for (const values of [FLYING, {}]) {
     app.state.replace({ ...values });
     app.state.values = new Proxy(app.state.values, { get: (o, k) => { if (typeof k === "string") read.add(k); return o[k]; } });
-    for (const p of layout.pages) every(p.widgets, (w) => {
+    for (const p of tested.pages) every(p.widgets, (w) => {
       const name = `${p.id}, ${w.type} « ${w.label || w.button || ""} »`;
       read = new Set();
       const x = makeWidget(w);
@@ -42,7 +43,7 @@ test("chaque carte de layout.json se dessine, et ne lit que les chemins qu'elle 
       cards++;
     });
   }
-  assert.ok(cards > 200, `${cards} cartes`);
+  assert.equal(cards, 2 * want, "chaque carte, en vol puis sans valeur");
 });
 
 test("redessiner les mêmes valeurs n'écrit rien dans la page", () => {
@@ -93,10 +94,57 @@ test("bouton à état : allumé selon le jeu, grisé si le système n'est pas in
   assert.equal(x.node.title, "");
 });
 
-test("lecture seule : les boutons ne partent pas", () => {
-  const p = runPage(["ship.js", "power.js", "widgets.js"], { ...HELLO, device: { role: "view" } }, "makeWidget");
-  const x = p.makeWidget({ type: "button", button: Object.keys(HELLO.buttons)[0] });
-  assert.equal(x.node.disabled, true);
+test("aucun rôle dans l'accueil du PC : boutons et Keep Alive actifs", () => {
+  const p = page();
+  for (const w of [{ type: "button", button: Object.keys(HELLO.buttons)[0] }, { type: "keepalive" }]) {
+    assert.ok(!p.makeWidget(w).node.disabled, w.type);
+  }
+  const btn = p.makeWidget({ type: "keepalive" }).node.one("btn");
+  assert.ok(!btn.disabled);
+  btn.fire("click");
+  assert.equal(p.sent.at(-1).name, "keepalive");
+});
+
+test("Keep Alive : refus dit en clair avec le nouvel essai, touche envoyée sans parler de réussite", () => {
+  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], HELLO, "makeWidget, app");
+  const show = (st) => {
+    p.app.modes.keepalive = { on: true, next: new Date(Date.now() + 10000).toISOString(), ...st };
+    return p.makeWidget({ type: "keepalive" }).node.one("ka-info");
+  };
+  const refused = show({ result: "FILTERED", retry: true });
+  assert.match(refused.textContent, /nouvel essai dans 0:(10|09) · dernier geste : Refusé par le jeu/);
+  assert.match(refused.className, /warn/);
+  const sent = show({ result: "KEYS_SENT" });
+  assert.match(sent.textContent, /prochain geste dans .* · dernier geste : touche envoyée/);
+  assert.doesNotMatch(sent.className, /warn/);
+  assert.match(show({ result: "OK" }).textContent, /accepté par le jeu/);
+  assert.match(show({ result: "KEYS_SENT", gesture: "crouch" }).textContent, /dernier geste : accroupi, touche envoyée/);
+  assert.match(show({ result: "OK", gesture: "flashlight" }).textContent, /dernier geste : torche, accepté par le jeu/);
+  assert.doesNotMatch(show({}).textContent, /dernier geste/);
+});
+
+test("Keep Alive : le temps qui reste suit l'heure du PC, pas l'horloge de l'appareil", () => {
+  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], HELLO, "makeWidget");
+  const info = (now, next) => {
+    p.onMessage({ t: "mode", name: "keepalive", now, state: { on: true, next } });
+    return p.makeWidget({ type: "keepalive" }).node.one("ka-info").textContent;
+  };
+  // Un PC réglé en 2020 : seul l'écart entre ses deux heures compte.
+  assert.equal(info("2020-01-01T10:00:00Z", "2020-01-01T10:02:09.9Z"), "Actif · prochain geste dans 2:10");
+  assert.equal(info("2020-01-01T10:00:00Z", "2020-01-01T10:00:00Z"), "Actif · geste en cours");
+});
+
+test("fiche du vaisseau : rien pour une valeur non publiée, un lien seulement en https", () => {
+  const p = runPage(["ship.js"], HELLO, "statLines, combatSections, shipUrl, creditLink");
+  const lines = (list) => list.map((l) => l.join(" : ")).join(" | ");
+  assert.equal(lines(p.statLines({ size: "Small", min_crew: 1, max_crew: 2, cargo: 8, weapons: [{ count: 2, size: 3 }], missiles: [{ count: 4, size: 2 }] })),
+    "Taille : Petit | Équipage : 1 à 2 | Soute : 8 SCU | Armes : 2 × S3 | Missiles : 4 × S2 (lanceurs)");
+  const filled = p.combatSections({ hull_hp: 900, physical_resist: 25, quantum_spool: 4.5 }).map(([title, l]) => [title, lines(l.filter((x) => x[1]))]).filter((x) => x[1]);
+  assert.equal(lines(filled), "Défense : Coque : 900 PV | Résistance de la coque : 25 % phys. | Voyage : Préparation du saut : 4,5 s");
+  assert.equal(p.shipUrl("info", "AEGS_Gladius"), "/api/vaisseau/info?c=AEGS_Gladius");
+  assert.equal(p.shipUrl("stats", "a&b", ""), "/api/vaisseau/stats?c=a%26b&n=");
+  assert.equal(p.creditLink("RSI", "https://exemple.fr/x").href, "https://exemple.fr/x");
+  assert.equal(p.creditLink("RSI", "javascript:x").href, undefined);
 });
 
 test("dessin : une seule fois par image, et seulement les cartes touchées", () => {

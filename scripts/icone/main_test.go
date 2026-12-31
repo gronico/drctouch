@@ -134,45 +134,57 @@ func TestCommittedIcon(t *testing.T) {
 	}
 }
 
-// Détourage : intérieur du contour opaque, extérieur et trou transparents, bord en biais adouci.
-func TestCutout(t *testing.T) {
-	src := image.NewRGBA(image.Rect(0, 0, 20, 20))
-	red := color.RGBA{200, 10, 20, 255}
-	draw.Draw(src, src.Bounds(), image.NewUniform(red), image.Point{}, draw.Src)
-	got := cutout(src, [][]image.Point{
-		{{2, 2}, {12, 2}, {12, 12}, {2, 12}},
-		{{5, 5}, {8, 5}, {8, 8}, {5, 8}}, // trou
-		{{14, 0}, {20, 0}, {20, 6}},      // bord en biais
-	})
-	for _, c := range []struct {
-		x, y   int
-		lo, hi uint8
-	}{{2, 2, 255, 255}, {11, 11, 255, 255}, {4, 6, 255, 255}, {5, 5, 0, 0}, {7, 7, 0, 0}, {1, 6, 0, 0}, {12, 6, 0, 0}, {0, 19, 0, 0}, {19, 1, 255, 255}, {16, 2, 110, 145}, {15, 2, 0, 0}} {
-		p := got.NRGBAAt(c.x, c.y)
-		if p.A < c.lo || p.A > c.hi {
-			t.Errorf("(%d, %d) : opacité %d, attendu %d à %d", c.x, c.y, p.A, c.lo, c.hi)
+// Dessins de départ : l'icône carrée est opaque, le blason et la petite icône n'ont pas de fond.
+func TestDrawings(t *testing.T) {
+	src, err := loadDrawings(filepath.Join("..", "..", "assets", "icone"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	corners := func(img image.Image) (alphas []uint32) {
+		b := img.Bounds()
+		for _, p := range []image.Point{b.Min, {b.Max.X - 1, b.Min.Y}, {b.Min.X, b.Max.Y - 1}, b.Max.Sub(image.Pt(1, 1))} {
+			_, _, _, a := img.At(p.X, p.Y).RGBA()
+			alphas = append(alphas, a)
 		}
-		if p.R != red.R || p.G != red.G || p.B != red.B {
-			t.Errorf("(%d, %d) : couleur %v changée", c.x, c.y, p)
+		return alphas
+	}
+	for _, c := range []struct {
+		name   string
+		img    image.Image
+		square bool
+		alpha  uint32
+	}{{"blason", src.crest, false, 0}, {"icône", src.icon, true, 0xffff}, {"petite icône", src.small, true, 0}} {
+		size := c.img.Bounds().Size()
+		if c.square != (size.X == size.Y) || size.Y < 512 {
+			t.Errorf("%s : %v", c.name, size)
+		}
+		for _, a := range corners(c.img) {
+			if a != c.alpha {
+				t.Errorf("%s : opacité %d dans un coin, attendu %d", c.name, a, c.alpha)
+			}
 		}
 	}
 }
 
-// Contour du blason : dans le recadrage de blason.png, qui le serre à quelques pixels près.
-func TestOutlineFitsCrop(t *testing.T) {
-	box := image.Rectangle{Min: outline[0][0], Max: outline[0][0]}
-	for _, p := range outline[0] {
-		box.Min.X, box.Min.Y = min(box.Min.X, p.X), min(box.Min.Y, p.Y)
-		box.Max.X, box.Max.Y = max(box.Max.X, p.X), max(box.Max.Y, p.Y)
+// Petite icône jusqu'à 32 px, l'autre au-dessus ; le blason garde ses proportions.
+func TestIconChoice(t *testing.T) {
+	fill := func(w, h int, c color.Color) image.Image {
+		img := image.NewRGBA(image.Rect(0, 0, w, h))
+		draw.Draw(img, img.Bounds(), image.NewUniform(c), image.Point{}, draw.Src)
+		return img
 	}
-	if !box.In(cropCutout) || !cropCutout.In(box.Inset(-5)) {
-		t.Errorf("contour %v, recadrage %v", box, cropCutout)
-	}
-	for _, hole := range outline[1:] {
-		for _, p := range hole {
-			if !p.In(box) {
-				t.Errorf("trou hors du blason : %v", p)
-			}
+	src := drawings{icon: fill(64, 64, color.RGBA{A: 255}), small: fill(64, 64, color.Transparent)}
+	for s, want := range map[int]uint32{16: 0, 32: 0, 48: 0xffff, 180: 0xffff} {
+		img, err := png.Decode(bytes.NewReader(iconPNG(src, s)))
+		if err != nil {
+			t.Fatal(err)
 		}
+		if _, _, _, a := img.At(s/2, s/2).RGBA(); a != want || img.Bounds().Dx() != s || img.Bounds().Dy() != s {
+			t.Errorf("%d px : %v, opacité %d, attendu %d", s, img.Bounds(), a, want)
+		}
+	}
+	cfg, err := png.DecodeConfig(bytes.NewReader(crestPNG(fill(100, 200, color.Black))))
+	if err != nil || cfg.Width != crestHeight/2 || cfg.Height != crestHeight {
+		t.Errorf("blason : %v, %d × %d", err, cfg.Width, cfg.Height)
 	}
 }

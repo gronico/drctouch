@@ -1,9 +1,11 @@
 // Package keepalive empêche le personnage de rester inactif pendant une
 // longue attente, pour que le jeu ne se mette ni en pause ni en veille.
 //
-// Toutes les deux à trois minutes (délai tiré au hasard), il joue un geste
-// tiré au hasard : allumer puis éteindre la lampe, s'accroupir puis se
-// relever, ou les deux dans un ordre au hasard, avec des pauses variables.
+// Toutes les deux à trois minutes, il joue un geste : allumer puis éteindre la
+// lampe, ou s'accroupir puis se relever. Le geste, le délai et la pause sont
+// tirés au hasard à chaque échéance ; jamais trois fois de suite le même geste.
+// Après un geste refusé ou qui n'est pas parti, l'autre est essayé au bout de
+// 10, 20 puis 40 s.
 package keepalive
 
 import (
@@ -27,19 +29,26 @@ type Status struct {
 	On     bool      `json:"on"`
 	Next   time.Time `json:"next"`             // prochain geste
 	Last   time.Time `json:"last"`             // dernier geste
-	Result string    `json:"result,omitempty"` // résultat du dernier appui (OK, NOT_FOREGROUND...)
+	Result string    `json:"result,omitempty"` // résultat du dernier geste (OK, KEYS_SENT, NOT_FOREGROUND...)
+	Retry  bool      `json:"retry,omitempty"`  // le prochain geste est un nouvel essai après un refus
+	// Gesture : bouton du dernier geste ; vide pour le ping.
+	Gesture string `json:"gesture,omitempty"`
 }
 
 // Runner répète des gestes tant qu'il est allumé.
 type Runner struct {
 	// Délai entre deux gestes, tiré entre Min et Max (2 et 3 min par défaut).
 	Min, Max time.Duration
+	// Retries : délais des nouveaux essais après un geste refusé (retryDelays par défaut).
+	Retries []time.Duration
 	// Pause entre deux appuis, tirée entre PauseMin et PauseMax (0,8 et 2 s).
 	PauseMin, PauseMax time.Duration
 	Gestures           []Gesture // DefaultGestures par défaut
 	// Fixed, s'il est donné, remplace les gestes : ces boutons, dans cet
 	// ordre, à chaque cycle (ping radar automatique).
 	Fixed []string
+	// Hold, s'il renvoie vrai, saute le cycle : l'automatisme reste allumé et reprend au suivant.
+	Hold func() bool
 	// Rand renvoie un nombre dans [0, 1) ; math/rand par défaut (tests).
 	Rand func() float64
 	// Press appuie sur un bouton de actions.json et renvoie son statut.
@@ -50,6 +59,15 @@ type Runner struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 }
+
+// retryDelays : après ces essais, le rythme normal reprend.
+var retryDelays = []time.Duration{10 * time.Second, 20 * time.Second, 40 * time.Second}
+
+// gap : le jeu refuse la même action à moins de 200 ms.
+const gap = 250 * time.Millisecond
+
+// done indique qu'un appui est parti : accepté par le jeu, ou touche envoyée.
+func done(res string) bool { return res == "OK" || res == "KEYS_SENT" }
 
 func (r *Runner) rnd() float64 {
 	if r.Rand != nil {
@@ -82,36 +100,49 @@ func (r *Runner) pause() time.Duration {
 	return between(r.rnd(), lo, hi)
 }
 
-// Plan tire les appuis d'un cycle : un geste seul, ou tous dans un ordre au
-// hasard. Chaque geste est fait de deux appuis du même bouton.
-func (r *Runner) Plan() []string {
-	if r.Fixed != nil {
-		return r.Fixed
+// maxSame : le même geste ne réussit jamais plus de deux fois de suite.
+const maxSame = 2
+
+// history retient ce qu'il faut des gestes passés pour tirer le suivant.
+type history struct {
+	last    string // dernier geste réussi
+	same    int    // réussi tant de fois de suite
+	refused string // geste refusé à l'instant, vide après une réussite
+}
+
+func (h *history) add(button string, ok bool) {
+	if !ok {
+		h.refused = button
+		return
 	}
+	if button != h.last {
+		h.last, h.same = button, 0
+	}
+	h.same++
+	h.refused = ""
+}
+
+// pick tire le geste d'une échéance, à chances égales. Écarté : celui qui vient
+// d'être refusé, sinon celui qui a déjà réussi deux fois de suite.
+func (r *Runner) pick(h history) string {
 	g := r.Gestures
 	if g == nil {
 		g = DefaultGestures
 	}
-	if len(g) == 0 {
-		return nil
+	avoid := h.refused
+	if avoid == "" && h.same >= maxSame {
+		avoid = h.last
 	}
-	var chosen []Gesture
-	n := len(g) + 1 // un geste précis, ou tous
-	k := int(r.rnd() * float64(n))
-	if k < len(g) {
-		chosen = []Gesture{g[k]}
-	} else {
-		chosen = append(chosen, g...)
-		for i := len(chosen) - 1; i > 0; i-- { // ordre au hasard
-			j := int(r.rnd() * float64(i+1))
-			chosen[i], chosen[j] = chosen[j], chosen[i]
+	var choices []string
+	for _, x := range g {
+		if x.Button != avoid {
+			choices = append(choices, x.Button)
 		}
 	}
-	var out []string
-	for _, c := range chosen {
-		out = append(out, c.Button, c.Button)
+	if len(choices) == 0 { // un seul geste possible
+		choices = append(choices, avoid)
 	}
-	return out
+	return choices[int(r.rnd()*float64(len(choices)))]
 }
 
 // Status renvoie l'état actuel.
@@ -130,7 +161,7 @@ func (r *Runner) Set(on bool) {
 	}
 	if !on {
 		cancel, done := r.cancel, r.done
-		r.st = Status{Last: r.st.Last, Result: r.st.Result}
+		r.st = Status{Last: r.st.Last, Result: r.st.Result, Gesture: r.st.Gesture}
 		r.cancel, r.done = nil, nil
 		r.mu.Unlock()
 		cancel()
@@ -148,56 +179,132 @@ func (r *Runner) Set(on bool) {
 // Stop éteint (arrêt de DRCTouch).
 func (r *Runner) Stop() { r.Set(false) }
 
-func (r *Runner) loop(ctx context.Context, done chan struct{}) {
-	defer close(done)
+func (r *Runner) loop(ctx context.Context, ended chan struct{}) {
+	defer close(ended)
 	t := time.NewTimer(0)
 	defer t.Stop()
+	retries := r.Retries
+	if retries == nil {
+		retries = retryDelays
+	}
+	if r.Fixed != nil {
+		retries = nil // le ping revient déjà toutes les 3 secondes
+	}
+	tries, owed := 0, ""
+	var h history
+	gesture := ""
+	defer func() {
+		if owed != "" {
+			time.Sleep(gap)
+			r.press(owed) // dernière chance de remettre le personnage comme avant
+		}
+	}()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
 		}
-		res := r.cycle(ctx, r.Plan())
-		wait := r.period()
+		if r.Hold != nil && r.Hold() {
+			wait := r.period()
+			r.mu.Lock()
+			r.st.Next = time.Now().Add(wait)
+			r.mu.Unlock()
+			t.Reset(wait)
+			continue
+		}
+		// Geste resté à moitié fait : on le termine, sans en tirer un autre.
+		plan := r.Fixed
+		if r.Fixed == nil && owed == "" {
+			if gesture = r.pick(h); gesture != "" {
+				plan = []string{gesture, gesture}
+			}
+		}
+		var res string
+		res, owed = r.cycle(ctx, owed, plan)
+		if owed == "" && gesture != "" {
+			h.add(gesture, done(res))
+		}
+		wait, retry := r.period(), false
+		if done(res) || tries >= len(retries) {
+			tries = 0
+		} else {
+			wait, retry = retries[tries], true
+			tries++
+		}
 		r.mu.Lock()
-		r.st.Last, r.st.Result = time.Now(), res
+		r.st.Last, r.st.Result, r.st.Retry = time.Now(), res, retry && ctx.Err() == nil
 		r.st.Next = time.Now().Add(wait)
+		r.st.Gesture = gesture
 		r.mu.Unlock()
 		t.Reset(wait)
 	}
 }
 
-// cycle joue les appuis avec une pause au hasard entre chacun ; renvoie le
-// premier statut qui n'est pas un succès.
-func (r *Runner) cycle(ctx context.Context, buttons []string) string {
-	worst := "OK"
-	// Arrêt au milieu d'un geste (lampe allumée, personnage accroupi) : on
-	// joue tout de suite le second appui pour remettre le personnage comme avant.
-	paired := r.Fixed == nil
-	finish := func(i int) {
-		if paired && i%2 == 0 && i+1 < len(buttons) {
-			c, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-			defer cancel()
-			r.Press(c, buttons[i+1])
+// press joue un appui jusqu'au bout : un arrêt au même moment ne le coupe pas, sinon on ne saurait
+// plus si la lampe est allumée.
+func (r *Runner) press(button string) string {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	return r.Press(ctx, button)
+}
+
+// cycle joue les appuis avec une pause au hasard entre chacun. owed est le second appui d'un geste
+// précédent, refusé alors que le premier était passé : il part d'abord, et rien d'autre tant qu'il
+// n'est pas passé. Un geste dont le premier appui est refusé est sauté : son second appui seul
+// allumerait la lampe au lieu de l'éteindre. Renvoie le premier refus (sinon KEYS_SENT si une touche
+// a été envoyée, ou OK), et l'appui encore dû.
+func (r *Runner) cycle(ctx context.Context, owed string, buttons []string) (result, stillOwed string) {
+	result = "OK"
+	play := func(b string) bool {
+		res := r.press(b)
+		if !done(result) {
+			return done(res)
+		}
+		if res != "OK" {
+			result = res
+		}
+		return done(res)
+	}
+	// Pause entre deux appuis ; false si l'arrêt est demandé.
+	pause := func() bool {
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(r.pause()):
+			return true
 		}
 	}
-	for i, b := range buttons {
-		if ctx.Err() != nil {
-			return worst
+	if owed != "" {
+		if !play(owed) {
+			return result, owed
 		}
-		res := r.Press(ctx, b)
-		if worst == "OK" && res != "OK" && res != "KEYS_SENT" {
-			worst = res
+		if !pause() {
+			return result, ""
 		}
-		if i < len(buttons)-1 {
-			select {
-			case <-ctx.Done():
-				finish(i)
-				return worst
-			case <-time.After(r.pause()):
+	}
+	if r.Fixed != nil {
+		for i, b := range buttons {
+			if i > 0 && !pause() || ctx.Err() != nil {
+				break
 			}
+			play(b)
+		}
+		return result, ""
+	}
+	for i := 0; i+1 < len(buttons); i += 2 {
+		if i > 0 && !pause() || ctx.Err() != nil {
+			break
+		}
+		if !play(buttons[i]) {
+			continue
+		}
+		if !pause() { // même arrêté, on termine le geste : lampe éteinte, personnage debout
+			time.Sleep(gap)
+		}
+		if !play(buttons[i+1]) {
+			return result, buttons[i+1]
 		}
 	}
-	return worst
+	return result, ""
 }

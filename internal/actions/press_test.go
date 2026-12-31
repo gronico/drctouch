@@ -92,7 +92,7 @@ func TestQuickTapReleaseIsNotLost(t *testing.T) {
 	e := newEngineWith(t, &fakeGame{}, kb, Options{RequireForeground: true, MaxKeyHold: time.Hour},
 		map[string]*Button{"boost": {Keys: "LShift", Mode: ModeHold}})
 	out, results := statusChan()
-	e.PressAsync(context.Background(), "tab", "boost", true, out, out)
+	e.PressAsync(context.Background(), "tab", "boost", out, out)
 	wait(t, kb.entered, "appui en cours")
 	e.ReleaseAsync("tab", "boost", out) // la touche n'est pas encore enfoncée
 	wantEvents(t, kb)
@@ -117,7 +117,7 @@ func TestQuickTapsAlwaysEndReleased(t *testing.T) {
 	for i := range n {
 		dev := fmt.Sprint("tab", i%7)
 		e.lastPress = map[string]time.Time{}
-		e.PressAsync(context.Background(), dev, "boost", true, out, out)
+		e.PressAsync(context.Background(), dev, "boost", out, out)
 		e.ReleaseAsync(dev, "boost", out)
 		for _, want := range []string{StatusHolding, StatusReleased} {
 			if r := wait(t, results, want); r.Status != want {
@@ -139,10 +139,10 @@ func TestConcurrentPressesSendOneDown(t *testing.T) {
 	e := newEngineWith(t, &fakeGame{}, kb, Options{RequireForeground: true, MaxKeyHold: time.Hour},
 		map[string]*Button{"boost": {Keys: "LShift", Mode: ModeHold}})
 	out, results := statusChan()
-	e.PressAsync(context.Background(), "tab", "boost", true, out, out)
+	e.PressAsync(context.Background(), "tab", "boost", out, out)
 	wait(t, kb.entered, "premier appui en cours")
 	time.Sleep(time.Millisecond) // dépasse l'anti-rebond d'une nanoseconde
-	if r := e.Press(context.Background(), "tab", "boost", true, out); r.Status != StatusHolding || r.Via != "" {
+	if r := e.Press(context.Background(), "tab", "boost", out); r.Status != StatusHolding || r.Via != "" {
 		t.Fatalf("deuxième appui = %+v", r)
 	}
 	close(kb.gate)
@@ -159,11 +159,11 @@ func TestPressWaitsForPreviousKeysUp(t *testing.T) {
 	e := newEngineWith(t, &fakeGame{}, kb, Options{RequireForeground: true, MaxKeyHold: time.Hour},
 		map[string]*Button{"boost": {Keys: "LShift", Mode: ModeHold}})
 	out, results := statusChan()
-	e.PressAsync(context.Background(), "tab", "boost", true, out, out)
+	e.PressAsync(context.Background(), "tab", "boost", out, out)
 	wait(t, kb.entered, "premier appui en cours")
 	e.ReleaseAsync("tab", "boost", out)
 	time.Sleep(time.Millisecond)
-	e.PressAsync(context.Background(), "tab", "boost", true, out, out)
+	e.PressAsync(context.Background(), "tab", "boost", out, out)
 	e.ReleaseAsync("tab", "boost", out)
 	close(kb.gate)
 	for range 4 {
@@ -182,9 +182,9 @@ func TestSlowGameDoesNotBlockOtherButtons(t *testing.T) {
 	})
 	slow, slowResults := statusChan()
 	out, results := statusChan()
-	e.PressAsync(context.Background(), "tab", "lights", true, slow, slow)
+	e.PressAsync(context.Background(), "tab", "lights", slow, slow)
 	wait(t, g.entered, "appel au jeu en cours")
-	e.PressAsync(context.Background(), "tab", "boost", true, out, out)
+	e.PressAsync(context.Background(), "tab", "boost", out, out)
 	e.ReleaseAsync("tab", "boost", out)
 	wait(t, results, "appui de l'autre bouton")
 	wait(t, results, "relâchement de l'autre bouton")
@@ -204,7 +204,7 @@ func TestNativeHoldQuickTap(t *testing.T) {
 	g := &fakeGame{}
 	e := newEngineWith(t, g, &fakeKB{}, Options{}, map[string]*Button{"ping": {Native: "v_invoke_ping", Mode: ModeHold}})
 	out, results := statusChan()
-	e.PressAsync(context.Background(), "tab", "ping", true, out, out)
+	e.PressAsync(context.Background(), "tab", "ping", out, out)
 	finish := e.end("tab", "ping", out)
 	if finish == nil {
 		t.Fatal("le relâchement doit trouver l'appui")
@@ -228,7 +228,7 @@ func TestProtectedQuickTapIsCancelled(t *testing.T) {
 	g := &fakeGame{}
 	e := newEngineWith(t, g, &fakeKB{}, Options{}, map[string]*Button{"eject": {Native: "v_eject", Protect: ProtectHold, HoldMs: 300}})
 	out, results := statusChan()
-	run := e.begin("tab", "eject", true, out)
+	run := e.begin("tab", "eject", out)
 	e.ReleaseAsync("tab", "eject", out) // avant même que l'appui ait répondu
 	time.Sleep(350 * time.Millisecond)  // la durée de l'appui long est passée
 	if len(results) != 0 {
@@ -264,7 +264,7 @@ func TestFailedHoldLeavesNothingPending(t *testing.T) {
 			e := newEngineWith(t, &fakeGame{}, kb, Options{RequireForeground: true}, map[string]*Button{"boost": {Keys: "LShift", Mode: ModeHold}})
 			out, results := statusChan()
 			// Relâché pendant que l'appui démarre, puis l'appui échoue.
-			e.PressAsync(context.Background(), "tab", "boost", true, out, out)
+			e.PressAsync(context.Background(), "tab", "boost", out, out)
 			wait(t, kb.entered, "appui en cours")
 			finish := e.end("tab", "boost", out)
 			close(kb.gate)
@@ -278,7 +278,7 @@ func TestFailedHoldLeavesNothingPending(t *testing.T) {
 			wantEvents(t, kb)
 			// Appui refusé sans relâchement : rien ne reste non plus.
 			time.Sleep(time.Millisecond)
-			if r := e.Press(context.Background(), "tab", "boost", true, out); r.Status != c.status {
+			if r := e.Press(context.Background(), "tab", "boost", out); r.Status != c.status {
 				t.Fatalf("deuxième appui = %+v", r)
 			}
 			if len(e.pending) != 0 || len(e.lanes) != 0 {
@@ -286,7 +286,7 @@ func TestFailedHoldLeavesNothingPending(t *testing.T) {
 			}
 			kb.foreground, kb.err = true, nil
 			time.Sleep(time.Millisecond)
-			if r := e.Press(context.Background(), "tab", "boost", true, out); r.Status != StatusHolding {
+			if r := e.Press(context.Background(), "tab", "boost", out); r.Status != StatusHolding {
 				t.Fatalf("appui suivant = %+v", r)
 			}
 			e.ReleaseAll("tab")
@@ -300,7 +300,7 @@ func TestReleaseAllWaitsForStartingPress(t *testing.T) {
 	e := newEngineWith(t, &fakeGame{}, kb, Options{RequireForeground: true, MaxKeyHold: time.Hour},
 		map[string]*Button{"boost": {Keys: "LShift", Mode: ModeHold}})
 	out, _ := statusChan()
-	e.PressAsync(context.Background(), "tab", "boost", true, out, out)
+	e.PressAsync(context.Background(), "tab", "boost", out, out)
 	wait(t, kb.entered, "appui en cours")
 	done := make(chan struct{})
 	go func() { e.ReleaseAll("tab"); close(done) }()
@@ -319,8 +319,8 @@ func TestReleaseAllOnlyThisDevice(t *testing.T) {
 		"boost": {Keys: "LShift", Mode: ModeHold},
 	})
 	out, results := statusChan()
-	e.Press(context.Background(), "tab", "ping", true, out)
-	e.Press(context.Background(), "phone", "boost", true, out)
+	e.Press(context.Background(), "tab", "ping", out)
+	e.Press(context.Background(), "phone", "boost", out)
 	e.ReleaseAll("tab")
 	if len(g.calls) != 0 || len(results) != 0 {
 		t.Fatalf("jeu %v, réponses %d : rien n'était attendu", g.calls, len(results))
@@ -335,11 +335,11 @@ func TestOldSafetyTimerDoesNotReleaseNewPress(t *testing.T) {
 	kb := &fakeKB{foreground: true}
 	e := newEngineWith(t, &fakeGame{}, kb, Options{MaxKeyHold: time.Hour}, map[string]*Button{"boost": {Keys: "LShift", Mode: ModeHold}})
 	out, _ := statusChan()
-	e.Press(context.Background(), "tab", "boost", true, out)
+	e.Press(context.Background(), "tab", "boost", out)
 	old := e.pending[key("tab", "boost")]
 	e.Release("tab", "boost", out)
 	time.Sleep(time.Millisecond)
-	e.Press(context.Background(), "tab", "boost", true, out)
+	e.Press(context.Background(), "tab", "boost", out)
 	if e.claim(old) {
 		t.Fatal("un appui terminé ne peut pas être repris")
 	}
@@ -365,7 +365,7 @@ func TestManyDevicesInParallel(t *testing.T) {
 		wg.Go(func() {
 			dev := fmt.Sprint("dev", i)
 			for range 50 {
-				e.PressAsync(context.Background(), dev, n, true, func(Result) {}, func(Result) {})
+				e.PressAsync(context.Background(), dev, n, func(Result) {}, func(Result) {})
 				e.ReleaseAsync(dev, n, func(Result) {})
 			}
 			e.ReleaseAll(dev)

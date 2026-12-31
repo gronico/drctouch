@@ -11,8 +11,8 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `press` | `button`, `id` | Appui sur un bouton |
 | `release` | `button` | Doigt levé, ou appui terminé par la page : page changée ou masquée, liaison perdue (boutons `mode: hold` et protections). Renvoyé à la reconnexion pour les boutons protégés touchés avant la coupure. Sans lui, un appui long va à son terme. Sans effet si aucun appui n'est en cours |
 | `confirm` | `token`, `id` | Second appui d'un bouton `protect: confirm` |
-| `mode` | `name`, `on` | Allume ou éteint un automatisme du PC : `keepalive` (Keep Alive), `autoping` (ping radar toutes les 3 s). Appareils avec boutons seulement. Demandes rapprochées : la dernière l'emporte |
-| `audio` | `audio`, `id` | Réglage du son du PC (onglet Son), voir [Onglet Son](#onglet-son). Appareils avec boutons seulement |
+| `mode` | `name`, `on` | Allume ou éteint un automatisme du PC : `keepalive` (Keep Alive), `autoping` (ping radar toutes les 3 s). Demandes rapprochées : la dernière l'emporte |
+| `audio` | `audio`, `id` | Réglage du son du PC (onglet Son), voir [Onglet Son](#onglet-son) |
 | `ping` | `ts` | Mesure de latence, le serveur répond `pong` |
 | `latency` | `ts` | Latence mesurée (ms), affichée dans l'administration |
 
@@ -26,9 +26,10 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `delta` | `seq`, `time_ms`, `values` | Changements depuis le dernier envoi ; `null` = chemin disparu |
 | `event` | `event` | Événement dérivé (TAKEOFF, LANDING, GEAR_DEPLOYED, QUANTUM_ARRIVED, SHIELDS_DOWN...) |
 | `result` | `id`, `button`, `status`, `via`, `message`, `token` | Résultat d'un appui |
-| `mode` | `name`, `state` (`on`, `next`, `last`, `result`) | État d'un automatisme, à la connexion puis à chaque changement |
+| `mode` | `name`, `now` (heure du PC à l'envoi : la page en tire le temps qui reste, sans se fier à l'horloge de l'appareil), `state` (`on`, `next`, `last`, `result`, `retry` : le prochain geste est un nouvel essai après un refus ; `gesture` : bouton du dernier geste de Keep Alive) | État d'un automatisme, à la connexion puis à chaque changement |
 | `audio` | `state` | État du son du PC, aux appareils qui affichent l'onglet Son (`subscribe` avec `page: "son"`) : à l'ouverture de l'onglet puis à chaque changement |
 | `levels` | `levels` | Niveaux des vumètres de l'onglet Son, au plus à chaque envoi (`interval_ms`), quand ils changent |
+| `memory` | `game` | Mémoire vive du jeu en octets (0 : inconnue), aux appareils qui affichent DIVERS (`subscribe` avec `page: "divers"`) : à l'ouverture de la page puis à chaque changement, mesurée toutes les 5 s au plus |
 | `pong` | `ts` | Réponse au `ping` |
 
 `values` est un objet plat dont les clés sont des chemins pointés, par exemple `"vehicle.flight.instruments.speed": 53.2`.
@@ -48,7 +49,7 @@ Les boutons ajoutés pour la page Diagnostic s'appellent `sdk:<action>` (par exe
 
 ### Onglet Son
 
-L'onglet Son s'abonne avec `page: "son"` et `paths: ["audio"]` : il ne reçoit aucune valeur du jeu, seulement les messages `audio` et `levels`. Le PC ne lit les niveaux que tant qu'au moins un appareil affiche l'onglet.
+L'onglet Son s'abonne avec `page: "son"` et `paths: ["audio"]` : il ne reçoit du jeu que ce qui sert aux alertes, à la carte de saut quantique et aux bandeaux (`actor.state.location`, `actor.state.tracked_contract`, `actor.state.crime_stat`, `actor.state.uec_balance`), en plus des messages `audio` et `levels`. Le PC ne lit les niveaux et les lecteurs que tant qu'au moins un appareil affiche l'onglet.
 
 `state` :
 
@@ -58,7 +59,9 @@ L'onglet Son s'abonne avec `page: "son"` et `paths: ["audio"]` : il ne reçoit a
 | `outputs` | Sorties actives : `id`, `name` |
 | `output` | Sortie par défaut : `id`, `name`, `volume` (0 à 1), `muted` ; `null` sans sortie |
 | `input` | Micro par défaut, mêmes champs ; `null` sans micro |
-| `apps` | Applications, dans l'ordre d'affichage : `id` (nom de l'exe en minuscules, `systeme` pour les sons système), `name`, `volume` (le plus fort de ses flux), `muted` (tous ses flux coupés), `active` (en lecture), `sessions` (nombre de flux), `pinned` (dans `audio_priority`), `icon` (icône disponible sur `GET /api/son/icone/<id>`, PNG 64 × 64) |
+| `apps` | Applications, dans l'ordre d'affichage : `id` (nom de l'exe en minuscules, `systeme` pour les sons système), `name`, `volume` (le plus fort de ses flux), `muted` (tous ses flux coupés), `active` (en lecture), `sessions` (nombre de flux), `pinned` (dans `audio_priority`), `icon` (icône disponible sur `GET /api/son/icone/<id>`, PNG 64 × 64), `media` (lecteur de l'application, absent si Windows ne sait pas la piloter) |
+
+`media` : `title`, `artist`, `playing` (en lecture), `play`, `pause`, `next`, `previous` (actions acceptées en ce moment), `cover` (empreinte de la pochette, absente sans pochette ; image sur `GET /api/son/pochette/<id>?v=<cover>`).
 
 `levels` : `output`, `input` et `apps` (par `id`), en pourcentage entier.
 
@@ -71,8 +74,9 @@ Commandes (`audio` envoyé par l'appareil) :
 | `{"op":"volume","target":"app","app":"discord","value":0.3}` | Volume de tous les flux d'une application |
 | `{"op":"mute","target":"output","on":true}` | Muet (`output`, `input` ou `app` avec `app`) |
 | `{"op":"device","device":"<id>"}` | Sortie par défaut de Windows (console, multimédia et communications) |
+| `{"op":"media","app":"spotify","action":"next"}` | Action du lecteur d'une application : `play`, `pause`, `next` ou `previous` |
 
-Le PC met les commandes en file et ne garde que la dernière de chaque sorte (volume de Discord, muet de la sortie…) : en faisant glisser un curseur, seule la dernière valeur compte, dans l'ordre d'arrivée. Une commande illisible répond `result` avec `status: "ERROR"`, et un appareil en lecture seule `NOT_ALLOWED`. Un réglage refusé par Windows est noté dans le journal du PC ; l'état suivant montre la vraie valeur.
+Le PC met les commandes en file et ne garde que la dernière de chaque sorte (volume de Discord, muet de la sortie…) : en faisant glisser un curseur, seule la dernière valeur compte, dans l'ordre d'arrivée. Les actions `media` ne sont pas regroupées : deux appuis sur « suivant » passent deux morceaux. Une commande illisible répond `result` avec `status: "ERROR"`. Un réglage refusé par Windows est noté dans le journal du PC ; l'état suivant montre la vraie valeur.
 
 ## Statuts de `result`
 
@@ -86,7 +90,6 @@ Le PC met les commandes en file et ne garde que la dernière de chaque sorte (vo
 | `CONFIRM_EXPIRED` | Confirmation trop tardive |
 | `RELEASED` | Touche maintenue relâchée |
 | `DEBOUNCED` | Appui trop rapproché du précédent : moins de 200 ms, ou la durée de frappe plus 20 ms pour un bouton « touches seulement » |
-| `NOT_ALLOWED` | Appareil en lecture seule |
 | `NOT_FOREGROUND` | Star Citizen n'est pas au premier plan |
 | `UNAVAILABLE` | Ni action native ni touche possible |
 | `UNKNOWN_BUTTON` | Bouton absent de `actions.json` |

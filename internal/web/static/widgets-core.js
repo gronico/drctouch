@@ -75,6 +75,44 @@
   // Nom d'une arme sans son numéro ni ses soulignés : « KLWE_LaserRepeater_S3_12 ».
   const weaponName = (name) => (name || "").replace(/_\d+$/, "").replace(/_/g, " ");
 
+  // Modèle et sorte d'une arme, pour la liste de BORD. Le jeu donne un nom affiché (« CF-227 Badger Laser Repeater » : CF-227 BADGER,
+  // RÉPÉTEUR LASER) ou un code (« KLWE_LaserRepeater_S3_12 » : RÉPÉTEUR LASER S3, KLWE). Sorte inconnue : le nom seul.
+  const WEAPON_TYPES = { repeater: "RÉPÉTEUR", cannon: "CANON", gatling: "GATLING", scattergun: "DISPERSION" };
+  const WEAPON_DAMAGE = { laser: "LASER", ballistic: "BALIST", distortion: "DISTORSION", neutron: "NEUTRON", plasma: "PLASMA", tachyon: "TACHYON" };
+  const WEAPON_SORT = new RegExp(`^(${Object.keys(WEAPON_DAMAGE).join("|")})?(${Object.keys(WEAPON_TYPES).join("|")})$`);
+  function weaponSort(word) {
+    const m = WEAPON_SORT.exec(word.toLowerCase());
+    return m ? WEAPON_TYPES[m[2]] + (m[1] ? " " + WEAPON_DAMAGE[m[1]] : "") : "";
+  }
+  function weaponModel(raw) {
+    const name = String(raw || "").trim(), code = /^([A-Za-z0-9]+)_([A-Za-z]+)_(S\d+)(?:_\d+)?$/.exec(name), sort = code && weaponSort(code[2]);
+    if (sort) return { name: sort + " " + code[3], sort: code[1].toUpperCase() };
+    if (name.includes("_")) return { name: weaponName(name).toUpperCase(), sort: "" };
+    const words = name.split(/\s+/);
+    for (const n of [2, 1]) { // « Laser Repeater », puis « Repeater » seul
+      const found = words.length > n && weaponSort(words.slice(-n).join(""));
+      if (found) return { name: words.slice(0, -n).join(" ").toUpperCase(), sort: found };
+    }
+    return { name: name.toUpperCase(), sort: "" };
+  }
+
+  // Armes du groupe actif, par modèle, dans l'ordre du jeu. off : armes sans énergie, aucune n'est prête. Quatre lignes ; au-delà, deux
+  // colonnes, sans la sorte ; au-delà de huit modèles, la dernière ligne compte les autres. pips : false si trop d'armes pour les dessiner.
+  const RACK = { lines: 4, pips: [8, 3] };
+  function weaponRack(list, off) {
+    const models = new Map(), armed = (Array.isArray(list) ? list : []).filter((w) => w && w.contained_in_preset === true);
+    let ready = 0;
+    for (const w of armed) {
+      const m = weaponModel(w.name), id = m.name + "|" + m.sort, row = models.get(id) || { ...m, total: 0, ready: 0 }, ok = !off && w.ready_to_fire === true;
+      row.total++; row.ready += ok; ready += ok;
+      models.set(id, row);
+    }
+    const all = [...models.values()], columns = all.length > RACK.lines ? 2 : 1, room = RACK.lines * columns;
+    const rows = all.slice(0, all.length > room ? room - 1 : room).map((r) => ({ ...r, sort: columns > 1 ? "" : r.sort, pips: r.total <= RACK.pips[columns - 1] }));
+    if (all.length > room) rows.push({ more: all.length - rows.length });
+    return { total: armed.length, ready, columns, rows };
+  }
+
   // Voyage quantique : get(« state »), get(« eta_seconds »)… → { text, info }.
   function quantum(get) {
     const state = get("state"), eta = get("eta_seconds"), left = get("remaining_distance_m"), info = [];
@@ -108,24 +146,21 @@
   }
 
   // Chemins lus par une carte, pour l'abonnement et pour savoir quand la redessiner. Une zone
-  // (« panel ») ou une pile (« stack ») lit ceux de ses cartes.
+  // (« panel »), ou une pile (« stack ») lit ceux de ses cartes.
   function paths(w) {
     const out = new Set();
     const add = (p) => { if (p) out.add(p); };
     const walk = (x) => {
-      for (const k of ["path", "state_path", "max_path", "level", "name_path"]) add(x[k]);
+      for (const k of ["path", "state_path", "max_path", "level", "name_path", "clock_path"]) add(x[k]);
       if (setting(x.state_path)) add(setting(x.state_path).enabled);
       for (const i of x.items || []) add(i.path);
-      for (const s of x.strip || []) add(s.path);
-      for (const c of x.columns || []) add(c.state_path);
-      if (x.global) add(x.global.state_path);
       for (const k of x.widgets || []) walk(k);
     };
     walk(w);
     return [...out];
   }
 
-  const api = { ENUM_FR, EVENT_FR, enumText, level, isSentinel, measure, gauge, lampOn, buttonOn, weaponName, quantum, contract, place, setting, paths };
+  const api = { ENUM_FR, EVENT_FR, enumText, level, isSentinel, measure, gauge, lampOn, buttonOn, weaponName, weaponModel, weaponRack, quantum, contract, place, setting, paths };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.WidgetsCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

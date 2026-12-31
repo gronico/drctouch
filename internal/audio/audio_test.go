@@ -18,6 +18,7 @@ func TestParseCommand(t *testing.T) {
 		{`{"op":"volume","target":"output","app":"ignorée","value":0.333}`, Command{Op: "volume", Target: "output", Value: 0.33}},
 		{`{"op":"mute","target":"app","app":"chrome","on":true}`, Command{Op: "mute", Target: "app", App: "chrome", On: true}},
 		{`{"op":"device","device":"{0.0.0.00000000}.{abc}"}`, Command{Op: "device", Device: "{0.0.0.00000000}.{abc}"}},
+		{`{"op":"media","app":"spotify","action":"next"}`, Command{Op: "media", App: "spotify", Action: "next"}},
 	}
 	for _, c := range ok {
 		got, err := ParseCommand([]byte(c.in))
@@ -33,6 +34,9 @@ func TestParseCommand(t *testing.T) {
 		`{"op":"volume","target":"app","value":1}`,
 		`{"op":"mute","target":"app","app":"` + strings.Repeat("x", 201) + `"}`,
 		`{"op":"device"}`,
+		`{"op":"media","action":"next"}`,
+		`{"op":"media","app":"spotify"}`,
+		`{"op":"media","app":"spotify","action":"effacer"}`,
 	}
 	for _, in := range bad {
 		if _, err := ParseCommand([]byte(in)); err == nil {

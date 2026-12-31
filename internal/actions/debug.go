@@ -1,7 +1,5 @@
 package actions
 
-import "strings"
-
 // NativeAction est une action déclenchable du jeu : liste officielle de CIG
 // ou liste renvoyée par ListTriggerableActions.
 type NativeAction struct {
@@ -17,9 +15,6 @@ const DebugPrefix = "sdk:"
 // DebugButtonID renvoie l'identifiant du bouton Debug d'une action native.
 func DebugButtonID(action string) string { return DebugPrefix + action }
 
-// IsDebugButton dit si un identifiant est un bouton ajouté pour la page Diagnostic.
-func IsDebugButton(id string) bool { return strings.HasPrefix(id, DebugPrefix) }
-
 // riskyActions sont protégées dans la page Diagnostic même si actions.json ne
 // les déclare pas (ou les déclare sans protection) : on ne déclenche pas une
 // autodestruction d'un appui distrait en parcourant une longue liste.
@@ -27,13 +22,10 @@ var riskyActions = map[string]string{
 	"v_self_destruct":           ProtectConfirm,
 	"v_jettison_volatile_cargo": ProtectConfirm,
 	"v_eject":                   ProtectHold,
-	"v_emergency_exit":          ProtectHold,
 	"v_power_set_off":           ProtectHold,
 	"v_open_all_doors":          ProtectHold,
-	"v_toggle_all_doors":        ProtectHold,
 	"v_unlock_all_doors":        ProtectHold,
 	"v_unlock_all_ports":        ProtectHold,
-	"v_toggle_all_doorlocks":    ProtectHold,
 	"v_toggle_all_portlocks":    ProtectHold,
 }
 

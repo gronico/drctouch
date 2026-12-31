@@ -95,7 +95,7 @@ func TestAdminOnlyFromPC(t *testing.T) {
 func TestPairRevokeDisconnects(t *testing.T) {
 	s, cut := newServer(t)
 	admin := s.SetupHandler()
-	w := req(admin, "POST", "/admin/api/pairing", "127.0.0.1:5000", "localhost:8080", "cle", `{"role":"control"}`)
+	w := req(admin, "POST", "/admin/api/pairing", "127.0.0.1:5000", "localhost:8080", "cle", `{}`)
 	var p map[string]any
 	json.Unmarshal(w.Body.Bytes(), &p)
 	if p["pair_qr"] == nil || p["setup_qr"] == nil {
@@ -109,13 +109,10 @@ func TestPairRevokeDisconnects(t *testing.T) {
 		Device struct{ ID string } `json:"device"`
 	}
 	json.Unmarshal(w.Body.Bytes(), &r)
-	if w := req(admin, "POST", "/admin/api/devices/"+r.Device.ID+"/role", "127.0.0.1:5000", "localhost:8080", "cle", `{"role":"read"}`); w.Code != 200 {
-		t.Fatalf("rôle : %d", w.Code)
-	}
 	if w := req(admin, "POST", "/admin/api/devices/"+r.Device.ID+"/revoke", "127.0.0.1:5000", "localhost:8080", "cle", `{}`); w.Code != 200 {
 		t.Fatalf("révocation : %d", w.Code)
 	}
-	if len(*cut) != 2 || (*cut)[0] != r.Device.ID {
+	if len(*cut) != 1 || (*cut)[0] != r.Device.ID {
 		t.Fatalf("connexions coupées : %v", *cut)
 	}
 }
@@ -251,19 +248,6 @@ func TestShipModel(t *testing.T) {
 	}
 }
 
-// Le jeu ne donne que l'état allumé ou éteint des systèmes, pas leur niveau :
-// la page Énergie ne doit plus dessiner de jauges dans ses colonnes.
-func TestEnergyPanelHasNoGauges(t *testing.T) {
-	for _, f := range append(pageScripts(t), "style.css") {
-		if strings.Contains(pageFile(t, f), "pp-gauge") {
-			t.Errorf("%s : les jauges du panneau d'énergie doivent avoir disparu", f)
-		}
-	}
-	if !strings.Contains(pageFile(t, "power.js"), `cls: "pp-toggle"`) {
-		t.Error("le bouton ON / OFF de chaque colonne doit rester")
-	}
-}
-
 // Le bouton Keep Alive reste petit : pas toute la largeur de la carte, pas
 // plus haut qu'un bouton ordinaire.
 func TestKeepAliveButtonIsSmall(t *testing.T) {
@@ -287,7 +271,7 @@ func TestKeepAliveButtonIsSmall(t *testing.T) {
 
 // L'explication sous le bouton Keep Alive dit ce qu'il fait, en une phrase.
 func TestKeepAliveExplanation(t *testing.T) {
-	const want = "Active la lampe et accroupis le personnage au hasard toutes les 2 à 3 minutes."
+	const want = "Toutes les 2 à 3 minutes, au hasard : allume puis éteint la lampe, ou accroupit puis relève le personnage."
 	if !strings.Contains(pageFile(t, "widgets.js"), want) {
 		t.Errorf("l'explication du Keep Alive doit dire : %s", want)
 	}
@@ -333,7 +317,7 @@ func TestDebugTabServed(t *testing.T) {
 // il est allumé, bouton qui reste sombre).
 func TestCheckButtons(t *testing.T) {
 	js := pageFile(t, "buttons.js")
-	for _, want := range []string{`if (w.state_path && !w.cls) {`, `node.classList.add("check")`, `el("span", "sw")`, `setAttr(node, "aria-pressed", on)`} {
+	for _, want := range []string{`if (w.state_path) {`, `node.classList.add("check")`, `el("span", "sw")`, `setAttr(node, "aria-pressed", on)`} {
 		if !strings.Contains(js, want) {
 			t.Errorf("buttons.js : %s absent", want)
 		}

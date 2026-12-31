@@ -109,6 +109,7 @@ func (a *App) webDeps() web.Deps {
 	return web.Deps{
 		Deck:          deck,
 		AudioIcon:     a.Audio.Icon,
+		AudioCover:    a.Audio.Cover,
 		Ships:         &ships.Finder{Dir: filepath.Join(a.Config.Dir, "vaisseaux"), Offline: os.Getenv("DRCTOUCH_HORS_LIGNE") == "1"},
 		Registry:      a.Registry,
 		WS:            a.Hub,

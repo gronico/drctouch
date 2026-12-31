@@ -66,8 +66,8 @@ func TestWebIcons(t *testing.T) {
 	}
 }
 
-// Blason sans fond : en tête du rail, de l'appairage et des pages d'aide. Le hangar peint derrière
-// lui dans le logo est transparent, le blason ne l'est pas.
+// Blason à la pieuvre, sans fond : en tête du rail, de l'appairage et des pages d'aide. Tout est
+// transparent autour de lui, le blason ne l'est pas.
 func TestCrestHasNoBackground(t *testing.T) {
 	s, _ := newServer(t)
 	w := req(s.HTTPSHandler(), "GET", "/blason.png", "192.168.1.20:5000", "192.168.1.10:8443", "", "")
@@ -79,22 +79,22 @@ func TestCrestHasNoBackground(t *testing.T) {
 		t.Fatal(err)
 	}
 	size := img.Bounds().Size()
-	if size.Y != 348 || size.X != 263 {
-		t.Fatalf("blason.png : %d × %d, attendu 263 × 348 (scripts/icone)", size.X, size.Y)
+	if size.Y != 348 || size.X != 286 {
+		t.Fatalf("blason.png : %d × %d, attendu 286 × 348 (scripts/icone)", size.X, size.Y)
 	}
 	alpha := func(x, y int) uint32 { _, _, _, a := img.At(x, y).RGBA(); return a }
-	for _, p := range [][2]int{{0, 0}, {size.X - 1, 0}, {0, size.Y - 1}, {size.X - 1, size.Y - 1}, {12, 63}, {250, 63}, {12, 220}, {250, 220}} {
+	for _, p := range [][2]int{{0, 0}, {size.X - 1, 0}, {0, size.Y - 1}, {size.X - 1, size.Y - 1}, {143, 12}, {69, 324}, {219, 324}} {
 		if a := alpha(p[0], p[1]); a != 0 {
 			t.Errorf("fond en %v : opacité %d, attendu transparent", p, a)
 		}
 	}
-	for what, p := range map[string][2]int{"tête de mort": {131, 59}, "pieuvre": {90, 150}, "ruban": {131, 292}, "pointe de l'écu": {131, 335}} {
+	for what, p := range map[string][2]int{"tête de la pieuvre": {143, 84}, "tentacules": {143, 304}, "écu": {94, 170}, "pointe de l'écu": {143, 330}} {
 		if a := alpha(p[0], p[1]); a != 0xffff {
 			t.Errorf("%s en %v : opacité %d, attendu opaque", what, p, a)
 		}
 	}
 	css, _ := staticFS.ReadFile("static/style.css")
-	if n := strings.Count(string(css), `url("/blason.png") center / contain no-repeat`); n != 3 || strings.Contains(string(css), "/icon-") {
-		t.Errorf("style.css : blason sans fond attendu dans le rail, l'appairage et les pages d'aide (%d trouvés), sans autre icône", n)
+	if n := strings.Count(string(css), `url("/blason.png") center / contain no-repeat`); n != 4 || strings.Contains(string(css), "/icon-") {
+		t.Errorf("style.css : blason sans fond attendu dans le rail, l'appairage, les pages d'aide et le sélecteur de thème (%d trouvés), sans autre icône", n)
 	}
 }

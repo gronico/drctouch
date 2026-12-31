@@ -6,8 +6,9 @@ Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie locale officie
 
 - Un seul programme `DRCTouch.exe`, sans installation, sans dépendance.
 - HTTPS dès le départ, avec une autorité de certification locale propre à ton PC.
-- Plusieurs appareils en même temps, chacun sur sa page (pages du Deck, vaisseau, diagnostic). Un appareil lent ne ralentit jamais les autres.
-- Onglet Son : le mélangeur de volume du PC sur la tablette (sortie, micro, volume et muet de chaque application, Star Citizen et Discord en premier, choix de la sortie, vumètres).
+- Plusieurs appareils en même temps, chacun sur sa page (pages du Deck, diagnostic, son). Un appareil lent ne ralentit jamais les autres.
+- Onglet Son : le mélangeur de volume du PC sur la tablette (sortie, micro, volume et muet de chaque application, Star Citizen et Discord en premier, choix de la sortie, vumètres), avec le morceau en cours et les boutons de lecture des applications que Windows sait piloter (Spotify, Deezer, navigateurs…).
+- Alertes du vaisseau en plein écran et à voix haute (missile, collision, coque, boucliers), carte de saut quantique.
 - Liste blanche des boutons : la page n'envoie qu'un identifiant de bouton, jamais une touche ou une action libre.
 - Protections : appui long ou double confirmation pour les actions dangereuses (autodestruction, éjection, extinction...).
 
@@ -16,7 +17,7 @@ Un petit serveur tourne sur le PC de jeu. Il lit la télémétrie locale officie
 1. Lance `DRCTouch.exe` sur le PC de jeu. Il se met dans la zone de notification (icône du blason, près de l'horloge), sans fenêtre ; la première fois, la page d'administration s'ouvre dans le navigateur du PC. Ensuite, clic droit sur l'icône : **Admin**, **Logs** (journal en direct), sous-menus **Tablettes** (appairer, connecter, copier l'adresse), **Ouvrir**, **Système** (démarrer avec Windows, prévenir quand le jeu se déconnecte, journal détaillé, redémarrer, mode démo, mise à jour) et **Quitter**, en mode sombre ou clair comme Windows (voir le [guide](docs/guide.md#menu-clic-droit)).
 2. Si Windows demande l'autorisation du pare-feu, accepte pour les **réseaux privés** (ports 8080 et 8443).
 3. Active la télémétrie dans le jeu : **Options › Comms, FOIP, VR & Head Tracking**, tout en bas, mets **Game Telemetry** et **Game Telemetry Actions** sur **Oui**. Laisse **Local Services Access** sur **Local Only** : DRCTouch tourne sur le même PC et n'a pas besoin d'autre chose. Tu peux aussi cliquer dans l'administration sur **Activer la télémétrie dans USER.cfg**, qui fait la même chose (avec une copie de sauvegarde). La phrase secrète est lue toute seule (USER.cfg puis profil du jeu), et relue si tu la régénères ; tu peux aussi la coller à la main.
-4. Clique sur **Appareil avec boutons** (ou **lecture seule**). Deux QR codes apparaissent. Sur la tablette, scanne le premier pour installer le certificat (une seule fois par appareil), puis le second pour appairer l'appareil (ou tape le code à 6 chiffres, valable 2 minutes).
+4. Clique sur **Appairer un appareil**. Deux QR codes apparaissent. Sur la tablette, scanne le premier pour installer le certificat (une seule fois par appareil), puis le second pour appairer l'appareil (ou tape le code à 6 chiffres, valable 2 minutes).
 5. C'est prêt. Le Deck s'ouvre et change de page selon ta place dans le jeu (la pastille **Jeu connecté** coupe ou rallume ce changement), ou tu choisis la page à la main.
 
 Pour essayer sans le jeu : `DRCTouch.exe -fake` démarre un faux jeu intégré qui simule un vol.
@@ -43,7 +44,7 @@ Pour essayer sans le jeu : `DRCTouch.exe -fake` démarre un faux jeu intégré q
 | `actions.json` | Les boutons autorisés et ce qu'ils font |
 | `layout.json` | Les pages et leurs widgets |
 | `deck.json` | Les modèles, pages et touches de l'onglet Deck (repris de StarDeck) |
-| `devices.json` | Appareils appairés (jetons stockés hachés) |
+| `devices.json` | Appareils appairés (jetons stockés hachés) et thème choisi sur chacun |
 | `tls\ca.crt`, `tls\ca-key.bin` | Autorité de certification locale (clé chiffrée avec DPAPI) |
 | `actions-du-jeu.json` | Actions natives que le jeu accepte, relues à chaque connexion |
 | `journal-actions.jsonl` | Journal de toutes les actions déclenchées |
@@ -75,11 +76,11 @@ scripts/build.sh            # écrit dist/DRCTouch.exe, version lue dans VERSION
 
 Sous Windows, `scripts\build.ps1` fait la même chose en PowerShell.
 
-L'icône de l'exe (blason « Dark Red Crew », `assets/icone/logo-dark-red-crew.png`) est liée par `go build` depuis `cmd/drctouch/rsrc_windows_amd64.syso`, committé : rien à installer. Pour la refaire après un changement du logo, des recadrages ou du contour du blason (`scripts/icone/detourage.go`) : `go run ./scripts/icone` (écrit aussi `assets/icone/drctouch.ico`, deux aperçus et les icônes du site web dans `internal/web/static`, dont le blason sans fond de la page). Installation des outils et commandes de test sur le PC : voir [Tests, en local sur le PC Windows](docs/tests.md#en-local-sur-le-pc-windows).
+L'icône de l'exe (blason « Dark Red Crew » à la pieuvre, `assets/icone`) est liée par `go build` depuis `cmd/drctouch/rsrc_windows_amd64.syso`, committé : rien à installer. Pour la refaire après un changement de `blason-pieuvre.png`, `icone-pieuvre.png` ou `icone-pieuvre-petite.png` : `go run ./scripts/icone` (écrit aussi `assets/icone/drctouch.ico`, deux aperçus et les icônes du site web dans `internal/web/static`, dont le blason sans fond de la page). Installation des outils et commandes de test sur le PC : voir [Tests, en local sur le PC Windows](docs/tests.md#en-local-sur-le-pc-windows).
 
 ## Projet indépendant
 
-DRCTouch est un projet indépendant, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Il utilise l'interface de télémétrie que CIG publie pour les applications compagnons et le matériel. Le schéma `.proto` intégré vient du SDK officiel 5.0.4, sous la licence « Star Citizen Developer Terms » (voir `internal/schema/proto/`). Les profils de l'onglet Deck (`deck.json`, produit par `scripts/import-stardeck.py`) sont adaptés du plugin open source Telemetry StarDeck de CIG (`cig-oss/sc-stardeck-plugin`, même licence), sans ses polices ; ses icônes (`internal/web/static/sc-icons/`, icônes de l'interface du jeu et emblème de StarDeck) sont © Cloud Imperium Games, sous leur propre licence (`sc-icons/LICENSE.md`), qui permet de les utiliser gratuitement dans un logiciel lié à Star Citizen ; DRCTouch n'est pas StarDeck et n'est pas affilié à ce projet. Les données du jeu restent sur ton réseau local et ne sont envoyées nulle part ailleurs. Chaque action part d'un appui de ta part : DRCTouch ne déclenche jamais rien tout seul.
+DRCTouch est un projet indépendant, ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games. Il utilise l'interface de télémétrie que CIG publie pour les applications compagnons et le matériel. Le schéma `.proto` intégré vient du SDK officiel 5.0.4, sous la licence « Star Citizen Developer Terms » (voir `internal/schema/proto/`). Les profils de l'onglet Deck (`deck.json`, produit par `scripts/import-stardeck.py`) sont adaptés du plugin open source Telemetry StarDeck de CIG (`cig-oss/sc-stardeck-plugin`, même licence), sans ses polices ; ses icônes (`internal/web/static/sc-icons/`, icônes de l'interface du jeu et emblème de StarDeck) sont © Cloud Imperium Games, sous leur propre licence (`sc-icons/LICENSE.md`), qui permet de les utiliser gratuitement dans un logiciel lié à Star Citizen ; DRCTouch n'est pas StarDeck et n'est pas affilié à ce projet. Les polices des thèmes de constructeurs (`internal/web/static/polices/`) sont des polices libres sous licence SIL Open Font License 1.1, chacune avec son texte de licence ; ce ne sont pas celles du jeu. Les données du jeu restent sur ton réseau local et ne sont envoyées nulle part ailleurs. Chaque action part d'un appui de ta part : DRCTouch ne déclenche jamais rien tout seul.
 
 ## Limites connues
 

@@ -7,7 +7,9 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const W = require("../../internal/web/static/widgets-core.js");
 const { under } = require("../../internal/web/static/values-core.js");
-const layout = JSON.parse(readFileSync(new URL("../../internal/config/defaults/layout.json", import.meta.url), "utf8"));
+const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+// La disposition livrée, et une d'essai qui garde les cartes qu'elle n'a plus (vaisseau, jauges, contrat…).
+const shipped = json("../../internal/config/defaults/layout.json"), trial = json("../aide/layout-cartes.json");
 const m = (v, w = {}) => { const r = W.measure(v, w); return [r.text, r.unit, r.level]; };
 // Lecture d'un groupe : get("eta_seconds")…
 const from = (o) => (k) => o[k];
@@ -84,6 +86,28 @@ test("voyant et bouton à état", () => {
   assert.equal(W.buttonOn("DEPLOYING", { on: ["DEPLOYED", "DEPLOYING"] }), true);
 });
 
+test("armes : modèle et sorte, d'après le nom affiché ou le code", () => {
+  for (const [raw, name, sort] of [
+    ["CF-227 Badger Laser Repeater", "CF-227 BADGER", "RÉPÉTEUR LASER"], ["X Ballistic Gatling", "X", "GATLING BALIST"], ["X Y Distortion Scattergun", "X Y", "DISPERSION DISTORSION"], ["X Cannon", "X", "CANON"],
+    ["Laser Repeater", "LASER", "RÉPÉTEUR"], ["Cannon", "CANNON", ""], ["X Mass Driver", "X MASS DRIVER", ""],
+    ["KLWE_LaserRepeater_S3_12", "RÉPÉTEUR LASER S3", "KLWE"], ["BEHR_LaserCannon_S2", "CANON LASER S2", "BEHR"], ["ABCD_Gatling_S4_1", "GATLING S4", "ABCD"], ["ABCD_MassDriver_S4_1", "ABCD MASSDRIVER S4", ""], [undefined, "", ""],
+  ]) assert.deepEqual(W.weaponModel(raw), { name, sort }, String(raw));
+});
+
+test("armes du groupe actif : comptées par modèle, dans l'ordre du jeu ; une ou deux colonnes, le reste compté", () => {
+  const gun = (name, ready_to_fire = true, contained_in_preset = true) => ({ name, ready_to_fire, contained_in_preset });
+  const rack = W.weaponRack([gun("B_LaserCannon_S1_1"), gun("A_LaserCannon_S1_1", false), gun("B_LaserCannon_S1_2", false), gun("C_LaserCannon_S1_1", true, false), {}, null]);
+  assert.deepEqual([rack.total, rack.ready, rack.columns], [3, 1, 1]);
+  assert.deepEqual(rack.rows, [{ name: "CANON LASER S1", sort: "B", total: 2, ready: 1, pips: true }, { name: "CANON LASER S1", sort: "A", total: 1, ready: 0, pips: true }]);
+  const many = (n) => W.weaponRack(Array.from({ length: n }, (_, i) => gun(`Arme ${i} Laser Cannon`)));
+  assert.deepEqual([4, 5, 8, 9, 12].map((n) => { const r = many(n); return [r.columns, r.rows.length, r.rows.at(-1).more, r.rows[0].sort]; }),
+    [[1, 4, undefined, "CANON LASER"], [2, 5, undefined, ""], [2, 8, undefined, ""], [2, 8, 2, ""], [2, 8, 5, ""]]);
+  assert.equal(W.weaponRack(Array(9).fill(gun("X Laser Cannon"))).rows[0].pips, false, "trop d'armes : le compte écrit");
+  assert.deepEqual(W.weaponRack(["A", "B", "C", "D", "E", "A", "A", "A", "B", "B"].map((n) => gun(n + " Laser Cannon"))).rows.map((r) => r.pips), [false, true, true, true, true], "deux colonnes : trois munitions au plus");
+  const off = W.weaponRack([gun("X Laser Cannon")], true); assert.deepEqual([off.total, off.ready, off.rows[0].ready], [1, 0, 0]);
+  for (const none of [undefined, [], [gun("X", true, false)]]) assert.deepEqual(W.weaponRack(none), { total: 0, ready: 0, columns: 1, rows: [] });
+});
+
 test("textes : énumérations, armes, position", () => {
   assert.equal(W.enumText("SEATED"), "Assis");
   assert.equal(W.enumText("INCONNU_DU_JEU"), "INCONNU_DU_JEU");
@@ -119,24 +143,25 @@ test("chemins d'une carte : les siens, ses lignes, ses cartes, et « enabled »"
   assert.deepEqual(W.paths({ type: "gauge", path: "a.cur", max_path: "a.max" }), ["a.cur", "a.max"]);
   assert.deepEqual(W.paths({ type: "button", button: "esp", state_path: "v.s.ifcs_esp.active" }), ["v.s.ifcs_esp.active", "v.s.ifcs_esp.enabled"]);
   assert.deepEqual(W.paths({ type: "stack", widgets: [{ path: "a" }, { type: "panel", widgets: [{ path: "b", items: [{ path: "c" }, { label: "sans chemin" }] }, { path: "a" }] }] }), ["a", "b", "c"]);
-  assert.deepEqual(W.paths({ type: "power_panel", strip: [{ path: "s" }], columns: [{ state_path: "c" }], global: { state_path: "g" } }), ["s", "c", "g"]);
   assert.deepEqual(W.paths({ type: "events" }), []);
 });
 
 // Les chemins servent à l'abonnement et au dessin : un chemin lu mais pas annoncé ne se mettrait
 // jamais à jour. On note tout ce que lisent les cartes de layout.json, et on le compare.
-test("layout.json : aucun chemin lu sans être annoncé", () => {
+test("cartes de la disposition livrée et de celle d'essai : aucun chemin lu sans être annoncé", () => {
   const each = (ws, f) => { for (const w of ws || []) { f(w); each(w.widgets, f); } };
-  let read = 0;
-  for (const page of layout.pages) each(page.widgets, (w) => {
-    const needs = W.paths(w), used = [];
-    const get = (k) => { used.push(`${w.path}.${k}`); return "x"; };
-    if (w.type === "quantum") W.quantum((k) => (k === "state" ? (get(k), "ALIGNING") : (get(k), 1)));
-    if (w.type === "contract") W.contract((k) => { used.push(`${w.path}.details.${k}`); return 1; });
-    if (w.type === "location") get("hierarchy"), get("jurisdiction.display_name");
-    if (W.setting(w.state_path)) used.push(W.setting(w.state_path).enabled);
-    for (const p of [w.path, w.state_path, w.max_path, w.level, w.name_path]) if (p) used.push(p);
-    for (const p of used) { read++; assert.ok(needs.some((n) => under(p, n)), `${page.id}, ${w.type} « ${w.label || w.button} » lit ${p}`); }
-  });
-  assert.ok(read > 50, `trop peu de lectures vues : ${read}`);
+  for (const [layout, want] of [[shipped, 2], [trial, 32]]) {
+    let read = 0;
+    for (const page of layout.pages) each(page.widgets, (w) => {
+      const needs = W.paths(w), used = [];
+      const get = (k) => { used.push(`${w.path}.${k}`); return "x"; };
+      if (w.type === "quantum") W.quantum((k) => (k === "state" ? (get(k), "ALIGNING") : (get(k), 1)));
+      if (w.type === "contract") W.contract((k) => { used.push(`${w.path}.details.${k}`); return 1; });
+      if (w.type === "location") get("hierarchy"), get("jurisdiction.display_name");
+      if (W.setting(w.state_path)) used.push(W.setting(w.state_path).enabled);
+      for (const p of [w.path, w.state_path, w.max_path, w.level, w.name_path]) if (p) used.push(p);
+      for (const p of used) { read++; assert.ok(needs.some((n) => under(p, n)), `${page.id}, ${w.type} « ${w.label || w.button} » lit ${p}`); }
+    });
+    assert.equal(read, want, "lectures vues");
+  }
 });

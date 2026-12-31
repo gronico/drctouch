@@ -10,21 +10,6 @@
   const NO_DATA = "—";
   const UNKNOWN = "INCONNU";
 
-  // ---------- Présence ----------
-
-  // Ensemble des préfixes présents dans l'état : « vehicle », « vehicle.flight »…
-  // Le jeu omet les valeurs nulles ou fausses : une valeur absente vaut zéro
-  // si son groupe est là, et « pas de donnée » si le groupe manque (hors du
-  // vaisseau, pas de « vehicle »).
-  function presence(values) {
-    const set = new Set();
-    for (const k of Object.keys(values)) {
-      let i = k.indexOf(".");
-      while (i > 0) { set.add(k.slice(0, i)); i = k.indexOf(".", i + 1); }
-      set.add(k);
-    }
-    return set;
-  }
   const parentOf = (p) => p.slice(0, Math.max(0, p.lastIndexOf(".")));
 
   // ---------- Lecture ----------
@@ -97,11 +82,6 @@
         const s = String(vals["weapons.preset_name"] || "").trim();
         return s ? { t: "str", v: s } : null;
       }
-      case "AllPowerOn": {
-        if (!ctx.present.has("vehicle.power")) return null;
-        const all = ["powerplants", "engines", "weapons", "coolers", "life_support", "gravity_generators", "sensors", "shield_generators", "shield_emitters"];
-        return { t: "bool", v: all.every((k) => vals["vehicle.power." + k] === true) };
-      }
       case "LocationLocal":
       case "LocationSystem": {
         const h = vals["actor.state.location.hierarchy"];
@@ -120,13 +100,14 @@
   // Préfixes d'abonnement nécessaires à un champ.
   function needs(field) {
     if (!field) return [];
+    // Le jeu omet un booléen faux : sans son groupe, « faux » se confondrait avec « pas de donnée ».
+    if (field.path && field.kind === "Bool" && parentOf(field.path).includes(".")) return [parentOf(field.path)];
     if (field.path) return [field.path];
     const x = field.extract || "";
     if (x.startsWith("ShieldFace")) return ["vehicle.shields.faces"];
     if (x.startsWith("Countermeasure")) return ["weapons.countermeasures"];
     if (x.includes("WeaponCount")) return ["weapons.weapons"];
     if (x === "ActivePresetName") return ["weapons.preset_name"];
-    if (x === "AllPowerOn") return ["vehicle.power"];
     if (x.startsWith("Location")) return ["actor.state.location"];
     const m = /^FirstPresent\(([\w.]+),\s*([\w.]+)\)$/.exec(x);
     if (m) return [m[1], m[2]];
@@ -293,6 +274,16 @@
     return s;
   }
 
+  // État d'une action sans champ à elle, pour son interrupteur à bascule : RAVITAIL allumé dans ce mode ; HUD AVANCÉ, réglé
+  // à part par le jeu en SCM et en NAV : celui du mode maître en cours.
+  const ACTION_STATE = {
+    v_set_refuel_mode: { needs: ["actor.state.operator_mode"], state: ({ values }) => { const m = values["actor.state.operator_mode"]; return m ? (m === "REFUEL" ? "on" : "off") : "unknown"; } },
+    v_flight_advanced_hud_toggle: { needs: ["vehicle.master_mode", "vehicle.flight.settings"], state: (ctx) => {
+      const path = "vehicle.flight.settings.advanced_hud_enabled_" + (ctx.values["vehicle.master_mode.current"] === "NAVIGATION" ? "nav" : "scm");
+      return toggleState({}, read({ path, kind: "Bool" }, ctx));
+    } },
+  };
+
   // Voyant (annonciateur) : off, nominal, minor, major ; flash pour les états clignotants.
   function annunciator(raw) {
     const v = raw && raw.t === "enum" ? raw.v : "UNSPECIFIED";
@@ -301,6 +292,54 @@
       MINOR_FLASHING: { lamp: "minor", flash: true }, MINOR_ON: { lamp: "minor", flash: false },
       MAJOR_FLASHING: { lamp: "major", flash: true }, MAJOR_ON: { lamp: "major", flash: false },
     }[v] || { lamp: "unknown", flash: false };
+  }
+
+  // Nom d'un voyant dans le bloc de PILOTE : celui du cockpit (PWR, WPN, QTM…), tiré de son chemin.
+  function lampName(field) {
+    const id = String((field && field.path) || "").split(".").pop();
+    return id === "qdrv" ? "QTM" : id.toUpperCase();
+  }
+  // État d'un voyant en toutes lettres, pour le nom accessible.
+  const LAMP_FR = { off: "éteint", nominal: "normal", minor: "à surveiller", major: "grave", unknown: "pas de donnée" };
+
+  // Places de la grille : les touches larges (« w » cases, bloc de voyants), par place, et les places
+  // qu'elles couvrent. Coupées au bord de la grille ; une touche de la zone Mode OP a toujours une case.
+  function wideKeys(keys, columns, zone) {
+    const span = new Map(), tall = new Map(), covered = new Set();
+    for (const k of keys) {
+      const n = Math.min(Math.floor(Number(k.w)) || 1, columns - k.x), h = Math.max(1, Math.floor(Number(k.h)) || 1);
+      if ((n < 2 && h < 2) || zone.has(placeOf(k))) continue;
+      if (n > 1) span.set(placeOf(k), n);
+      if (h > 1) tall.set(placeOf(k), h);
+      for (let j = 0; j < h; j++) for (let i = 0; i < n; i++) if (i || j) covered.add(placeOf({ x: k.x + i, y: k.y + j }));
+    }
+    return { span, tall, covered };
+  }
+
+  // Boucliers par face (vehicle.shields.faces : avant, arrière, gauche, droite), chacune de 0 à 1 ou null. Deux faces : avant et
+  // arrière ; une seule : le même niveau tout autour.
+  const FACES = ["front", "back", "left", "right"];
+  function shieldFaces(list) {
+    const v = (Array.isArray(list) ? list : []).slice(0, 4).map((x) => (typeof x === "number" && Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : null));
+    return { count: v.length, ...Object.fromEntries(FACES.map((f, i) => [f, v.length === 1 ? v[0] : v[i] ?? null])) };
+  }
+  // Niveau d'un bouclier, écrit : le jeu s'arrête à 1, même renforcé au-delà ; « MAX » donc, sauf avec un seul bouclier, où rien ne se répartit.
+  function shieldText(v, count) {
+    if (v === null) return NO_DATA;
+    const p = Math.round(v * 100);
+    return p >= 100 && count > 1 ? "MAX" : p + "%";
+  }
+  // Un arc se vide de ses deux bouts vers son milieu : « stroke-dasharray » et « stroke-dashoffset » d'un tracé long de 100. Presque vide, il
+  // reste une petite barre au centre ; clair, puis orange sous 70 %, rouge sous 25 %.
+  function shieldArc(v) {
+    if (!v) return { dash: "0 200", offset: -50, level: v === 0 ? "danger" : "" };
+    const p = Math.max(3, Math.round(v * 1000) / 10);
+    return { dash: `${p} 200`, offset: +((p - 100) / 2).toFixed(2), level: Math.round(v * 100) < 25 ? "danger" : Math.round(v * 100) < 70 ? "warning" : "" };
+  }
+  // Contre-mesures restantes (weapons.countermeasures) : leurres et bruit, null si le jeu ne les donne pas.
+  function countermeasures(list) {
+    const left = (type) => { const c = (Array.isArray(list) ? list : []).filter((x) => x && String(x.type).endsWith(type) && Number.isFinite(x.amount)); return c.length ? c.reduce((n, x) => n + x.amount, 0) : null; };
+    return { decoy: left("DECOY"), noise: left("NOISE") };
   }
 
   // ---------- Place du joueur (context.rs) ----------
@@ -331,6 +370,8 @@
   // Suit la place du joueur avec les délais de StarDeck : une nouvelle place
   // n'est retenue qu'après switch_ms (1 s), ou altitude_ms (3 s) pour un
   // passage atmosphère ↔ espace sans changement de siège.
+  // published suit tout, mode opérateur compris (zone Mode OP). seated ne change qu'avec une vraie nouvelle
+  // place : c'est elle qui choisit la page.
   class Tracker {
     constructor(rules) {
       this.rules = rules || {};
@@ -338,24 +379,38 @@
       this.pending = null;
       this.lastVehicle = null;
       this.first = true;
+      this.seated = this.published;
     }
-    // Renvoie true quand la place retenue change.
+    // Nouvelle place : à pied, EVA, ou un autre siège. Pas le mode opérateur, ni un siège ou une place vide,
+    // ni l'atmosphère (sauf si deck.json donne une page à l'espace).
+    moved(p) {
+      const old = this.seated, veh = (x) => x.regime.startsWith("vehicle_");
+      if (p.regime === "unknown") return false;
+      if (!veh(p) || !veh(old)) return p.regime !== old.regime;
+      return (p.seat !== null && p.seat !== old.seat) || (p.regime !== old.regime && named(this.rules.space) !== null);
+    }
+    retain(p) {
+      this.published = p;
+      this.pending = null;
+      const moved = this.moved(p);
+      if (moved) this.seated = p;
+      return moved;
+    }
+    // Renvoie true quand la place change.
     observe(values, now, hasUnder) {
       const p = place(values, this.lastVehicle, hasUnder);
       if (p.regime.startsWith("vehicle_")) this.lastVehicle = p.regime;
       else if (p.regime === "on_foot" || p.regime === "eva") this.lastVehicle = null;
       const same = (a, b) => a.regime === b.regime && a.seat === b.seat && a.operator === b.operator;
       // Première trame : la place est retenue tout de suite (pas d'attente à l'ouverture).
-      if (this.first && p.regime !== "unknown") { this.first = false; this.published = p; return true; }
+      if (this.first && p.regime !== "unknown") { this.first = false; return this.retain(p); }
       if (same(p, this.published)) { this.pending = null; return false; }
       if (!this.pending || !same(this.pending.place, p)) this.pending = { place: p, since: now };
       const crosses = this.published.regime.startsWith("vehicle_") && p.regime.startsWith("vehicle_") && p.regime !== this.published.regime;
       const sameSeat = p.seat === this.published.seat && p.operator === this.published.operator;
       const wait = crosses && sameSeat ? (this.rules.altitude_ms ?? 3000) : crosses ? Math.max(this.rules.altitude_ms ?? 3000, this.rules.switch_ms ?? 1000) : (this.rules.switch_ms ?? 1000);
       if (now - this.pending.since < wait) return false;
-      this.published = p;
-      this.pending = null;
-      return true;
+      return this.retain(p);
     }
   }
 
@@ -418,30 +473,158 @@
 
   // Texte d'une touche : la police baisse jusqu'à 8 pour tenir dans la largeur ; plus long encore,
   // le texte est coupé avec « … » au lieu de déborder. Un caractère gras fait 0,62 fois la police.
-  function fitText(t, base, width) {
-    const text = String(t === null || t === undefined ? "" : t), chars = [...text], CHAR = 0.62, MIN = 8;
+  // min : une autre limite que 8, pour un nom à lire en entier dans peu de place. look : la police d'un habillage (deck-svg.js) ; scale règle la taille, em(texte) donne la vraie largeur, police 1.
+  function fitText(t, base, width, look, min) {
+    const text = String(t === null || t === undefined ? "" : t), chars = [...text], CHAR = 0.62, MIN = min || 8;
+    if (look) {
+      const big = base * look.scale, size = Math.round(Math.min(big, Math.max(Math.min(MIN - 1, big), width / Math.max(look.em(text), 0.01))) * 10) / 10;
+      let cut = chars.length, shown = text;
+      while (cut > 1 && look.em(shown) * size > width + 0.5) shown = chars.slice(0, --cut).join("").trimEnd() + "…";
+      return { text: shown, size };
+    }
     if (chars.length * base * CHAR <= width) return { text, size: base };
     const size = Math.max(MIN, Math.floor(width / (chars.length * CHAR))), room = Math.floor(width / (size * CHAR));
     return { text: chars.length > room ? chars.slice(0, Math.max(1, room - 1)).join("").trimEnd() + "…" : text, size };
   }
 
-  // Molettes d'un modèle : null sans molettes ; knobs = boutons de molette (◀ ● ▶)
-  // dessinés sous les bandes tactiles ; strip = hauteur des bandes, en touches.
-  // Le + XL n'a que ses bandes tactiles : elles prennent la place des boutons.
-  function dialLayout(m) {
-    if (!m || !m.encoders) return null;
-    const knobs = m.id !== "plus-xl";
-    return { knobs, strip: knobs ? 1.35 : 1.92 };
+  // Ancien identifiant d'un modèle : encore dans un deck.json personnalisé ou le choix gardé par un appareil.
+  const modelId = (id) => (id === "plus-xl" ? "tablette" : id);
+  // DRCTouch livre deux modèles et choisit d'après l'appareil (modelFor). Seul un deck.json
+  // personnalisé en a d'autres : le choix du modèle s'affiche alors.
+  const ownModels = (decks) => decks.some((d) => d.id !== "tablette" && d.id !== "mobile");
+  // Modèle choisi sur cet appareil, réenregistré sous son nouvel identifiant ; "" : automatique.
+  // Sans modèle personnalisé, un ancien choix ne compte plus : il est effacé.
+  function savedModel(decks, storage, key) {
+    const old = storage.getItem(key) || "", id = modelId(old);
+    if (!ownModels(decks)) { if (old) storage.removeItem(key); return ""; }
+    if (id !== old) storage.setItem(key, id);
+    return id;
   }
 
+  // Logo d'un habillage : dans les deux premières cases vides voisines du haut de PILOTE, sur une grille large ; null : aucune place.
+  function logoPlace(page, columns, isEmpty) {
+    if (page.name !== "Flight" || columns < 8) return null;
+    for (let x = 0; x + 1 < columns; x++) if (isEmpty(x, 0) && isEmpty(x + 1, 0)) return { x, high: isEmpty(x, 1) && isEmpty(x + 1, 1) };
+    return null;
+  }
+
+  // Zone Mode OP : les places d'une page dont les touches changent avec le mode opérateur du jeu.
+  // « modes » donne les touches de ces places pour chaque mode (MINING, SALVAGE, SCANNING). Une place
+  // que le mode ne cite pas, un mode absent de « modes » ou inconnu : la touche de la page (« keys »).
+  const placeOf = (k) => k.x + "," + k.y;
+  const zoneMode = (page, operator) => (operator && Object.prototype.hasOwnProperty.call(page.modes || {}, operator) ? operator : "");
+  function modeKeys(page, operator) {
+    const mode = zoneMode(page, operator);
+    if (!mode) return page.keys;
+    const at = new Set(page.modes[mode].map(placeOf));
+    return [...page.keys.filter((k) => !at.has(placeOf(k))), ...page.modes[mode]];
+  }
+  // Toutes les touches d'une page, affichées ou non : celles des modes, et celles d'un bloc MODE OP (ses « keys » et « modes »).
+  const pageKeys = (page) => [...(page.keys || []), ...Object.values(page.modes || {}).flat()].flatMap((k) => (k.modes ? [k, ...pageKeys(k)] : [k]));
+  const zonePlaces = (page) => new Set(Object.values(page.modes || {}).flat().map(placeOf));
+
+  // Dernière rangée qui a une touche, plus une.
+  const keyRows = (page) => Math.max(1, ...page.keys.map((k) => k.y + (k.h || 1)));
+  // Rangées dessinées : celles de la grille ; sous les touches d'une page à cartes (« cards » : DIVERS), les cartes prennent la suite.
+  const gridRows = (m, page) => (page.cards ? keyRows(page) : pageGrid(m, page).rows);
+  // Touches d'un groupe (« groups » d'une page : les émotes d'À PIED), posées à la suite sous celles de la page.
+  function groupKeys(page, columns, group) {
+    const top = keyRows(page);
+    return group.keys.map((k, i) => ({ ...k, x: i % columns, y: top + Math.floor(i / columns) }));
+  }
+
+  // Onglets du bloc MODE OP (BORD, Tablette) : le mode du jeu et sa commande directe. MISSILES n'en a pas.
+  const MODE_TABS = [
+    { mode: "FLIGHT", action: "v_set_flight_mode" }, { mode: "COMBAT", action: "v_set_guns_mode" },
+    { mode: "MISSILE", label: "MISSILES", glyph: "5-modes/missiles_mode__missile_bomb.svg" }, { mode: "SCANNING", action: "v_set_scan_mode" },
+    { mode: "MINING", action: "v_set_mining_mode" }, { mode: "SALVAGE", action: "v_set_salvage_mode" },
+    { mode: "QUANTUM_NAVIGATION", action: "v_set_quantum_mode" }, { mode: "REFUEL", action: "v_set_refuel_mode" },
+  ];
+  // Choix d'un onglet. MISSILES : CANONS, puis « mode suivant » une seule fois, quand le jeu annonce CANONS (ms au plus).
+  // press(action) envoie ce second appui ; clock : set, clear. step : "guns" (CANONS demandé) ou "next" (mode suivant demandé).
+  class ModeJump {
+    constructor(press, clock, ms = 1000) { Object.assign(this, { press, clock, ms, mode: null, step: "", timer: 0 }); }
+    wait(step) { this.stop(); this.step = step; this.timer = this.clock.set(() => { this.step = ""; }, this.ms); }
+    stop() { if (this.step) this.clock.clear(this.timer); this.step = ""; }
+    // Onglet touché : l'action à envoyer, null pour rien. Un autre onglet annule la suite de MISSILES.
+    tap(mode) {
+      const busy = !!this.step;
+      if (mode === "MISSILE" ? busy || this.mode === mode : !busy && this.mode === mode) return null;
+      this.stop();
+      if (mode !== "MISSILE") return MODE_TABS.find((t) => t.mode === mode).action;
+      if (this.mode === "COMBAT") { this.wait("next"); return "v_operator_mode_cycle_forward"; }
+      this.wait("guns");
+      return "v_set_guns_mode";
+    }
+    // Mode annoncé par le jeu.
+    see(mode) {
+      if (mode === this.mode) return;
+      this.mode = mode;
+      if (this.step === "guns" && mode === "COMBAT") { this.wait("next"); this.press("v_operator_mode_cycle_forward"); }
+      else if (this.step === "next") this.stop();
+    }
+  }
+
+  // Touches qui ne servent que dans certains modes opérateur : le jeu les refuse dans les autres, leur place y
+  // reste vide. Seule liste, touche par touche (son champ, et les modes où elle est montrée).
+  const GUNS = ["COMBAT"]; // MODE OP : CANONS, aux commandes comme en tourelle
+  const ONLY_IN = { wpn_gimbal: GUNS, wpn_stagger: GUNS, wpn_prec_lines: GUNS, wpn_single_pip: GUNS, wpn_lag_pip: GUNS, wpn_pip_fade: GUNS, wpn_magnified: GUNS };
+  // Dans une tourelle habitée (siège « gunner »), le jeu refuse les commandes du vaisseau : ces pages n'y gardent
+  // que la visée, les touches du mode opérateur, ces actions, et ce qui sert à lire ou à changer de page.
+  const TURRET = { pages: ["Ship", "Settings"], actions: ["v_self_destruct", "v_emergency_exit", "v_enter_remote_turret_1", "v_enter_remote_turret_2", "v_enter_remote_turret_3"], kinds: ["gauge", "gauge-pair", "annunciators", "operator-mode", "mode-tabs", "action-row", "weapon-rack", "folder", "back"] };
+  const turretKeeps = (k) => Object.prototype.hasOwnProperty.call(ONLY_IN, k.field) || TURRET.actions.includes(k.game_action) || TURRET.kinds.includes(k.kind);
+  // Énergie du vaisseau coupée : ces touches ne font rien, leur place reste vide. Sur BORD : la rangée Mode OP, la liste des armes, AMARRAGE et HÉLER.
+  const NO_POWER = {
+    Flight: { fields: ["gear", "vtol", "transformation", "lights", "light_amp"], actions: ["v_target_hail", "v_invoke_ping", "v_toggle_docking_request"], kinds: ["master-mode", "quantum-drive", "operator-mode", "switch-row"] },
+    Ship: { fields: Object.keys(ONLY_IN), actions: ["v_target_hail", "v_toggle_docking_request"], kinds: ["operator-mode", "mode-tabs", "weapon-rack"] },
+  };
+  const needsPower = (k, n) => !!n && (n.fields.includes(k.field) || n.actions.includes(k.game_action) || n.kinds.includes(k.kind));
+  // Vrai seulement si le jeu dit les centrales éteintes ; faux s'il ne dit rien (à pied, pas connecté).
+  const powerOff = (ctx) => { const r = read({ path: "vehicle.power.powerplants", kind: "Bool" }, ctx); return !!r && r.v === false; };
+  // Mode et siège inconnus (à pied, jeu pas connecté) : tout est montré.
+  function keyShown(k, operator, seat, page, noPower) {
+    if (noPower && page && needsPower(k, NO_POWER[page.name])) return false;
+    if (seat === "gunner" && page && TURRET.pages.includes(page.name) && !turretKeeps(k) && !Object.values(page.modes || {}).some((keys) => keys.includes(k))) return false;
+    return !operator || operator === "UNSPECIFIED" || !Object.prototype.hasOwnProperty.call(ONLY_IN, k.field) || ONLY_IN[k.field].includes(operator);
+  }
+
+  // Molettes d'un modèle : null sans molettes ; knobs = boutons de molette (◀ ● ▶)
+  // dessinés sous les bandes tactiles ; strip = hauteur des bandes, en touches.
+  // La Tablette n'a que ses bandes tactiles : elles prennent la place des boutons.
+  // Une seule bande sur la page : elle est basse (low), onglets et valeurs sur une ligne.
+  // La zone INSTRUMENTS, à regarder seulement, a sa propre hauteur : une ligne très fine, nom et valeur côte à côte.
+  // Une page sans molette (dials) laisse toute la place aux touches.
+  function dialLayout(m, page) {
+    if (!m || !m.encoders || (page && !(page.dials || []).length)) return null;
+    const knobs = m.id !== "tablette";
+    const alone = !knobs && !!page && page.dials.length === 1;
+    if (alone && page.dials[0].dial === "instruments") return { knobs, low: false, strip: 0.37 };
+    const low = alone;
+    return { knobs, low, strip: knobs ? 1.35 : low ? 0.6 : 1.66 };
+  }
+
+  // Grille d'une page : celle du modèle, sauf si la page a la sienne (columns, rows).
+  const pageGrid = (m, page) => ({ columns: (page && page.columns) || m.columns, rows: (page && page.rows) || m.rows });
+
   // Taille de la façade en unités de touche : touches, espaces de 0,12, bord de
-  // 0,22 de chaque côté ; molettes : espace, bande, puis boutons (0,12 + 0,75).
-  function faceUnits(m) {
-    const dl = dialLayout(m);
+  // 0,12 de chaque côté ; molettes : espace, bande, puis boutons (0,12 + 0,75).
+  // Sans page : celle du modèle.
+  function faceUnits(m, page) {
+    const dl = dialLayout(m, page), { columns, rows } = pageGrid(m, page), tabs = hasTabs(page) ? TABS : 0;
     return {
-      across: m.columns + (m.columns - 1) * 0.12 + 0.44,
-      down: m.rows + (m.rows - 1) * 0.12 + 0.44 + (dl ? 0.18 + dl.strip + (dl.knobs ? 0.12 + 0.75 : 0) : 0),
+      across: columns + (columns - 1) * 0.12 + 0.24,
+      down: rows + (rows - 1) * 0.12 + 0.24 + (dl ? 0.18 + dl.strip + (dl.knobs ? 0.12 + 0.75 : 0) : 0) + tabs,
     };
+  }
+
+  // Bloc MODE OP : sa rangée a ses onglets en plus, 0,6 touche et jamais moins de 44 px (style.css, --tabs), avec 10 px pour les traits.
+  const TABS = 0.6, TABS_MIN = 44, TABS_LINES = 10;
+  const hasTabs = (page) => !!page && (page.keys || []).some((k) => k.kind === "mode-tabs" && k.y === 0);
+
+  // Taille d'une touche, en px, pour que la façade tienne dans w × h.
+  function keySize(m, page, w, h) {
+    const { across, down } = faceUnits(m, page), high = hasTabs(page) ? Math.min((h - TABS_LINES) / down, (h - TABS_LINES - TABS_MIN) / (down - TABS)) : h / down;
+    return Math.max(40, Math.min(150, Math.floor(Math.min(w / across, high))));
   }
 
   // Les trois boutons d'une molette (◀ ● ▶) tiennent-ils sous sa bande, à 44 px au moins chacun ?
@@ -449,21 +632,56 @@
   const KNOBS_MIN_W = 3 * 44 + 2 * 6;
   function knobsFit(m, width, k) {
     if (!m.encoders) return true;
-    return (width - k * (0.44 + (m.encoders - 1) * 0.12)) / m.encoders >= KNOBS_MIN_W;
+    return (width - k * (0.24 + (m.encoders - 1) * 0.12)) / m.encoders >= KNOBS_MIN_W;
   }
 
-  // Modèle par défaut selon l'écran : le plus grand qui garde des touches d'au moins 64 px.
-  function defaultDeck(decks, width, height) {
-    // Même calcul que la façade (deck.js fitDeck).
-    const fit = (d) => { const u = faceUnits(d); return Math.min(width / u.across, height / u.down); };
-    const order = ["plus-xl", "xl", "mk2", "plus", "neo", "mini"];
-    for (const id of order) {
-      const d = decks.find((x) => x.id === id);
-      if (d && fit(d) >= 64) return d.id;
-    }
-    return (decks.find((x) => x.id === "mini") || decks[0] || {}).id;
+  // Modèle d'un appareil : Mobile sur un téléphone, Tablette sinon. S'il manque (deck.json
+  // personnalisé) : le plus grand des modèles qui n'ont pas plus de touches que lui, sans molettes
+  // de préférence ; à défaut, le plus petit.
+  const MODEL_KEYS = { mobile: 27, tablette: 32 };
+  function modelFor(decks, phone) {
+    const id = phone ? "mobile" : "tablette", exact = decks.find((d) => d.id === id);
+    if (exact) return exact;
+    const size = (d) => d.columns * d.rows, dials = (d) => (d.encoders ? 1 : 0);
+    const sorted = [...decks].sort((x, y) => size(y) - size(x) || dials(x) - dials(y));
+    return sorted.find((d) => size(d) <= MODEL_KEYS[id]) || sorted[sorted.length - 1];
   }
 
+  // Page debout : un modèle qui a « fold » (nombre de colonnes) replie sa grille par blocs de cette
+  // largeur, posés l'un sous l'autre dans l'ordre (gauche, centre, droite). Sans fold, ou page
+  // couchée : le modèle tel quel. La rangée Mode OP du haut d'une page (BORD) se replie à part : ses touches
+  // restent ensemble, au-dessus des autres. Une page peut avoir son propre « fold ».
+  function fold(m, portrait) {
+    if (!portrait || !m || !(m.fold > 0)) return m;
+    const turned = (g, n) => ({ columns: Math.min(n, g.columns), rows: Math.ceil(g.columns / n) * g.rows });
+    return {
+      ...m, ...turned(m, m.fold),
+      pages: m.pages.map((p) => {
+        const n = p.fold > 0 ? p.fold : m.fold, g = pageGrid(m, p), top = zonePlaces(p).size && [...zonePlaces(p)].every((at) => at.endsWith(",0")) ? 1 : 0, base = p.cards ? keyRows(p) : g.rows - top, blocks = Math.ceil(g.columns / n);
+        const row = (k, part) => (k.y < top ? part : blocks * top + part * base + k.y - top);
+        const move = (keys) => keys.map((k) => ({ ...k, x: k.x % n, y: row(k, Math.floor(k.x / n)) }));
+        const modes = p.modes && { modes: Object.fromEntries(Object.entries(p.modes).map(([mode, keys]) => [mode, move(keys)])) };
+        return { ...p, ...turned(g, n), keys: move(p.keys), ...modes };
+      }),
+    };
+  }
+
+  // Page à montrer sur un modèle : celle qui porte ce nom, sinon la page d'où s'ouvre ce dossier
+  // sur un autre modèle (RÉGLAGES n'existe que sur Mobile : BORD sur Tablette), sinon la page qui a repris une page
+  // retirée (gardée par l'appareil), sinon la première.
+  const MERGED = { Social: "On Foot", Signal: "On Foot", Happy: "On Foot", Hostile: "On Foot", Mood: "On Foot", Emotes: "On Foot", VR: "Misc", Mining: "Ship", Salvage: "Ship", Scanning: "Ship" };
+  function pageOf(decks, m, name) {
+    const has = (n) => m.pages.find((p) => p.name === n);
+    const parents = decks.flatMap((d) => d.pages).filter((p) => p.name === name && p.parent).map((p) => p.parent);
+    return has(name) || parents.map(has).find(Boolean) || has(MERGED[name]) || m.pages[0];
+  }
+
+  // Onglet d'une page : elle-même, ou pour un dossier, même dans un autre dossier, la page d'où il s'ouvre.
+  function tabOf(m, page) {
+    let p = page;
+    for (let i = 0; i < 5 && p.folder && p.parent; i++) p = m.pages.find((x) => x.name === p.parent) || { name: p.parent };
+    return p.name;
+  }
 
   // ---------- Icônes de CIG (tools/sc-icons de StarDeck, copiées dans sc-icons/) ----------
 
@@ -493,7 +711,7 @@
     AEGIS: "AEGS", ANVIL: "ANVL", AOPOA: "XNAA", ARGO: "ARGO", BANU: "BANU", CONSOLIDATED: "CNOU",
     CRUSADER: "CRUS", DRAKE: "DRAK", ESPERIA: "ESPR", GATAC: "GAMA", GREYCAT: "GRIN", KRUGER: "KRIG",
     MIRAI: "MRAI", MISC: "MISC", MUSASHI: "MISC", ORIGIN: "ORIG", ROBERTS: "RSI", RSI: "RSI",
-    TUMBRIL: "TMBL", VANDUUL: "VNCL",
+    TUMBRIL: "TMBL", VANDUUL: "VNCL", XIAN: "XNAA",
   };
   const MAKER_LOGOS = {
     AEGS: "aegs__icon_brand_aegis.svg", ANVL: "anvl__icon_brand_anvil.svg", XNAA: "xnaa__icon_brand_aopoa.svg",
@@ -513,8 +731,8 @@
     const initials = mf.map((w) => w[0]).join("");
     const named = first && (first === makerFirst || (initials.length >= 2 && first === initials) || MAKER_CODES[makerFirst] === first);
     const maker = named ? first : makerFirst;
-    // Le mot peut être le code du jeu lui-même (« ANVL Arrow ») : gardé tel quel.
-    return MAKER_CODES[maker] || (MAKER_LOGOS[maker] || maker === "VNCL" ? maker : "");
+    // Des initiales (« CO Nomad ») : le code du constructeur. Le code du jeu lui-même (« ANVL Arrow ») : gardé tel quel.
+    return MAKER_CODES[maker] || (named && MAKER_CODES[makerFirst]) || (MAKER_LOGOS[maker] || maker === "VNCL" ? maker : "");
   }
   // Logo du constructeur (adresse servie), "" sans logo.
   function makerLogo(name, manufacturer) {
@@ -522,8 +740,8 @@
     return file ? iconHref("11-makers/" + file) : "";
   }
 
-  const api = { NO_DATA, presence, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, annunciator, quantum, place, Tracker, faceState, resolve, pickPage, fitText, dialLayout, faceUnits, knobsFit, defaultDeck,
+  const api = { NO_DATA, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
+    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, FACES, shieldFaces, shieldText, shieldArc, countermeasures, quantum, place, Tracker, faceState, resolve, pickPage, keyRows, gridRows, groupKeys, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, hasTabs, keySize, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

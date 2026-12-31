@@ -34,7 +34,6 @@ const (
 const (
 	StatusKeysSent        = "KEYS_SENT"
 	StatusUnknownButton   = "UNKNOWN_BUTTON"
-	StatusNotAllowed      = "NOT_ALLOWED"      // appareil en lecture seule
 	StatusDebounced       = "DEBOUNCED"        // appui trop rapproché
 	StatusHolding         = "HOLDING"          // appui long en cours
 	StatusCancelled       = "CANCELLED"        // relâché trop tôt
@@ -54,10 +53,15 @@ type Button struct {
 	// Keys est la combinaison de secours ("LAlt+N"), utilisée si l'action
 	// native est indisponible ou absente.
 	Keys string `json:"keys,omitempty"`
+	// GameAction est le nom de l'action dans les réglages de touches du jeu : si le joueur y a choisi
+	// une autre touche, elle remplace Keys (SetGameKeys).
+	GameAction string `json:"game_action,omitempty"`
 	// Prefer vaut "keys" pour forcer les touches même si l'action native existe.
 	Prefer  string `json:"prefer,omitempty"`
 	Mode    string `json:"mode,omitempty"`
 	Protect string `json:"protect,omitempty"`
+	// Danger donne au bouton l'aspect rouge d'un bouton protégé, sans exiger d'appui long.
+	Danger bool `json:"danger,omitempty"`
 	// HoldMs est la durée d'appui exigée pour Protect = hold/confirm.
 	HoldMs int `json:"hold_ms,omitempty"`
 	// TapMs est la durée d'une frappe simple (60 ms par défaut).
@@ -100,8 +104,9 @@ type Engine struct {
 	kb      Keyboard
 
 	mu        sync.Mutex
-	available map[string]bool // actions natives proposées par le jeu
-	holdable  map[string]bool // actions natives qui acceptent hold_ms
+	available map[string]bool    // actions natives proposées par le jeu
+	holdable  map[string]bool    // actions natives qui acceptent hold_ms
+	gameKeys  map[string]GameKey // touches choisies dans le jeu, par nom d'action
 	gameUp    bool
 	lastPress map[string]time.Time
 	pending   map[string]*pendingPress // device/button → appui en cours
@@ -143,6 +148,9 @@ func NewEngine(buttons map[string]*Button, g Game, kb Keyboard, opt Options) (*E
 				return nil, fmt.Errorf("bouton %q : %w", id, err)
 			}
 			b.keys = k
+		}
+		if b.GameAction != "" && b.keys == nil {
+			return nil, fmt.Errorf("bouton %q : game_action demande aussi keys, la touche de secours", id)
 		}
 		switch b.Protect {
 		case ProtectNone, ProtectHold, ProtectConfirm:
@@ -194,6 +202,37 @@ func (e *Engine) SetGameActions(up bool, acts []game.Action) {
 			}
 		}
 	}
+}
+
+// GameKey est la touche choisie par le joueur dans le jeu pour une action.
+type GameKey struct {
+	Keys []Key
+	Hold bool // action active tant que la touche est tenue, au lieu d'une bascule
+}
+
+// holdTap : durée d'une frappe pour une action à maintenir, assez longue pour qu'elle se voie.
+const holdTap = 1500 * time.Millisecond
+
+// SetGameKeys donne les touches choisies dans le jeu. Un bouton sans touche ici garde Keys.
+func (e *Engine) SetGameKeys(keys map[string]GameKey) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.gameKeys = keys
+}
+
+// keysOf renvoie les touches d'un bouton et la durée d'une frappe.
+func (e *Engine) keysOf(b *Button) ([]Key, time.Duration) {
+	tap := time.Duration(b.TapMs) * time.Millisecond
+	e.mu.Lock()
+	k, ok := e.gameKeys[b.GameAction]
+	e.mu.Unlock()
+	if b.GameAction == "" || !ok {
+		return b.keys, tap
+	}
+	if k.Hold {
+		tap = max(tap, holdTap)
+	}
+	return k.Keys, tap
 }
 
 // MaxNativeHoldMs est la durée maximale d'un appui long natif accepté par le jeu.
@@ -285,11 +324,12 @@ func (e *Engine) tap(device, button string, b *Button) Result {
 	if r, ok := e.checkForeground(button); !ok {
 		return e.audit(device, button, r)
 	}
-	if err := e.kb.Down(b.keys); err != nil {
+	keys, tap := e.keysOf(b)
+	if err := e.kb.Down(keys); err != nil {
 		return e.audit(device, button, keyError(button, err))
 	}
-	time.Sleep(time.Duration(b.TapMs) * time.Millisecond)
-	if err := e.kb.Up(b.keys); err != nil {
+	time.Sleep(tap)
+	if err := e.kb.Up(keys); err != nil {
 		return e.audit(device, button, keyError(button, err))
 	}
 	return e.audit(device, button, Result{Button: button, Status: StatusKeysSent, Via: "keys"})

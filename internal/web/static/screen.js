@@ -1,56 +1,26 @@
-// DRCTouch : l'écran de l'appareil. Rotation par ⟲, plein écran, écran toujours allumé.
+// DRCTouch : l'écran de l'appareil. Sens et taille, plein écran, écran toujours allumé.
 "use strict";
 
-// ---------- Rotation ----------
+// ---------- Sens et taille ----------
 
-// Taille de la page, une fois tournée par le bouton ⟲ (largeur et hauteur échangées à 90° et 270°).
-function viewSize() {
-  return RotationCore.size(app.rotation, window.innerWidth, window.innerHeight);
-}
-// Disposition (LayoutCore) : rail à gauche ou barre en bas, téléphone ou tablette… d'après la page
-// tournée et non l'écran réel, que les règles @media sont seules à voir. La CSS lit ces attributs et
-// ces classes de <html> ; après une rotation on remet l'onglet actif en vue.
+// L'appareil sait dans quel sens il est tenu et tourne lui-même la page : DRCTouch suit la taille qu'il donne.
+const viewSize = () => ({ w: window.innerWidth, h: window.innerHeight });
+// Un ancien bouton gardait ici un angle choisi à la main : oublié, pour qu'aucun appareil ne reste de travers.
+localStorage.removeItem("drctouch.rotation");
+
+// Disposition (LayoutCore) : rail à gauche ou barre en bas, téléphone ou tablette… La CSS lit ces
+// attributs et ces classes de <html> ; après un changement on remet l'onglet actif en vue.
 const portrait = window.matchMedia ? window.matchMedia("(orientation: portrait)") : null;
-function orientationChanged() {
+function screenChanged() {
   const v = viewSize(), d = LayoutCore.describe(v.w, v.h), html = document.documentElement;
   document.body.dataset.orientation = d.orient;
   for (const k of ["nav", "size", "orient"]) html.dataset[k] = d[k];
-  for (const k of ["stacked", "narrow", "short", "brand"]) html.classList.toggle(k, d[k]);
-  html.dataset.cross = LayoutCore.cross(d.nav, app.rotation);
+  for (const k of ["stacked", "narrow", "short", "tiny", "brand"]) html.classList.toggle(k, d[k]);
   fitTabs();
   revealTab();
 }
-
-// Bouton ⟲ (à la place de l'ancien numéro de version) : toute la page tourne de -90° à chaque appui.
-// L'angle est gardé par appareil ; la CSS (classes rot-90, rot-180, rot-270 sur <html>) tourne <body>
-// et lui donne la taille de l'écran, mesurée ici en pixels (--rot-w, --rot-h).
-app.rotation = RotationCore.normalize(localStorage.getItem(ROTATION_KEY));
-function measureScreen() {
-  const html = document.documentElement;
-  html.style.setProperty("--rot-w", window.innerWidth + "px");
-  html.style.setProperty("--rot-h", window.innerHeight + "px");
-}
-function applyRotation() {
-  const html = document.documentElement;
-  measureScreen();
-  for (const a of RotationCore.ANGLES) if (a) html.classList.remove(RotationCore.className(a));
-  const c = RotationCore.className(app.rotation);
-  if (c) html.classList.add(c);
-  $("#rotate").title = RotationCore.title(app.rotation);
-  orientationChanged();
-  window.dispatchEvent(new Event("drctouch-rotation"));
-}
-$("#rotate").addEventListener("click", () => {
-  app.rotation = RotationCore.next(app.rotation);
-  localStorage.setItem(ROTATION_KEY, String(app.rotation));
-  applyRotation();
-});
-// Écran redimensionné ou tourné : d'abord la taille de la page tournée (--rot-w, --rot-h),
-// ensuite seulement l'orientation et la taille des onglets, qui la mesurent.
 window.addEventListener("resize", screenChanged);
-function screenChanged() { measureScreen(); orientationChanged(); }
 if (portrait) {
-  // Comme au redimensionnement : la taille de la page tournée d’abord (measureScreen).
   if (portrait.addEventListener) portrait.addEventListener("change", screenChanged);
   else if (portrait.addListener) portrait.addListener(screenChanged); // vieux Safari
 }
@@ -113,13 +83,13 @@ function updateFullscreenButton() {
   b.hidden = fs.standalone() && !fs.element();
   const on = !!fs.element();
   // Safari sur iPad pose sa croix « quitter le plein écran » en haut à
-  // gauche de l'écran : on lui laisse la place, sur le bord que donne
-  // LayoutCore.cross (data-cross). Le Deck refait alors ses touches : cette
-  // place change parfois après l'événement resize.
+  // gauche de l'écran : on lui laisse la place, en haut du rail ou de la
+  // page. Le Deck refait alors ses touches : cette place change parfois
+  // après l'événement resize.
   const html = document.documentElement, cross = on && isIOS();
   if (html.classList.contains("fs-ios") !== cross) {
     html.classList.toggle("fs-ios", cross);
-    window.dispatchEvent(new Event("drctouch-rotation"));
+    window.dispatchEvent(new Event("drctouch-layout"));
   }
   b.setAttribute("aria-pressed", String(on));
   b.title = on ? "Quitter le plein écran" : "Plein écran";
@@ -132,4 +102,4 @@ $("#fullscreen").addEventListener("click", () => {
 document.addEventListener("fullscreenchange", updateFullscreenButton);
 document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
 updateFullscreenButton();
-applyRotation();
+screenChanged();

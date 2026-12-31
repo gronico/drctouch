@@ -140,9 +140,9 @@ func (h *harness) do(method, url string, body any, key string) (int, map[string]
 	return resp.StatusCode, out
 }
 
-func (h *harness) pairDevice(role, name string) string {
+func (h *harness) pairDevice(name string) string {
 	h.t.Helper()
-	code, p := h.do("POST", h.setup+"/admin/api/pairing", map[string]string{"role": role}, h.app.AdminKey)
+	code, p := h.do("POST", h.setup+"/admin/api/pairing", map[string]string{}, h.app.AdminKey)
 	if code != 200 || p["code"] == nil || p["pair_qr"] == "" {
 		h.t.Fatalf("création du code : %d %v", code, p)
 	}
@@ -231,7 +231,7 @@ func TestEndToEnd(t *testing.T) {
 		t.Errorf("administration avec une mauvaise clé : %d", code)
 	}
 
-	tok := h.pairDevice("control", "Tablette test")
+	tok := h.pairDevice("Tablette test")
 	c := h.dial(tok)
 	hello := c.until("hello", isType("hello"))
 	if hello["layout"] == nil || hello["buttons"].(map[string]any)["gear"] == nil {
@@ -315,8 +315,8 @@ func TestEndToEnd(t *testing.T) {
 
 func TestTwoDevicesIndependentPages(t *testing.T) {
 	h := start(t)
-	tab := h.dial(h.pairDevice("control", "Tablette"))
-	phone := h.dial(h.pairDevice("read", "Téléphone"))
+	tab := h.dial(h.pairDevice("Tablette"))
+	phone := h.dial(h.pairDevice("Téléphone"))
 	tab.until("hello", isType("hello"))
 	phone.until("hello", isType("hello"))
 	tab.send(map[string]any{"t": "subscribe", "page": "vol", "paths": []string{"vehicle.flight"}})
@@ -339,10 +339,10 @@ func TestTwoDevicesIndependentPages(t *testing.T) {
 	onlyPrefix(tab, "vehicle.flight")
 	onlyPrefix(phone, "actor.vitals")
 
-	// Le téléphone en lecture seule ne peut rien déclencher.
+	// Le deuxième appareil déclenche des actions comme le premier.
 	phone.send(map[string]any{"t": "press", "button": "lights", "id": 9})
-	if r := phone.until("refus", isType("result")); r["status"] != "NOT_ALLOWED" {
-		t.Fatalf("lecture seule : %v", r)
+	if r := phone.until("résultat", isType("result")); r["status"] != "OK" && r["status"] != "KEYS_SENT" {
+		t.Fatalf("appui du téléphone : %v", r)
 	}
 }
 
@@ -353,7 +353,7 @@ func TestLatency(t *testing.T) {
 		t.Skip("test de performance")
 	}
 	h := start(t)
-	c := h.dial(h.pairDevice("control", "Mesure"))
+	c := h.dial(h.pairDevice("Mesure"))
 	c.until("hello", isType("hello"))
 	c.send(map[string]any{"t": "subscribe", "page": "vol", "paths": []string{"vehicle.flight.instruments"}})
 	var worst, total time.Duration

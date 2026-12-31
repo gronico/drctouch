@@ -20,7 +20,9 @@ type Options struct {
 	// Priority renvoie les applications mises en premier (noms d'exe) ;
 	// DefaultPriority si nil.
 	Priority func() []string
-	Logger   *slog.Logger
+	// Media lit et pilote les lecteurs (Spotify, navigateurs…) ; nil = sans.
+	Media  MediaBackend
+	Logger *slog.Logger
 }
 
 // Mixer relit le son du PC, publie l'état pour les pages Son et applique
@@ -38,6 +40,14 @@ type Mixer struct {
 	levels  json.RawMessage
 	pending map[string]Command
 	order   []string // ordre d'arrivée des commandes en attente
+
+	// Lecteurs, remplis par runMedia (voir media_mixer.go) :
+	players    []Player
+	covers     map[string]cover  // par Player.Key
+	appPlayers map[string]Player // par application
+	mediaQueue []Command
+	mediaWake  chan struct{}
+	mediaErr   string // dernière erreur notée ; seulement sur la tâche runMedia
 
 	watchers atomic.Int32
 	wake     chan struct{}
@@ -60,7 +70,7 @@ func NewMixer(b Backend, opt Options) *Mixer {
 	if opt.Logger == nil {
 		opt.Logger = slog.Default()
 	}
-	m := &Mixer{b: b, opt: opt, pending: map[string]Command{}, wake: make(chan struct{}, 1), icons: map[string][]byte{}}
+	m := &Mixer{b: b, opt: opt, pending: map[string]Command{}, wake: make(chan struct{}, 1), mediaWake: make(chan struct{}, 1), icons: map[string][]byte{}}
 	msg := "Lecture du son…"
 	if b == nil {
 		msg = ErrUnavailable.Error()
@@ -89,6 +99,7 @@ func (m *Mixer) Levels() json.RawMessage {
 func (m *Mixer) Watch() (stop func()) {
 	m.watchers.Add(1)
 	m.poke()
+	m.pokeMedia()
 	var once sync.Once
 	return func() { once.Do(func() { m.watchers.Add(-1) }) }
 }
@@ -102,6 +113,9 @@ func (m *Mixer) Apply(raw []byte) error {
 	}
 	if m.b == nil {
 		return ErrUnavailable
+	}
+	if c.Op == "media" {
+		return m.queueMedia(c)
 	}
 	m.mu.Lock()
 	k := c.slot()
@@ -128,6 +142,11 @@ func (m *Mixer) Run(ctx context.Context) {
 		return
 	}
 	defer m.b.Close()
+	if m.opt.Media != nil {
+		done := make(chan struct{})
+		go func() { defer close(done); m.runMedia(ctx) }()
+		defer func() { <-done }()
+	}
 	m.refresh()
 	full := time.NewTicker(m.opt.Refresh)
 	defer full.Stop()
@@ -138,9 +157,8 @@ func (m *Mixer) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-m.wake:
-			if m.applyPending() {
-				m.refresh()
-			}
+			m.applyPending()
+			m.refresh() // réglage appliqué, page ouverte ou lecteur changé
 			if m.watchers.Load() > 0 {
 				m.readLevels()
 			}
@@ -211,6 +229,7 @@ func (m *Mixer) refresh() {
 		return
 	}
 	st, groups := Build(raw, m.opt.Priority())
+	m.attachPlayers(&st)
 	m.publish(st, groups)
 }
 

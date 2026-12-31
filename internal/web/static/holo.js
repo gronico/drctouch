@@ -100,7 +100,8 @@ function holoView(canvas, mesh) {
     if (!still && !drag && now > idleUntil) yaw += dt * 0.35;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
-    if (w && h && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; }
+    if (!w || !h) { raf = requestAnimationFrame(frame); return; } // caché : rien à dessiner
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, canvas.width, canvas.height);
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     // Rotation : lacet autour de Y puis tangage autour de X (colonnes).
@@ -112,4 +113,49 @@ function holoView(canvas, mesh) {
   };
   raf = requestAnimationFrame(frame);
   return stop;
+}
+
+// Le même modèle vu de dessus, nez en haut, immobile (écran des boucliers) : dessiné une seule fois, en blanc plus ou moins opaque, et rendu
+// dans un simple canevas ; le contexte WebGL est rendu tout de suite, rien ne tourne ensuite.
+// Dans les modèles de RSI, Y monte ; le nez est du côté des Z négatifs (vu dans le jeu) : -1 ; 1 pour l'autre sens.
+const HOLO_NOSE = -1;
+const TOP_VS = `attribute vec3 p; attribute vec3 n; uniform vec3 c, s; uniform float nose; varying vec3 m;
+void main() { vec3 q = (p - c) * s; m = n * vec3(nose, 1.0, nose); gl_Position = vec4(-q.x * nose, q.z * nose, -q.y, 1.0); }`;
+const TOP_FS = `precision mediump float; varying vec3 m;
+void main() { vec3 n = normalize(m); if (n.y < 0.0) n = -n; float rim = 1.0 - n.y;
+  float l = max(dot(n, normalize(vec3(0.55, 0.75, 0.45))), 0.0); gl_FragColor = vec4(1.0, 1.0, 1.0, min(1.0, 0.16 + 0.6 * l * l + 0.4 * rim * rim)); }`;
+function holoTop(mesh, size) {
+  const canvas = document.createElement("canvas"), picture = document.createElement("canvas");
+  canvas.width = canvas.height = picture.width = picture.height = size;
+  const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
+  if (!gl) throw new Error("WebGL indisponible");
+  try {
+    const P = mesh.positions, big = mesh.indices.length > 65535 * 3 || P.length / 3 > 65535;
+    if (big && !gl.getExtension("OES_element_index_uint")) throw new Error("modèle trop détaillé pour cet appareil");
+    const prog = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, TOP_VS], [gl.FRAGMENT_SHADER, TOP_FS]]) { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); gl.attachShader(prog, o); }
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("shader refusé");
+    gl.useProgram(prog);
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < P.length; i++) { const k = i % 3; if (P[i] < mn[k]) mn[k] = P[i]; if (P[i] > mx[k]) mx[k] = P[i]; }
+    const half = mn.map((v, k) => (mx[k] - v) / 2 || 1), fit = Math.min(0.98 / half[0], 0.86 / half[2]); // un peu moins haut que large : les « + » de l'avant et de l'arrière restent libres
+    gl.uniform3f(gl.getUniformLocation(prog, "c"), ...mn.map((v, k) => (v + mx[k]) / 2));
+    gl.uniform3f(gl.getUniformLocation(prog, "s"), fit, 0.98 / half[1], fit);
+    gl.uniform1f(gl.getUniformLocation(prog, "nose"), HOLO_NOSE);
+    for (const [name, data] of [["p", P], ["n", mesh.normals]]) {
+      const l = gl.getAttribLocation(prog, name);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0);
+    }
+    const idx = big ? mesh.indices : new Uint16Array(mesh.indices);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    gl.viewport(0, 0, size, size); gl.clearColor(0, 0, 0, 0); gl.enable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.drawElements(gl.TRIANGLES, idx.length, big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+    picture.getContext("2d").drawImage(canvas, 0, 0);
+    return picture;
+  } finally {
+    const ext = gl.getExtension("WEBGL_lose_context");
+    if (ext) ext.loseContext();
+  }
 }

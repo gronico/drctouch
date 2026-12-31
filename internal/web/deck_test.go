@@ -75,7 +75,7 @@ func TestDeckRequestChecked(t *testing.T) {
 func TestDeckTabServed(t *testing.T) {
 	s, _ := newServer(t)
 	page := req(s.HTTPSHandler(), "GET", "/", "192.168.1.20:5000", "192.168.1.10:8443", "", "").Body.String()
-	deckFiles := []string{"/deck-core.js", "/deck-svg.js", "/deck-keys.js", "/deck-dials.js", "/deck.js"}
+	deckFiles := []string{"/deck-core.js", "/bascule-core.js", "/chasseur-core.js", "/deck-svg.js", "/chasseur.js", "/deck-keys.js", "/deck-dials.js", "/deck.js"}
 	last := -1
 	for _, f := range append(append([]string{"/app.js"}, deckFiles...), "/debug.js") {
 		at := strings.Index(page, `src="`+f+`"`)
@@ -100,7 +100,7 @@ func TestDeckTabServed(t *testing.T) {
 	js := pageFile(t, "deck.js")
 	for file, wants := range map[string][]string{
 		"deck.js":      {`fetch("/api/deck"`, `"sdk:" + name`, `"ACTOR_DEAD"`, "const deckStale = "},
-		"deck-svg.js":  {"end = startPress(node, r.button, def, () => { end = null; });", `role !== "control"`},
+		"deck-svg.js":  {"const press = (r) => deckPress(node, r.button, () => { end = null; });", "return startPress(node, button, def, onEnd);"},
 		"deck-keys.js": {"deckStale()"},
 	} {
 		for _, want := range wants {
@@ -111,9 +111,9 @@ func TestDeckTabServed(t *testing.T) {
 	}
 	nav := pageFile(t, "nav.js")
 	// Le Deck est l'affichage principal : ses pages dans la barre des onglets,
-	// puis seulement Vaisseau et Diagnostic ; plus de suivi des pages de layout.json.
-	for _, want := range []string{"DECK_PAGE", `const DECK_APP_PAGES = ["vaisseau", "diag"];`, "deckPageTabs()", "deckOpenPage(t.name, true)",
-		`if (hasDeck() || !app.follow || !f) return;`, `$("#follow").hidden = hasDeck();`, `return hasDeck() ? DECK_PAGE.id`} {
+	// puis Diagnostic et Son ; plus de suivi des pages de layout.json.
+	for _, want := range []string{"DECK_PAGE", `const DECK_APP_PAGES = ["diag"];`, "deckPageTabs()", "deckOpenPage(t.name, true)",
+		`return DECK_PAGE.id;`} {
 		if !strings.Contains(nav, want) {
 			t.Errorf("nav.js : %s absent", want)
 		}
@@ -181,8 +181,11 @@ func TestDeckIconsServed(t *testing.T) {
 		Decks []struct {
 			ID    string `json:"id"`
 			Pages []struct {
-				Name string `json:"name"`
-				Icon string `json:"icon"`
+				Name   string `json:"name"`
+				Icon   string `json:"icon"`
+				Groups []struct {
+					Name, Icon string
+				} `json:"groups"`
 			} `json:"pages"`
 		} `json:"decks"`
 	}
@@ -199,6 +202,9 @@ func TestDeckIconsServed(t *testing.T) {
 		for _, p := range dk.Pages {
 			if p.Icon != "" {
 				want[p.Icon] = "dossier " + dk.ID + "/" + p.Name
+			}
+			for _, g := range p.Groups {
+				want[g.Icon] = "groupe " + dk.ID + "/" + g.Name
 			}
 		}
 	}
