@@ -261,6 +261,13 @@ function groupRows(items, node) {
 const KA_TEXT = "Arrêté. Toutes les 2 à 3 minutes, au hasard : allume puis éteint la lampe, ou accroupit puis relève le personnage.";
 // Boutons des gestes de Keep Alive (internal/keepalive).
 const GESTURE_FR = { flashlight: "torche", crouch: "accroupi" };
+// Secondes avant le prochain geste ; 0 pendant un geste. now et at (app.js) : l'heure du PC fait foi, l'horloge
+// de l'appareil ne sert qu'à mesurer le temps passé depuis le message.
+function modeLeft(st) {
+  const now = st.now ? Date.parse(st.now) + Date.now() - st.at : Date.now();
+  const ms = Date.parse(st.next) - now;
+  return ms > 0 ? Math.ceil(ms / 1000) : 0;
+}
 function makeKeepAlive(w) {
   const node = card(w, "keepalive");
   const btn = el("button", "btn ka-btn", "KEEP ALIVE");
@@ -274,9 +281,9 @@ function makeKeepAlive(w) {
     const st = app.modes.keepalive || {};
     btn.classList.toggle("on", !!st.on);
     if (!st.on) { setText(info, KA_TEXT); setClass(info, "ka-info"); return; }
-    const left = Math.max(0, Math.round((Date.parse(st.next) - Date.now()) / 1000));
+    const left = modeLeft(st);
     const { text, bad } = modeResult(st);
-    let txt = `Actif · ${st.retry ? "nouvel essai" : "prochain geste"} dans ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    let txt = "Actif · " + (left ? `${st.retry ? "nouvel essai" : "prochain geste"} dans ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "geste en cours");
     if (text) txt += " · dernier geste : " + [GESTURE_FR[st.gesture], text].filter(Boolean).join(", ");
     setText(info, txt);
     setClass(info, "ka-info" + (bad ? " warn" : ""));

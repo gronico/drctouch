@@ -130,7 +130,7 @@ function onMessage(m) {
       setLink(m.game, m.message);
       break;
     case "mode":
-      app.modes[m.name] = { ...m.state, at: Date.now() }; // at : heure d'arrivée, à l'horloge de l'appareil
+      app.modes[m.name] = { ...m.state, now: m.now, at: Date.now() }; // now : heure du PC à l'envoi ; at : heure d'arrivée, à l'horloge de l'appareil
       render();
       break;
     case "memory": // page DIVERS : mémoire vive du jeu (perf.js)

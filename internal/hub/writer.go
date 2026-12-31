@@ -25,6 +25,7 @@ type writer struct {
 
 	link  string
 	modes map[string]sentMode
+	now   func() time.Time // heure du PC, jointe à l'état d'un automatisme
 
 	// Page Son ouverte : stopAudio n'est pas nil tant que les niveaux sont suivis.
 	stopAudio func()
@@ -43,7 +44,7 @@ type sentMode struct {
 }
 
 func newWriter(c *client) *writer {
-	return &writer{c: c, out: c.write, modes: map[string]sentMode{}}
+	return &writer{c: c, out: c.write, modes: map[string]sentMode{}, now: time.Now}
 }
 
 // run envoie l'accueil, puis les changements à chaque tic et les messages
@@ -129,7 +130,8 @@ func (w *writer) sendModes(ctx context.Context) error {
 		if last.json != nil && bytes.Equal(b, last.json) {
 			continue
 		}
-		if err := w.out(ctx, map[string]any{"t": "mode", "name": name, "state": st}); err != nil {
+		// now : la page en tire le temps qui reste, même si son horloge n'est pas à l'heure du PC.
+		if err := w.out(ctx, map[string]any{"t": "mode", "name": name, "state": st, "now": w.now()}); err != nil {
 			return err
 		}
 	}

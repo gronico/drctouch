@@ -123,6 +123,17 @@ test("Keep Alive : refus dit en clair avec le nouvel essai, touche envoyée sans
   assert.doesNotMatch(show({}).textContent, /dernier geste/);
 });
 
+test("Keep Alive : le temps qui reste suit l'heure du PC, pas l'horloge de l'appareil", () => {
+  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], HELLO, "makeWidget");
+  const info = (now, next) => {
+    p.onMessage({ t: "mode", name: "keepalive", now, state: { on: true, next } });
+    return p.makeWidget({ type: "keepalive" }).node.one("ka-info").textContent;
+  };
+  // Un PC réglé en 2020 : seul l'écart entre ses deux heures compte.
+  assert.equal(info("2020-01-01T10:00:00Z", "2020-01-01T10:02:09.9Z"), "Actif · prochain geste dans 2:10");
+  assert.equal(info("2020-01-01T10:00:00Z", "2020-01-01T10:00:00Z"), "Actif · geste en cours");
+});
+
 test("fiche du vaisseau : rien pour une valeur non publiée, un lien seulement en https", () => {
   const p = runPage(["ship.js"], HELLO, "statLines, combatSections, shipUrl, creditLink");
   const lines = (list) => list.map((l) => l.join(" : ")).join(" | ");

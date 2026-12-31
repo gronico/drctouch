@@ -26,7 +26,7 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `delta` | `seq`, `time_ms`, `values` | Changements depuis le dernier envoi ; `null` = chemin disparu |
 | `event` | `event` | Événement dérivé (TAKEOFF, LANDING, GEAR_DEPLOYED, QUANTUM_ARRIVED, SHIELDS_DOWN...) |
 | `result` | `id`, `button`, `status`, `via`, `message`, `token` | Résultat d'un appui |
-| `mode` | `name`, `state` (`on`, `next`, `last`, `result`, `retry` : le prochain geste est un nouvel essai après un refus ; `gesture` : bouton du dernier geste de Keep Alive) | État d'un automatisme, à la connexion puis à chaque changement |
+| `mode` | `name`, `now` (heure du PC à l'envoi : la page en tire le temps qui reste, sans se fier à l'horloge de l'appareil), `state` (`on`, `next`, `last`, `result`, `retry` : le prochain geste est un nouvel essai après un refus ; `gesture` : bouton du dernier geste de Keep Alive) | État d'un automatisme, à la connexion puis à chaque changement |
 | `audio` | `state` | État du son du PC, aux appareils qui affichent l'onglet Son (`subscribe` avec `page: "son"`) : à l'ouverture de l'onglet puis à chaque changement |
 | `levels` | `levels` | Niveaux des vumètres de l'onglet Son, au plus à chaque envoi (`interval_ms`), quand ils changent |
 | `memory` | `game` | Mémoire vive du jeu en octets (0 : inconnue), aux appareils qui affichent DIVERS (`subscribe` avec `page: "divers"`) : à l'ouverture de la page puis à chaque changement, mesurée toutes les 5 s au plus |

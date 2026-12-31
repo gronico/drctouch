@@ -451,7 +451,7 @@ const KEY_KINDS = {
     } };
   },
 
-  // Keep Alive (DIVERS) : l'automatisme du PC, sur un interrupteur à la marque du thème, avec l'heure du prochain geste.
+  // Keep Alive (DIVERS) : l'automatisme du PC, sur un interrupteur à la marque du thème, avec le temps qui reste avant le prochain geste.
   keepalive() {
     const svg = keyFrame(""), title = "Keep Alive : lampe ou accroupi, au hasard, toutes les 2 à 3 minutes";
     setAttr(svg, "viewBox", `0 0 ${WIDE_SWITCH} 72`);
@@ -461,10 +461,10 @@ const KEY_KINDS = {
     note.min = 6.5; // « prochain geste » en entier, sans toucher l'interrupteur
     fitText(name, "KEEP ALIVE", 12, 54);
     return { svg, title, press: () => ({ local: () => toggleMode("keepalive") }), update() {
-      const st = app.modes.keepalive || {}, key = svg.parentNode, { text: last, bad } = modeResult(st);
+      const st = app.modes.keepalive || {}, key = svg.parentNode, { text: last, bad } = modeResult(st), left = st.on ? modeLeft(st) : 0;
       set(st.on ? "on" : "off", st.on ? "ON" : "OFF");
-      fitText(note, !st.on ? "arrêté" : st.retry ? "nouvel essai" : "prochain geste", 9.5, 57);
-      fitText(time, st.on ? String(st.next || "").slice(11, 16) : "", 18, 56); // l'heure du PC, telle qu'il l'écrit
+      fitText(note, !st.on ? "arrêté" : !left ? "geste en cours" : st.retry ? "nouvel essai" : "prochain geste", 9.5, 57);
+      fitText(time, left ? DeckCore.duration(left) : "", 18, 56); // relu deux fois par seconde (keyRunsOnClock)
       svg.dataset.level = st.on && bad ? "warning" : "";
       if (key) { setAttr(key, "aria-pressed", !!st.on); setAttr(key, "title", title + (st.on && last ? ". Dernier geste : " + [GESTURE_FR[st.gesture], last].filter(Boolean).join(", ") : "")); }
     } };

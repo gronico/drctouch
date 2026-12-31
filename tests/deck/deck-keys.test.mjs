@@ -20,12 +20,14 @@ const page = {
 // Vaisseau vu de dessus et chasseur (ship.js, chasseur.js, testés dans tests/vaisseau) : ici, ce que l'écran des boucliers lui donne.
 const tops = [], holos = [], asked = [];
 const modeResult = readFileSync(new URL("../../internal/web/static/buttons.js", import.meta.url), "utf8").match(/^function modeResult[\s\S]*?^}/m)[0];
+const modeLeft = readFileSync(new URL("../../internal/web/static/widgets.js", import.meta.url), "utf8").match(/^function modeLeft[\s\S]*?^}/m)[0];
 const { deckState, KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], { ...page, tops, holos, asked, RESULT_TEXT: { NOT_FOREGROUND: ["jeu pas au premier plan"] } }, `
 function makeShipTop(changed) { const seen = []; seen.changed = changed; seen.ready = false; tops.push(seen); return { node: el("div", "dk-shields-ship"), update(c, n) { if (c + n !== seen[0]) { seen[0] = c + n; changed(seen.ready); } } }; }
 function makeHologram(makerOf) { const seen = { maker: makerOf() }; holos.push(seen); return { node: el("canvas", "dk-holo"), show(mode) { seen.mode = mode; } }; }
 const deck = { data: deckData, dialTabs: {}, history: new Map(), group: "" };
 const toggleMode = (name) => asked.push(name), deckToggleGroup = (name) => asked.push(name), GESTURE_FR = { flashlight: "torche", crouch: "accroupi" }; // buttons.js, deck.js, widgets.js
 ${modeResult}
+${modeLeft}
 const { ENUM_FR } = WidgetsCore;
 function render() {} // app.js
 function onPointerEnd() {} // buttons.js : les appuis ne sont pas testés ici
@@ -753,17 +755,23 @@ ${jsFn("deckToggleGroup")}
   assert.equal(p.touch("Mood"), ""); assert.equal(p.seen.join(), "relâche,dessine ", "refermé : rien à montrer");
 });
 
-test("KEEP ALIVE (DIVERS) : l'interrupteur dit l'état, l'heure du prochain geste et un refus", () => {
+test("KEEP ALIVE (DIVERS) : l'interrupteur dit l'état, le temps qui reste, le geste en cours et un refus", () => {
   const all = allKeys.filter((x) => x.k.kind === "keepalive");
   assert.deepEqual(all.map((x) => x.ctx.model.id + " " + x.ctx.page.name + " " + x.k.w), ["tablette Misc 2", "mobile Misc 2"]);
   const r = KEY_KINDS.keepalive(), key = new Node("button");
   key.append(r.svg);
   const show = (st) => { page.app.modes.keepalive = st; r.update(); return [r.svg.one("dk-bascule").dataset.state, r.svg.one("dk-sub").textContent, r.svg.one("dk-energy").textContent, r.svg.dataset.level, key.getAttribute("aria-pressed")]; };
   assert.deepEqual(show(undefined), ["off", "arrêté", "", "", "false"], "avant la première nouvelle du PC");
-  assert.deepEqual(show({ on: true, next: "2026-12-30T22:29:41.5+01:00" }), ["on", "prochain geste", "22:29", "", "true"]);
-  assert.deepEqual(show({ on: true, next: "2026-12-30T09:05:02+01:00", retry: true, result: "NOT_FOREGROUND", gesture: "crouch" }), ["on", "nouvel essai", "09:05", "warning", "true"]);
+  // Heure du PC à l'envoi : 22:29:41 ; reçu il y a ago ms, à l'horloge de l'appareil (qui n'est pas à la même heure).
+  const sent = (next, ago) => ({ on: true, now: "2026-12-30T22:29:41+01:00", next: "2026-12-30T" + next + "+01:00", at: Date.now() - ago });
+  assert.deepEqual(show(sent("22:32:11.9", 0)), ["on", "prochain geste", "2:31", "", "true"]);
+  assert.equal(show(sent("22:32:11.9", 60000))[2], "1:31", "sans nouveau message, le temps descend");
+  assert.equal(show(sent("22:32:11.9", 145000))[2], "0:06");
+  assert.deepEqual(show(sent("22:32:11.9", 152000)), ["on", "geste en cours", "", "", "true"], "échéance passée : pas de compteur figé");
+  assert.deepEqual(show(sent("22:29:41", 0)), ["on", "geste en cours", "", "", "true"], "premier geste, dès l'allumage");
+  assert.deepEqual(show({ ...sent("22:29:50.9", 0), retry: true, result: "NOT_FOREGROUND", gesture: "crouch" }), ["on", "nouvel essai", "0:10", "warning", "true"]);
   assert.match(key.title, /Dernier geste : accroupi, jeu pas au premier plan/);
-  assert.equal(show({ on: true })[2], "", "sans heure : rien");
+  assert.equal(show({ on: true })[2], "", "sans heure : pas de chiffre");
   assert.deepEqual(show({ on: false, result: "OK" }), ["off", "arrêté", "", "", "false"]);
   asked.length = 0; r.press().local(); assert.deepEqual(asked, ["keepalive"]);
   delete page.app.modes.keepalive;
