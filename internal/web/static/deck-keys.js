@@ -898,21 +898,28 @@ const KEY_KINDS = {
     };
   },
 
-  // Contre-mesures restantes (PILOTE, Tablette), à lire : LEURRES et BRUIT, le nom à gauche, le nombre à droite.
+  // Contre-mesures (PILOTE, Tablette) : deux petites touches l'une sur l'autre, LEURRES et BRUIT, le nom à gauche, ce qui reste à droite.
   countermeasures() {
-    const svg = keyFrame("dk-gauge dk-counter");
-    sv("path", { d: "M5 36H67", class: "dk-pair-line" }, svg);
-    const lines = [["decoy", "LEURRES"], ["noise", "BRUIT"]].map(([id, label], i) => {
-      const half = sv("g", { class: "dk-half" }, svg), y = 36 * i, name = svText(half, 5, y + 22, 10, "dk-label"), val = svText(half, 67, y + 25.5, 19.5, "dk-value");
+    const box = el("div", "dk-cm");
+    loadSwitches(switchMaker());
+    const zones = [["decoy", "LEURRES", "Leurres"], ["noise", "BRUIT", "Bruit"]].map(([id, label, long]) => {
+      const node = el("button", "dk-cm-key"), svg = keyFrame(""), press = () => ({ button: id }); // boutons d'actions.json
+      setAttr(svg, "viewBox", "0 0 72 34.2");
+      sv("rect", { x: 41, y: 8, width: 24, height: 18.2, rx: 3, class: "dk-left-plate" }, svg); // à zéro
+      const name = svText(svg, 9.5, 21.2, 10, "dk-cm-name"), val = svText(svg, 62.5, 23.2, 17, "dk-left");
       setAttr(name, "text-anchor", "start"); setAttr(val, "text-anchor", "end");
-      name.min = 6.4;
-      fitText(name, label, 10, 32);
-      return { id, half, val };
+      name.wide = val.wide = true; name.min = 6.4;
+      fitText(name, label, 10, 30);
+      node.append(svg);
+      return { node, press, update(rc) {
+        const n = DeckCore.countermeasures(rc.values["weapons.countermeasures"])[id], title = `${long} : ${n === null ? "reste inconnu" : "reste " + n}`;
+        fitText(val, n === null ? DeckCore.NO_DATA : String(n), 17, n === 0 ? 20 : 24);
+        setAttr(svg, "data-left", n === 0 ? "none" : "");
+        setAttr(node, "aria-label", title); setAttr(node, "title", title);
+      } };
     });
-    return { svg, title: "Leurres et bruit restants", press: null, update(rc) {
-      const left = DeckCore.countermeasures(rc.values["weapons.countermeasures"]);
-      for (const { id, half, val } of lines) { fitText(val, left[id] === null ? DeckCore.NO_DATA : String(left[id]), 19.5, 27); half.dataset.level = left[id] === 0 ? "danger" : ""; }
-    } };
+    box.append(...zones.map((z) => z.node));
+    return { svg: box, title: "Leurres et bruit", zones, update(rc) { for (const z of zones) z.update(rc); } };
   },
 
   // Écran des boucliers (PILOTE, Tablette), comme celui du jeu : le vaisseau vu de dessus, un arc par face qui se vide de ses bouts vers son

@@ -307,7 +307,7 @@ function deckNoPower() {
 
 // Une touche de la grille ; live : ce qui se redessine, { r, k, needs, clock }, null pour une place vide.
 function deckKey(k, x, y, ctx) {
-  const group = !!k && ["annunciators", "flight-core", "mode-tabs", "power-circuit", "switch-row", "action-row", "weapon-rack", "shield-screen", "vitals-strip", "group-tabs"].includes(k.kind); // pas un bouton : à lire, ou un bloc qui a ses zones à toucher (zones)
+  const group = !!k && ["annunciators", "flight-core", "mode-tabs", "power-circuit", "switch-row", "action-row", "weapon-rack", "shield-screen", "vitals-strip", "group-tabs", "countermeasures"].includes(k.kind); // pas un bouton : à lire, ou un bloc qui a ses zones à toucher (zones)
   const b = el(group ? "div" : "button", "dk-key");
   if (ctx.draw) b.dataset.slot = x; else { b.dataset.x = x; b.dataset.y = y; } // slot : place dans un bloc
   const make = k && KEY_KINDS[ctx.draw || k.kind]; // draw : un autre dessin pour la touche, dans un bloc

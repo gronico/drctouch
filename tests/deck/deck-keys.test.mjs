@@ -557,12 +557,18 @@ test("CASQUE : normale, à maintenir une fois porté, un appui pour le mettre, r
   casque.reset();
 });
 
-test("contre-mesures (Tablette) : LEURRES et BRUIT dans une touche à lire, un tiret sans donnée", () => {
+test("contre-mesures (Tablette) : LEURRES et BRUIT, deux touches qui envoient leur bouton d'actions.json, un tiret sans donnée", () => {
   const all = allKeys.filter((x) => x.k.kind === "countermeasures"); assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name]), [["tablette", "Flight"]]);
-  const r = KEY_KINDS.countermeasures(all[0].k, all[0].ctx), show = (v) => { r.update(reader(v).rc); return r.svg.all("dk-value").map((t) => t.textContent).join(" "); };
-  assert.equal(r.press, null); assert.deepEqual(r.svg.all("dk-label").map((t) => t.textContent), ["LEURRES", "BRUIT"]);
+  const r = KEY_KINDS.countermeasures(all[0].k, all[0].ctx), show = (v) => { r.update(reader(v).rc); return r.svg.all("dk-left").map((t) => t.textContent).join(" "); };
+  assert.ok(!r.press && !r.long, "le cadre ne fait rien"); assert.deepEqual([...r.zones].map((z) => z.press().button), ["decoy", "noise"]); assert.ok(r.zones.every((z) => !z.long && !z.slide));
+  assert.deepEqual(r.svg.all("dk-cm-key"), [...r.zones].map((z) => z.node)); assert.deepEqual(r.svg.all("dk-cm-name").map((t) => t.textContent), ["LEURRES", "BRUIT"]);
+  assert.deepEqual([...keyNeeds(all[0].k)], ["weapons.countermeasures"]);
   assert.equal(show({}), "— —"); assert.equal(show({ "weapons.countermeasures": [{ type: "DECOY", amount: 24 }, { type: "NOISE", amount: 0 }] }), "24 0");
-  assert.deepEqual(r.svg.all("dk-half").map((h) => h.dataset.level), ["", "danger"], "plus de bruit : en alerte");
+  assert.deepEqual(r.svg.all("dk-svg").map((s) => s.getAttribute("data-left")), ["", "none"], "plus de bruit : plaque rouge");
+  assert.deepEqual([...r.zones].map((z) => z.node.getAttribute("aria-label")), ["Leurres : reste 24", "Bruit : reste 0"]);
+  const before = writes.n; r.update(reader({ "weapons.countermeasures": [{ type: "DECOY", amount: 24 }, { type: "NOISE", amount: 0 }] }).rc); assert.equal(writes.n, before, "mêmes valeurs : rien à réécrire");
+  const { deckKey } = run(["dom.js"], { KEY_KINDS, keyNeeds, keyRunsOnClock, bound: [] }, `const bindPress = (b, press) => bound.push(press().button);\n${jsFn("deckKey")}({ deckKey: (...a) => { const made = deckKey(...a); return { tag: made.b.tagName, bound }; } });`);
+  const made = deckKey(all[0].k, 0, 0, all[0].ctx); assert.equal(made.tag, "div", "un bloc, pas un bouton autour de deux boutons"); assert.deepEqual([...made.bound], ["decoy", "noise"]);
 });
 
 test("écran des boucliers (Tablette) : un arc et un « + » par face, ↻, niveaux du jeu ; une ou deux faces, ou rien", () => {
