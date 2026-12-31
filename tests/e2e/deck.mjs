@@ -444,7 +444,8 @@ try {
   if (model !== "mobile" || (await pp.locator(".dk-model").count())) fail("téléphone : modèle " + model + ", sans choix à l'écran attendu");
   // Debout, la grille 9×3 est repliée en 3×9 ; couchée, elle s'étale. Rien ne déborde, l'onglet reste.
   const grid = () => pp.evaluate(() => {
-    const f = document.querySelector(".dk-face").getBoundingClientRect(), g = document.querySelector("#page").getBoundingClientRect(), xy = [...document.querySelectorAll(".dk-key")].map((b) => [+b.dataset.x, +b.dataset.y]);
+    const f = document.querySelector(".dk-face").getBoundingClientRect(), g = document.querySelector("#page").getBoundingClientRect(), cases = (b, name) => +b.style.getPropertyValue(name) || 1; // un bloc compte toutes ses cases (--w, --h)
+    const xy = [...document.querySelectorAll(".dk-grid > .dk-key")].map((b) => [+b.dataset.x + cases(b, "--w") - 1, +b.dataset.y + cases(b, "--h") - 1]);
     return { size: Math.max(...xy.map((p) => p[0])) + 1 + "×" + (Math.max(...xy.map((p) => p[1])) + 1), page: deck.page, spill: f.left < g.left - 1 || f.right > g.right + 1 || f.top < g.top - 1 || f.bottom > g.bottom + 1 };
   });
   // setViewportSize rend la main avant l'événement resize : la page peut encore avoir ses anciennes
