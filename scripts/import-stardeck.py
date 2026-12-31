@@ -71,6 +71,12 @@ FIELD_OVERRIDES = {
     },
     # StarDeck demande les neuf systèmes allumés : jamais vrai sur un vaisseau qui n'en a que huit.
     "pwr_all": {"path": "vehicle.power.powerplants", "extract": None},
+    # Seuils du corps choisis par Nicolas, au lieu de ceux de StarDeck ; « alarm » : le niveau d'un oui ou non.
+    "hunger": {"low": {"warning": 35, "danger": 20, "critical": 10}},
+    "thirst": {"low": {"warning": 35, "danger": 20, "critical": 10}},
+    "oxygen": {"low": {"warning": 80, "danger": 50, "critical": 25}},
+    "intoxication": {"high": {"warning": 2, "danger": 3}},
+    "breathable": {"alarm": {"off": "danger"}},
 }
 
 # Seul modèle repris de StarDeck, le Stream Deck + XL : c'est la Tablette de DRCTouch.
@@ -97,9 +103,9 @@ MOBILE_PAGES = {
         "pwr_weapons pwr_engines pwr_shields Settings . . . v_toggle_docking_request v_target_hail",
     ],
     "On Foot": [
-        "mobiglas v_starmap toggle_flashlight health heart_rate oxygen headtrack_enabled headtrack_recenter_device .",
-        "pc_pit_inventory toggleEquipHelmet visor_wipe hunger body_temp gravity . . foip_viewownplayer",
-        "Signal Happy Hostile Mood breathable . . . v_emergency_exit",
+        "health heart_rate oxygen mobiglas v_starmap pc_pit_inventory . . v_emergency_exit",
+        "hunger body_temp gravity toggleEquipHelmet visor_wipe toggle_flashlight group-tabs . .",
+        "breathable . . headtrack_enabled headtrack_recenter_device foip_viewownplayer . . .",
     ],
     "Misc": [
         "foip_cyclechannel hmd_toggle hmd_theater_mode_toggle hmd_recenter keepalive . . . v_emergency_exit",
@@ -177,14 +183,16 @@ MOBILE_FOLDERS = {
     "Settings": ("Ship", None),
 }
 
-# À PIED (On Foot) réunie avec SOCIAL (Social) sur la Tablette, 9×5 (merge_social) : état du corps et milieu, équipement et suivi
-# de tête, caméra et émotes, qui s'ouvrent sur les deux dernières rangées (emote_groups). « . » : place vide ; THIRST, INTOXICATION,
-# RADIATIONS, TEMP EXT et PRESSION (FOOT_PAIRED) rejoignent une autre jauge (GAUGE_GROUPS).
+# À PIED (On Foot) réunie avec SOCIAL (Social) sur la Tablette, 9×5 (merge_social) : état du corps et milieu, réunis ensuite en un bandeau
+# (GAUGE_GROUPS), puis équipement, suivi de tête et caméra. Les onglets des émotes (FOOT_TABS) prennent la rangée suivante, et les émotes les
+# deux dernières (emote_groups). « . » : place vide ; THIRST, INTOXICATION, RADIATIONS, TEMP EXT et PRESSION (FOOT_PAIRED) rejoignent une autre jauge.
 FOOT_ROWS = [
     "health heart_rate oxygen body_temp hunger gravity breathable . v_emergency_exit",
-    "mobiglas v_starmap toggle_flashlight visor_wipe toggleEquipHelmet pc_pit_inventory headtrack_enabled headtrack_recenter_device .",
-    "foip_viewownplayer Signal Happy Hostile Mood . . . .",
+    "mobiglas v_starmap pc_pit_inventory toggleEquipHelmet visor_wipe toggle_flashlight headtrack_enabled headtrack_recenter_device foip_viewownplayer",
 ]
+FOOT_FOLDERS = {"Signal", "Happy", "Hostile", "Mood"}  # leurs touches de dossier deviennent les onglets
+FOOT_TABS = {"kind": "group-tabs", "w": 9, "always_open": True}
+TABS_MOBILE = {"w": 3, "h": 2}  # sur Mobile : un bloc de deux sur deux, aucun groupe ouvert au départ
 FOOT_PAIRED = {"thirst", "intoxication", "ambient_radiation", "ext_temp", "pressure"}
 # DIVERS (Misc), page de DRCTouch ajoutée après À PIED : ses touches, prises à SOCIAL, KEEP ALIVE sur deux cases, et les cartes sous elles.
 MISC_ROWS = ["foip_cyclechannel hmd_toggle hmd_theater_mode_toggle hmd_recenter keepalive . . . v_emergency_exit"]
@@ -207,7 +215,14 @@ MOBILE_EXTRA = [
 GLYPHS = {
     "v_set_refuel_mode": "5-modes/v_set_refuel_mode__icon_services_ship2ship_refuel.svg",
     "v_lights": "3-ship/v_lights__icon_common_ship_headlight.svg",
+    "visor_wipe": "2-player/derived_visor_wipe.svg",  # dessinée pour DRCTouch (VISOR_ICON) : celle de StarDeck est la même que CASQUE
 }
+VISOR_ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 13H52Q59 13 59 21V33Q59 41 52 43L40 51H24L12 43Q5 41 5 33V21Q5 13 12 13Z"/>
+<path d="M15 32Q32 13 49 32" stroke-width="4"/>
+<path d="M32 45L43 25" stroke-width="5"/>
+</svg>
+"""
 # Touches de la Tablette dessinées en interrupteur à bascule (« toggle_style » : « bascule »), par page. Mobile garde le voyant.
 BASCULES = {
     "Flight": ["pwr_all"],
@@ -473,7 +488,7 @@ def merge_social(decks: list) -> None:
     def place(by: dict, rows: list) -> list:
         return [{"x": x, "y": y, **content(by[n])} for y, row in enumerate(rows) for x, n in enumerate(row.split()) if n != "."]
 
-    names = {n for row in FOOT_ROWS + MISC_ROWS for n in row.split()} - {".", "keepalive"} | FOOT_PAIRED
+    names = {n for row in FOOT_ROWS + MISC_ROWS for n in row.split()} - {".", "keepalive"} | FOOT_PAIRED | FOOT_FOLDERS
     label = json.loads(FR.read_text(encoding="utf-8"))["pages"]["Misc"]
     for d in decks:
         pages = {p["name"]: p for p in d["pages"]}
@@ -493,14 +508,11 @@ def merge_social(decks: list) -> None:
 
 
 def emote_groups(decks: list) -> None:
-    """Les dossiers d'émotes d'À PIED deviennent des groupes de la page (« groups »), que leur touche (« group ») ouvre dessous, sans RETOUR."""
+    """Les dossiers d'émotes d'À PIED deviennent des groupes de la page (« groups »), que leurs onglets (FOOT_TABS) ouvrent dessous, sans RETOUR."""
     for d in decks:
         foot = next(p for p in d["pages"] if p["name"] == "On Foot")
         folders = {p["name"]: p for p in d["pages"] if p.get("parent") == "On Foot"}
-        for k in foot["keys"]:
-            if k["kind"] == "folder" and k["target"] in folders:
-                k["kind"] = "group"
-                k.pop("label", None)  # le groupe a déjà son nom
+        foot["keys"].append({"x": 0, "y": len(FOOT_ROWS), **FOOT_TABS})
         foot["groups"] = [{"name": p["name"], "label": p["label"], "icon": p["icon"],
                            "keys": [content(k) for k in sorted(p["keys"], key=lambda k: (k["y"], k["x"])) if k["kind"] == "trigger"]}
                           for p in folders.values()]
@@ -649,7 +661,9 @@ def place_modes(decks: list) -> None:
 
 
 # Jauges réunies dans une touche (group_gauges), par page : le type, ses jauges, puis sa place sur la Tablette et sur Mobile.
-# None : pas sur ce modèle. « gauge-list » : des lignes, sur deux cases.
+# None : pas sur ce modèle. GAUGE_WIDTH : la largeur, en cases, des lignes d'une « gauge-list » et du bandeau d'état.
+GAUGE_WIDTH = {"gauge-list": 3, "vitals-strip": 8}
+FOOT_STRIP = "hunger thirst health heart_rate oxygen body_temp intoxication breathable ext_temp pressure gravity ambient_radiation".split()
 BOOST_LINKS = [{"field": "ifcs_g_safe_boost_off"}, {"field": "ifcs_spacebrake_boost"}]
 GAUGE_GROUPS = {
     "Flight": [
@@ -657,10 +671,11 @@ GAUGE_GROUPS = {
         ("gauge-pair", [{"field": "h2_fuel", "label": "CARB H2"}, {"field": "qt_fuel"}], (3, 0), (5, 0)),
     ],
     "On Foot": [
-        ("gauge-pair", [{"field": "body_temp", "settings": {"range_min": "33", "range_max": "41"}}, {"field": "intoxication"}], (3, 0), (4, 1)),
-        ("gauge-pair", [{"field": "hunger"}, {"field": "thirst"}], (4, 0), (3, 1)),
-        ("gauge-pair", [{"field": "gravity", "settings": {"range_min": "0", "range_max": "2"}}, {"field": "ambient_radiation"}], (5, 0), (5, 1)),
-        ("gauge-list", [{"field": "breathable"}, {"field": "ext_temp"}, {"field": "pressure"}], (6, 0), (4, 2)),
+        ("vitals-strip", [{"field": f} for f in FOOT_STRIP], (0, 0), None),
+        ("gauge-pair", [{"field": "hunger"}, {"field": "thirst"}], None, (0, 1)),
+        ("gauge-pair", [{"field": "body_temp", "settings": {"range_min": "33", "range_max": "41"}}, {"field": "intoxication"}], None, (1, 1)),
+        ("gauge-pair", [{"field": "gravity", "settings": {"range_min": "0", "range_max": "2"}}, {"field": "ambient_radiation"}], None, (2, 1)),
+        ("gauge-list", [{"field": "breathable"}, {"field": "ext_temp"}, {"field": "pressure"}], None, (0, 2)),
     ],
     "Ship": [("gauge-pair", BOOST_LINKS, (6, 1), None)],
     "Settings": [("gauge-pair", BOOST_LINKS, None, (0, 1))],
@@ -671,15 +686,12 @@ def group_gauges(decks: list) -> None:
     """Remplace les jauges séparées par les touches de GAUGE_GROUPS ; les places libérées restent vides."""
     for d in decks:
         for p in d["pages"]:
-            groups = GAUGE_GROUPS.get(p["name"], [])
-            fields = {g["field"] for _, gauges, *_ in groups for g in gauges}
+            groups = [(kind, gauges, place) for kind, gauges, tablette, mobile in GAUGE_GROUPS.get(p["name"], [])
+                      if (place := tablette if d["id"] == "tablette" else mobile) is not None]
+            fields = {g["field"] for _, gauges, _ in groups for g in gauges}
             keys = [k for k in p["keys"] if k.get("field") not in fields]
-            for kind, gauges, tablette, mobile in groups:
-                place = tablette if d["id"] == "tablette" else mobile
-                if place is None:
-                    continue
-                x, y = place
-                keys.append({"x": x, "y": y, "kind": kind, **({"w": 2} if kind == "gauge-list" else {}), "gauges": gauges})
+            for kind, gauges, (x, y) in groups:
+                keys.append({"x": x, "y": y, "kind": kind, **({"w": GAUGE_WIDTH[kind]} if kind in GAUGE_WIDTH else {}), "gauges": gauges})
             p["keys"] = sorted(keys, key=lambda k: (k["y"], k["x"])) if groups else p["keys"]
 
 
@@ -794,6 +806,9 @@ def build_mobile(decks: list) -> None:
         for k in page["keys"]:
             if k["kind"] == "annunciators":
                 k["w"] = LAMPS_WIDTH["mobile"]
+            if k["kind"] == "group-tabs":
+                k.pop("always_open")
+                k.update(TABS_MOBILE)
         if p["name"] == "Ship":
             for k in page["keys"]:
                 k["y"] += 1
@@ -804,7 +819,8 @@ def build_mobile(decks: list) -> None:
 
 
 def derived_icons() -> None:
-    """Dessine les icônes de MOINS et PLUS (MISSILE_SIGNS) à partir de celle des missiles, tout juste copiée."""
+    """Dessine l'icône d'ESSUIE (VISOR_ICON), et celles de MOINS et PLUS (MISSILE_SIGNS) à partir de celle des missiles, tout juste copiée."""
+    (ICONS / GLYPHS["visor_wipe"]).write_text(VISOR_ICON, encoding="utf-8", newline="\n")
     svg = (ICONS / MISSILE_ICON).read_text(encoding="utf-8")
     shapes = re.search(r"<svg[^>]*>\n?(.*?)</svg>", svg, re.S)[1]
     for name, sign in MISSILE_SIGNS.items():

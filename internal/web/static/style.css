@@ -363,6 +363,20 @@ html.narrow .dk-below { width: 100%; } /* téléphone debout : trois colonnes de
 .dk-mode-tab-icon { flex: none; width: calc(var(--k) * .26); height: calc(var(--k) * .26); }
 .dk-mode-tab .dk-icon-ink { fill: currentColor !important; }
 .dk-mode-tab[aria-pressed="true"] { background: var(--name, var(--text)); color: var(--well); }
+/* Onglets des émotes (À PIED) : l'icône et le nom côte à côte. Tablette : une barre basse, en bas de sa rangée ; Mobile : un bloc de deux sur deux. */
+.dk-key[data-kind="group-tabs"]:not(.tall) { align-self: end; height: var(--tabs); }
+.dk-groups { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); height: 100%; padding: var(--bw, 1px); }
+.dk-group-tab { flex-direction: row; gap: calc(var(--k) * .1); font-size: calc(var(--k) * .17 * var(--scale, 1)); }
+.dk-group-tab[aria-pressed="true"] { background: var(--sel, var(--brand)); color: var(--on-brand); }
+.tall > .dk-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+.tall .dk-group-tab { font-size: calc(var(--k) * .15 * var(--scale, 1)); } .tall .dk-group-tab:nth-child(even) { border-right: 0; } .tall .dk-group-tab:nth-child(n + 3) { border-top: 1px solid var(--sep, var(--line)); }
+/* Bandeau d'état (À PIED) : cinq cases dans un cadre. Une mesure à surveiller teinte sa case ; grave, elle la remplit. */
+.dk-vitals { --vital-ink: #1c0603; display: grid; grid-template-columns: 92fr 234fr 104fr 126fr 80fr; height: 100%; padding: var(--bw, 1px); }
+.dk-vitals-part { min-width: 0; min-height: 0; overflow: hidden; } .dk-vitals-part + .dk-vitals-part { border-left: 1px solid var(--sep, var(--line)); }
+.dk-vitals-part.main { background: linear-gradient(#97181e40, #97181e1c); }
+.dk-vital-tint { fill: none; } .dk-vital-trace { fill: none; stroke: var(--gauge); stroke-width: 2; stroke-linejoin: round; }
+.dk-vital[data-level="warning"] .dk-vital-tint { fill: var(--warn); fill-opacity: .2; } .dk-vital:is([data-level="danger"], [data-level="critical"]) .dk-vital-tint { fill: var(--bad); }
+.dk-vital:is([data-level="danger"], [data-level="critical"]) { --track: #1c060340; }
 /* Bloc Circuit : ÉNERGIE, puis le trait et une boîte par système. Allumé : trait et contour vifs, point plein ; coupé : point creux. */
 /* Rangée d'interrupteurs à bascule : une zone chacun, sur toute la hauteur du bloc. */
 :is(.dk-switches, .dk-actions) { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); height: 100%; padding: var(--bw, 1px); }

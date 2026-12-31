@@ -48,6 +48,10 @@ html[data-skin] .dk-plate { display: inline; fill: none; } html[data-skin] .dk-t
 html[data-skin] :is(.dk-svg, .dk-half):is([data-level="danger"], [data-level="critical"], [data-level="bad"]) > .dk-plate { fill: var(--bad); }
 html[data-skin] :is(.dk-svg, .dk-half):is([data-level="danger"], [data-level="critical"], [data-level="bad"]) > .dk-value { fill: var(--on-state); }
 html[data-skin] .dk-zeros { opacity: .42; }
+/* Bandeau d'état (À PIED) : la case entière dit le niveau, son encre suit ; pas de plaque en plus derrière la valeur. */
+html[data-skin] .dk-svg .dk-vital[data-level="warning"] :is(.dk-label, .dk-value) { fill: var(--warn); }
+html[data-skin] .dk-svg .dk-vital:is([data-level="danger"], [data-level="critical"]) :is(.dk-label, .dk-value) { fill: var(--vital-ink); }
+html[data-skin] .dk-svg .dk-vital[data-level]:not([data-level=""]) :is(.dk-plate, .dk-tag) { fill: none; stroke: none; }
 
 /* ---------- Grandes touches (.cap) : une photo par marque, au repos ou enfoncée, et la même en rouge hachuré pour le danger, chez toutes les marques.
    --face : l'image montrée ; --face-ink, --face-name, --face-note : l'icône, le nom et ce qui est écrit dessous. ---------- */

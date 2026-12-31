@@ -305,23 +305,23 @@ try {
   const pilotK = await faceK();
   await page.click('#tabs button[data-page="son"]');
   await page.click('#tabs button[data-deck="On Foot"]');
-  await waitFor(async () => (await deckPageName(page)) === "On Foot" && (await page.locator(".dk-key").count()) === 44, "À PIED : grille 9×5, dont une touche de deux cases");
+  await waitFor(async () => (await deckPageName(page)) === "On Foot" && (await page.locator(".dk-key").count()) === 30, "À PIED : grille 9×5, dont le bandeau d'état de huit cases et la barre des émotes de neuf");
   if ((await faceK()) !== pilotK) fail("À PIED : touches de " + (await faceK()) + " px, " + pilotK + " sur PILOTE");
   await page.waitForTimeout(300);
   await shot(page, "deck-a-pied-tablette.png");
-  const emotes = (p, group) => p.locator(`.dk-key[data-group="${group}"]`).count(), openGroup = (p) => p.$$eval(".dk-key.open", (bs) => bs.map((b) => b.querySelector(".dk-name").textContent + " " + b.getAttribute("aria-expanded")).join());
-  await keyAt(page, 1, 2).click();
-  await waitFor(async () => (await emotes(page, "Signal")) === 11, "SIGNES : onze émotes sous les touches");
+  const emotes = (p, group) => p.locator(`.dk-key[data-group="${group}"]`).count(), groupTab = (p, label) => p.locator(".dk-group-tab", { hasText: label }), openGroup = (p) => p.$$eval('.dk-group-tab[aria-pressed="true"]', (bs) => bs.map((b) => b.textContent).join());
+  await waitFor(async () => (await emotes(page, "Signal")) === 11, "SIGNES : déjà ouvert, onze émotes sous les onglets");
   await settle(() => keyText(page, 0, 3), (t) => /COUCOU/.test(t), "première émote, au début de la rangée libre");
-  await settle(() => openGroup(page), (t) => t === "SIGNES true", "SIGNES : touche allumée");
-  if ((await deckPageName(page)) !== "On Foot" || (await page.locator(".dk-key").count()) !== 44 || (await page.locator('.dk-key[data-kind="back"]').count())) fail("émotes ouvertes : même page, même grille, sans touche RETOUR");
+  await settle(() => openGroup(page), (t) => t === "SIGNES", "SIGNES : onglet allumé");
+  if ((await deckPageName(page)) !== "On Foot" || (await page.locator(".dk-key").count()) !== 30 || (await page.locator('.dk-key[data-kind="back"]').count())) fail("émotes ouvertes : même page, même grille, sans touche RETOUR");
   await page.waitForTimeout(300);
   await shot(page, "deck-dossier-tablette.png");
-  await keyAt(page, 2, 2).click();
+  await groupTab(page, "JOIE").click();
   await waitFor(async () => (await emotes(page, "Happy")) === 9 && (await emotes(page, "Signal")) === 0, "JOIE remplace SIGNES");
-  await settle(() => openGroup(page), (t) => t === "JOIE true", "JOIE seule allumée");
-  await keyAt(page, 2, 2).click();
-  await waitFor(async () => (await page.locator(".dk-key[data-group]").count()) === 0 && (await openGroup(page)) === "", "JOIE touchée à nouveau : tout se referme");
+  await settle(() => openGroup(page), (t) => t === "JOIE", "JOIE seule allumée");
+  await groupTab(page, "JOIE").click();
+  await page.waitForTimeout(300);
+  if ((await emotes(page, "Happy")) !== 9 || (await openGroup(page)) !== "JOIE") fail("JOIE touchée à nouveau : sur Tablette, le groupe reste ouvert");
 
   // SORTIE : rouge, sans appui long ; un simple appui part tout de suite.
   await settle(() => keyText(page, 8, 0), (t) => /SORTIE$/.test(t.trim()), "touche SORTIE");
@@ -494,9 +494,9 @@ try {
   const emotesOpen = async (label, group, n, where, picture) => {
     await pp.click('#tabs button[data-deck="On Foot"]');
     await waitFor(async () => (await deckPageName(pp)) === "On Foot", where + " : page À PIED");
-    const k = await phoneK(), key = pp.locator('.dk-key[data-kind="group"]', { hasText: label });
+    const k = await phoneK(), key = groupTab(pp, label);
     await key.click();
-    await waitFor(async () => (await emotes(pp, group)) === n && (await openGroup(pp)) === label + " true", `${where} : ${label}, ${n} émotes`);
+    await waitFor(async () => (await emotes(pp, group)) === n && (await openGroup(pp)) === label, `${where} : ${label}, ${n} émotes`);
     await settle(() => pp.evaluate(() => { const all = document.querySelectorAll(".dk-key[data-group]"), b = all[all.length - 1].getBoundingClientRect(), g = document.querySelector("#page").getBoundingClientRect(); return b.bottom <= g.bottom + 2 && b.top >= g.top - 2; }), (seen) => seen, where + " : dernière émote en vue");
     if ((await phoneK()) !== k || (await overflows(pp))) fail(where + " : émotes ouvertes, touches rapetissées ou page qui déborde");
     if (picture) await shot(pp, picture);

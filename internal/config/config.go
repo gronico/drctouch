@@ -286,6 +286,7 @@ var previousDefaults = map[string][]string{
 		"6198f4df9c8a1bb8d7a0a81b07cc5e14e92e58e4cd3bc312157afe1fb52d7dc1", // develop 5b9d2b3 (BORD sur 9 colonnes, PILOTE sur 8)
 		"ede30168ebbf15be71d717cbaa326349eadf72f568215fa1c20b4b757b6eaae6", // develop 8886962 (émotes et VR en dossiers, MODE OP, PARLER et commandes de vaisseau sur À PIED)
 		"75c56dc4f935e60a120cd26d93259bd450bed22cb4dd4f88c0a442e2bdb6b20e", // jusqu'à 0.18.0 (avant les touches du mode MISSILES)
+		"cccbf986ae4bdcb057b4b6a426870fcb320dfd7a985ca8693a4790ef9c4cc801", // develop fa2f6cc (À PIED sans bandeau d'état)
 	},
 }
 

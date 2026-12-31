@@ -25,11 +25,14 @@ type deckFile struct {
 		Path, Extract, Label, Long, Kind, Toggle string
 		Invert                                   bool
 		Cycle                                    *struct{ Forward, Back string }
+		Low, High                                map[string]float64 // seuils : à la valeur ou en dessous, à la valeur ou au-dessus
+		Alarm                                    map[string]string  // niveau d'un oui ou non, par état
 	}
 	Actions map[string]struct {
 		Label, Category string
 		HoldToConfirm   bool `json:"hold_to_confirm"`
 		Danger          bool `json:"danger"`
+		Glyph           string
 	}
 	Decks []struct {
 		ID, Label               string
@@ -79,6 +82,7 @@ type deckKey struct {
 	Levels              []map[string]string      // Circuit : boutons d'actions.json qui règlent le niveau de chaque système
 	Raise               []string                 // écran des boucliers : le bouton qui renforce chaque face
 	Reset               string                   // Circuit, écran des boucliers : le bouton qui remet tout à égalité
+	AlwaysOpen          bool                     `json:"always_open"` // onglets des émotes : un groupe reste toujours ouvert (Tablette)
 	Gauges              []struct{ Field string } // plusieurs jauges dans une touche
 	Settings            map[string]any
 	Keys                []deckKey            // bloc MODE OP : ses touches sans mode (la visée), x compté dans le bloc
@@ -138,7 +142,7 @@ var deckKinds = map[string]bool{
 	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
 	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
 	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "mode-tabs": true, "power-circuit": true, "switch-row": true, "shield-screen": true, "countermeasures": true, "action-row": true, "weapon-rack": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
-	"group": true, "keepalive": true,
+	"group": true, "group-tabs": true, "vitals-strip": true, "keepalive": true,
 }
 
 // Cartes que deck.js pose sous les touches d'une page (DECK_CARDS).
@@ -396,6 +400,13 @@ func TestDeckMobile(t *testing.T) {
 				}
 				if k.Kind == "action-row" {
 					for _, part := range k.Actions {
+						keys[m.ID][part] = true
+					}
+					continue
+				}
+				if k.Kind == "vitals-strip" { // Mobile garde les jauges de ce bandeau
+					g := k.gauges()
+					for _, part := range []string{g[2], g[3], g[4], g[0] + "+" + g[1], g[5] + "+" + g[6], strings.Join(g[7:10], "+"), g[10] + "+" + g[11]} {
 						keys[m.ID][part] = true
 					}
 					continue
@@ -985,17 +996,46 @@ func TestDeckPilotEject(t *testing.T) {
 	}
 }
 
+// Seuils du corps : ceux choisis pour DRCTouch, et aucune couleur sur POULS, GRAV et PRESSION. ESSUIE a son icône, distincte de CASQUE.
+func TestDeckVitals(t *testing.T) {
+	low := func(w, d, c float64) map[string]float64 {
+		return map[string]float64{"warning": w, "danger": d, "critical": c}
+	}
+	want := map[string][2]map[string]float64{ // bas, haut
+		"hunger": {low(35, 20, 10)}, "thirst": {low(35, 20, 10)}, "oxygen": {low(80, 50, 25)}, "health": {low(50, 25, 10)},
+		"intoxication": {nil, {"warning": 2, "danger": 3}}, "heart_rate": {}, "gravity": {}, "pressure": {}, "breathable": {},
+	}
+	d := loadDeck(t)
+	for id, w := range want {
+		f, ok := d.Fields[id]
+		if !ok || !maps.Equal(f.Low, w[0]) || !maps.Equal(f.High, w[1]) {
+			t.Errorf("%s : seuils %v et %v, attendu %v", id, f.Low, f.High, w)
+		}
+		if alarm := f.Alarm["off"]; (alarm == "danger") != (id == "breathable") || f.Alarm["on"] != "" {
+			t.Errorf("%s : niveau d'un oui ou non %v", id, f.Alarm)
+		}
+	}
+	if a, b := d.Actions["visor_wipe"].Glyph, d.Actions["toggleEquipHelmet"].Glyph; a != "2-player/derived_visor_wipe.svg" || b == a {
+		t.Errorf("icônes d'ESSUIE %q et de CASQUE %q", a, b)
+	}
+}
+
 // À PIED et DIVERS : chaque touche à sa place, colonnes et rangées comptées depuis 0. Les groupes d'émotes sont les mêmes partout.
 func TestDeckOnFootAndMisc(t *testing.T) {
 	const pairs = "body_temp+intoxication hunger+thirst gravity+ambient_radiation"
 	misc := "0,0 foip_cyclechannel|1,0 hmd_toggle|2,0 hmd_theater_mode_toggle|3,0 hmd_recenter|4,0 keepalive|8,0 v_emergency_exit"
 	want := map[string]map[string]string{
-		"tablette": {"Misc": misc, "On Foot": "0,0 health|1,0 heart_rate|2,0 oxygen|3,0 body_temp+intoxication|4,0 hunger+thirst|5,0 gravity+ambient_radiation|6,0 breathable+ext_temp+pressure|8,0 v_emergency_exit|" +
-			"0,1 mobiglas|1,1 v_starmap|2,1 toggle_flashlight|3,1 visor_wipe|4,1 toggleEquipHelmet|5,1 pc_pit_inventory|6,1 headtrack_enabled|7,1 headtrack_recenter_device|" +
-			"0,2 foip_viewownplayer|1,2 Signal|2,2 Happy|3,2 Hostile|4,2 Mood"},
-		"mobile": {"Misc": misc, "On Foot": "0,0 mobiglas|1,0 v_starmap|2,0 toggle_flashlight|3,0 health|4,0 heart_rate|5,0 oxygen|6,0 headtrack_enabled|7,0 headtrack_recenter_device|" +
-			"0,1 pc_pit_inventory|1,1 toggleEquipHelmet|2,1 visor_wipe|3,1 hunger+thirst|4,1 body_temp+intoxication|5,1 gravity+ambient_radiation|8,1 foip_viewownplayer|" +
-			"0,2 Signal|1,2 Happy|2,2 Hostile|3,2 Mood|4,2 breathable+ext_temp+pressure|8,2 v_emergency_exit"},
+		"tablette": {"Misc": misc, "On Foot": "0,0 hunger+thirst+health+heart_rate+oxygen+body_temp+intoxication+breathable+ext_temp+pressure+gravity+ambient_radiation|8,0 v_emergency_exit|" +
+			"0,1 mobiglas|1,1 v_starmap|2,1 pc_pit_inventory|3,1 toggleEquipHelmet|4,1 visor_wipe|5,1 toggle_flashlight|6,1 headtrack_enabled|7,1 headtrack_recenter_device|8,1 foip_viewownplayer|" +
+			"0,2 group-tabs"},
+		"mobile": {"Misc": misc, "On Foot": "0,0 health|1,0 heart_rate|2,0 oxygen|3,0 mobiglas|4,0 v_starmap|5,0 pc_pit_inventory|8,0 v_emergency_exit|" +
+			"0,1 hunger+thirst|1,1 body_temp+intoxication|2,1 gravity+ambient_radiation|3,1 toggleEquipHelmet|4,1 visor_wipe|5,1 toggle_flashlight|6,1 group-tabs|" +
+			"0,2 breathable+ext_temp+pressure|3,2 headtrack_enabled|4,2 headtrack_recenter_device|5,2 foip_viewownplayer"},
+	}
+	// Largeur et hauteur des blocs, en cases ; une touche simple n'a ni l'une ni l'autre.
+	sizes := map[string]map[string][2]int{
+		"tablette": {"vitals-strip": {8, 0}, "group-tabs": {9, 0}, "keepalive": {2, 0}},
+		"mobile":   {"gauge-list": {3, 0}, "group-tabs": {3, 2}, "keepalive": {2, 0}},
 	}
 	d := loadDeck(t)
 	for _, m := range d.Decks {
@@ -1020,11 +1060,17 @@ func TestDeckOnFootAndMisc(t *testing.T) {
 			got := []string{}
 			for _, k := range p.Keys {
 				got = append(got, fmt.Sprintf("%d,%d %s", k.X, k.Y, k.id()))
-				if wide := slices.Contains([]string{"gauge-list", "keepalive"}, k.Kind); (k.W == 2) != wide {
-					t.Errorf("%s/%s %s : %d cases", m.ID, p.Name, k.id(), k.W)
+				if size := sizes[m.ID][k.Kind]; k.W != size[0] || k.H != size[1] {
+					t.Errorf("%s/%s %s : %d×%d cases, attendu %v", m.ID, p.Name, k.id(), k.W, k.H, size)
 				}
-				if (strings.Contains(pairs, k.id()) && k.Kind != "gauge-pair") || (k.Kind == "group") != slices.ContainsFunc(p.Groups, func(g deckGroup) bool { return g.Name == k.Target }) {
+				if strings.Contains(pairs, k.id()) && k.Kind != "gauge-pair" {
 					t.Errorf("%s/%s %s : type %s", m.ID, p.Name, k.id(), k.Kind)
+				}
+				if k.AlwaysOpen != (m.ID == "tablette" && k.Kind == "group-tabs") {
+					t.Errorf("%s/%s %s : un groupe toujours ouvert, sur les onglets de la Tablette seulement", m.ID, p.Name, k.id())
+				}
+				if k.GameAction == "foip_viewownplayer" && k.Settings["press_hold"] != "held" {
+					t.Errorf("%s : CAM PERSO se tient, %v", m.ID, k.Settings)
 				}
 			}
 			byPlace := func(list []string) []string {
@@ -1037,17 +1083,17 @@ func TestDeckOnFootAndMisc(t *testing.T) {
 			if columns, rows := cmp.Or(p.Columns, m.Columns), cmp.Or(p.Rows, m.Rows); columns != 9 || m.ID == "tablette" && rows != 5 {
 				t.Errorf("%s/%s : grille %d×%d, neuf colonnes attendues, et cinq rangées sur Tablette, comme PILOTE et BORD", m.ID, p.Name, columns, rows)
 			}
-			sizes := []string{}
+			counts := []string{}
 			for _, g := range p.Groups {
-				sizes = append(sizes, fmt.Sprintf("%s %d", g.Label, len(g.Keys)))
+				counts = append(counts, fmt.Sprintf("%s %d", g.Label, len(g.Keys)))
 				if m.ID == "tablette" && 3+(len(g.Keys)+8)/9 > 5 {
 					t.Errorf("groupe %s : plus haut que la place libre d'À PIED", g.Name)
 				}
 			}
 			cards := map[string]string{"On Foot": "", "Misc": "perf alertes"}[p.Name]
 			groups := map[string]string{"On Foot": "SIGNES 11 JOIE 9 HOSTILE 6 HUMEUR 8", "Misc": ""}[p.Name]
-			if strings.Join(p.Cards, " ") != cards || strings.Join(sizes, " ") != groups {
-				t.Errorf("%s/%s : cartes %v, groupes %v", m.ID, p.Name, p.Cards, sizes)
+			if strings.Join(p.Cards, " ") != cards || strings.Join(counts, " ") != groups {
+				t.Errorf("%s/%s : cartes %v, groupes %v", m.ID, p.Name, p.Cards, counts)
 			}
 		}
 		// Retirées d'À PIED, les commandes de vaisseau restent sur les autres pages.

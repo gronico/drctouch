@@ -108,6 +108,16 @@ test("seuils et jauges", () => {
   assert.equal(lv("health", { "actor.vitals.health.current": 8, "actor.vitals.health.max": 100 }), "critical");
   assert.equal(lv("body_temp", { "actor.vitals.body_temperature.current": 39.5, "actor.vitals.body_temperature.max": 100 }), "danger");
   assert.equal(lv("h2_fuel", { "vehicle.flight.instruments.hydrogen_fuel": 0.6 }, { low: { danger: 70 } }), "danger", "seuil de la touche");
+  // Le corps : chaque seuil, juste au-dessus puis à la valeur.
+  const body = (id, v, max = 100) => lv(id, { [F[id].path + ".current"]: v, [F[id].path + ".max"]: max });
+  for (const id of ["hunger", "thirst"]) assert.deepEqual([36, 35, 21, 20, 11, 10, 0].map((v) => body(id, v)), ["", "warning", "warning", "danger", "danger", "critical", "critical"], id);
+  assert.deepEqual([0.81, 0.8, 0.51, 0.5, 0.26, 0.25].map((v) => body("oxygen", v, 1)), ["", "warning", "warning", "danger", "danger", "critical"]);
+  assert.deepEqual([51, 50, 26, 25, 11, 10].map((v) => body("health", v)), ["", "warning", "warning", "danger", "danger", "critical"]);
+  assert.deepEqual([undefined, 1, 2, 3].map((v) => lv("intoxication", { "actor.vitals.gravity": 1, "actor.vitals.intoxication_level": v })), ["", "", "warning", "danger"]);
+  const air = (values) => lv("breathable", values);
+  assert.deepEqual([air({ "actor.environment.breathable_atmosphere": true }), air({ "actor.environment.external_temperature": 3 }), air({})], ["", "danger", ""], "faux est omis par le jeu ; sans son groupe, on ne sait pas");
+  assert.equal(lv("heart_rate", { "actor.vitals.heart_rate": 200 }) + lv("gravity", { "actor.vitals.gravity": 9 }) + lv("pressure", { "actor.vitals.pressure": 0.001 }), "", "ni POULS, ni GRAV, ni PRESSION");
+  assert.deepEqual(["72.0", "37.2", "1.00", "21.0%", "-12.0 °C", "—", "10"].map(D.trimZeros), ["72", "37.2", "1", "21%", "-12 °C", "—", "10"]);
   assert.equal(D.ratio(F.shields, D.read(F.shields, ctxOf({ "vehicle.shields.level": 0.4 }))), 0.4);
   assert.equal(D.ratio(F.health, D.read(F.health, ctxOf({ "actor.vitals.health.current": 50, "actor.vitals.health.max": 200 }))), 0.25);
   assert.equal(D.ratio(F.speed, D.read(F.speed, ctxOf({ "vehicle.flight.instruments.speed": 50 }))), null, "pas d'échelle");
@@ -437,8 +447,9 @@ test("onglet allumé : la page, ou celle d'où vient le dossier, même imbriqué
 test("groupes d'émotes et cartes : les rangées dessinées et la place des touches", () => {
   for (const m of deck.decks) for (const portrait of m.fold ? [false, true] : [false]) {
     const model = D.fold(m, portrait), foot = model.pages.find((p) => p.name === "On Foot"), misc = model.pages.find((p) => p.name === "Misc"), size = D.pageGrid(model, foot);
-    const top = D.keyRows(foot), taken = new Set(foot.keys.map((k) => k.y));
-    assert.equal(top, Math.max(...taken) + 1);
+    const top = D.keyRows(foot);
+    assert.equal(top, Math.max(...foot.keys.map((k) => k.y + (k.h || 1))));
+    assert.equal(top, m.id === "tablette" ? 3 : size.rows, "sous les onglets des émotes");
     assert.equal(D.gridRows(model, foot), size.rows, "À PIED garde sa grille");
     assert.ok(D.gridRows(model, misc) < D.pageGrid(model, misc).rows, "DIVERS : les cartes suivent ses touches");
     assert.deepEqual(foot.groups.map((g) => g.name + " " + g.keys.length), ["Signal 11", "Happy 9", "Hostile 6", "Mood 8"]);

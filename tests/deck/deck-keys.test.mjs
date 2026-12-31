@@ -258,6 +258,8 @@ for (const { k: block, ctx } of allKeys.filter((x) => x.k.kind === "mode-tabs"))
 allKeys.push({ k: { x: 0, y: 0, kind: "page", target: "Ship", also: ["Ship IFCS"], settings: { nav_arrow: true } }, ctx: { model: data.decks[0], page: data.decks[0].pages[0] } });
 // Touche JEU et instrument de vol : de même (JEU est dans le bandeau du bas, ATMO a quitté BORD).
 allKeys.push({ k: { x: 0, y: 0, kind: "status" }, ctx: { model: data.decks[0], page: data.decks[0].pages[0] } });
+// Groupe d'émotes ouvert par sa propre touche : les pages livrées ont une barre d'onglets.
+allKeys.push({ k: { x: 0, y: 0, kind: "group", target: "Signal" }, ctx: { model: data.decks[0], page: data.decks[0].pages.find((p) => p.name === "On Foot") } });
 allKeys.push({ k: { x: 0, y: 0, kind: "flight-instrument", settings: { fi_metric: "density", fi_display: "graphic" } }, ctx: { model: data.decks[0], page: data.decks[0].pages[0] } });
 
 test("touches de deck.json : aucun chemin lu sans être annoncé", () => {
@@ -729,15 +731,17 @@ test("PORTES : appui court pour ouvrir ou fermer, appui long pour verrouiller ou
   }
 });
 
-test("groupes d'émotes d'À PIED : ouverts sous les touches, un à la fois, la touche du groupe ouvert allumée", () => {
+test("groupes d'émotes d'À PIED : ouverts sous les touches, un à la fois, l'onglet du groupe ouvert allumé", () => {
   for (const base of data.decks) for (const portrait of base.fold ? [false, true] : [false]) {
     const model = page.DeckCore.fold(base, portrait), open = model.pages.find((p) => p.name === "On Foot"), columns = page.DeckCore.pageGrid(model, open).columns, where = `${model.id}, ${columns} colonnes`;
     const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, open, deck: deckState }, `
 const bindPress = () => {}, deckOperator = () => null, deckSeat = () => null, makeLogo = () => el("span", "dk-logo");
 ${["deckKey", "deckKeys"].map(jsFn).join("")}
 deckKeys(model, open);`);
-    const cells = () => g.grid.childNodes.slice(), emotes = () => cells().filter((b) => b.dataset.group), lit = () => { for (const x of g.keys) x.r.update(reader({}).rc); return cells().filter((b) => b.classList.contains("open")).map((b) => b.getAttribute("aria-label")); };
-    const closed = cells(), size = closed.length;
+    const cells = () => g.grid.childNodes.slice(), emotes = () => cells().filter((b) => b.dataset.group), lit = () => { for (const x of g.keys) x.r.update(reader({}).rc); return g.grid.all("dk-group-tab").filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.title); };
+    const closed = cells(), size = closed.length, bar = closed.find((b) => b.dataset.kind === "group-tabs");
+    assert.deepEqual(bar.all("dk-group-tab").map((b) => b.textContent), ["SIGNES", "JOIE", "HOSTILE", "HUMEUR"], where + " : le nom à côté de l'icône");
+    assert.ok(bar.all("dk-group-tab").every((b) => b.one("dk-icon")) && bar.classList.contains("passive") && bar.getAttribute("role") === "group", where);
     assert.deepEqual([emotes().length, lit().length], [0, 0], where + " : fermé d'abord");
     const show = (name) => { deckState.group = name; return g.setMode(null, null); };
     for (const { name, label, keys } of open.groups) {
@@ -766,15 +770,49 @@ deckKeys(model, open);`);
   deckState.group = "";
 });
 
+test("onglets des émotes : l'appui ne part pas au jeu ; Tablette garde toujours un groupe ouvert", () => {
+  const all = allKeys.filter((x) => x.k.kind === "group-tabs");
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w, x.k.h, !!x.k.always_open]), [["tablette", "On Foot", 9, undefined, true], ["mobile", "On Foot", 3, 2, false]]);
+  for (const { k, ctx } of all) {
+    const r = KEY_KINDS[k.kind](k, ctx);
+    assert.ok(!r.press && !r.long, "le cadre ne fait rien"); assert.deepEqual([...keyNeeds(k)], []);
+    asked.length = 0;
+    for (const z of r.zones) { const did = z.press(); assert.equal(did.button, undefined); did.local(); }
+    assert.deepEqual(asked, ["Signal", "Happy", "Hostile", "Mood"]);
+  }
+});
+
+test("bandeau d'état (À PIED, Tablette) : douze mesures, sans décimale nulle, chacune son niveau", () => {
+  const all = allKeys.filter((x) => x.k.kind === "vitals-strip"); assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "On Foot", 8]]);
+  const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), V = "actor.vitals.", E = "actor.environment.", cells = r.svg.all("dk-vital");
+  const gauge = (name, v, max = 100) => ({ [V + name + ".current"]: v, [V + name + ".max"]: max });
+  const show = (v) => { r.update(reader(v).rc); return Object.fromEntries(cells.map((c) => [c.one("dk-label").textContent, [c.one("dk-value").textContent, c.dataset.level]])); };
+  const well = { ...gauge("hunger", 72), ...gauge("thirst", 64.5), ...gauge("health", 100), ...gauge("oxygen", 1, 1), ...gauge("body_temperature", 37), [V + "heart_rate"]: 72, [V + "gravity"]: 1, [V + "pressure"]: 1, [E + "breathable_atmosphere"]: true, [E + "external_temperature"]: 21 };
+  assert.deepEqual(show(well), { FAIM: ["72", ""], SOIF: ["64.5", ""], "SANTÉ": ["100", ""], POULS: ["72", ""], "OXYGÈNE": ["100%", ""], "T° CORPS": ["37", ""], INTOX: ["SOBRE", ""],
+    RESPIR: ["AIR OK", ""], "TEMP EXT": ["21 °C", ""], PRESSION: ["1013 hPa", ""], GRAV: ["1", ""], RAD: ["0", ""] }, "les valeurs nulles, omises par le jeu, valent 0");
+  // Chaque mesure à son seuil : la case change, pas les autres.
+  const at = show({ ...well, ...gauge("hunger", 35), ...gauge("thirst", 10), ...gauge("health", 25), ...gauge("oxygen", 0.8, 1), [V + "intoxication_level"]: 3, [E + "breathable_atmosphere"]: undefined, [V + "heart_rate"]: 190 });
+  assert.deepEqual([at.FAIM[1], at.SOIF[1], at["SANTÉ"][1], at["OXYGÈNE"][1], at.INTOX[1], at.RESPIR.join(), at.POULS[1], at.PRESSION[1]], ["warning", "critical", "danger", "warning", "danger", "DANGER,danger", "", ""]);
+  assert.ok(cells.every((c) => c.childNodes[0].className === "dk-vital-tint"), "le fond de la case, sous le texte");
+  // Rien reçu : des tirets, sans alerte.
+  assert.ok(Object.values(show({})).every(([v, level]) => v === "—" && level === ""));
+  assert.equal(r.press, null); assert.match(r.title, /^Faim, Soif, Santé, .*Radiations ambiantes$/);
+  // Le tracé suit le pouls ; sans pouls, une ligne plate.
+  const line = () => r.svg.one("dk-vital-trace").getAttribute("d"), beats = (bpm) => { show({ ...well, [V + "heart_rate"]: bpm }); return line().split(" 53.0").length - 1; };
+  assert.deepEqual([undefined, 60, 120].map(beats), [0, 2, 4]); beats(undefined); assert.equal(line(), "M86 61L148 61");
+});
+
 test("groupe touché : le même se referme, un autre le remplace, et le téléphone défile jusqu'à lui", () => {
   const p = run(["dom.js"], {}, `
 const seen = [], frames = [], deck = { group: "" }, held = { endAll: () => seen.push("relâche") }, render = () => seen.push("dessine " + deck.group), requestAnimationFrame = (f) => frames.push(f);
 document.querySelectorAll = () => [{ scrollIntoView: () => seen.push("première") }, { scrollIntoView: () => seen.push("dernière en vue") }];
 ${jsFn("deckToggleGroup")}
-({ seen, touch(name) { seen.length = 0; deckToggleGroup(name); for (const f of frames.splice(0)) f(); return deck.group; } });`);
+({ seen, touch(name, stay) { seen.length = 0; deckToggleGroup(name, stay); for (const f of frames.splice(0)) f(); return deck.group; } });`);
   assert.equal(p.touch("Signal"), "Signal"); assert.equal(p.seen.join(), "relâche,dessine Signal,dernière en vue");
   assert.equal(p.touch("Mood"), "Mood");
   assert.equal(p.touch("Mood"), ""); assert.equal(p.seen.join(), "relâche,dessine ", "refermé : rien à montrer");
+  assert.equal(p.touch("Mood", true), "Mood"); assert.equal(p.touch("Mood", true), "Mood", "Tablette : l'onglet ouvert reste ouvert"); assert.deepEqual([...p.seen], [], "et aucun doigt n'est coupé");
+  assert.equal(p.touch("Happy", true), "Happy");
 });
 
 test("KEEP ALIVE (DIVERS) : l'interrupteur dit l'état, le temps qui reste, le geste en cours et un refus", () => {
@@ -801,7 +839,7 @@ test("KEEP ALIVE (DIVERS) : l'interrupteur dit l'état, le temps qui reste, le g
 
 test("deux jauges dans une touche : chacune sa valeur, sa barre et son niveau, rien à toucher", () => {
   const I = "vehicle.flight.instruments.", pairs = allKeys.filter((x) => x.k.kind === "gauge-pair");
-  assert.equal(pairs.length, 10, "GSF BST et frein (BORD ou RÉGLAGES), boucliers et coque, H2 et quantique (Mobile), température et intoxication, faim et soif, gravité et radiations, sur chaque modèle");
+  assert.equal(pairs.length, 7, "GSF BST et frein (BORD ou RÉGLAGES) sur chaque modèle ; sur Mobile, boucliers et coque, H2 et quantique, température et intoxication, faim et soif, gravité et radiations");
   const { k, ctx } = pairs.find((x) => x.k.gauges[0].field === "h2_fuel"), r = KEY_KINDS[k.kind](k, ctx), halves = r.svg.all("dk-half");
   const show = (v) => { r.update(reader(v).rc); return halves.map((h) => h.one("dk-value").textContent + " " + (h.dataset.level || "-")); };
   assert.deepEqual(halves.map((h) => h.one("dk-label").textContent), ["CARB H2", "CARB QT"]);
@@ -818,12 +856,12 @@ test("deux jauges dans une touche : chacune sa valeur, sa barre et son niveau, r
 
 test("mesures en lignes dans une touche large : nom, valeur ou mot, alerte sur une ligne seulement", () => {
   const lists = allKeys.filter((x) => x.k.kind === "gauge-list");
-  assert.deepEqual(lists.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "On Foot", 2], ["mobile", "On Foot", 2]]);
+  assert.deepEqual(lists.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["mobile", "On Foot", 3]]);
   const { k } = lists[0], r = KEY_KINDS[k.kind](k), rows = r.svg.all("dk-half"), E = "actor.environment.";
   const show = (v) => { r.update(reader(v).rc); return rows.map((h) => [h.one("dk-label").textContent, h.one("dk-value").textContent, h.dataset.level].join(" | ")); };
   assert.deepEqual(show({ [E + "breathable_atmosphere"]: true, [E + "external_temperature"]: 21.26, "actor.vitals.pressure": 1 }), ["RESPIR | AIR OK | ", "TEMP EXT | 21.3 °C | ", "PRESSION | 1013 hPa | "]);
   const cold = show({ [E + "breathable_atmosphere"]: false, [E + "external_temperature"]: -40, "actor.vitals.pressure": 0.5 });
-  assert.match(cold[0], /DANGER/); assert.match(cold[1], /-40.*warning/); assert.match(cold[2], /507.*\| $/);
+  assert.match(cold[0], /DANGER \| danger$/, "air non respirable : en rouge"); assert.match(cold[1], /-40.*warning/); assert.match(cold[2], /507.*\| $/);
   assert.equal(r.press, null); assert.match(r.title, /Atmosphère respirable, Température extérieure, Pression/);
 });
 

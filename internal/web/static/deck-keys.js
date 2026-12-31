@@ -205,6 +205,18 @@ function leftState(svg, x, y, id) {
   };
 }
 
+// Tracé d'électrocardiogramme : un battement par pouls sur secs secondes, posé sur y, haut de amp ; sans pouls, une ligne plate.
+const EKG_BEAT = [[8, 0], [11, -0.14], [14, 0], [18, 0], [20, 0.16], [23.5, -1], [27, 0.42], [29, 0], [35, 0], [39, -0.24], [43, 0]];
+function ekgPath(x, y, w, amp, bpm, secs) {
+  const beats = bpm > 0 ? Math.max(1, (bpm / 60) * secs) : 0, step = w / beats, scale = Math.min(step, 46) / 46;
+  let d = `M${x} ${y}`;
+  for (let i = 0; i < beats; i++) for (const [dx, dy] of EKG_BEAT) {
+    const at = x + i * step + dx * scale;
+    if (at < x + w) d += `L${at.toFixed(1)} ${(y + dy * amp).toFixed(1)}`;
+  }
+  return d + `L${x + w} ${y}`;
+}
+
 const KEY_KINDS = {
   // Déclencher : une icône et le nom de l'action. long_action (ATC) : une autre action par un appui long, écrite sous le nom.
   // slide sans game_action (FOCUS) : deux actions en glissant, un simple appui ne fait rien. button (MISSILES) : un bouton
@@ -379,6 +391,50 @@ const KEY_KINDS = {
     return { svg, title: long.join(", "), press: null, update(rc) { for (const r of rows) r(rc); } };
   },
 
+  // Bandeau d'état (À PIED, Tablette), à lire seulement : douze jauges (« gauges », dans l'ordre) en cinq cases, SANTÉ, POULS et OXYGÈNE en
+  // grand au milieu. Un seuil franchi teinte la case de la mesure, un seuil grave la remplit.
+  "vitals-strip"(k) {
+    const box = el("div", "dk-vitals"), long = [], all = (k.gauges || []).map((g) => ({ ...g, f: fieldOf(g.field) || {}, st: g.settings || {} }));
+    // Une mesure dans sa case : le nom, la valeur, et ce que draw dessine de plus (barre, tracé).
+    const cell = (svg, g, [x, y, width, height], name, value, draw, unit) => {
+      const half = sv("g", { class: "dk-half dk-vital" }, svg);
+      sv("rect", { x, y, width, height, class: "dk-vital-tint" }, half);
+      const text = ({ x, y, size, room, anchor }, cls) => { const t = svText(half, x, y, size, cls); setAttr(t, "text-anchor", anchor); return (s) => fitText(t, s, size, room); };
+      text(name, "dk-label")(g.label || g.f.label || g.field);
+      const show = text(value, "dk-value"), more = draw && draw(half);
+      long.push(g.f.long || g.f.label || g.field);
+      return (rc) => {
+        const raw = DeckCore.read(g.f, rc), lv = DeckCore.level(g.f, raw, g.st), v = DeckCore.trimZeros(DeckCore.format(g.f, raw, "key"));
+        show(unit && g.f.unit && /\d$/.test(v) ? v + " " + g.f.unit : v);
+        half.dataset.level = lv;
+        if (more) more(raw, lv, g);
+      };
+    };
+    const part = (width, cls = "") => { const svg = keyFrame("dk-gauge"), node = el("div", "dk-vitals-part" + cls); setAttr(svg, "viewBox", `0 0 ${width} 72`); node.append(svg); box.append(node); return svg; };
+    const bar = (parts, place) => (half) => { const draw = svLevel(half, parts, place); return (raw, lv, g) => draw(DeckCore.ratio(g.f, raw, g.st), /^(danger|critical)$/.test(lv) ? "var(--vital-ink)" : LEVEL_COLOR[lv]); };
+    // Des lignes : le nom à gauche, la valeur à droite ; bars : une petite barre entre les deux.
+    const lines = (width, list, bars) => {
+      const svg = part(width), h = 72 / list.length, size = list.length > 2 ? 16 : 19;
+      return list.map((g, i) => {
+        const y = h * (i + 0.5) + 5, row = cell(svg, g, [0, h * i, width, h], { x: 7, y: y - 1, size: 11.5, room: bars ? 25 : width * 0.42, anchor: "start" },
+          { x: width - 7, y: y + 1, size, room: bars ? 25 : width * 0.46, anchor: "end" }, bars && bar(4, { x: 34, y: y - 8.5, w: 25, h: 9 }), list.length > 2);
+        if (i) sv("path", { d: `M6 ${h * i}H${width - 6}`, class: "dk-pair-line" }, svg);
+        return row;
+      });
+    };
+    // Le tracé d'électrocardiogramme suit le pouls ; sans pouls, une ligne plate.
+    const trace = (half) => {
+      const line = sv("path", { class: "dk-vital-trace" }, half), draw = onChange((bpm) => setAttr(line, "d", ekgPath(86, 61, 62, 8, bpm, 1.8)));
+      return (raw) => draw(raw ? Math.round(Math.min(240, Math.max(0, raw.v))) : 0);
+    };
+    const main = (list) => {
+      const svg = part(234, " main");
+      return list.map((g, i) => { const x = 39 + 78 * i; return cell(svg, g, [78 * i, 0, 78, 72], { x, y: 14, size: 11.5, room: 70, anchor: "middle" }, { x, y: 45, size: 32, room: 72, anchor: "middle" }, i === 1 ? trace : bar(8, { x: x - 32, y: 55, w: 64, h: 9 })); });
+    };
+    const cells = [...lines(92, all.slice(0, 2), true), ...main(all.slice(2, 5)), ...lines(104, all.slice(5, 7)), ...lines(126, all.slice(7, 10)), ...lines(80, all.slice(10, 12))];
+    return { svg: box, title: long.join(", "), press: null, update(rc) { for (const c of cells) c(rc); } };
+  },
+
   annunciator(k) {
     const f = fieldOf(k.field) || {};
     const svg = keyFrame("dk-ann");
@@ -461,6 +517,22 @@ const KEY_KINDS = {
       setAttr(arrow, "d", open ? "M50 11l4-4 4 4" : "M50 7l4 4 4-4");
       if (key) { key.classList.toggle("open", open); setAttr(key, "aria-expanded", open); }
     } };
+  },
+
+  // Onglets des groupes d'émotes (À PIED) : l'icône et le nom côte à côte, un par groupe de la page ; leurs touches s'ouvrent dessous.
+  // always_open (Tablette) : un groupe reste toujours ouvert ; sinon, toucher l'onglet ouvert le referme.
+  "group-tabs"(k, ctx) {
+    const box = el("div", "dk-groups"), groups = ctx.page.groups || [];
+    box.style.setProperty("--n", groups.length);
+    const zones = groups.map((g) => {
+      const node = el("button", "dk-mode-tab dk-group-tab"), icon = sv("svg", { viewBox: "0 0 24 24", class: "dk-mode-tab-icon", "aria-hidden": "true" }), href = DeckCore.iconHref(g.icon), label = g.label || g.name;
+      if (href) svIcon(icon, href, 0, 0, 24, "");
+      node.append(icon, el("span", "", label));
+      node.title = "Émotes : " + label;
+      return { name: g.name, node, press: () => ({ local: () => deckToggleGroup(g.name, !!k.always_open) }) };
+    });
+    box.append(...zones.map((z) => z.node));
+    return { svg: box, title: "Émotes", zones, update() { for (const z of zones) setAttr(z.node, "aria-pressed", deck.group === z.name); } };
   },
 
   // Keep Alive (DIVERS) : l'automatisme du PC, sur un interrupteur à la marque du thème, avec le temps qui reste avant le prochain geste.
@@ -992,7 +1064,7 @@ function keyNeeds(k) {
   const f = (id) => DeckCore.needs(fieldOf(id));
   switch (k.kind) {
     case "gauge": case "state-toggle": return k.hold ? [...f(k.field), ...f(k.hold)] : f(k.field);
-    case "gauge-pair": case "gauge-list": return (k.gauges || []).flatMap((g) => f(g.field));
+    case "gauge-pair": case "gauge-list": case "vitals-strip": return (k.gauges || []).flatMap((g) => f(g.field));
     case "annunciator": return f(k.field);
     case "annunciators": return (k.fields || []).flatMap(f);
     case "flight-core": return [...f(k.field), ...f(k.hold), ...(k.gauges || []).flatMap((g) => f(g.field)), "vehicle.flight.instruments.boost"];

@@ -180,6 +180,9 @@
     return s;
   }
 
+  // Sans décimales nulles, pour un petit cadre : « 72.0 » devient « 72 », « 37.2 » reste.
+  const trimZeros = (text) => text.replace(/\.0+(?=\D*$)/, "");
+
   function siSuffix(v) {
     const SUF = ["", "k", "M", "B", "T"];
     const sign = v < 0 ? "-" : "";
@@ -242,8 +245,9 @@
 
   // Seuil franchi : "", "warning", "danger" ou "critical" (low : à la valeur ou
   // en dessous ; high : à la valeur ou au-dessus). Les seuils de la touche
-  // remplacent ceux du catalogue.
+  // remplacent ceux du catalogue. Un oui ou non (RESPIR) a le sien par état : « alarm » { on, off }.
   function level(field, raw, settings) {
+    if (raw && raw.t === "bool" && field.alarm) return field.alarm[raw.v ? "on" : "off"] || "";
     const v = shownNumber(field, raw);
     if (v === null) return "";
     const low = (settings && settings.low) || field.low, high = (settings && settings.high) || field.high;
@@ -740,7 +744,7 @@
     return file ? iconHref("11-makers/" + file) : "";
   }
 
-  const api = { NO_DATA, read, extract, needs, format, fixed, siSuffix, duration, distance, shownNumber, ratio, level,
+  const api = { NO_DATA, read, extract, needs, format, fixed, trimZeros, siSuffix, duration, distance, shownNumber, ratio, level,
     toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, FACES, shieldFaces, shieldText, shieldArc, countermeasures, quantum, place, Tracker, faceState, resolve, pickPage, keyRows, gridRows, groupKeys, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, hasTabs, keySize, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
