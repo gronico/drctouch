@@ -472,15 +472,16 @@ test("bloc des quatre interrupteurs : RAVITAIL et HUD AVANCÉ y lisent leur éta
   assert.ok(r.zones.every((z) => z.node.all("dk-icon").length === 1), "l'icône de chacun sur son interrupteur");
 });
 
-test("rangée de PILOTE : TRAIN, VTOL, TRANSFO, FEUX et AMPL LUM ; TRANSFO sort ou rentre d'après son état", () => {
+test("rangée de PILOTE : TRAIN, VTOL, TRANSFO, FEUX et AMPL LUM ; TRANSFO sort ou rentre d'après son état, et s'inverse quand le jeu ne le dit pas", () => {
   const { k, ctx } = allKeys.find((x) => x.k.kind === "switch-row" && x.ctx.page.name === "Flight"), r = KEY_KINDS[k.kind](k, ctx), S = "vehicle.flight.state.", names = r.zones.map((z) => z.node.one("dk-wide-name").textContent);
   assert.deepEqual(names, ["TRAIN", "VTOL", "TRANSFO", "FEUX", "AMPL LUM"]);
   const [gear, , shape] = r.zones, see = (z) => [z.node.one("dk-bascule").dataset.state, z.node.one("dk-state").textContent];
-  for (const [state, want, word, way] of [["RETRACTED", "off", "OFF", "deploy"], ["DEPLOYED", "on", "ON", "retract"], ["DEPLOYING", "deploying", "ON", "retract"], ["RETRACTING", "retracting", "OFF", "deploy"], ["UNSPECIFIED", "unknown", "- - -", "deploy"]]) {
-    r.update(reader({ [S + "gear"]: state, [S + "transformation"]: state }).rc);
+  for (const [state, want, word, way] of [["RETRACTED", "off", "OFF", "deploy"], ["DEPLOYED", "on", "ON", "retract"], ["DEPLOYING", "deploying", "ON", "retract"], ["RETRACTING", "retracting", "OFF", "deploy"], ["UNSPECIFIED", "unknown", "- - -", "cycle"], [undefined, "unknown", "- - -", "cycle"]]) {
+    const moving = want.endsWith("ing");
+    r.update(reader(state ? { [S + "gear"]: state, [S + "transformation"]: state } : {}).rc);
     assert.deepEqual([see(gear), see(shape)], [[want, word], [want, word]]);
     assert.equal(shape.press().button, "sdk:v_transform_" + way, state); assert.equal(gear.press().button, "sdk:v_toggle_landing_system");
-    assert.equal(gear.node.all("dk-brand").length, state.endsWith("ING") ? 2 : 1); assert.equal(gear.node.all("dk-lit").length, state.endsWith("ING") ? 1 : 0, "en mouvement : le voyant clignote");
+    assert.equal(gear.node.all("dk-brand").length, moving ? 2 : 1); assert.equal(gear.node.all("dk-lit").length, moving ? 1 : 0, "en mouvement : le voyant clignote");
   }
   r.update(reader({ [S + "gear"]: "DEPLOYING" }).rc); assert.match(gear.node.getAttribute("aria-label"), /: passe sur ON$/);
 });

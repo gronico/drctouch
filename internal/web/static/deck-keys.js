@@ -152,8 +152,11 @@ function basculeKey(svg, label, glyph, wide) {
   fitText(name, label, wide ? 14 : 11.5, wide ? 54 : 72);
   return set;
 }
-// Appui sur une bascule du catalogue : une seule action, ou un cycle (transformation) : sortir si rentré, rentrer sinon.
-const togglePress = (f, state) => (f.toggle ? { button: sdkButton(f.toggle) } : f.cycle ? { button: sdkButton(state === "on" || state === "deploying" ? f.cycle.back : f.cycle.forward) } : null);
+// Appui sur une bascule du catalogue : une seule action, ou un cycle (transformation) : rentrer si sorti, sortir si rentré.
+// État inconnu : l'action qui inverse, sinon un vaisseau déjà transformé recevrait toujours « sortir », sans effet.
+const CYCLE_BLIND = { v_transform_deploy: "v_transform_cycle" };
+const cycleAction = ({ forward, back }, state) => (state === "on" || state === "deploying" ? back : state === "unknown" ? CYCLE_BLIND[forward] || forward : forward);
+const togglePress = (f, state) => (f.toggle ? { button: sdkButton(f.toggle) } : f.cycle ? { button: sdkButton(cycleAction(f.cycle, state)) } : null);
 
 // Boîte haute d'un système (bloc Circuit) : icône, niveau estimé et nom à gauche, colonne de segments à droite. Renvoie la fonction qui la
 // redessine : level (LevelsCore.Levels.read), et word à la place du niveau (OFF, N/I, ---) ; elle rend de quoi compléter le nom accessible.
