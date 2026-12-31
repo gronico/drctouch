@@ -73,7 +73,7 @@ deckKeys(model, open);
   }
 });
 
-test("BORD : touches de visée en mode CANONS seulement, places vides ailleurs, rien d'autre ne bouge", () => {
+test("BORD : touches de visée en mode CANONS seulement, places vides ou touches du mode ailleurs, rien d'autre ne bouge", () => {
   const seat = (operator_mode, crew_role = "PILOT") => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": crew_role, "actor.state.operator_mode": operator_mode, "vehicle.type": "SPACESHIP" });
   const aim = Object.keys(page.DeckCore.ONLY_IN);
   for (const deckModel of data.decks) for (const portrait of deckModel.fold ? [false, true] : [false]) for (const name of ["Ship"]) {
@@ -91,12 +91,15 @@ const made = deckKeys(model, open);
     const shown = () => g.keys.filter((x) => aim.includes(x.k.field)).length, all = cells();
     assert.equal(at.size, block ? 0 : 7, where); assert.equal(shown(), 7, where + " : sans données, montrées");
     assert.equal(g.step(seat("COMBAT"), 0), false, where + " : CANONS, rien à refaire");
-    const check = (now, visible) => {
-      const next = cells();
+    const zone = page.DeckCore.zonePlaces(open);
+    const check = (now, visible, op = "") => {
+      const next = cells(), own = new Map(((open.modes || {})[op] || []).map((k) => [k.x + "," + k.y, k])); // places que ce mode remplit de ses touches (MISSILE, sur Mobile)
       assert.equal(next.length, all.length, where);
       assert.equal(shown(), visible ? 7 : 0, where + ", " + now);
       next.forEach((b, i) => {
         assert.equal(place(b), place(all[i]), where + " : même place");
+        if (own.has(place(b))) return assert.ok(!b.className.includes("empty") && bound.includes(b) && g.keys.some((x) => x.k === own.get(place(b))) && b.getAttribute("aria-label") === own.get(place(b)).label, `${where}, ${now} : touche du mode en ${place(b)}`);
+        if (!at.has(place(b)) && zone.has(place(b))) return assert.equal(b.className.includes("empty"), true, `${where}, ${now} : place de la zone, vide hors de son mode`);
         if (!at.has(place(b))) return assert.equal(b, all[i], where + " : les autres touches ne sont pas refaites");
         assert.equal(b.className.includes("empty"), !visible);
         if (!visible) assert.ok(b.disabled && !bound.includes(b), where + " : un appui ne fait rien");
@@ -110,7 +113,7 @@ const made = deckKeys(model, open);
     check("vol", false);
     let now = 10000;
     for (const [op, role, visible] of [["MISSILE", "PILOT", false], ["COMBAT", "PILOT", true], ["COMBAT", "CREW", true], ["QUANTUM_NAVIGATION", "PILOT", false]]) {
-      g.step(seat(op, role), now); g.step(seat(op, role), now + 1100); check(op + " " + role, visible);
+      g.step(seat(op, role), now); g.step(seat(op, role), now + 1100); check(op + " " + role, visible, op);
       now += 10000;
     }
     g.step({ "actor.state.locomotion": "ON_FOOT" }, now); g.step({ "actor.state.locomotion": "ON_FOOT" }, now + 1100); check("à pied", true);
