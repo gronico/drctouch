@@ -1,19 +1,22 @@
-// Alertes du vaisseau (alerts-core.js, alerts.js), sous Node : node --test tests/alertes/
+// Alertes du vaisseau et du casque (casque-core.js, alerts-core.js, alerts.js), sous Node : node --test tests/alertes/
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { Node, runPage } from "../aide/faux-dom.mjs";
 
 const { Tracker, BRIEF_MS, REPEAT_MS } = createRequire(import.meta.url)("../../internal/web/static/alerts-core.js");
+const { Casque, ASKED_MS, WINDOW_MS } = createRequire(import.meta.url)("../../internal/web/static/casque-core.js");
 const SHIP = { "vehicle.class_name": "AEGS_Gladius", "vehicle.health": 1, "vehicle.shields.level": 1, "vehicle.shields.faces": [1] };
 
 function tracker() {
   const t = new Tracker();
-  return (values, now, live = true) => {
+  const step = (values, now, live = true, air = false) => {
     const v = { ...SHIP, ...values };
-    const r = t.update((k) => v[k], (g) => Object.keys(v).some((k) => k.startsWith(g + ".")), now, live);
+    const r = t.update((k) => v[k], (g) => Object.keys(v).some((k) => k.startsWith(g + ".")), now, live, air);
     return [r.show && r.show.id, r.say && r.say.id];
   };
+  step.close = (id) => t.close(id);
+  return step;
 }
 const MISSILE = { "vehicle.annunciators.misl": "MAJOR_FLASHING" };
 
@@ -73,20 +76,99 @@ test("liaison coupée, vaisseau quitté ou changé : aucune vieille alerte", () 
   assert.deepEqual(step({ "vehicle.class_name": "AUTRE", "vehicle.shields.level": 0 }, 400), [null, null]);
 });
 
+test("dépressurisation : à pied comme à bord, redite, après missile et collision, avant coque et boucliers", () => {
+  const foot = { "vehicle.class_name": undefined }, step = tracker();
+  assert.deepEqual(step(foot, 0, true, true), ["air", "air"]);
+  assert.deepEqual(step(foot, 1000, true, true), ["air", null]);
+  assert.deepEqual(step({}, 1100, true, true), ["air", null], "monter à bord n'est pas une nouvelle alerte");
+  assert.deepEqual(step(foot, REPEAT_MS, true, true), ["air", "air"]);
+  assert.deepEqual(step(foot, REPEAT_MS + 1, true, false), [null, null]);
+  assert.deepEqual(tracker()({ "vehicle.health": 0.1 }, 0, true, true), ["air", "air"]);
+  assert.deepEqual(tracker()(MISSILE, 0, true, true), ["missile", "missile"]);
+  assert.deepEqual(tracker()({ "vehicle.annunciators.prox": "MAJOR_ON" }, 0, true, true), ["collision", "collision"]);
+  assert.deepEqual(tracker()(foot, 0, false, true), [null, null], "liaison coupée");
+});
+
+test("alerte fermée : muette jusqu'à sa fin, la moins grave prend la place, la prochaine revient", () => {
+  const step = tracker();
+  step(MISSILE, 0, true, true); step.close("missile");
+  assert.deepEqual(step(MISSILE, 100, true, true), ["air", "air"]);
+  step.close("air");
+  assert.deepEqual(step(MISSILE, REPEAT_MS + 100, true, true), [null, null], "ni redite");
+  step({}, REPEAT_MS + 200);
+  assert.deepEqual(step(MISSILE, REPEAT_MS + 300), ["missile", "missile"]);
+  step.close("hull"); // pas en cours : rien à fermer
+  assert.deepEqual(step({ "vehicle.health": 0.1 }, REPEAT_MS + 400), ["hull", "hull"]);
+});
+
+// Casque déduit. level : oxygène de 0 à 1 ; plus : autres valeurs. Le jeu omet une valeur nulle ou fausse.
+const THIN = { "actor.environment.external_temperature": -12, "actor.vitals.health.current": 100, "actor.vitals.health.max": 100, "actor.vitals.oxygen.max": 1 };
+function helmet() {
+  const c = new Casque();
+  const step = (level, now, plus = {}, live = true) => {
+    const v = { ...THIN, "actor.vitals.oxygen.current": level || undefined, ...plus };
+    for (const k of Object.keys(v)) if (v[k] === undefined) delete v[k];
+    return c.update((k) => v[k], (g) => Object.keys(v).some((k) => k.startsWith(g + ".")), now, live);
+  };
+  return Object.assign(step, { c });
+}
+
+test("casque : porté tant que l'oxygène tient, absent 3 points sous son plus haut récent", () => {
+  const o = helmet();
+  assert.equal(o(1, 0), "porte");
+  for (let i = 1; i <= 20; i++) assert.equal(o(i % 2 ? 0.98 : 1, i * 1000), "porte", "dents de scie de 2 points");
+  assert.equal(o(0.97, 21000), "absent");
+  const slow = helmet();
+  for (let i = 0; i <= 40; i++) assert.equal(slow(1 - i * 0.01, i * (WINDOW_MS / 2 + 1000)), "porte", "une baisse lente n'est pas une chute");
+  assert.equal(helmet()(0, 0), "porte", "oxygène nul, omis par le jeu : lu comme 0, pas encore une chute");
+  const zero = helmet(); zero(0.02, 0); zero(0.03, 1); assert.equal(zero(0, 2), "absent", "tombé à zéro, omis par le jeu");
+  const other = helmet(), max = { "actor.vitals.oxygen.max": 200 }; other(200, 0, max); assert.equal(other(195, 1, max), "porte"); assert.equal(other(194, 2, max), "absent", "rapporté au maximum");
+});
+
+test("casque : l'oxygène remonte d'un point au-dessus de son plus bas, il est là", () => {
+  const o = helmet(); o(1, 0); o(0.9, 1000);
+  assert.equal(o(0.8, 2000), "absent"); assert.equal(o(0.805, 3000), "absent"); assert.equal(o(0.81, 4000), "porte");
+  assert.equal(o(0.79, 5000), "porte", "la référence repart de là"); assert.equal(o(0.78, 6000), "absent");
+});
+
+test("casque demandé : 5 s sans rien envoyer, puis porté, et une nouvelle chute le redit absent", () => {
+  const o = helmet(); o(1, 0);
+  assert.equal(o.c.ask(0), false, "déjà porté : l'action l'enlèverait");
+  o(0.9, 1000); assert.equal(o.c.ask(1000), true); assert.equal(o.c.ask(1100), false);
+  assert.equal(o(0.7, 1000 + ASKED_MS - 1), "demande"); assert.equal(o(0.68, 1000 + ASKED_MS), "porte");
+  assert.equal(o(0.66, 7000), "porte"); assert.equal(o(0.65, 8000), "absent");
+});
+
+test("casque : rien à dire dans un air respirable ou inconnu, mort ou liaison coupée", () => {
+  const cases = { respirable: [{ "actor.environment.breathable_atmosphere": true }], inconnu: [{ "actor.environment.external_temperature": undefined }], mort: [{ "actor.vitals.health.current": undefined }], "sans oxygène": [{ "actor.vitals.oxygen.max": undefined }, true, 0], coupée: [{}, false] };
+  for (const [name, [plus, live = true, level = 0.5]] of Object.entries(cases)) {
+    const o = helmet(); o(1, 0); assert.equal(o(0.5, 1000), "absent");
+    assert.equal(o(level, 2000, plus, live), "", name); assert.equal(o.c.ask(2000), false, name);
+    assert.equal(o(0.5, 3000), "porte", name + " : on repart de zéro");
+  }
+});
+
 // La page : écran rouge, voix, réglages de l'appareil. saved : réglages gardés.
 function open(saved = {}) {
   const spoken = [];
   // Décor : l'interrupteur à la marque du thème, dessiné par deck-keys.js, dit ici son nom, son état et son mot.
-  const p = runPage(["deck-core.js", "alerts-core.js", "alerts.js"], { device: {}, buttons: {} }, `alerts, makeAlertSettings, speech(list) {
+  const p = runPage(["deck-core.js", "deck-svg.js", "casque-core.js", "alerts-core.js", "alerts.js"], { device: {}, buttons: { decoy: {}, noise: {}, "sdk:toggleEquipHelmet": {} } }, `alerts, casque, makeAlertSettings, speech(list) {
     globalThis.keyFrame = () => el("b"); globalThis.basculeKey = (svg, label, icon) => { if (!icon) throw new Error(label + " : sans icône"); return (state, word) => setText(svg, label + " " + state + " " + word); };
     globalThis.SpeechSynthesisUtterance = function (text) { this.text = text; };
     globalThis.speechSynthesis = { speaking: false, getVoices: () => [{ lang: "en-US" }, { lang: "fr-FR" }], speak: (u) => list.push(u), cancel() {} };
   }`);
   p.speech(spoken);
   Object.assign(p.alerts, saved);
+  const red = p.document.querySelector("#alert"), panel = p.document.querySelector("#alert-panel"), under = { at: red };
+  p.document.elementFromPoint = () => under.at;
+  // Boutons visibles, et leur nom écrit. touch : un doigt, posé sur down et levé sur up, l'alerte étant là depuis age ms.
+  const keys = () => (panel.hidden ? [] : panel.all("alert-key").filter((k) => !k.hidden)), names = () => keys().map((k) => k.all("alert-count")[0].textContent + k.one("alert-name").textContent + (k.classList.contains("out") ? " éteint" : ""));
+  const touch = (down = red, up = down, age = 1000) => { p.alerts.since = Date.now() - age; under.at = up; red.fire("pointerdown", { target: down, pointerId: 1 }); red.fire("pointerup", { target: down, pointerId: 1 }); p.frame(); };
+  const press = (k) => { k.fire("pointerdown", { pointerId: 1 }); k.fire("pointerup", { pointerId: 1 }); p.frame(); };
+  const pressed = () => p.sent.filter((m) => m.t === "press").map((m) => m.button);
   p.app.link = { state: "connected" };
   const show = (values) => { p.app.lastMessage = Date.now(); p.app.state.replace({ ...SHIP, ...values }); p.render(); p.frame(); };
-  return { ...p, spoken, show, red: p.document.querySelector("#alert"), text: () => p.document.querySelector("#alert-text").textContent };
+  return { ...p, spoken, show, panel, keys, names, touch, press, pressed, red: p.document.querySelector("#alert"), text: () => p.document.querySelector("#alert-text").textContent };
 }
 
 test("page : le mot s'affiche, la voix française le dit une fois, puis tout s'efface", () => {
@@ -110,6 +192,51 @@ test("page : écran et voix se coupent séparément", () => {
   dark.show(MISSILE);
   assert.equal(dark.red.hidden, true);
   assert.equal(dark.spoken.length, 1);
+});
+
+const LEFT = { "weapons.countermeasures": [{ type: "DECOY", amount: 24 }, { type: "NOISE", amount: 0 }] };
+const AIR = (level) => ({ ...THIN, "vehicle.class_name": undefined, "actor.vitals.oxygen.current": level });
+
+test("missile : LEURRE et BRUIT avec ce qui en reste, le panneau reste après un appui", () => {
+  const p = open(); p.show({ ...MISSILE, ...LEFT });
+  assert.deepEqual(p.names(), ["24LEURRE", "0BRUIT éteint"]); assert.ok(p.red.classList.contains("touch"));
+  for (const k of p.keys()) p.press(k);
+  assert.deepEqual(p.pressed(), ["decoy", "noise"]); assert.equal(p.red.hidden, false);
+  p.show(MISSILE); assert.deepEqual(p.names(), ["—LEURRE", "—BRUIT"], "sans donnée");
+});
+
+test("dépressurisation : un appui met le casque, un second n'envoie rien", () => {
+  const p = open(); p.show(AIR(1)); assert.equal(p.red.hidden, true); p.show(AIR(0.64));
+  assert.equal(p.text(), "DÉPRESSURISATION"); assert.equal(p.panel.one("alert-oxygen").textContent, "OXYGÈNE 64 % ↓"); assert.deepEqual(p.names(), ["METTRE LE CASQUE"]);
+  p.press(p.keys()[0]); assert.deepEqual(p.names(), ["CASQUE DEMANDÉ éteint"]);
+  p.press(p.keys()[0]); assert.deepEqual(p.pressed(), ["sdk:toggleEquipHelmet"]);
+  p.casque.until = 0; p.show(AIR(0.64)); assert.equal(p.red.hidden, true, "5 s passées : porté");
+  p.show(AIR(0.6)); assert.equal(p.red.hidden, false, "il perd encore 3 points");
+  assert.equal(p.spoken.map((u) => u.text).join(), "Dépressurisation,Dépressurisation");
+});
+
+test("toucher à côté des boutons : l'alerte se ferme jusqu'à la prochaine", () => {
+  const p = open(); p.show(MISSILE);
+  const key = p.keys()[0];
+  p.touch(p.red, p.red, 100); assert.equal(p.red.hidden, false, "trop tôt : le doigt visait une touche");
+  p.touch(key, p.red); p.touch(p.red, key); assert.equal(p.red.hidden, false, "commencé ou fini sur un bouton");
+  p.red.fire("pointerup", { target: p.red, pointerId: 7 }); p.frame(); assert.equal(p.red.hidden, false, "doigt posé avant l'alerte");
+  p.touch(p.panel); assert.equal(p.red.hidden, true); assert.deepEqual(p.pressed(), []);
+  p.show(MISSILE); assert.equal(p.red.hidden, true); assert.equal(p.spoken.length, 1);
+  p.show({}); p.show(MISSILE); assert.equal(p.red.hidden, false);
+  let stopped = 0; p.red.fire("touchend", { preventDefault() { stopped++; } }); assert.equal(stopped, 1, "pas de clic rejoué dessous");
+});
+
+test("collision, coque, boucliers : ni bouton, ni voile", () => {
+  const p = open(); p.show({ "vehicle.health": 0.1 });
+  assert.equal(p.text(), "COQUE CRITIQUE"); assert.equal(p.red.classList.contains("touch"), false); assert.deepEqual(p.names(), []);
+});
+
+test("essai : les boutons se montrent mais n'envoient rien, un toucher le ferme ; ÉCRAN ROUGE coupé : rien du tout", () => {
+  const p = open(); p.alerts.tryUntil = Date.now() + 4000; p.show({});
+  assert.equal(p.names().length, 2); for (const k of p.keys()) p.press(k);
+  assert.deepEqual(p.pressed(), []); p.touch(); assert.equal(p.red.hidden, true);
+  const dark = open({ screen: false }); dark.alerts.tryUntil = Date.now() + 4000; dark.show(MISSILE); assert.equal(dark.red.hidden, true); assert.deepEqual(dark.names(), []);
 });
 
 test("réglages : deux interrupteurs à bascule nommés, à droite du texte, et bouton Essayer", () => {

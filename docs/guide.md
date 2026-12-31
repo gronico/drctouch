@@ -103,10 +103,22 @@ Quelle que soit la page ouverte, l'écran passe au rouge avec le nom du danger, 
 | --- | --- | --- |
 | **MISSILE** | Le jeu signale un missile en approche | Tant qu'il approche ; redite toutes les 6 secondes |
 | **COLLISION** | Alerte de proximité majeure, train rentré (en te posant, train sorti, elle se tait) | Tant qu'elle dure |
+| **DÉPRESSURISATION** | L'air n'est pas respirable et ton oxygène chute : tu n'as pas ton casque ; à pied comme à bord | Jusqu'à ce que l'oxygène remonte ; redite toutes les 6 secondes |
 | **COQUE CRITIQUE** | Coque à 25 % ou moins | 4 secondes, puis à nouveau après une réparation |
 | **BOUCLIERS TOMBÉS** | Les boucliers étaient levés et tombent à zéro | 4 secondes |
 
-Une seule alerte à la fois, la plus grave. Les boutons sous le rouge marchent toujours. Les réglages sont en bas de l'onglet **DIVERS**, pour chaque appareil : les interrupteurs **ÉCRAN ROUGE** et **VOIX**, et le bouton **ESSAYER**. Avec plusieurs appareils allumés, coupe la voix sur tous sauf un. La voix est celle de l'appareil ; sur iPad et iPhone, elle marche après un premier toucher de la page.
+Une seule alerte à la fois, la plus grave. Pendant COLLISION, COQUE CRITIQUE et BOUCLIERS TOMBÉS, les touches sous le rouge marchent toujours.
+
+Deux alertes ont leurs boutons, au milieu de l'écran :
+
+- **MISSILE** : **LEURRE** et **BRUIT**, avec ce qu'il t'en reste. Ils restent là après un appui, pour en lancer d'autres ; à zéro, le bouton s'éteint.
+- **DÉPRESSURISATION** : ton oxygène, et **METTRE LE CASQUE**. Après un appui, **CASQUE DEMANDÉ** pendant 5 secondes : rien d'autre ne part, car un second appui l'enlèverait.
+
+Touche l'écran à côté des boutons pour fermer l'alerte, écran et voix. Elle revient au prochain missile ou à la prochaine chute d'oxygène. Ce toucher n'appuie pas sur la touche qui est dessous.
+
+**Le casque est deviné.** Le jeu ne dit pas s'il est porté : DRCTouch regarde l'oxygène de ton sang, là où l'air n'est pas respirable. S'il tient, le casque est là ; s'il perd 3 points en moins de 30 secondes, il manque. L'alerte peut donc arriver avec un peu de retard. Et si ton oxygène baisse casque mis (réserve vide, par exemple), elle se trompe : METTRE LE CASQUE l'enlèverait. Vérifie avant d'appuyer.
+
+Les réglages sont en bas de l'onglet **DIVERS**, pour chaque appareil : les interrupteurs **ÉCRAN ROUGE** et **VOIX**, et le bouton **ESSAYER**, qui montre l'alerte MISSILE (ses boutons n'envoient alors rien au jeu). ÉCRAN ROUGE coupé, il n'y a ni rouge ni boutons. Avec plusieurs appareils allumés, coupe la voix sur tous sauf un. La voix est celle de l'appareil ; sur iPad et iPhone, elle marche après un premier toucher de la page.
 
 ### Couleurs de ton vaisseau
 
@@ -345,6 +357,8 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 POULS, GRAV et PRESSION ne changent jamais de couleur.
 
+**CASQUE** (page À PIED). Dans un air respirable, un appui le met ou l'enlève. Dans un air non respirable, la touche suit le casque, deviné d'après ton oxygène ([détail et limites](#alertes-sur-tout-lécran-et-à-voix-haute)) : porté, elle est rouge avec ⚠ et il faut la **maintenir** 0,7 seconde pour l'enlever ; absent, elle s'allume, **METTRE**, et un appui suffit ; **DEMANDÉ**, elle n'envoie rien pendant 5 secondes.
+
 **Les émotes** (page À PIED). Les onglets **SIGNES**, **JOIE**, **HOSTILE** et **HUMEUR** ouvrent chacun leurs émotes juste dessous, sans quitter la page ; l'onglet du groupe ouvert reste allumé. Touche un autre onglet : il prend la place. Sur Tablette, un groupe est toujours ouvert, SIGNES au départ. Sur Mobile, aucun ne l'est au départ ; touche l'onglet ouvert : il se referme. Il se referme aussi quand tu changes de page.
 
 ![Page À PIED sur une tablette](captures/deck-a-pied-tablette.png)
@@ -357,7 +371,7 @@ POULS, GRAV et PRESSION ne changent jamais de couleur.
 
 - **Les touches** : CANAL (canal radio suivant), VR ON, THÉÂTRE et VR CTR (casque VR), **KEEP ALIVE** sur deux cases ([plus bas](#keep-alive)), et SORTIE tout à droite, comme sur les autres pages ;
 - **Performances et serveur** : les mesures techniques du jeu (ci-dessous) ;
-- **Alertes du vaisseau** : les interrupteurs ÉCRAN ROUGE et VOIX, et ESSAYER, pour cet appareil ([détail](#alertes-sur-tout-lécran-et-à-voix-haute)).
+- **Alertes du vaisseau et du casque** : les interrupteurs ÉCRAN ROUGE et VOIX, et ESSAYER, pour cet appareil ([détail](#alertes-sur-tout-lécran-et-à-voix-haute)).
 
 ![Page DIVERS sur une tablette](captures/deck-divers-tablette.png)
 

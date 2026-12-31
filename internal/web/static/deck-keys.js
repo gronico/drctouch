@@ -205,6 +205,37 @@ function leftState(svg, x, y, id) {
   };
 }
 
+// CASQUE (À PIED) : le jeu ne dit pas s'il est porté, on le déduit de l'oxygène (casque, alerts.js). Porté dans un air non respirable :
+// rouge, à maintenir pour l'enlever. Absent : allumée, un appui le met. Demandé : rien ne part, un second appui l'enlèverait.
+const HELMET_ACTION = "toggleEquipHelmet";
+const HELMET_KEY = { porte: ["MAINTENIR", "porté, air non respirable : maintenir pour l'enlever"], absent: ["METTRE", "absent, air non respirable : appuyer pour le mettre"], demande: ["DEMANDÉ", "demandé, quelques secondes"] };
+function helmetKey(label, glyph) {
+  const svg = capFrame("dk-trigger"), icon = svIcon(svg, glyph, 18, 7, 36, ""), name = svText(svg, 36, 60, 13, "dk-name"), sub = svText(svg, 36, 61, 9, "dk-sub"), sign = svSign(null, 54, 4, 14);
+  sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
+  fitText(name, label, 13, CAP_ROOM);
+  const order = () => ({ button: sdkButton(HELMET_ACTION) });
+  // Appui court ou long, d'après l'état au moment où il part.
+  const press = (long) => () => {
+    if (casque.state === "porte" && !long) { toast("Air non respirable : maintiens CASQUE pour l'enlever"); return null; }
+    if (casque.state === "demande") { toast("Casque déjà demandé"); return null; }
+    if (casque.ask(Date.now())) render();
+    return order();
+  };
+  const draw = onChange((state) => {
+    const [word, long] = HELMET_KEY[state] || ["", ""], key = svg.parentNode, risk = state === "porte";
+    svg.dataset.helmet = state;
+    setAttr(icon, "transform", word ? "translate(6 -.83) scale(.8333)" : "");
+    setAttr(name, "y", word ? 49 : 60);
+    fitText(sub, word, 9, CAP_ROOM);
+    if (risk) svg.append(sign); else sign.remove();
+    if (!key) return;
+    key.classList.toggle("danger", risk); key.classList.toggle("unsigned", risk); key.classList.toggle("open", state === "absent");
+    const title = long ? `${label} : ${long}` : label;
+    setAttr(key, "title", title); setAttr(key, "aria-label", title);
+  });
+  return { cap: true, svg, title: label, press: press(false), long: press(true), update() { draw(casque.state); } };
+}
+
 // Tracé d'électrocardiogramme : un battement par pouls sur secs secondes, posé sur y, haut de amp ; sans pouls, une ligne plate.
 const EKG_BEAT = [[8, 0], [11, -0.14], [14, 0], [18, 0], [20, 0.16], [23.5, -1], [27, 0.42], [29, 0], [35, 0], [39, -0.24], [43, 0]];
 function ekgPath(x, y, w, amp, bpm, secs) {
@@ -225,6 +256,7 @@ const KEY_KINDS = {
     const frame = capFrame("dk-trigger"), svg = k.long ? sv("g", { class: "dk-long-body" }, frame) : frame;
     const name = k.game_action || (k.slide && k.slide.up);
     const label = k.label || actionLabel(name);
+    if (k.game_action === HELMET_ACTION) return helmetKey(label, DeckCore.actionGlyph(deck.data.actions, name));
     const { danger, sign, held } = keyDanger(name, k.button), low = danger && !held ? 5 : 0, two = !!(k.long_action || k.slide || k.left); // sans « MAINTENIR », tout descend un peu
     // Icône de l'action (assets.toml de StarDeck), en rouge avec le panneau ⚠ ;
     // sans icône, un rond.

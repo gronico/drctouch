@@ -1,18 +1,25 @@
 // DRCTouch : alertes du vaisseau sur tout l'écran et à voix haute, sur toutes les pages (calculs dans
-// alerts-core.js). Réglées par appareil, sur DIVERS. Le rouge ne prend aucun toucher : les
-// boutons dessous marchent toujours. La voix est celle de l'appareil : rien ne vient d'Internet.
+// alerts-core.js). Réglées par appareil, sur DIVERS. Missile et dépressurisation ont leurs boutons au milieu, et un toucher à côté
+// les ferme ; les autres ne prennent aucun toucher : les touches dessous marchent toujours. La voix est celle de l'appareil : rien
+// ne vient d'Internet.
 "use strict";
 
 const ALERT_SCREEN_KEY = "drctouch.alertes.ecran";
 const ALERT_VOICE_KEY = "drctouch.alertes.voix";
 const ALERT_TRY_MS = 4000;
+const ALERT_CLOSE_MS = 400; // un toucher déjà parti vers une touche ne ferme pas l'alerte qui vient d'arriver
 
 const alerts = {
   tracker: new AlertsCore.Tracker(),
   screen: localStorage.getItem(ALERT_SCREEN_KEY) !== "0",
   voice: localStorage.getItem(ALERT_VOICE_KEY) !== "0",
   tryUntil: 0,
+  shown: "", since: 0, // alerte à l'écran, et depuis quand
+  real: false, // faux pendant un essai : les boutons n'envoient rien
 };
+// Casque porté ou non, d'après l'oxygène : aussi pour la touche CASQUE (deck-keys.js).
+const casque = new CasqueCore.Casque();
+const HELMET = { button: "sdk:toggleEquipHelmet" };
 
 const canSpeak = () => typeof speechSynthesis !== "undefined" && typeof SpeechSynthesisUtterance !== "undefined";
 function alertSpeak(text, volume = 1) {
@@ -39,16 +46,89 @@ const paintAlert = onChange((id) => {
   const node = $("#alert"), a = AlertsCore.alertOf(id);
   setText($("#alert-text"), a ? a.text : "");
   node.hidden = !a;
+  node.dataset.id = id;
+  node.classList.toggle("touch", !!(a && a.touch)); // le voile prend alors les touchers
+  Object.assign(alerts, { shown: id, since: Date.now() });
 });
+
+// Gros bouton d'une alerte, en photo allumée ; which, comme pour une touche du Deck (bindPress).
+function alertKey(label, glyph, which) {
+  const node = el("button", "alert-key"), svg = sv("svg", { viewBox: "-5 -5 82 82", class: "alert-svg", "aria-hidden": "true" }, node);
+  const icon = svIcon(svg, DeckCore.iconHref(glyph), 21, 9, 30, ""), count = svText(svg, 36, 47, 17, "alert-count"), name = svText(svg, 36, 60, 11, "alert-name");
+  count.wide = name.wide = true; name.min = 5;
+  bindPress(node, which);
+  // left : ce qui reste, null pour un bouton sans nombre ; off : éteint.
+  return { node, draw(text, left, off) {
+    setAttr(icon, "transform", left === null ? "translate(-7.2 1) scale(1.2)" : "");
+    fitText(count, left === null ? "" : left, 17, 46);
+    fitText(name, text, 11, 60);
+    node.classList.toggle("out", !!off);
+    setAttr(node, "aria-label", left === null ? label : `${label}, reste ${left}`);
+  } };
+}
+// Panneau au milieu de l'écran : LEURRE et BRUIT, ou l'oxygène et le casque. Fait au premier besoin.
+let alertPanel = null;
+function makeAlertPanel() {
+  const node = $("#alert-panel"), oxygen = el("p", "alert-oxygen"), keys = el("div", "alert-keys");
+  const real = (button) => () => (alerts.real ? { button } : null);
+  const decoy = alertKey("Leurre", "8-other/countermeasures__Engineering_Icon_ItemCountermeasure.svg", real("decoy"));
+  const noise = alertKey("Bruit", "6-flight/v_ifcs_wind_compensation_toggle__icon_common_signal_strength.svg", real("noise"));
+  const helmet = alertKey("Mettre le casque", "2-player/toggleEquipHelmet__icon_common_helmet.svg", () => {
+    if (!alerts.real || !casque.ask(Date.now())) return null;
+    render();
+    return HELMET;
+  });
+  keys.append(decoy.node, noise.node, helmet.node);
+  node.append(oxygen, keys);
+  return (id) => {
+    node.hidden = id !== "missile" && id !== "air";
+    if (node.hidden) return;
+    const air = id === "air", asked = casque.state === "demande";
+    for (const [x, on] of [[oxygen, air], [helmet.node, air], [decoy.node, !air], [noise.node, !air]]) x.hidden = !on;
+    if (air) {
+      setText(oxygen, `OXYGÈNE ${Math.round((casque.oxygen || 0) * 100)} %${asked ? "" : " ↓"}`);
+      helmet.draw(asked ? "CASQUE DEMANDÉ" : "METTRE LE CASQUE", null, asked);
+      return;
+    }
+    const left = DeckCore.countermeasures(get("weapons.countermeasures"));
+    for (const [k, n, text] of [[decoy, left.decoy, "LEURRE"], [noise, left.noise, "BRUIT"]]) k.draw(text, n === null ? DeckCore.NO_DATA : String(n), n === 0);
+  };
+}
+
+// Toucher à côté des boutons : l'alerte se ferme, et la touche dessous n'en sait rien. Il doit commencer et finir sur le voile.
+function closeOnVeil(node) {
+  const onKey = (n) => { for (; n && n !== node; n = n.parentNode) if (n.classList && n.classList.contains("alert-key")) return true; return false; };
+  let from = null;
+  node.addEventListener("pointerdown", (ev) => { from = !onKey(ev.target) && Date.now() - alerts.since >= ALERT_CLOSE_MS ? { finger: ev.pointerId, id: alerts.shown } : null; });
+  node.addEventListener("pointercancel", () => { from = null; });
+  node.addEventListener("pointerup", (ev) => {
+    const start = from;
+    if (!start || start.finger !== ev.pointerId) return;
+    from = null;
+    // Un doigt reste lié à l'endroit où il s'est posé : on regarde où il se lève.
+    if (start.id !== alerts.shown || onKey(document.elementFromPoint(ev.clientX, ev.clientY))) return;
+    if (alerts.real) alerts.tracker.close(start.id);
+    alerts.tryUntil = 0;
+    render();
+  });
+  // Sans cela, le navigateur rejouerait un clic au même endroit, une fois le voile parti.
+  node.addEventListener("touchend", (ev) => ev.preventDefault(), { passive: false });
+}
+closeOnVeil($("#alert"));
 
 // Avec les cartes, à chaque image utile et toutes les 500 ms (app.always).
 app.always.push({ update() {
   const now = Date.now();
   const live = !!app.link && app.link.state === "connected" && now - app.lastMessage < 5000;
-  const { show, say } = alerts.tracker.update(get, (g) => app.state.has(g), now, live);
-  if (say && alerts.voice) alertSpeak(say.say);
-  const trying = now < alerts.tryUntil ? "missile" : "";
-  paintAlert(alerts.screen && show ? show.id : trying);
+  const has = (g) => app.state.has(g), before = casque.state, helmet = casque.update(get, has, now, live);
+  if (helmet !== before) render(); // la touche CASQUE, dessinée avant les alertes
+  const { show, say } = alerts.tracker.update(get, has, now, live, helmet === "absent" || helmet === "demande");
+  if (say && alerts.voice && !(say.id === "air" && helmet === "demande")) alertSpeak(say.say); // demandé : pas la peine de le redire
+  alerts.real = !!show;
+  const id = !alerts.screen ? "" : show ? show.id : now < alerts.tryUntil ? "missile" : "";
+  paintAlert(id);
+  if (id && !alertPanel) alertPanel = makeAlertPanel();
+  if (alertPanel) alertPanel(id);
 } });
 
 function setAlertOption(key, name, on) {
@@ -79,9 +159,9 @@ function makeAlertSettings() {
     render();
   });
   row.append(tryIt);
-  about.append(el("div", "lbl", "Alertes du vaisseau, sur cet appareil"),
-    el("p", "alert-note", canSpeak() ? "Missile en approche, collision, coque critique, boucliers tombés. Sur iPad et iPhone, la voix marche après un premier toucher de la page."
-      : "Missile en approche, collision, coque critique, boucliers tombés. Ce navigateur ne sait pas parler : seul l'écran rouge marche."));
+  about.append(el("div", "lbl", "Alertes du vaisseau et du casque, sur cet appareil"),
+    el("p", "alert-note", canSpeak() ? "Missile en approche, collision, dépressurisation, coque critique, boucliers tombés. Missile et dépressurisation ont leurs boutons ; un toucher à côté les ferme. Sur iPad et iPhone, la voix marche après un premier toucher de la page."
+      : "Missile en approche, collision, dépressurisation, coque critique, boucliers tombés. Missile et dépressurisation ont leurs boutons ; un toucher à côté les ferme. Ce navigateur ne sait pas parler : seul l'écran rouge marche."));
   node.append(about, row);
   return { node, needs: [], update() { for (const f of draw) f(); } };
 }
