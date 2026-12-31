@@ -16,14 +16,19 @@ var (
 )
 
 const (
+	inputMouse          = 0
 	inputKeyboard       = 1
 	keyeventfExtended   = 0x0001
 	keyeventfKeyUp      = 0x0002
 	keyeventfScanCode   = 0x0008
+	mouseeventfRightDn  = 0x0008
+	mouseeventfRightUp  = 0x0010
 	gameExecutableLower = "starcitizen.exe"
 )
 
-// keyboardInput reproduit la structure INPUT de Windows (64 bits : 40 octets).
+// keyboardInput reproduit la structure INPUT de Windows (64 bits : 40 octets), avec une touche (KEYBDINPUT).
+// Pour la souris (MOUSEINPUT), seul mouse sert : à cette place, le clavier n'a que du remplissage. Le reste
+// à zéro : le curseur ne bouge pas.
 type keyboardInput struct {
 	typ   uint32
 	_     uint32
@@ -31,7 +36,7 @@ type keyboardInput struct {
 	wScan uint16
 	flags uint32
 	time  uint32
-	_     uint32
+	mouse uint32
 	extra uintptr
 	_     [8]byte
 }
@@ -42,12 +47,17 @@ type SystemKeyboard struct{}
 // NewSystemKeyboard renvoie le clavier du système.
 func NewSystemKeyboard() Keyboard { return SystemKeyboard{} }
 
-func send(keys []Key, up bool) error {
-	if len(keys) == 0 {
-		return nil
-	}
+// inputs prépare l'appel à SendInput : une entrée par touche, ou par bouton de souris.
+func inputs(keys []Key, up bool) []keyboardInput {
 	in := make([]keyboardInput, len(keys))
 	for i, k := range keys {
+		if k.Mouse {
+			in[i] = keyboardInput{typ: inputMouse, mouse: mouseeventfRightDn}
+			if up {
+				in[i].mouse = mouseeventfRightUp
+			}
+			continue
+		}
 		flags := uint32(keyeventfScanCode)
 		if k.Extended {
 			flags |= keyeventfExtended
@@ -57,6 +67,14 @@ func send(keys []Key, up bool) error {
 		}
 		in[i] = keyboardInput{typ: inputKeyboard, wScan: k.Scan, flags: flags}
 	}
+	return in
+}
+
+func send(keys []Key, up bool) error {
+	if len(keys) == 0 {
+		return nil
+	}
+	in := inputs(keys, up)
 	n, _, err := procSendInput.Call(uintptr(len(in)), uintptr(unsafe.Pointer(&in[0])), unsafe.Sizeof(in[0]))
 	if int(n) != len(in) {
 		return err

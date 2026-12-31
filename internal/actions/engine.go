@@ -43,6 +43,7 @@ const (
 	StatusUnavailable     = "UNAVAILABLE" // ni action native ni touche possible
 	StatusError           = "ERROR"
 	StatusReleased        = "RELEASED"
+	StatusWrongMode       = "WRONG_MODE" // only_mode : le jeu est dans un autre mode, ou ne dit rien ; vaisseau changé en pleine suite
 )
 
 // Button décrit un bouton dans actions.json.
@@ -66,8 +67,13 @@ type Button struct {
 	HoldMs int `json:"hold_ms,omitempty"`
 	// TapMs est la durée d'une frappe simple (60 ms par défaut).
 	TapMs int `json:"tap_ms,omitempty"`
+	// OnlyMode est le seul mode opérateur du jeu (MISSILE…) où le bouton part ; refusé sans état récent.
+	OnlyMode string `json:"only_mode,omitempty"`
+	// CountDown fait du bouton le « moins » d'une valeur que le jeu ne sait pas baisser.
+	CountDown *CountDown `json:"count_down,omitempty"`
 
-	keys []Key
+	keys  []Key
+	count *counter // compte commun d'un « moins », de son « plus » et de sa remise à un
 }
 
 // Result est la réponse envoyée à la page pour un appui.
@@ -91,6 +97,8 @@ type Options struct {
 	MaxKeyHold        time.Duration // sécurité : relâche après 10 s
 	RequireForeground bool          // touches seulement si le jeu est au premier plan
 	Logger            *slog.Logger
+	// State donne le mode et le vaisseau du dernier état reçu ; false s'il est absent ou trop vieux.
+	State func() (GameState, bool)
 	// Audit reçoit chaque action exécutée ou refusée (journal local).
 	Audit func(device, button string, r Result)
 }
@@ -102,6 +110,8 @@ type Engine struct {
 	buttons map[string]*Button
 	game    Game
 	kb      Keyboard
+
+	counters []*counter // un par bouton « moins »
 
 	mu        sync.Mutex
 	available map[string]bool    // actions natives proposées par le jeu
@@ -139,7 +149,7 @@ func NewEngine(buttons map[string]*Button, g Game, kb Keyboard, opt Options) (*E
 		opt.Logger = slog.Default()
 	}
 	for id, b := range buttons {
-		if b.Native == "" && b.Keys == "" {
+		if b.Native == "" && b.Keys == "" && b.CountDown == nil {
 			return nil, fmt.Errorf("bouton %q : ni action native ni touches", id)
 		}
 		if b.Keys != "" {
@@ -165,6 +175,9 @@ func NewEngine(buttons map[string]*Button, g Game, kb Keyboard, opt Options) (*E
 		if b.Mode == ModeHold && b.Protect != ProtectNone {
 			return nil, fmt.Errorf("bouton %q : un bouton maintenu ne peut pas être protégé", id)
 		}
+		if b.Mode == ModeHold && (b.OnlyMode != "" || b.CountDown != nil) {
+			return nil, fmt.Errorf("bouton %q : only_mode et count_down demandent un appui simple", id)
+		}
 		if b.Protect != ProtectNone && b.HoldMs == 0 {
 			b.HoldMs = 1500
 		}
@@ -172,8 +185,12 @@ func NewEngine(buttons map[string]*Button, g Game, kb Keyboard, opt Options) (*E
 			b.TapMs = 60
 		}
 	}
+	counters, err := linkCounters(buttons)
+	if err != nil {
+		return nil, err
+	}
 	return &Engine{
-		opt: opt, buttons: buttons, game: g, kb: kb,
+		opt: opt, buttons: buttons, game: g, kb: kb, counters: counters,
 		available: map[string]bool{},
 		holdable:  map[string]bool{},
 		lastPress: map[string]time.Time{},
@@ -249,7 +266,7 @@ func (e *Engine) route(b *Button) string {
 func (e *Engine) routeLocked(b *Button) string {
 	nativeOK := b.Native != "" && e.gameUp && e.available[b.Native]
 	switch {
-	case b.Prefer == "keys" && b.keys != nil:
+	case b.CountDown != nil, b.Prefer == "keys" && b.keys != nil:
 		return "keys"
 	case nativeOK:
 		return "native"
@@ -294,6 +311,9 @@ func (e *Engine) execute(ctx context.Context, device, button string, b *Button) 
 }
 
 func (e *Engine) native(ctx context.Context, device, button string, b *Button, holdMs uint32) Result {
+	if r, ok := e.checkMode(button, b, "native"); !ok {
+		return e.audit(device, button, r)
+	}
 	res, err := e.game.Trigger(ctx, b.Native, holdMs)
 	if err != nil {
 		if b.keys != nil && b.Mode != ModeHold {
@@ -321,18 +341,11 @@ func (e *Engine) checkForeground(button string) (Result, bool) {
 }
 
 func (e *Engine) tap(device, button string, b *Button) Result {
-	if r, ok := e.checkForeground(button); !ok {
-		return e.audit(device, button, r)
+	if b.count != nil {
+		return e.audit(device, button, e.countTap(button, b))
 	}
-	keys, tap := e.keysOf(b)
-	if err := e.kb.Down(keys); err != nil {
-		return e.audit(device, button, keyError(button, err))
-	}
-	time.Sleep(tap)
-	if err := e.kb.Up(keys); err != nil {
-		return e.audit(device, button, keyError(button, err))
-	}
-	return e.audit(device, button, Result{Button: button, Status: StatusKeysSent, Via: "keys"})
+	r, _ := e.stroke(button, b)
+	return e.audit(device, button, r)
 }
 
 func keyError(button string, err error) Result {

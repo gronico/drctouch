@@ -91,6 +91,7 @@ Le PC met les commandes en file et ne garde que la dernière de chaque sorte (vo
 | `RELEASED` | Touche maintenue relâchée |
 | `DEBOUNCED` | Appui trop rapproché du précédent : moins de 200 ms, ou la durée de frappe plus 20 ms pour un bouton « touches seulement » |
 | `NOT_FOREGROUND` | Star Citizen n'est pas au premier plan |
+| `WRONG_MODE` | Bouton à `only_mode` : le jeu n'est pas dans ce mode, ou son mode est inconnu ; ou le vaisseau a changé pendant une suite de frappes. Rien (de plus) n'est parti, voir `message` |
 | `UNAVAILABLE` | Ni action native ni touche possible |
 | `UNKNOWN_BUTTON` | Bouton absent de `actions.json` |
 | `UNKNOWN_ACTION`, `MAP_INACTIVE`, `RATE_LIMITED`, `FILTERED`, `HOLD_NOT_ALLOWED`, `FAILED` | Refus du jeu |

@@ -89,10 +89,12 @@ func (a *App) openEngine(ctx context.Context) error {
 	if a.Engine, err = actions.NewEngine(actions.WithDebugButtons(buttons, a.nativeActions), a.Game, a.opt.Keyboard, actions.Options{
 		RequireForeground: a.Config.Settings().RequireForeground && !a.opt.Fake,
 		Logger:            a.log,
+		State:             a.gameState,
 		Audit:             a.journal.add,
 	}); err != nil {
 		return err
 	}
+	a.watchShip()
 	a.startGameKeys(ctx, buttons)
 	a.Game.OnLink(func(l game.Link, msg string) {
 		a.log.Info("liaison avec le jeu", "état", l, "détail", msg)
@@ -106,6 +108,33 @@ func (a *App) openEngine(ctx context.Context) error {
 		}
 	})
 	return nil
+}
+
+// stateFresh : au-delà, le dernier état reçu du jeu ne dit plus dans quel mode il est. Il arrive plusieurs fois par seconde.
+const stateFresh = 3 * time.Second
+
+// gameState donne au moteur le mode opérateur et le vaisseau (only_mode, count_down).
+func (a *App) gameState() (actions.GameState, bool) {
+	s := a.Store.Current()
+	if time.Since(s.Received) > stateFresh {
+		return actions.GameState{}, false
+	}
+	mode, _ := s.Values["actor.state.operator_mode"].(string)
+	ship, _ := s.Values["vehicle.class_name"].(string)
+	return actions.GameState{Mode: mode, Ship: ship}, mode != ""
+}
+
+// watchShip prévient le moteur quand le joueur entre dans un vaisseau ou en sort, même si personne n'appuie entre-temps.
+func (a *App) watchShip() {
+	events, stop := a.Store.Subscribe(64)
+	a.onStop(stop)
+	go func() {
+		for ev := range events {
+			if ev.Type == "VEHICLE_ENTERED" || ev.Type == "VEHICLE_LEFT" {
+				a.Engine.ShipChanged()
+			}
+		}
+	}()
 }
 
 // openSound prépare l'onglet Son : mélangeur de volume du PC (Windows). Avec
