@@ -69,6 +69,9 @@
     // Fermée, à l'écran et à la voix, jusqu'à ce qu'elle finisse : la prochaine reviendra.
     close(id) { if (this.since.has(id)) this.closed.add(id); }
 
+    // Le casque n'est pas parti : l'alerte fermée revient, et se redit.
+    reopen(id) { if (this.closed.delete(id)) this.said.delete(id); }
+
     conditions(get, has) {
       const hull = get("vehicle.health"), gear = get("vehicle.flight.state.gear");
       if (typeof hull !== "number" || hull > HULL_OK) this.hullArmed = true;

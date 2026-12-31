@@ -218,7 +218,7 @@ function helmetKey(label, glyph) {
   const press = (long) => () => {
     if (casque.state === "porte" && !long) { toast("Air non respirable : maintiens CASQUE pour l'enlever"); return null; }
     if (casque.state === "demande") { toast("Casque déjà demandé"); return null; }
-    if (casque.ask(Date.now())) render();
+    if (casque.state === "absent") askHelmet();
     return order();
   };
   const draw = onChange((state) => {

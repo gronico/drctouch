@@ -20,6 +20,24 @@ const alerts = {
 // Casque porté ou non, d'après l'oxygène : aussi pour la touche CASQUE (deck-keys.js).
 const casque = new CasqueCore.Casque();
 const HELMET = { button: "sdk:toggleEquipHelmet" };
+// À appeler juste avant l'appui qui met le casque, qui prendra le numéro suivant (startPress) : faux s'il ne doit pas partir. Si le PC
+// ou le jeu le refuse, ou ne répond pas, le casque manque toujours : le bouton remarche et l'alerte revient.
+function askHelmet() {
+  const id = app.reqId + 1;
+  if (!casque.ask(Date.now(), id)) return false;
+  onReply.clear(); // un ancien appui ne compte plus
+  onReply.set(id, (status) => {
+    if (status === "HOLDING" || status === "CONFIRM_REQUIRED") return; // pas encore la réponse
+    onReply.delete(id);
+    casque.answer(id, ["OK", "KEYS_SENT", "RELEASED"].includes(status));
+    helmetFailed();
+    render();
+  });
+  if (!app.ws || app.ws.readyState !== WebSocket.OPEN || !(app.hello.buttons || {})[HELMET.button]) onReply.get(id)("OFFLINE"); // rien ne partira
+  render();
+  return true;
+}
+const helmetFailed = () => { if (casque.state === "absent") alerts.tracker.reopen("air"); };
 
 const canSpeak = () => typeof speechSynthesis !== "undefined" && typeof SpeechSynthesisUtterance !== "undefined";
 function alertSpeak(text, volume = 1) {
@@ -73,11 +91,7 @@ function makeAlertPanel() {
   const real = (button) => () => (alerts.real ? { button } : null);
   const decoy = alertKey("Leurre", "8-other/countermeasures__Engineering_Icon_ItemCountermeasure.svg", real("decoy"));
   const noise = alertKey("Bruit", "6-flight/v_ifcs_wind_compensation_toggle__icon_common_signal_strength.svg", real("noise"));
-  const helmet = alertKey("Mettre le casque", "2-player/toggleEquipHelmet__icon_common_helmet.svg", () => {
-    if (!alerts.real || !casque.ask(Date.now())) return null;
-    render();
-    return HELMET;
-  });
+  const helmet = alertKey("Mettre le casque", "2-player/toggleEquipHelmet__icon_common_helmet.svg", () => (alerts.real && askHelmet() ? HELMET : null));
   keys.append(decoy.node, noise.node, helmet.node);
   node.append(oxygen, keys);
   return (id) => {
@@ -122,6 +136,7 @@ app.always.push({ update() {
   const live = !!app.link && app.link.state === "connected" && now - app.lastMessage < 5000;
   const has = (g) => app.state.has(g), before = casque.state, helmet = casque.update(get, has, now, live);
   if (helmet !== before) render(); // la touche CASQUE, dessinée avant les alertes
+  if (before === "demande") helmetFailed(); // pas de réponse
   const { show, say } = alerts.tracker.update(get, has, now, live, helmet === "absent" || helmet === "demande");
   if (say && alerts.voice && !(say.id === "air" && helmet === "demande")) alertSpeak(say.say); // demandé : pas la peine de le redire
   alerts.real = !!show;

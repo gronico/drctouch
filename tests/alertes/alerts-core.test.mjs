@@ -131,19 +131,43 @@ test("casque : l'oxygène remonte d'un point au-dessus de son plus bas, il est l
   assert.equal(o(0.79, 5000), "porte", "la référence repart de là"); assert.equal(o(0.78, 6000), "absent");
 });
 
-test("casque demandé : 5 s sans rien envoyer, puis porté, et une nouvelle chute le redit absent", () => {
+test("casque demandé et reçu par le jeu : 5 s sans rien envoyer, puis porté, et une nouvelle chute le redit absent", () => {
   const o = helmet(); o(1, 0);
-  assert.equal(o.c.ask(0), false, "déjà porté : l'action l'enlèverait");
-  o(0.9, 1000); assert.equal(o.c.ask(1000), true); assert.equal(o.c.ask(1100), false);
+  assert.equal(o.c.ask(0, 1), false, "déjà porté : l'action l'enlèverait");
+  o(0.9, 1000); assert.equal(o.c.ask(1000, 1), true); assert.equal(o.c.ask(1100, 2), false); o.c.answer(1, true);
   assert.equal(o(0.7, 1000 + ASKED_MS - 1), "demande"); assert.equal(o(0.68, 1000 + ASKED_MS), "porte");
   assert.equal(o(0.66, 7000), "porte"); assert.equal(o(0.65, 8000), "absent");
 });
 
-test("casque : rien à dire dans un air respirable ou inconnu, mort ou liaison coupée", () => {
-  const cases = { respirable: [{ "actor.environment.breathable_atmosphere": true }], inconnu: [{ "actor.environment.external_temperature": undefined }], mort: [{ "actor.vitals.health.current": undefined }], "sans oxygène": [{ "actor.vitals.oxygen.max": undefined }, true, 0], coupée: [{}, false] };
-  for (const [name, [plus, live = true, level = 0.5]] of Object.entries(cases)) {
+test("casque refusé ou sans réponse : il manque toujours, sans attendre une nouvelle chute", () => {
+  const o = helmet(); o(1, 0); o(0.9, 1000);
+  o.c.ask(1000, 1); o.c.answer(1, false); assert.equal(o.c.state, "absent", "tout de suite");
+  assert.equal(o(0.9, 1100), "absent"); assert.equal(o.c.ask(1200, 2), true, "on peut redemander");
+  assert.equal(o(0.89, 1200 + ASKED_MS - 1), "demande"); assert.equal(o(0.89, 1200 + ASKED_MS), "absent", "aucune réponse en 5 s");
+  o.c.ask(7000, 3); assert.equal(o(0.92, 7000 + ASKED_MS), "porte", "sans réponse, mais l'oxygène remonte : il est là");
+});
+
+test("casque : une réponse tardive ne touche pas un appui plus récent", () => {
+  const o = helmet(); o(1, 0); o(0.9, 1000);
+  o.c.ask(1000, 1); o(0.9, 1000 + ASKED_MS); o.c.answer(1, true); assert.equal(o.c.state, "absent", "trop tard");
+  o.c.ask(7000, 2); o.c.answer(1, false); assert.equal(o.c.state, "demande"); o.c.answer(1, true);
+  assert.equal(o(0.9, 7000 + ASKED_MS), "absent", "le second n'a pas eu de réponse");
+});
+
+test("casque : liaison coupée puis revenue, il manque toujours", () => {
+  for (const asked of [false, true]) {
+    const o = helmet(); o(1, 0); o(0.9, 1000); if (asked) o.c.ask(1000, 1);
+    assert.equal(o(0.9, 2000, {}, false), ""); assert.equal(o(0.9, 2500, {}, false), "");
+    assert.equal(o(0.88, 3000), "absent", "sans attendre une nouvelle chute");
+    o(0.88, 4000, {}, false); assert.equal(o(0.95, 5000), "porte", "remis entre-temps : l'oxygène est remonté");
+  }
+});
+
+test("casque : rien à dire dans un air respirable ou inconnu, ou mort", () => {
+  const cases = { respirable: [{ "actor.environment.breathable_atmosphere": true }], inconnu: [{ "actor.environment.external_temperature": undefined }], mort: [{ "actor.vitals.health.current": undefined }], "sans oxygène": [{ "actor.vitals.oxygen.max": undefined }, true, 0] };
+  for (const [name, [plus, , level = 0.5]] of Object.entries(cases)) {
     const o = helmet(); o(1, 0); assert.equal(o(0.5, 1000), "absent");
-    assert.equal(o(level, 2000, plus, live), "", name); assert.equal(o.c.ask(2000), false, name);
+    assert.equal(o(level, 2000, plus), "", name); assert.equal(o.c.ask(2000, 1), false, name);
     assert.equal(o(0.5, 3000), "porte", name + " : on repart de zéro");
   }
 });
@@ -164,11 +188,13 @@ function open(saved = {}) {
   // Boutons visibles, et leur nom écrit. touch : un doigt, posé sur down et levé sur up, l'alerte étant là depuis age ms.
   const keys = () => (panel.hidden ? [] : panel.all("alert-key").filter((k) => !k.hidden)), names = () => keys().map((k) => k.all("alert-count")[0].textContent + k.one("alert-name").textContent + (k.classList.contains("out") ? " éteint" : ""));
   const touch = (down = red, up = down, age = 1000) => { p.alerts.since = Date.now() - age; under.at = up; red.fire("pointerdown", { target: down, pointerId: 1 }); red.fire("pointerup", { target: down, pointerId: 1 }); p.frame(); };
-  const press = (k) => { k.fire("pointerdown", { pointerId: 1 }); k.fire("pointerup", { pointerId: 1 }); p.frame(); };
+  const press = (k) => { k.querySelector = () => null; k.fire("pointerdown", { pointerId: 1 }); k.fire("pointerup", { pointerId: 1 }); p.frame(); };
+  // Réponse du PC au dernier appui, ou à un autre.
+  const reply = (status, id = p.sent.filter((m) => m.t === "press").at(-1).id) => { p.onMessage({ t: "result", id, button: "sdk:toggleEquipHelmet", status }); p.frame(); };
   const pressed = () => p.sent.filter((m) => m.t === "press").map((m) => m.button);
   p.app.link = { state: "connected" };
   const show = (values) => { p.app.lastMessage = Date.now(); p.app.state.replace({ ...SHIP, ...values }); p.render(); p.frame(); };
-  return { ...p, spoken, show, panel, keys, names, touch, press, pressed, red: p.document.querySelector("#alert"), text: () => p.document.querySelector("#alert-text").textContent };
+  return { ...p, spoken, show, panel, keys, names, touch, press, pressed, reply, red: p.document.querySelector("#alert"), text: () => p.document.querySelector("#alert-text").textContent };
 }
 
 test("page : le mot s'affiche, la voix française le dit une fois, puis tout s'efface", () => {
@@ -210,9 +236,24 @@ test("dépressurisation : un appui met le casque, un second n'envoie rien", () =
   assert.equal(p.text(), "DÉPRESSURISATION"); assert.equal(p.panel.one("alert-oxygen").textContent, "OXYGÈNE 64 % ↓"); assert.deepEqual(p.names(), ["METTRE LE CASQUE"]);
   p.press(p.keys()[0]); assert.deepEqual(p.names(), ["CASQUE DEMANDÉ éteint"]);
   p.press(p.keys()[0]); assert.deepEqual(p.pressed(), ["sdk:toggleEquipHelmet"]);
+  p.reply("OK"); assert.deepEqual(p.names(), ["CASQUE DEMANDÉ éteint"]);
   p.casque.until = 0; p.show(AIR(0.64)); assert.equal(p.red.hidden, true, "5 s passées : porté");
   p.show(AIR(0.6)); assert.equal(p.red.hidden, false, "il perd encore 3 points");
   assert.equal(p.spoken.map((u) => u.text).join(), "Dépressurisation,Dépressurisation");
+});
+
+test("casque refusé, ou sans réponse : le bouton remarche tout de suite, et une alerte fermée revient", () => {
+  for (const status of ["NOT_FOREGROUND", "RATE_LIMITED", "MAP_INACTIVE", "FILTERED", "UNAVAILABLE", "FAILED"]) {
+    const p = open(); p.show(AIR(1)); p.show(AIR(0.64));
+    p.press(p.keys()[0]); p.reply(status);
+    assert.equal(p.red.hidden, false, status); assert.deepEqual(p.names(), ["METTRE LE CASQUE"], status);
+    p.press(p.keys()[0]); assert.equal(p.pressed().length, 2, status + " : on peut redemander");
+    p.reply("FAILED", 1e6); assert.deepEqual(p.names(), ["CASQUE DEMANDÉ éteint"], "une autre réponse ne compte pas");
+    p.touch(); assert.equal(p.red.hidden, true); p.reply(status); assert.equal(p.red.hidden, false, status + " : fermée, elle revient");
+    p.press(p.keys()[0]); p.touch(); p.casque.until = 0; p.show(AIR(0.64)); assert.equal(p.red.hidden, false, "sans réponse"); assert.deepEqual(p.names(), ["METTRE LE CASQUE"]);
+  }
+  const cut = open(); cut.show(AIR(1)); cut.show(AIR(0.64)); cut.app.ws = null;
+  cut.press(cut.keys()[0]); assert.deepEqual(cut.names(), ["METTRE LE CASQUE"], "liaison coupée : rien n'est parti");
 });
 
 test("toucher à côté des boutons : l'alerte se ferme jusqu'à la prochaine", () => {

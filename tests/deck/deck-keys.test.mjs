@@ -23,7 +23,7 @@ const tops = [], holos = [], asked = [];
 const casque = new (require("../../internal/web/static/casque-core.js").Casque)(), toasts = [];
 const modeResult = readFileSync(new URL("../../internal/web/static/buttons.js", import.meta.url), "utf8").match(/^function modeResult[\s\S]*?^}/m)[0];
 const modeLeft = readFileSync(new URL("../../internal/web/static/widgets.js", import.meta.url), "utf8").match(/^function modeLeft[\s\S]*?^}/m)[0];
-const { deckState, KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], { ...page, tops, holos, asked, casque, toast: (t) => toasts.push(t), RESULT_TEXT: { NOT_FOREGROUND: ["jeu pas au premier plan"] } }, `
+const { deckState, KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], { ...page, tops, holos, asked, casque, askHelmet: () => casque.ask(Date.now(), 1), toast: (t) => toasts.push(t), RESULT_TEXT: { NOT_FOREGROUND: ["jeu pas au premier plan"] } }, `
 function makeShipTop(changed) { const seen = []; seen.changed = changed; seen.ready = false; tops.push(seen); return { node: el("div", "dk-shields-ship"), update(c, n) { if (c + n !== seen[0]) { seen[0] = c + n; changed(seen.ready); } } }; }
 function makeHologram(makerOf) { const seen = { maker: makerOf() }; holos.push(seen); return { node: el("canvas", "dk-holo"), show(mode) { seen.mode = mode; } }; }
 const deck = { data: deckData, dialTabs: {}, history: new Map(), group: "" };

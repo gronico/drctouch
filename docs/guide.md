@@ -112,7 +112,7 @@ Une seule alerte à la fois, la plus grave. Pendant COLLISION, COQUE CRITIQUE et
 Deux alertes ont leurs boutons, au milieu de l'écran :
 
 - **MISSILE** : **LEURRE** et **BRUIT**, avec ce qu'il t'en reste. Ils restent là après un appui, pour en lancer d'autres ; à zéro, le bouton s'éteint.
-- **DÉPRESSURISATION** : ton oxygène, et **METTRE LE CASQUE**. Après un appui, **CASQUE DEMANDÉ** pendant 5 secondes : rien d'autre ne part, car un second appui l'enlèverait.
+- **DÉPRESSURISATION** : ton oxygène, et **METTRE LE CASQUE**. Après un appui, **CASQUE DEMANDÉ** pendant 5 secondes : rien d'autre ne part, car un second appui l'enlèverait. Si le jeu refuse l'appui (Star Citizen n'est pas au premier plan, par exemple) ou si rien ne répond, le bouton remarche et l'alerte reste.
 
 Touche l'écran à côté des boutons pour fermer l'alerte, écran et voix. Elle revient au prochain missile ou à la prochaine chute d'oxygène. Ce toucher n'appuie pas sur la touche qui est dessous.
 
@@ -357,7 +357,7 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 POULS, GRAV et PRESSION ne changent jamais de couleur.
 
-**CASQUE** (page À PIED). Dans un air respirable, un appui le met ou l'enlève. Dans un air non respirable, la touche suit le casque, deviné d'après ton oxygène ([détail et limites](#alertes-sur-tout-lécran-et-à-voix-haute)) : porté, elle est rouge avec ⚠ et il faut la **maintenir** 0,7 seconde pour l'enlever ; absent, elle s'allume, **METTRE**, et un appui suffit ; **DEMANDÉ**, elle n'envoie rien pendant 5 secondes.
+**CASQUE** (page À PIED). Dans un air respirable, un appui le met ou l'enlève. Dans un air non respirable, la touche suit le casque, deviné d'après ton oxygène ([détail et limites](#alertes-sur-tout-lécran-et-à-voix-haute)) : porté, elle est rouge avec ⚠ et il faut la **maintenir** 0,7 seconde pour l'enlever ; absent, elle s'allume, **METTRE**, et un appui suffit ; **DEMANDÉ**, elle n'envoie rien pendant 5 secondes, sauf si le jeu a refusé l'appui : elle repasse alors à METTRE.
 
 **Les émotes** (page À PIED). Les onglets **SIGNES**, **JOIE**, **HOSTILE** et **HUMEUR** ouvrent chacun leurs émotes juste dessous, sans quitter la page ; l'onglet du groupe ouvert reste allumé. Touche un autre onglet : il prend la place. Sur Tablette, un groupe est toujours ouvert, SIGNES au départ. Sur Mobile, aucun ne l'est au départ ; touche l'onglet ouvert : il se referme. Il se referme aussi quand tu changes de page.
 
