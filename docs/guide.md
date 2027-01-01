@@ -427,7 +427,7 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 | LEURRE | Lance un leurre ; dessous, RESTE et ce qu'il en reste | `H` |
 | BRUIT | Lance un bruit ; dessous, RESTE et ce qu'il en reste | `J` |
 
-RESTE affiche un tiret sans donnée, et passe sur une plaque rouge à zéro. Il n'y a pas de touche de tir. Le jeu n'envoie pas le nom du missile choisi : DRCTouch ne peut pas l'afficher. PLUS, MOINS, RAZ et TYPE SUIV sont vérifiés dans le jeu (1er janvier 2027) ; LEURRE et BRUIT, pas encore. Si les tiennes sont différentes, adapte `actions.json` (voir [configuration](configuration.md#actionsjson--les-boutons)).
+RESTE affiche un tiret sans donnée, et passe sur une plaque rouge à zéro. Il n'y a pas de touche de tir. Le jeu n'envoie pas le nom du missile choisi : DRCTouch ne peut pas l'afficher. PLUS, MOINS, RAZ, TYPE SUIV, LEURRE et BRUIT sont vérifiés dans le jeu (1er janvier 2027). Si les tiennes sont différentes, adapte `actions.json` (voir [configuration](configuration.md#actionsjson--les-boutons)).
 
 - **MOINS, PLUS, RAZ et TYPE SUIV ne partent qu'en mode MISSILES.** Ailleurs, les mêmes touches font autre chose (`G` change les cardans). Le PC vérifie le mode annoncé par le jeu avant chaque frappe ; dans un autre mode, ou sans nouvelles du jeu depuis 3 secondes, rien ne part et la page répond « Touche non envoyée ». Le refus est noté au journal.
 - **MOINS se fie à un compte tenu par DRCTouch**, car le jeu ne donne pas le nombre de missiles choisis. Ce compte est le même pour tous tes appareils, n'est jamais affiché, et repart à un quand tu changes de vaisseau. Il devient faux si tu changes le nombre au clavier ou à la manette, ou si tu appuies sur PLUS au-delà du maximum du vaisseau. Un appui sur RAZ remet tout d'accord.
