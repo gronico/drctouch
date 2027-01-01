@@ -22,7 +22,7 @@ const settle = (read, ok, what) => attend(read, ok, what, fail);
 const data = mkdtempSync(join(tmpdir(), "drctouch-deck-"));
 const server = startServer(exe, data, { DRCTOUCH_HORS_LIGNE: "1" });
 
-const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-minage.png", "deck-mode-recup.png", "deck-mode-scan.png", "deck-a-pied-tablette.png", "deck-dossier-tablette.png", "deck-divers-tablette.png", "deck-divers-telephone.png", "deck-a-pied-telephone.png", "deck-telephone.png", "deck-telephone-couche.png",
+const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-minage.png", "deck-mode-recup.png", "deck-mode-scan.png", "deck-a-pied-tablette.png", "deck-divers-tablette.png", "deck-divers-telephone.png", "deck-a-pied-telephone.png", "deck-telephone.png", "deck-telephone-couche.png",
   "anvil-pilote-tablette.png", "anvil-bord-tablette.png", "anvil-pilote-telephone.png",
   "aegis-pilote-tablette.png", "aegis-bord-tablette.png", "aegis-pilote-telephone.png",
   "argo-pilote-tablette.png", "argo-bord-tablette.png", "argo-pilote-telephone.png",
@@ -314,8 +314,6 @@ try {
   await settle(() => keyText(page, 0, 3), (t) => /COUCOU/.test(t), "première émote, au début de la rangée libre");
   await settle(() => openGroup(page), (t) => t === "SIGNES", "SIGNES : onglet allumé");
   if ((await deckPageName(page)) !== "On Foot" || (await page.locator(".dk-key").count()) !== 30 || (await page.locator('.dk-key[data-kind="back"]').count())) fail("émotes ouvertes : même page, même grille, sans touche RETOUR");
-  await page.waitForTimeout(300);
-  await shot(page, "deck-dossier-tablette.png");
   await groupTab(page, "JOIE").click();
   await waitFor(async () => (await emotes(page, "Happy")) === 9 && (await emotes(page, "Signal")) === 0, "JOIE remplace SIGNES");
   await settle(() => openGroup(page), (t) => t === "JOIE", "JOIE seule allumée");

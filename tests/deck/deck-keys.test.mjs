@@ -571,6 +571,25 @@ test("contre-mesures (Tablette) : LEURRES et BRUIT, deux touches qui envoient le
   const made = deckKey(all[0].k, 0, 0, all[0].ctx); assert.equal(made.tag, "div", "un bloc, pas un bouton autour de deux boutons"); assert.deepEqual([...made.bound], ["decoy", "noise"]);
 });
 
+test("contre-mesures : LEURRES et BRUIT à la même taille dans chaque thème, jamais coupés, et trois chiffres tiennent dans la touche", () => {
+  const SkinCore = require("../../internal/web/static/skin-core.js"), { LOOKS } = SkinCore, theme = { shown: "" };
+  const { KEY_KINDS: kinds, redraw } = run(["dom.js", "deck-svg.js", "deck-keys.js"], { ...page, SkinCore, theme }, "({ KEY_KINDS, redraw: (n) => drawText(n, deckLook()) });");
+  const r = kinds.countermeasures(), names = r.svg.all("dk-cm-name"), lefts = r.svg.all("dk-left"), plates = r.svg.all("dk-left-plate"), num = (n, a) => Number(n.getAttribute(a));
+  for (const amount of [24, 128, 0]) {
+    r.update(reader({ "weapons.countermeasures": [{ type: "DECOY", amount }, { type: "NOISE", amount }] }).rc);
+    for (const skin of ["", ...Object.keys(LOOKS)]) { // le thème change sous les touches déjà dessinées
+      theme.shown = skin; for (const n of [...names, ...lefts]) redraw(n);
+      const look = LOOKS[skin], pad = (look && look.pad) || 9.5, where = (skin || "sans thème") + ", " + amount, width = (n) => [...n.textContent].length * num(n, "font-size") * (look ? look.char + look.ls : 0.62);
+      assert.deepEqual(names.map((n) => n.textContent), ["LEURRES", "BRUIT"], where + " : noms entiers"); assert.deepEqual(lefts.map((n) => n.textContent), [String(amount), String(amount)], where + " : nombre entier");
+      assert.equal(num(names[0], "font-size"), num(names[1], "font-size"), where + " : même taille");
+      names.forEach((n, i) => {
+        assert.equal(num(n, "x"), pad, where); assert.equal(num(lefts[i], "x"), 72 - pad, where + " : mêmes marges des deux côtés");
+        assert.ok(num(lefts[i], "x") - width(lefts[i]) - num(n, "x") - width(n) >= 2, where + " : le nombre n'est pas collé au nom"); assert.ok(num(plates[i], "x") > num(n, "x") + width(n), where + " : la plaque rouge non plus");
+      });
+    }
+  }
+});
+
 test("écran des boucliers (Tablette) : un arc et un « + » par face, ↻, niveaux du jeu ; une ou deux faces, ou rien", () => {
   const all = allKeys.filter((x) => x.k.kind === "shield-screen"); assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w, x.k.h]), [["tablette", "Flight", 4, 3]]);
   const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), F = "vehicle.shields.faces", L = "vehicle.shields.level", box = r.svg;

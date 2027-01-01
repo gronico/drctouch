@@ -900,20 +900,26 @@ const KEY_KINDS = {
 
   // Contre-mesures (PILOTE, Tablette) : deux petites touches l'une sur l'autre, LEURRES et BRUIT, le nom à gauche, ce qui reste à droite.
   countermeasures() {
+    const CM_LEFT = 16, CM_GAP = 3; // place du nombre, jusqu'à trois chiffres, et l'espace devant lui
     const box = el("div", "dk-cm");
     loadSwitches(switchMaker());
     const zones = [["decoy", "LEURRES", "Leurres"], ["noise", "BRUIT", "Bruit"]].map(([id, label, long]) => {
       const node = el("button", "dk-cm-key"), svg = keyFrame(""), press = () => ({ button: id }); // boutons d'actions.json
       setAttr(svg, "viewBox", "0 0 72 34.2");
-      sv("rect", { x: 41, y: 8, width: 24, height: 18.2, rx: 3, class: "dk-left-plate" }, svg); // à zéro
-      const name = svText(svg, 9.5, 21.2, 10, "dk-cm-name"), val = svText(svg, 62.5, 23.2, 17, "dk-left");
+      const plate = sv("rect", { y: 10, width: 14, height: 14.2, rx: 3, class: "dk-left-plate" }, svg); // à zéro
+      const name = svText(svg, 0, 0, 10, "dk-cm-name"), val = svText(svg, 0, 0, 14, "dk-left");
       setAttr(name, "text-anchor", "start"); setAttr(val, "text-anchor", "end");
-      name.wide = val.wide = true; name.min = 6.4;
-      fitText(name, label, 10, 30);
+      name.wide = val.wide = true; name.min = val.min = 5;
+      // Le nom prend ce que le nombre lui laisse, entre les marges du thème ; les deux noms ont la taille du plus long. Centrés en hauteur.
+      const pad = (look) => (look && look.pad) || 9.5, middle = (node, size) => setAttr(node, "y", (17.1 + size * 0.35).toFixed(1));
+      name.like = "LEURRES"; name.room = (look) => 72 - 2 * pad(look) - CM_LEFT - CM_GAP;
+      name.place = (look, size) => { setAttr(name, "x", pad(look)); middle(name, size); };
+      val.place = (look, size) => { setAttr(val, "x", 72 - pad(look)); setAttr(plate, "x", 60.5 - pad(look)); middle(val, size); };
+      fitText(name, label, 10);
       node.append(svg);
       return { node, press, update(rc) {
         const n = DeckCore.countermeasures(rc.values["weapons.countermeasures"])[id], title = `${long} : ${n === null ? "reste inconnu" : "reste " + n}`;
-        fitText(val, n === null ? DeckCore.NO_DATA : String(n), 17, n === 0 ? 20 : 24);
+        fitText(val, n === null ? DeckCore.NO_DATA : String(n), 14, CM_LEFT);
         setAttr(svg, "data-left", n === 0 ? "none" : "");
         setAttr(node, "aria-label", title); setAttr(node, "title", title);
       } };

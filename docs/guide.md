@@ -361,9 +361,7 @@ POULS, GRAV et PRESSION ne changent jamais de couleur.
 
 **Les émotes** (page À PIED). Les onglets **SIGNES**, **JOIE**, **HOSTILE** et **HUMEUR** ouvrent chacun leurs émotes juste dessous, sans quitter la page ; l'onglet du groupe ouvert reste allumé. Touche un autre onglet : il prend la place. Sur Tablette, un groupe est toujours ouvert, SIGNES au départ. Sur Mobile, aucun ne l'est au départ ; touche l'onglet ouvert : il se referme. Il se referme aussi quand tu changes de page.
 
-![Page À PIED sur une tablette](captures/deck-a-pied-tablette.png)
-
-![Émotes du groupe SIGNES, ouvertes sous leurs onglets, page À PIED](captures/deck-dossier-tablette.png)
+![Page À PIED sur une tablette, émotes du groupe SIGNES ouvertes sous leurs onglets](captures/deck-a-pied-tablette.png)
 
 ![Émotes du groupe HUMEUR sur un téléphone debout](captures/deck-a-pied-telephone.png)
 
