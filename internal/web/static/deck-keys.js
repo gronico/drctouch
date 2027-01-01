@@ -79,7 +79,7 @@ function holdState(svg, title, id, icon, bare, { width = 72, height = 72, place 
   return { long: () => ({ button: sdkButton(f.toggle) }), update(rc) {
     const s = DeckCore.toggleState(f, DeckCore.read(f, rc)), key = svg.parentNode;
     svg.dataset.hold = s;
-    if (key) setAttr(key, "title", `${title}. ${f.long || id} : ${{ on: "allumé, appui long pour couper", off: "coupé, appui long pour allumer", na: "non disponible sur ce vaisseau" }[s] || "état inconnu"}`);
+    if (key) setAttr(key, "title", `${title}. ${f.long || id} : ${{ on: "allumé, appui long pour couper", off: "coupé, appui long pour allumer" }[s] || "état inconnu"}`);
   } };
 }
 // Action dangereuse pour le jeu (deck.json), ou protégée par un appui long ou une confirmation
@@ -103,7 +103,7 @@ function boostState(svg, rc) {
 // Noms courts des modes opérateur.
 const MODE_SHORT = { INACTIVE: "OFF", FLIGHT: "VOL", COMBAT: "CANONS", TURRET: "TOUR", MISSILE: "MSL", SCANNING: "SCAN", MINING: "MINAGE", QUANTUM_NAVIGATION: "QT", REFUEL: "RAVIT", SALVAGE: "RÉCUP" };
 // État d'une bascule, en un mot.
-const stateWord = (f, s) => ({ on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---", ...f.words }[s]);
+const stateWord = (f, s) => ({ on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", unknown: "---", ...f.words }[s]);
 
 // Interrupteur à bascule (« toggle_style » : « bascule », et les rangées), à la marque du thème (BasculeCore) : une image, l'icône et le
 // mot posés dessus. cx : son milieu, y : son haut, scale : taille de son cadre de 100 × 84 ; rend set(état, mot). redraw : refait dans un autre thème (deckSkinChanged).
@@ -159,7 +159,7 @@ const cycleAction = ({ forward, back }, state) => (state === "on" || state === "
 const togglePress = (f, state) => (f.toggle ? { button: sdkButton(f.toggle) } : f.cycle ? { button: sdkButton(cycleAction(f.cycle, state)) } : null);
 
 // Boîte haute d'un système (bloc Circuit) : icône, niveau estimé et nom à gauche, colonne de segments à droite. Renvoie la fonction qui la
-// redessine : level (LevelsCore.Levels.read), et word à la place du niveau (OFF, N/I, ---) ; elle rend de quoi compléter le nom accessible.
+// redessine : level (LevelsCore.Levels.read), et word à la place du niveau (OFF, ---) ; elle rend de quoi compléter le nom accessible.
 function levelColumn(node, box, label, glyph, last) {
   const wire = keyFrame("dk-circuit-wire"), svg = keyFrame(""), bars = el("div", "dk-level-bars");
   setAttr(wire, "viewBox", "0 0 78 24"); setAttr(svg, "viewBox", "0 0 54 128");
@@ -848,7 +848,7 @@ const KEY_KINDS = {
         node.dataset.state = s; node.dataset.lit = s === "on" && on ? "1" : "";
         fitText(note, known ? "" : stateWord(f, s), 9, 60);
         setAttr(body, "transform", known ? "" : "translate(0 -7)");
-        const title = `${f.long || f.label} : ${{ on: "ON", off: "OFF", na: "non installé" }[s] || "état inconnu"}` + (column ? column(levels.read(own.up, true), known ? (s === "on" && on ? "" : "OFF") : stateWord(f, s)) : "");
+        const title = `${f.long || f.label} : ${{ on: "ON", off: "OFF" }[s] || "état inconnu"}` + (column ? column(levels.read(own.up, true), known ? (s === "on" && on ? "" : "OFF") : stateWord(f, s)) : "");
         setAttr(node, "aria-label", title); setAttr(node, "title", title); setAttr(node, "aria-pressed", s === "on");
       } };
     });
@@ -1050,7 +1050,7 @@ const KEY_KINDS = {
       node.append(svg);
       names.push(f.long || label);
       return { node, press: () => togglePress(f, state), update(rc) {
-        const s = state = own ? own.state(rc) : DeckCore.toggleState(f, DeckCore.read(f, rc)), title = `${f.long || label} : ${{ on: "ON", off: "OFF", na: "non installé", deploying: "passe sur ON", retracting: "passe sur OFF" }[s] || "état inconnu"}`;
+        const s = state = own ? own.state(rc) : DeckCore.toggleState(f, DeckCore.read(f, rc)), title = `${f.long || label} : ${{ on: "ON", off: "OFF", deploying: "passe sur ON", retracting: "passe sur OFF" }[s] || "état inconnu"}`;
         set(s, switchWord(f, s));
         setAttr(node, "aria-label", title); setAttr(node, "title", title); setAttr(node, "aria-pressed", s === "on");
       } };

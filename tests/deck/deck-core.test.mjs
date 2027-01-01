@@ -63,7 +63,7 @@ test("lecture : absent = zéro si le groupe est là, inconnu sinon ; champs facu
   assert.equal(D.read(F.alt, ctxOf({ "vehicle.flight.instruments.speed": 1 }, ["vehicle.flight.instruments.altitude"])), null);
   const avail = D.read(F.ifcs_esp, ctxOf({ "vehicle.flight.settings.ifcs_esp.enabled": true }));
   assert.deepEqual(avail, { t: "avail", enabled: true, v: false });
-  assert.equal(D.format(F.ifcs_esp, D.read(F.ifcs_esp, ctxOf({ "vehicle.flight.settings.ifcs_core.enabled": true }))), "N/I");
+  assert.equal(D.format(F.ifcs_esp, D.read(F.ifcs_esp, ctxOf({ "vehicle.flight.settings.ifcs_core.enabled": true }))), "OFF");
 });
 
 test("valeurs calculées (extract.rs)", () => {
@@ -87,7 +87,7 @@ test("valeurs calculées (extract.rs)", () => {
   assert.equal(D.read(F.light_amp, ctxOf({ "turret.light_amplification": true, "vehicle.flight.settings.flight_light_amplification": false })).v, true, "tourelle d'abord");
 });
 
-test("interrupteurs : états, inversion, non installé", () => {
+test("interrupteurs : états, inversion, réglage que le jeu omet = coupé", () => {
   const st = (id, values) => D.toggleState(F[id], D.read(F[id], ctxOf(values)));
   assert.equal(st("gear", { "vehicle.flight.state.gear": "DEPLOYED" }), "on");
   assert.equal(st("gear", { "vehicle.flight.state.gear": "DEPLOYING" }), "deploying");
@@ -95,7 +95,11 @@ test("interrupteurs : états, inversion, non installé", () => {
   assert.equal(st("doors_lock", { "vehicle.doors.lock_state": "LOCKED" }), "on");
   assert.equal(st("ifcs_coupled", { "vehicle.flight.settings.ifcs_coupled.enabled": true, "vehicle.flight.settings.ifcs_coupled.active": true }), "off", "DECOUPLE inversé");
   assert.equal(st("ifcs_coupled", { "vehicle.flight.settings.ifcs_coupled.enabled": true }), "on");
-  assert.equal(st("ifcs_stability", { "vehicle.flight.settings.ifcs_core.enabled": true }), "na");
+  for (const id of ["ifcs_coupled", "ifcs_g_safe", "ifcs_cruise", "ifcs_wind_comp", "ifcs_gravity_comp", "ifcs_stability"]) {
+    assert.equal(st(id, { "vehicle.flight.settings.ifcs_core.enabled": true }), "off", id + " : omis par le jeu, jamais inversé");
+    assert.equal(st(id, { [F[id].path + ".active"]: true }), "off", id + " : pas disponible");
+    assert.equal(st(id, { "vehicle.name": "x" }), "unknown", id + " : aucun réglage reçu");
+  }
   assert.equal(st("wpn_gimbal", { "weapons.settings.gimbals_locked": true }), "off", "cardans verrouillés = suivi coupé");
   assert.equal(st("gear", {}), "unknown");
 });
@@ -147,7 +151,7 @@ test("couleurs des touches : style.css ne vise que des états qui existent", () 
   const quantum = ["OFF", "IDLE", "ALIGNING", "TRAVELING", "COOLDOWN", undefined].map((s) => D.quantum(s, false).state);
   assert.deepEqual(states("\\.dk-qd", "state").sort(), ["aligning", "idle", "traveling"], "prêt, alignement et trajet ont chacun leur couleur");
   for (const s of states("\\.dk-qd", "state")) assert.ok(quantum.includes(s), `moteur quantique : ${s}`);
-  const toggle = ["on", "off", "deploying", "retracting", "na", "unknown"];
+  const toggle = ["on", "off", "deploying", "retracting", "unknown"];
   for (const sel of ["\\.dk-toggle", "\\.dk-bascule"]) for (const s of states(sel, "state")) assert.ok(toggle.includes(s), `interrupteur : ${s}`);
   assert.match(css, /\.dk-lit \{ animation: dk-lit 1s steps\(1\) infinite; \} @keyframes dk-lit \{ 50% \{ opacity: 0; \} \}/, "interrupteur en mouvement : le voyant clignote");
   const lamps = ["NOMINAL", "OFF", "MINOR_ON", "MAJOR_ON", "?"].map((v) => D.annunciator({ t: "enum", v }).lamp);

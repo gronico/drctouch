@@ -350,7 +350,7 @@ test("VITESSE : appui long pour le limiteur, pastille LIM quand le jeu le dit al
   const show = (v) => { r.update(reader({ "vehicle.flight.instruments.speed": 120, ...v }).rc); return [r.svg.dataset.hold, r.svg.all("dk-value")[0].textContent]; };
   assert.deepEqual(show({ [path + ".enabled"]: true, [path + ".active"]: true }), ["on", "120"], "la vitesse reste lisible"); assert.match(key.title, /appui long pour couper/);
   assert.deepEqual(show({ [path + ".enabled"]: true }), ["off", "120"]);
-  assert.deepEqual(show({ "vehicle.flight.settings.ifcs_core.enabled": true }), ["na", "120"]); assert.match(key.title, /non disponible/);
+  assert.deepEqual(show({ "vehicle.flight.settings.ifcs_core.enabled": true }), ["off", "120"], "omis par le jeu : coupé"); assert.match(key.title, /appui long pour allumer/);
 });
 
 test("bloc de vol (Tablette) : jauges à regarder, un centre qui règle le limiteur, jamais le boost", () => {
@@ -413,7 +413,7 @@ test("bloc MODE OP (Tablette) : l'onglet allumé suit le jeu, les touches du mod
   assert.equal(tap("FLIGHT"), null); assert.equal(tap("MINING").button, "sdk:v_set_mining_mode"); assert.deepEqual(lit(), ["FLIGHT"]);
 });
 
-test("bloc Circuit (Tablette) : gestes d'ÉNERGIE, une zone par système, point plein ou creux, N/I et sans données", () => {
+test("bloc Circuit (Tablette) : gestes d'ÉNERGIE, une zone par système, point plein ou creux, sans données", () => {
   const all = allKeys.filter((x) => x.k.kind === "power-circuit");
   assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Ship", 4]]);
   const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), [main, ...systems] = r.zones;
@@ -469,7 +469,7 @@ test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa pr
   const at = (f) => r.zones[k.fields.indexOf(f)];
   r.update(reader({ [S + "ifcs_core.enabled"]: true, [S + "ifcs_core.active"]: true }).rc);
   assert.deepEqual(see(at("ifcs_core")), ["on", "ON", "true"]); assert.match(at("ifcs_core").node.getAttribute("aria-label"), /: ON$/);
-  assert.deepEqual(see(at("ifcs_stability")), ["na", "N/I", "false"], "les autres zones gardent leur état");
+  assert.deepEqual(see(at("ifcs_stability")), ["off", "OFF", "false"], "omis par le jeu : coupé");
   r.update(reader({ [S + "ifcs_core.enabled"]: true, [S + "ifcs_core.active"]: false }).rc);
   assert.deepEqual(see(at("ifcs_core")), ["off", "OFF", "false"]);
   for (const f of k.fields) assert.ok([F[f].path, ...(F[f].paths || [])].filter(Boolean).every((path) => keyNeeds(k).some((n) => under(path, n))), f + " : redessinée quand sa valeur change");
@@ -511,7 +511,7 @@ test("interrupteur d'une marque : son image, l'icône et le mot à leur place, r
   for (const [skin, maker] of [["anvil", "ANVL"], ["tumbril", "TMBL"], ["drctouch", "DRC"]]) {
     theme.shown = skin; loaded.length = 0; g.redraw();
     assert.deepEqual(loaded, [...BasculeCore.images(maker), ...BasculeCore.caps(maker)], "images chargées avant le premier appui");
-    for (const [state, text] of [["on", "ON"], ["off", "OFF"], ["deploying", "ON"], ["retracting", "OFF"], ["unknown", "- - -"], ["na", "N/I"]]) {
+    for (const [state, text] of [["on", "ON"], ["off", "OFF"], ["deploying", "ON"], ["retracting", "OFF"], ["unknown", "- - -"]]) {
       set(state, text);
       const layers = BasculeCore.layers(maker, state), shown = g.all("dk-brand");
       assert.equal(g.dataset.state, state); assert.equal(shown.length, layers.length);
@@ -524,7 +524,7 @@ test("interrupteur d'une marque : son image, l'icône et le mot à leur place, r
       });
     }
   }
-  const before = writes.n; set("na", "N/I"); assert.ok(writes.n - before <= 1, "même état : rien n'est redessiné"); assert.equal(loaded.length, BasculeCore.images("DRC").length + BasculeCore.caps("DRC").length);
+  const before = writes.n; set("unknown", "- - -"); assert.ok(writes.n - before <= 1, "même état : rien n'est redessiné"); assert.equal(loaded.length, BasculeCore.images("DRC").length + BasculeCore.caps("DRC").length);
 });
 
 test("mode MISSILES : chaque touche envoie son bouton d'actions.json ; RESTE sous LEURRE et BRUIT, un tiret sans donnée, rouge à zéro", () => {

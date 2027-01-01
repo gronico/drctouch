@@ -25,7 +25,7 @@
       if (cur === undefined && max === undefined && !ctx.present.has(p) && !ctx.present.has(parentOf(p))) return null;
       return { t: "gauge", v: num(cur), max: num(max) };
     }
-    // Réglage { enabled, active } (IFCS) : enabled faux = pas installé.
+    // Réglage { enabled, active } (IFCS) : enabled faux ou absent : coupé, ou pas installé, le jeu ne le distingue pas.
     if (vals[p + ".enabled"] !== undefined || vals[p + ".active"] !== undefined || (ctx.present.has(p) && field.kind === "Enum" && !(p in vals))) {
       return { t: "avail", enabled: vals[p + ".enabled"] === true, v: vals[p + ".active"] === true };
     }
@@ -128,7 +128,7 @@
     switch (raw.t) {
       case "num": case "gauge": return numeric(field, raw.v, surface);
       case "bool": { const w = raw.v ? "ON" : "OFF"; return (field.words && field.words[raw.v ? "on" : "off"]) || w; }
-      case "avail": return raw.enabled ? (raw.v ? "ON" : "OFF") : "N/I";
+      case "avail": return raw.enabled && raw.v ? "ON" : "OFF";
       case "str": { const s = String(raw.v).trim(); return s || field.zero_sentinel || NO_DATA; }
       case "enum": {
         if (field.words && field.words[raw.v]) return field.words[raw.v];
@@ -265,7 +265,9 @@
     if (!raw) return "unknown";
     let s;
     switch (raw.t) {
-      case "avail": s = raw.enabled ? (raw.v ? "on" : "off") : "na"; break;
+      case "avail":
+        if (!raw.enabled) return "off"; // le jeu omet un réglage coupé : rien ne le distingue d'un réglage pas installé. Jamais inversé (DÉCOUPLÉ)
+        s = raw.v ? "on" : "off"; break;
       case "bool": s = raw.v ? "on" : "off"; break;
       case "num": s = raw.v ? "on" : "off"; break;
       case "enum":
