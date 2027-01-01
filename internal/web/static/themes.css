@@ -70,13 +70,13 @@ html[data-skin] .dk-key.cap.dk-key .dk-svg[data-left="none"] .dk-left { fill: va
 html[data-skin] .dk-key.cap .dk-toggle:is([data-state="off"], [data-state="na"], [data-state="unknown"]) .dk-state { fill: var(--face-name); } html[data-skin] .dk-key.cap .dk-toggle:is([data-state="off"], [data-state="na"], [data-state="unknown"]) .dk-lamp-box { stroke: var(--face-name); }
 html[data-skin] .dk-key.cap.danger .dk-svg text:not(.dk-state) { stroke-width: 2.4px; }
 
-/* Contre-mesures : la même photo, étirée par son milieu pour garder ses bords sur une touche deux fois moins haute. */
-html[data-skin] .dk-key[data-kind="countermeasures"] { overflow: visible; background: none; clip-path: none; } html[data-skin] .dk-key[data-kind="countermeasures"]::before { content: none; }
+/* Contre-mesures et têtes de récupération : la même photo, étirée par son milieu pour garder ses bords sur une touche deux fois moins haute. */
+html[data-skin] .dk-key:is([data-kind="countermeasures"], [data-kind="salvage-head"]) { overflow: visible; background: none; clip-path: none; } html[data-skin] .dk-key:is([data-kind="countermeasures"], [data-kind="salvage-head"])::before { content: none; }
 html[data-skin] .dk-cm-key { --face: var(--cap); --face-name: var(--cap-name, var(--name)); } html[data-skin] .dk-cm-key:is(.pressed, :active) { --face: var(--cap-on); --face-name: #160a06; }
 html[data-skin] .dk-cm-key::before { content: ""; position: absolute; inset: 0; border: solid transparent; border-width: calc(var(--k) * .17); border-image: var(--face) 17% fill / 1 / 0 stretch; }
 html[data-skin] .dk-cm-key.flash-ok { --glow: var(--ok); } html[data-skin] .dk-cm-key.flash-warn { --glow: var(--warn); } html[data-skin] .dk-cm-key.flash-bad { --glow: var(--bad); }
 html[data-skin] .dk-cm-key:is(.flash-ok, .flash-warn, .flash-bad)::before { filter: drop-shadow(0 0 calc(2 * var(--u)) var(--glow)) drop-shadow(0 0 calc(4 * var(--u)) var(--glow)); }
-html[data-skin] .dk-cm-key .dk-svg text { fill: var(--face-name); } html[data-skin] .dk-cm-key .dk-svg[data-left="none"] .dk-left { fill: var(--on-state); }
+html[data-skin] .dk-cm-key .dk-svg text { fill: var(--face-name); } html[data-skin] .dk-cm-key .dk-toggle .dk-lamp-box { stroke: var(--face-name); } html[data-skin] .dk-cm-key .dk-svg[data-left="none"] .dk-left { fill: var(--on-state); }
 html[data-skin] .dk-face:is(.offline, .stale) .dk-cm-key::before { filter: grayscale(1) brightness(.6); }
 
 /* ---------- Bloc de voyants : contour ::before, intérieur ::after. Allumé, à surveiller et grave ont chacun leur fond. ---------- */

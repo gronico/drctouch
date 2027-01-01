@@ -144,15 +144,23 @@ SHIP_ROWS = [
 ]
 
 # Rangée Mode OP, la première de BORD (place_modes) : MODE OP, puis à partir de la 2e colonne les touches de visée et, à leur
-# place, celles de chaque mode. Mobile a la place d'en montrer plus (MODE_MOBILE).
+# place, celles de chaque mode (« . » : place vide, sur la Tablette seulement). Mobile a la place d'en montrer plus (MODE_MOBILE).
 MODE_ROW = "operator-mode wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified".split()
 MODE_KEYS = {
     "MINING": ["v_mining_use_consumable1", "v_mining_use_consumable2", "v_mining_use_consumable3", "v_mining_use_permanent_modifier",
                "v_toggle_mining_laser_type", "v_jettison_volatile_cargo"],
-    "SALVAGE": ["v_salvage_cycle_modifiers_left", "v_salvage_cycle_modifiers_right", "v_salvage_cycle_modifiers_structural",
-                "v_salvage_focus_fracture", "v_salvage_focus_disintegrate", "v_salvage_toggle_gimbal_mode"],
+    "SALVAGE": ["v_salvage_cycle_modifiers_left", ".", "v_salvage_focus_all_heads", "v_salvage_focus_fracture", "v_salvage_focus_disintegrate",
+                "v_salvage_toggle_gimbal_mode", ".", "v_salvage_cycle_modifiers_right"],
     "SCANNING": ["v_scanning_trigger_scan", "FOCUS"],
 }
+# Mode RÉCUP : les deux modificateurs deviennent une touche par tête (GAUCHE ou DROITE, et MODULE dessous), et GRATTAGE, que la page de StarDeck
+# n'a pas, s'ajoute. MODE_DROPPED : ses touches retirées, encore dans Diagnostic.
+SALVAGE_KEYS = {
+    "v_salvage_cycle_modifiers_left": {"x": 0, "y": 0, "kind": "salvage-head", "game_action": "v_salvage_cycle_modifiers_left", "head": "left"},
+    "v_salvage_cycle_modifiers_right": {"x": 0, "y": 0, "kind": "salvage-head", "game_action": "v_salvage_cycle_modifiers_right", "head": "right"},
+    "v_salvage_focus_all_heads": {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_focus_all_heads"},
+}
+MODE_DROPPED = {"v_salvage_cycle_modifiers_structural"}
 # Mode MISSILES, ajouté par DRCTouch (mode_row) : le jeu n'a pas d'action native, chaque touche nomme un bouton d'actions.json. La colonne de la
 # rangée est la même sur les deux modèles : les missiles à gauche, les contre-mesures (« left » : ce qui reste) à droite.
 MISSILE_KEYS = {
@@ -169,7 +177,7 @@ MISSILE_SIGNS = {
     "minus": '<rect x="21" y="14.4" width="10" height="3.2"/>',
     "plus": '<rect x="21" y="14.4" width="10" height="3.2"/><rect x="24.4" y="11" width="3.2" height="10"/>',
 }
-MODE_MOBILE = {"MINING": ["v_scanning_trigger_scan"], "SALVAGE": ["v_salvage_decrease_beam_spacing", "v_salvage_increase_beam_spacing"]}
+MODE_MOBILE = {"MINING": ["v_scanning_trigger_scan"]}
 # Page debout, BORD de Mobile se replie par blocs de cinq colonnes (5×8), pas de trois comme les autres pages.
 SHIP_FOLD = 5
 # FOCUS + et FOCUS − en une touche : glisser vers le haut ou le bas.
@@ -207,15 +215,22 @@ FOOT_DROPPED = {"pilot", "mission", "locomotion", "crew_role", "uec", "status", 
 # Touches de Mobile que la Tablette n'a pas.
 MOBILE_EXTRA = [
     {"kind": "folder", "label": "RÉGLAGES", "target": "Settings"},
-    {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_decrease_beam_spacing"},
-    {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_increase_beam_spacing"},
 ]
 
-# Icônes choisies par Nicolas parmi celles de StarDeck, à la place de celles d'assets.toml.
+# Icônes choisies par Nicolas parmi celles de StarDeck, à la place de celles d'assets.toml, ou dessinées pour DRCTouch (derived_icons).
 GLYPHS = {
     "v_set_refuel_mode": "5-modes/v_set_refuel_mode__icon_services_ship2ship_refuel.svg",
     "v_lights": "3-ship/v_lights__icon_common_ship_headlight.svg",
     "visor_wipe": "2-player/derived_visor_wipe.svg",  # dessinée pour DRCTouch (VISOR_ICON) : celle de StarDeck est la même que CASQUE
+    # Dessinées pour DRCTouch (SALVAGE_ICONS) : StarDeck n'a pas d'icône pour ces actions.
+    "v_salvage_focus_all_heads": "5-modes/v_salvage_focus_all_heads__derived_scrape.svg",
+    "v_salvage_focus_fracture": "5-modes/v_salvage_focus_fracture__derived_fracture.svg",
+    "v_salvage_focus_disintegrate": "5-modes/v_salvage_focus_disintegrate__derived_disintegrate.svg",
+}
+SALVAGE_ICONS = {
+    "v_salvage_focus_all_heads": '<path d="M3 2h8v4L9 9H5L3 6zM21 2h8v4l-2 3h-4l-2-3z"/><path d="M6 11h2.4l5.6 11h-2.6zM26 11h-2.4L18 22h2.6z"/><path d="M1 25h9l2-1.6h8l2 1.6h9v5H1z"/>',
+    "v_salvage_focus_fracture": '<path d="M2 5h13l-4 7 5 4-5 5 2 6H2z"/><path d="M19 5h11v22H17l-2-6 5-5-5-4z"/>',
+    "v_salvage_focus_disintegrate": '<path d="M2 7h11v5h4v4h-4v4h4v5H2z"/><path d="M18 7h4v4h-4zM19 17h4v4h-4zM24 12h3.4v3.4H24zM25 5h2.6v2.6H25zM25 22h3v3h-3zM29 17.5h2v2h-2zM29.4 9h1.8v1.8h-1.8z"/>',
 }
 VISOR_ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
 <path d="M12 13H52Q59 13 59 21V33Q59 41 52 43L40 51H24L12 43Q5 41 5 33V21Q5 13 12 13Z"/>
@@ -631,33 +646,35 @@ def place_atc(decks: list) -> None:
             keys.sort(key=lambda k: (k["y"], k["x"]))
 
 
-def mode_row(ship: dict, pool: dict, columns: int, rows: int, more: dict) -> None:
-    """Ajoute la rangée Mode OP (MODE_ROW, MODE_KEYS, MISSILE_KEYS) en haut de BORD, dont la première rangée est libre ; more : touches de plus, par mode."""
+def mode_row(ship: dict, pool: dict, columns: int, rows: int, more: dict, gaps: bool) -> None:
+    """Ajoute la rangée Mode OP (MODE_ROW, MODE_KEYS, MISSILE_KEYS) en haut de BORD, dont la première rangée est libre ; more : touches de plus,
+    par mode ; gaps : garder les places vides de MODE_KEYS."""
     ship["columns"], ship["rows"] = columns, rows
     ship["keys"] = [{**pool[n], "x": x, "y": 0} for x, n in enumerate(MODE_ROW)] + ship["keys"]
-    ship["modes"] = {mode: [{**pool[n], "x": x, "y": 0} for x, n in enumerate(names + more.get(mode, []), 1)] for mode, names in MODE_KEYS.items()}
+    rows_of = {mode: [n for n in names + more.get(mode, []) if gaps or n != "."] for mode, names in MODE_KEYS.items()}
+    ship["modes"] = {mode: [{**pool[n], "x": x, "y": 0} for x, n in enumerate(names, 1) if n != "."] for mode, names in rows_of.items()}
     ship["modes"]["MISSILE"] = [{"x": x, "y": 0, "kind": "trigger", **k} for x, k in MISSILE_KEYS.items()]
 
 
 def place_modes(decks: list) -> None:
     """MODE OP et les touches de chaque mode passent de PILOTE à la rangée Mode OP de BORD, avec les touches de visée ; FOCUS + et
-    FOCUS − en une touche. AMARRAGE et HÉLER (SHIP_LAST) y passent aussi. Une touche du mode qui n'est ni dans MODE_KEYS ni sur PILOTE arrête l'import."""
+    FOCUS − en une touche. AMARRAGE et HÉLER (SHIP_LAST) y passent aussi. Une touche du mode qui n'est ni dans MODE_KEYS, ni dans MODE_DROPPED, ni sur PILOTE arrête l'import."""
     for d in decks:
         flight, ship = (next(p for p in d["pages"] if p["name"] == n) for n in ("Flight", "Ship"))
         always = {k.get("game_action") for k in flight["keys"]}
         modes = flight.pop("modes")
         for mode, keys in modes.items():
-            lost = {k["game_action"] for k in keys} - set(MODE_KEYS[mode]) - always - set(FOCUS["slide"].values())
+            lost = {k["game_action"] for k in keys} - set(MODE_KEYS[mode]) - always - set(FOCUS["slide"].values()) - MODE_DROPPED
             if lost:
                 raise SystemExit(f"{d['id']}, mode {mode} : touches sans place dans MODE_KEYS : {sorted(lost)}")
-        pool = {k["game_action"]: k for keys in modes.values() for k in keys} | {"FOCUS": FOCUS}
+        pool = {k["game_action"]: k for keys in modes.values() for k in keys} | {"FOCUS": FOCUS} | SALVAGE_KEYS
         pool |= {k.get("field") or k["kind"]: k for k in flight["keys"] + ship["keys"]}
         flight["keys"] = sorted((k for k in flight["keys"] if k["kind"] != "operator-mode"), key=lambda k: (k["y"], k["x"]))
         ship["keys"] = [k for k in ship["keys"] if k.get("field") not in MODE_ROW]
         last = {k["game_action"]: k for k in flight["keys"] if k.get("game_action") in SHIP_LAST}
         flight["keys"] = [k for k in flight["keys"] if k.get("game_action") not in SHIP_LAST]
         ship["keys"] += [{**last[n], "x": x, "y": d["rows"]} for x, n in enumerate(SHIP_LAST)]
-        mode_row(ship, pool, d["columns"], d["rows"] + 1, {})
+        mode_row(ship, pool, d["columns"], d["rows"] + 1, {}, True)
 
 
 # Jauges réunies dans une touche (group_gauges), par page : le type, ses jauges, puis sa place sur la Tablette et sur Mobile.
@@ -812,15 +829,17 @@ def build_mobile(decks: list) -> None:
         if p["name"] == "Ship":
             for k in page["keys"]:
                 k["y"] += 1
-            mode_row(page, pool, 9, 4, MODE_MOBILE)
+            mode_row(page, pool, 9, 4, MODE_MOBILE, False)
             page["fold"] = SHIP_FOLD
         pages.append(page)
     decks.append({"id": "mobile", "label": "Mobile", "columns": 9, "rows": 3, "fold": 3, "pages": pages})
 
 
 def derived_icons() -> None:
-    """Dessine l'icône d'ESSUIE (VISOR_ICON), et celles de MOINS et PLUS (MISSILE_SIGNS) à partir de celle des missiles, tout juste copiée."""
+    """Dessine l'icône d'ESSUIE (VISOR_ICON), celles de GRATTAGE, FRACTURE et DÉSINTÈGRE (SALVAGE_ICONS), et celles de MOINS et PLUS (MISSILE_SIGNS) à partir de celle des missiles, tout juste copiée."""
     (ICONS / GLYPHS["visor_wipe"]).write_text(VISOR_ICON, encoding="utf-8", newline="\n")
+    for name, shapes in SALVAGE_ICONS.items():
+        (ICONS / GLYPHS[name]).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#fff">{shapes}</svg>\n', encoding="utf-8", newline="\n")
     svg = (ICONS / MISSILE_ICON).read_text(encoding="utf-8")
     shapes = re.search(r"<svg[^>]*>\n?(.*?)</svg>", svg, re.S)[1]
     for name, sign in MISSILE_SIGNS.items():
@@ -874,8 +893,8 @@ def main() -> int:
             x["hold_to_confirm"] = True
         if asset.get("danger") or a["name"] in DIRECT:
             x["danger"] = True  # touche rouge (éjection, autodestruction, sortie, portes)
-        if asset.get("glyph"):
-            x["glyph"] = GLYPHS.get(a["name"], asset["glyph"])
+        if glyph := GLYPHS.get(a["name"], asset.get("glyph")):
+            x["glyph"] = glyph
         acts[a["name"]] = x
 
     dropped: list[str] = []

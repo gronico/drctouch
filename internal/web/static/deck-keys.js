@@ -185,7 +185,9 @@ function levelColumn(node, box, label, glyph, last) {
 
 // Niveaux d'énergie estimés, gardés tant que l'application est ouverte, et comptés pour chaque appui que le jeu a reçu (onResult, buttons.js).
 const energy = new LevelsCore.Levels();
-function countLevel(button) { if (energy.press(button)) render(); }
+// Têtes de récupération, suivies de la même façon (heads-core.js).
+const heads = new HeadsCore.Heads();
+function countLevel(button) { const level = energy.press(button), head = heads.press(button); if (level || head) render(); }
 
 // Seconde action d'une touche, sous son nom : toujours en entier, quitte à être plus petite.
 function note(svg, y, text) {
@@ -795,6 +797,7 @@ const KEY_KINDS = {
 
   // Touche du bloc MODE OP, à la taille des autres touches : l'icône, le nom dessous, puis l'état d'une bascule ou le geste attendu.
   "mode-key"(k) {
+    if (k.kind === "salvage-head") return KEY_KINDS[k.kind](k); // deux petites touches, pas une grande
     const f = k.field && (fieldOf(k.field) || {}), name = f ? f.toggle : k.button ? "" : k.game_action || k.slide.up, label = k.label || (f ? f.label : actionLabel(name));
     const svg = capFrame(f ? "dk-toggle" : "dk-trigger", 78), { danger, sign, held } = keyDanger(name, k.button), sub = k.slide ? "SLIDE" : held ? "MAINTENIR" : "";
     const glyph = f ? DeckCore.toggleGlyph(f, deck.data.actions) : k.button ? DeckCore.iconHref(k.glyph) : DeckCore.actionGlyph(deck.data.actions, name);
@@ -926,6 +929,38 @@ const KEY_KINDS = {
     });
     box.append(...zones.map((z) => z.node));
     return { svg: box, title: "Leurres et bruit", zones, update(rc) { for (const z of zones) z.update(rc); } };
+  },
+
+  // Une tête de récupération (mode RÉCUP) : deux petites touches l'une sur l'autre, comme les contre-mesures. En haut, la tête (« head » :
+  // left ou right) et son voyant, plein quand elle est active, d'après les appuis (heads-core.js) ; en bas, son modificateur suivant (« game_action »).
+  "salvage-head"(k) {
+    const box = el("div", "dk-cm"), left = k.head === "left", LAMP = 3, GAP = 2.5; // le voyant, sous le nom
+    loadSwitches(switchMaker());
+    const half = (label, press, lamp) => {
+      const node = el("button", "dk-cm-key"), svg = keyFrame(lamp ? "dk-toggle" : "");
+      setAttr(svg, "viewBox", "0 0 72 34.2");
+      const bar = lamp && sv("rect", { x: 27, width: 18, height: LAMP, rx: 1.5, class: "dk-lamp-box" }, svg), name = svText(svg, 36, 0, 10, "dk-cm-name");
+      // Tous les noms à la même taille, celle du plus long ; le nom, et le voyant avec lui, centrés en hauteur.
+      name.wide = true; name.min = 5; name.like = "MODULE"; name.room = (look) => 72 - 2 * ((look && look.pad) || 9.5);
+      name.place = (look, size) => {
+        const y = 17.1 + size * 0.35 - (lamp ? (LAMP + GAP) / 2 : 0);
+        setAttr(name, "y", y.toFixed(1)); if (bar) setAttr(bar, "y", (y + GAP).toFixed(1));
+      };
+      fitText(name, label, 10);
+      node.append(svg);
+      return { node, svg, press };
+    };
+    const side = left ? "gauche" : "droite";
+    const head = half(left ? "GAUCHE" : "DROITE", () => { const a = heads.tap(k.head); return a && { button: sdkButton(a) }; }, true);
+    const module = half("MODULE", () => ({ button: sdkButton(k.game_action) })), title = `Tête ${side} : modificateur suivant`;
+    setAttr(module.node, "aria-label", title); setAttr(module.node, "title", title);
+    box.append(head.node, module.node);
+    return { svg: box, title: `Tête de récupération ${side}`, zones: [head, module], update(rc) {
+      heads.board(rc.values["vehicle.class_name"]);
+      const on = heads.lit(k.head), text = `Tête ${side} : ${on ? "active" : "coupée"}`;
+      setAttr(head.svg, "data-state", on ? "on" : "off");
+      setAttr(head.node, "aria-pressed", on); setAttr(head.node, "aria-label", text); setAttr(head.node, "title", text);
+    } };
   },
 
   // Écran des boucliers (PILOTE, Tablette), comme celui du jeu : le vaisseau vu de dessus, un arc par face qui se vide de ses bouts vers son
@@ -1121,6 +1156,7 @@ function keyNeeds(k) {
     case "switch-row": return k.fields.flatMap((id) => (DeckCore.ACTION_STATE[id] || {}).needs || f(id));
     case "weapon-rack": return ["weapons", "vehicle.power"];
     case "countermeasures": return ["weapons.countermeasures"];
+    case "salvage-head": return ["vehicle.class_name"];
     case "trigger": return k.left ? ["weapons.countermeasures"] : [];
     case "shield-screen": return ["vehicle.shields", "vehicle.class_name", "vehicle.name"];
     case "quantum-drive": return ["vehicle.quantum_travel"];

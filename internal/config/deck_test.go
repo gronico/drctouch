@@ -71,6 +71,7 @@ type deckKey struct {
 	LongLabel           string                     `json:"long_label"`
 	Button              string                     // bouton d'actions.json (BOOST, mode MISSILES)
 	Label, Glyph, Left  string                     // nom et icône d'une touche à button ; contre-mesure dont elle montre ce qui reste
+	Head                string                     // tête de récupération : left ou right
 	Hold                string                     // réglage basculé par un appui long
 	Tap                 string                     // action d'un appui court, l'état affiché passant sur l'appui long
 	GameAction          string                     `json:"game_action"`
@@ -141,7 +142,7 @@ func loadDeck(t testing.TB) deckFile {
 var deckKinds = map[string]bool{
 	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
 	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
-	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "mode-tabs": true, "power-circuit": true, "switch-row": true, "shield-screen": true, "countermeasures": true, "action-row": true, "weapon-rack": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
+	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "mode-tabs": true, "power-circuit": true, "switch-row": true, "shield-screen": true, "countermeasures": true, "salvage-head": true, "action-row": true, "weapon-rack": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
 	"group": true, "group-tabs": true, "vitals-strip": true, "keepalive": true,
 }
 
@@ -601,12 +602,12 @@ func TestDeckHold(t *testing.T) {
 func TestDeckModeRow(t *testing.T) {
 	aim := "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified"
 	mining := "v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_toggle_mining_laser_type v_jettison_volatile_cargo"
-	salvage := "v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right v_salvage_cycle_modifiers_structural v_salvage_focus_fracture v_salvage_focus_disintegrate v_salvage_toggle_gimbal_mode"
+	salvage := "v_salvage_cycle_modifiers_left . v_salvage_focus_all_heads v_salvage_focus_fracture v_salvage_focus_disintegrate v_salvage_toggle_gimbal_mode . v_salvage_cycle_modifiers_right" // « . » : place vide
 	scan := "v_scanning_trigger_scan v_inc_scan_focus_level/v_dec_scan_focus_level"
-	missiles := "missile_minus missile_plus missile_reset missile_type . . decoy noise" // « . » : place vide
+	missiles := "missile_minus missile_plus missile_reset missile_type . . decoy noise"
 	want := map[string]map[string]string{
 		"tablette": {"MINING": mining, "SALVAGE": salvage, "SCANNING": scan, "MISSILE": missiles},
-		"mobile":   {"MINING": mining + " v_scanning_trigger_scan", "SALVAGE": salvage + " v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing", "SCANNING": scan, "MISSILE": missiles},
+		"mobile":   {"MINING": mining + " v_scanning_trigger_scan", "SALVAGE": strings.ReplaceAll(salvage, " .", ""), "SCANNING": scan, "MISSILE": missiles},
 	}
 	for _, m := range loadDeck(t).Decks {
 		// ids : les touches d'une rangée, depuis la colonne from.
@@ -665,6 +666,54 @@ func TestDeckModeRow(t *testing.T) {
 					t.Errorf("%s, mode %s : %s\nattendu : %s", m.ID, mode, got, w)
 				}
 			}
+		}
+	}
+}
+
+// Mode RÉCUP : une touche double par tête, à gauche et à droite de la rangée, avec le modificateur de son côté ; GRATTAGE, FRACTURE,
+// DÉSINTÈGRE et GIMBAL entre elles, avec leur icône. MOD STR et l'écart des faisceaux n'y sont plus.
+func TestDeckSalvageKeys(t *testing.T) {
+	s, _ := Open(t.TempDir(), secret.Plain{})
+	data, err := s.Deck()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d struct {
+		Actions map[string]struct{ Label, Glyph string }
+		Fields  map[string]struct{ Label string }
+	}
+	if err := json.Unmarshal(data, &d); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string][2]string{
+		"v_salvage_focus_all_heads":    {"GRATTAGE", "5-modes/v_salvage_focus_all_heads__derived_scrape.svg"},
+		"v_salvage_focus_fracture":     {"FRACTURE", "5-modes/v_salvage_focus_fracture__derived_fracture.svg"},
+		"v_salvage_focus_disintegrate": {"DÉSINTÈGRE", "5-modes/v_salvage_focus_disintegrate__derived_disintegrate.svg"},
+		"v_salvage_toggle_gimbal_mode": {"GIMBAL", "5-modes/v_salvage_toggle_gimbal_mode__icon_common_gimbal_mode.svg"},
+	} {
+		if got := d.Actions[name]; got.Label != want[0] || got.Glyph != want[1] {
+			t.Errorf("%s : %+v, attendu %v", name, got, want)
+		}
+	}
+	if got := d.Fields["wpn_gimbal"].Label; got != "GIMBAL" {
+		t.Errorf("visée : %q, GIMBAL attendu", got)
+	}
+	for _, m := range loadDeck(t).Decks {
+		heads := []string{}
+		for _, p := range m.Pages {
+			for _, k := range p.all() {
+				if k.Kind == "salvage-head" {
+					heads = append(heads, p.Name+" "+k.Head+" "+k.GameAction)
+				} else if k.Head != "" {
+					t.Errorf("%s/%s : %s n'est pas une tête, %q", m.ID, p.Name, k.id(), k.Head)
+				}
+				if k.GameAction == "v_salvage_cycle_modifiers_structural" || strings.HasSuffix(k.GameAction, "_beam_spacing") {
+					t.Errorf("%s/%s : %s encore là", m.ID, p.Name, k.GameAction)
+				}
+			}
+		}
+		if want := []string{"Ship left v_salvage_cycle_modifiers_left", "Ship right v_salvage_cycle_modifiers_right"}; !slices.Equal(heads, want) {
+			t.Errorf("%s : têtes %v, attendu %v", m.ID, heads, want)
 		}
 	}
 }

@@ -14,7 +14,7 @@ const { State, under } = require("../../internal/web/static/values-core.js");
 const data = JSON.parse(readFileSync(new URL("../../internal/config/defaults/deck.json", import.meta.url)));
 
 const page = {
-  DeckCore: require("../../internal/web/static/deck-core.js"), BasculeCore: require("../../internal/web/static/bascule-core.js"), LevelsCore: require("../../internal/web/static/levels-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
+  DeckCore: require("../../internal/web/static/deck-core.js"), BasculeCore: require("../../internal/web/static/bascule-core.js"), LevelsCore: require("../../internal/web/static/levels-core.js"), HeadsCore: require("../../internal/web/static/heads-core.js"), WidgetsCore: require("../../internal/web/static/widgets-core.js"),
   app: { link: { state: "connected" }, hello: { device: {}, buttons: {} }, modes: {} }, LINK_TEXT: {}, deckData: data,
 };
 // Vaisseau vu de dessus et chasseur (ship.js, chasseur.js, testés dans tests/vaisseau) : ici, ce que l'écran des boucliers lui donne.
@@ -23,7 +23,7 @@ const tops = [], holos = [], asked = [];
 const casque = new (require("../../internal/web/static/casque-core.js").Casque)(), toasts = [];
 const modeResult = readFileSync(new URL("../../internal/web/static/buttons.js", import.meta.url), "utf8").match(/^function modeResult[\s\S]*?^}/m)[0];
 const modeLeft = readFileSync(new URL("../../internal/web/static/widgets.js", import.meta.url), "utf8").match(/^function modeLeft[\s\S]*?^}/m)[0];
-const { deckState, KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], { ...page, tops, holos, asked, casque, askHelmet: () => casque.ask(Date.now(), 1), toast: (t) => toasts.push(t), RESULT_TEXT: { NOT_FOREGROUND: ["jeu pas au premier plan"] } }, `
+const { deckState, KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels, heads, countLevel, drawn } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], { ...page, tops, holos, asked, casque, askHelmet: () => casque.ask(Date.now(), 1), toast: (t) => toasts.push(t), RESULT_TEXT: { NOT_FOREGROUND: ["jeu pas au premier plan"] } }, `
 function makeShipTop(changed) { const seen = []; seen.changed = changed; seen.ready = false; tops.push(seen); return { node: el("div", "dk-shields-ship"), update(c, n) { if (c + n !== seen[0]) { seen[0] = c + n; changed(seen.ready); } } }; }
 function makeHologram(makerOf) { const seen = { maker: makerOf() }; holos.push(seen); return { node: el("canvas", "dk-holo"), show(mode) { seen.mode = mode; } }; }
 const deck = { data: deckData, dialTabs: {}, history: new Map(), group: "" };
@@ -31,11 +31,12 @@ const toggleMode = (name) => asked.push(name), deckToggleGroup = (name) => asked
 ${modeResult}
 ${modeLeft}
 const { ENUM_FR } = WidgetsCore;
-function render() {} // app.js
+const drawn = { n: 0 };
+function render() { drawn.n++; } // app.js
 function onPointerEnd() {} // buttons.js : les appuis ne sont pas testés ici
 const modeOn = (name) => !!(app.modes[name] && app.modes[name].on);
 const fieldOf = (id) => deckData.fields[id], actionLabel = (n) => n, sdkButton = (n) => (n ? "sdk:" + n : ""), deckStale = () => false;
-({ deckState: deck, KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs, levels: energy });`);
+({ deckState: deck, KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs, levels: energy, heads, countLevel, drawn });`);
 
 // Zone Mode OP : le vrai deckKeys (deck.js), et une page dont on suit les mises à jour.
 const deckSource = readFileSync(new URL("../../internal/web/static/deck.js", import.meta.url), "utf8");
@@ -395,7 +396,9 @@ test("bloc MODE OP (Tablette) : l'onglet allumé suit le jeu, les touches du mod
   show("MINING");
   assert.deepEqual(lit(), ["MINING"]); assert.equal(names().length, 6); assert.equal(r.keys().length, 6); assert.equal(row.dataset.zone, "MINING");
   const kept = row.childNodes.slice(); assert.equal(show("MINING"), false, "même mode : rien n'est refait"); assert.deepEqual(row.childNodes, kept);
-  show("COMBAT"); assert.deepEqual(lit(), ["COMBAT"]); assert.equal(names().length, 7); assert.ok(names().includes("CARDANS"));
+  show("COMBAT"); assert.deepEqual(lit(), ["COMBAT"]); assert.equal(names().length, 7); assert.ok(names().includes("GIMBAL"));
+  show("SALVAGE"); assert.deepEqual(lit(), ["SALVAGE"]); assert.equal(names().length, 4); assert.deepEqual(row.all("dk-cm-name").map((n) => n.textContent), ["GAUCHE", "MODULE", "DROITE", "MODULE"]);
+  assert.deepEqual(row.childNodes.map((b) => b.style["grid-column"]).map(Number), [1, 3, 4, 5, 6, 8], "une tête à chaque bout, une place vide à côté");
   show("SCANNING"); assert.match(names().join(" "), /^v_scanning\S* FOCUS$/); assert.equal(row.one("dk-sub").textContent, "SLIDE");
   show("MISSILE"); assert.deepEqual(lit(), ["MISSILE"]); assert.deepEqual(names(), ["MOINS", "PLUS", "RAZ", "TYPE SUIV", "LEURRE", "BRUIT"]);
   assert.deepEqual(row.childNodes.map((b) => b.style["grid-column"]).map(Number), [1, 2, 3, 4, 7, 8], "les contre-mesures à droite, deux places vides avant");
@@ -572,6 +575,46 @@ test("contre-mesures (Tablette) : LEURRES et BRUIT, deux touches qui envoient le
   const made = deckKey(all[0].k, 0, 0, all[0].ctx); assert.equal(made.tag, "div", "un bloc, pas un bouton autour de deux boutons"); assert.deepEqual([...made.bound], ["decoy", "noise"]);
 });
 
+test("têtes de récupération (mode RÉCUP) : GAUCHE et DROITE avec leur voyant, MODULE dessous, d'après les appuis que le jeu a reçus", () => {
+  const all = allKeys.filter((x) => x.k.kind === "salvage-head"), ship = "vehicle.class_name";
+  assert.deepEqual(all.filter((x) => x.ctx.draw || x.ctx.model.id === "mobile").map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.head]), [["mobile", "Ship", "left"], ["mobile", "Ship", "right"], ["tablette", "Ship", "left"], ["tablette", "Ship", "right"]]);
+  const pair = all.filter((x) => x.ctx.draw).map((x) => KEY_KINDS[x.ctx.draw](x.k, x.ctx)), [left, right] = pair;
+  const show = (name = "DRAK_Vulture") => { for (const r of pair) r.update(reader(name ? { [ship]: name } : {}).rc); return pair.map((r) => r.zones[0].svg.dataset.state || r.zones[0].svg.getAttribute("data-state")).join(" "); };
+  const sent = (r, i = 0) => { const p = r.zones[i].press(); return p && p.button; };
+  for (const r of pair) {
+    assert.ok(!r.press && !r.long && !r.cap, "le cadre ne fait rien"); assert.ok(r.zones.every((z) => !z.long && !z.slide));
+    assert.deepEqual(r.svg.all("dk-cm-key"), [...r.zones].map((z) => z.node)); assert.equal(r.svg.all("dk-lamp-box").length, 1, "un voyant, sur la tête seule");
+  }
+  assert.deepEqual([...keyNeeds(all[0].k)], [ship]);
+  assert.deepEqual([sent(left, 1), sent(right, 1)], ["sdk:v_salvage_cycle_modifiers_left", "sdk:v_salvage_cycle_modifiers_right"]);
+  countLevel("salv_all"); assert.equal(show(), "on on", "au départ, les deux");
+  const press = (r) => { const b = sent(r); if (b) countLevel(b); return b; };
+  assert.equal(sent(left), "sdk:v_salvage_focus_right"); assert.equal(show(), "on on", "refusé ou pas encore reçu : rien ne change");
+  const before = drawn.n; press(left); assert.equal(drawn.n, before + 1, "reçu : la page est redessinée"); assert.equal(show(), "off on");
+  assert.deepEqual(pair.map((r) => r.zones[0].node.getAttribute("aria-label")), ["Tête gauche : coupée", "Tête droite : active"]); assert.deepEqual(pair.map((r) => r.zones[0].node.getAttribute("aria-pressed")), ["false", "true"]);
+  assert.equal(press(right), null, "la seule active : sa touche ne fait rien"); assert.equal(show(), "off on");
+  assert.equal(press(left), "sdk:v_salvage_focus_all_heads"); assert.equal(show(), "on on");
+  countLevel("sdk:v_salvage_focus_fracture"); assert.equal(show(), "off off"); assert.deepEqual([sent(left), sent(right)], ["sdk:v_salvage_focus_left", "sdk:v_salvage_focus_right"]);
+  press(right); assert.equal(show(), "off on"); assert.equal(show(null), "off on", "vaisseau inconnu un instant"); assert.equal(show("AEGS_Reclaimer"), "on on", "autre vaisseau : les deux");
+  assert.equal(heads.lit("left"), true); const quiet = drawn.n; countLevel("sdk:v_salvage_cycle_modifiers_left"); assert.equal(drawn.n, quiet, "un modificateur ne change pas les têtes");
+  const { deckKey } = run(["dom.js"], { KEY_KINDS, keyNeeds, keyRunsOnClock }, `const bindPress = () => {};\n${jsFn("deckKey")}({ deckKey });`);
+  for (const x of all.filter((x) => x.ctx.draw || x.ctx.model.id === "mobile")) assert.equal(deckKey(x.k, 0, 0, x.ctx).b.tagName, "div", "un bloc, pas un bouton autour de deux boutons");
+});
+
+test("têtes de récupération : les quatre noms à la même taille dans chaque thème, entiers, le voyant sous le nom et dans la touche", () => {
+  const SkinCore = require("../../internal/web/static/skin-core.js"), { LOOKS } = SkinCore, theme = { shown: "" };
+  const { KEY_KINDS: kinds, redraw } = run(["dom.js", "deck-svg.js", "deck-keys.js"], { ...page, SkinCore, theme }, "const sdkButton = (n) => 'sdk:' + n;\n({ KEY_KINDS, redraw: (n) => drawText(n, deckLook()) });");
+  const pair = ["left", "right"].map((head) => kinds["salvage-head"]({ kind: "salvage-head", head, game_action: "x" })), names = pair.flatMap((r) => r.svg.all("dk-cm-name")), lamps = pair.flatMap((r) => r.svg.all("dk-lamp-box")), num = (n, a) => Number(n.getAttribute(a));
+  for (const skin of ["", ...Object.keys(LOOKS)]) {
+    theme.shown = skin; for (const n of names) redraw(n);
+    const look = LOOKS[skin], where = skin || "sans thème", size = num(names[0], "font-size");
+    assert.deepEqual(names.map((n) => n.textContent), ["GAUCHE", "MODULE", "DROITE", "MODULE"], where + " : noms entiers");
+    for (const n of names) { assert.equal(num(n, "font-size"), size, where + " : même taille"); assert.equal(num(n, "x"), 36, where + " : centré"); }
+    assert.ok(6 * size * (look ? look.char + look.ls : 0.62) <= 72 - 2 * ((look && look.pad) || 9.5) + 0.1, where + " : entre les bords de la touche");
+    for (const [i, lamp] of lamps.entries()) { const y = num(names[2 * i], "y"); assert.ok(num(lamp, "y") > y + 1 && num(lamp, "y") + num(lamp, "height") < 34.2 - 6 && y - 0.75 * size > 5, where + " : voyant sous le nom, dans la touche"); }
+  }
+});
+
 test("contre-mesures : LEURRES et BRUIT à la même taille dans chaque thème, jamais coupés, et trois chiffres tiennent dans la touche", () => {
   const SkinCore = require("../../internal/web/static/skin-core.js"), { LOOKS } = SkinCore, theme = { shown: "" };
   const { KEY_KINDS: kinds, redraw } = run(["dom.js", "deck-svg.js", "deck-keys.js"], { ...page, SkinCore, theme }, "({ KEY_KINDS, redraw: (n) => drawText(n, deckLook()) });");
@@ -671,7 +714,7 @@ test("grande touche en photo : ce qui se presse sans interrupteur ; ce qui se li
   const always = ["trigger", "group", "folder", "back"];
   for (const { k, ctx } of [...allKeys, { k: { kind: "back" }, ctx: allKeys[0].ctx }]) {
     const r = KEY_KINDS[ctx.draw || k.kind](k, ctx), rocker = !!k.settings && k.settings.toggle_style === "bascule";
-    const cap = !!ctx.draw || always.includes(k.kind) || (k.kind === "state-toggle" && !rocker), where = ctx.model.id + ", " + ctx.page.name + " : " + (k.game_action || k.field || k.target || k.kind);
+    const cap = (!!ctx.draw && k.kind !== "salvage-head") || always.includes(k.kind) || (k.kind === "state-toggle" && !rocker), where = ctx.model.id + ", " + ctx.page.name + " : " + (k.game_action || k.field || k.target || k.kind);
     assert.equal(!!r.cap, cap, where);
     if (!cap) continue;
     // Une marge autour du dessin, et tout ce qui est écrit reste sur le dessus de la touche.

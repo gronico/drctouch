@@ -242,7 +242,7 @@ test("rangée Mode OP de BORD : MODE OP, puis les touches du mode ; PILOTE ne ch
   const aim = Object.keys(D.ONLY_IN).join(" "), scan = "v_scanning_trigger_scan";
   const missiles = "missile_minus missile_plus missile_reset missile_type decoy noise"; // MISSILES : deux places vides avant les deux dernières
   const mining = "v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_toggle_mining_laser_type v_jettison_volatile_cargo";
-  const salvage = "v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right v_salvage_cycle_modifiers_structural v_salvage_focus_fracture v_salvage_focus_disintegrate v_salvage_toggle_gimbal_mode";
+  const salvage = "v_salvage_cycle_modifiers_left v_salvage_focus_all_heads v_salvage_focus_fracture v_salvage_focus_disintegrate v_salvage_toggle_gimbal_mode v_salvage_cycle_modifiers_right"; // RÉCUP : sur Tablette, une place vide après la première et avant la dernière
   for (const m of [...deck.decks, tall]) {
     const p = m.pages.find((x) => x.name === "Ship"), flight = m.pages.find((x) => x.name === "Flight"), mobile = m.id === "mobile", folded = m === tall;
     const { columns, rows } = D.pageGrid(m, p), where = `${m.id} ${columns}×${rows}`, top = folded ? 2 : 1, noPower = ["v_toggle_docking_request", "v_target_hail"];
@@ -252,13 +252,13 @@ test("rangée Mode OP de BORD : MODE OP, puis les touches du mode ; PILOTE ne ch
     assert.equal(!!block, m.id === "tablette", where); if (block) assert.deepEqual([block.x, block.y, block.w, p.modes], [0, 0, 8, undefined]);
     // Touches montrées de la rangée, dans l'ordre des places.
     const row = (op, seat = "pilot", off = false) => D.modeKeys(own, off ? "" : op).filter((k) => k.y < top && D.keyShown(k, op, seat, own, off)).sort((a, b) => a.y - b.y || a.x - b.x);
-    const want = { MINING: mining + (mobile ? " " + scan : ""), SALVAGE: salvage + (mobile ? " v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing" : ""), SCANNING: scan + " FOCUS", COMBAT: aim, "": aim, UNSPECIFIED: aim,
+    const want = { MINING: mining + (mobile ? " " + scan : ""), SALVAGE: salvage, SCANNING: scan + " FOCUS", COMBAT: aim, "": aim, UNSPECIFIED: aim,
       FLIGHT: "", TURRET: "", MISSILE: missiles, QUANTUM_NAVIGATION: "", REFUEL: "", INACTIVE: "", INCONNU: "", constructor: "" };
     for (const [op, keys] of Object.entries(want)) {
       const got = row(op), all = D.modeKeys(p, op);
       if (block) for (const off of [false, true]) for (const seat of ["pilot", "gunner"]) assert.equal(D.keyShown(block, op, seat, p, off), !off, `${where}, ${op} : le bloc reste en tourelle, et part sans énergie`);
       assert.equal(got.map(id).join(" "), ((block ? "" : "operator-mode ") + keys).trim(), `${where}, ${op}`);
-      const place = (i) => (op === "MISSILE" && i >= got.length - 2 ? i + 2 : i);
+      const place = (i) => (op === "MISSILE" && i >= got.length - 2 ? i + 2 : op === "SALVAGE" && !mobile ? [0, 2, 3, 4, 5, 7][i] : i);
       got.forEach((k, i) => assert.deepEqual([k.x, k.y], folded ? [place(i) % 5, Math.floor(place(i) / 5)] : [place(i), 0], `${where}, ${op} : ${id(k)} à sa place`));
       assert.equal(new Set(all.map((k) => k.x + "," + k.y)).size, all.length, `${where}, ${op} : deux touches à la même place`);
       for (const k of p.keys) if (k.y >= top) assert.ok(all.includes(k), `${where}, ${op} : ${id(k)} ne bouge pas`);

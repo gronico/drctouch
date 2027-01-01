@@ -14,7 +14,7 @@
   const NAMES = { ANVL: "Anvil", AEGS: "Aegis", ARGO: "Argo", CNOU: "Consolidated", DRAK: "Drake", KRIG: "Kruger", MRAI: "Mirai", ORIG: "Origin", RSI: "RSI", BANU: "Banu", GAMA: "Gatac", CRUS: "Crusader", MISC: "MISC", ESPR: "Esperia", GRIN: "Greycat", XNAA: "Aopoa", VNCL: "Vanduul", TMBL: "Tumbril" };
   // Textes du Deck dans chaque habillage (deck-svg.js) : police de polices.css, échelle des tailles, largeur moyenne d'un
   // caractère tant que la police n'est pas chargée, interlettrage ; tag et half : dessin d'un nom, seul ou par deux dans une
-  // touche ; label : place d'un nom ; long : place de l'appui long (ATC) ; pad : marge de LEURRES et BRUIT, si les bords de la touche sont en biais ou ronds ; plate : valeur toujours sur une plaque ; zeros : zéros de tête atténués ; quote : chevrons.
+  // touche ; label : place d'un nom ; long : place de l'appui long (ATC) ; pad : marge des petites touches doubles (LEURRES et BRUIT, têtes de RÉCUP), si les bords de la touche sont en biais ou ronds ; plate : valeur toujours sur une plaque ; zeros : zéros de tête atténués ; quote : chevrons.
   const LOOKS = {
     drctouch: { font: "Barlow Semi Condensed", scale: 1, char: 0.54, ls: 0.02 },
     anvil: { font: "Quantico", scale: 0.94, char: 0.65, ls: 0.01, plate: true },

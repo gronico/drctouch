@@ -338,7 +338,7 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 ![Page BORD sur une tablette : 9×5 touches](captures/deck-bord-tablette.png)
 
-**Touches de visée** (page BORD, dans la zone Mode OP). CARDANS, DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE ne servent qu'en mode CANONS, aux commandes comme dans une tourelle. Dans tous les autres modes, elles sont masquées : leurs places restent vides, ou prennent les touches des missiles, du minage, de la récupération ou du scan. Elles suivent le mode 1 seconde après lui, et jamais sous un doigt. Sans mode connu (à pied, jeu pas connecté), elles sont affichées.
+**Touches de visée** (page BORD, dans la zone Mode OP). GIMBAL (les cardans des armes), DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE ne servent qu'en mode CANONS, aux commandes comme dans une tourelle. Dans tous les autres modes, elles sont masquées : leurs places restent vides, ou prennent les touches des missiles, du minage, de la récupération ou du scan. Elles suivent le mode 1 seconde après lui, et jamais sous un doigt. Sans mode connu (à pied, jeu pas connecté), elles sont affichées.
 
 **En tourelle habitée**, le jeu refuse les commandes du vaisseau : la page BORD ne garde que la zone Mode OP (sur Tablette ses onglets, sur Mobile MODE OP, et les touches du mode, dont la visée en mode CANONS), TOURELLE 1 à 3, AUTODESTR, SORTIE, et la touche GSF BST et FREIN et la liste des armes, qui se lisent seulement. Sur Mobile, RÉGLAGES reste aussi, avec les siennes. Tout revient dès que tu quittes la tourelle. Une tourelle télécommandée est un autre poste pour le jeu : rien n'y est masqué, sauf la visée hors du mode CANONS.
 
@@ -407,14 +407,25 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 
 | Mode opérateur | Touches du mode, dans l'ordre |
 | --- | --- |
-| Canons, ou mode inconnu (à pied, jeu pas connecté) | Les sept touches de visée : CARDANS, DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE |
+| Canons, ou mode inconnu (à pied, jeu pas connecté) | Les sept touches de visée : GIMBAL, DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE |
 | Minage | MODULE 1 à 3, MOD PERM, FRAC/EXT (type de laser) et LARGUER ; sur Mobile, SCAN aussi |
-| Récupération | MOD G, MOD D, MOD STR (modificateurs), RÉC FRAC (fracture), RÉC DÉS (désintégration) et RÉC CARD (cardan) ; sur Mobile, ÉCART − et ÉCART + aussi |
+| Récupération | À gauche : GAUCHE, avec MODULE dessous ; au milieu : GRATTAGE, FRACTURE, DÉSINTÈGRE et GIMBAL ; à droite : DROITE, avec MODULE dessous. Sur Tablette, une place vide les sépare des deux côtés |
 | Scan | SCAN et FOCUS |
 | Missiles | À gauche : MOINS, PLUS, RAZ et TYPE SUIV ; à droite, après deux places vides : LEURRE et BRUIT |
 | Tous les autres (vol, tourelle, quantique, ravitaillement…) | Aucune : les places restent vides |
 
 **FOCUS** se règle en glissant le doigt, comme le limiteur sur VITESSE : vers le haut pour augmenter, vers le bas pour diminuer. Le réglage continue tant que tu gardes le doigt, d'autant plus vite qu'il est loin, et s'arrête quand tu le lèves. Un simple appui ne fait rien. La touche l'écrit : SLIDE.
+
+**Les têtes de récupération.** Au départ, DRCTouch considère les deux têtes actives. **GAUCHE** et **DROITE** coupent ou rallument chacune la leur ; leur voyant est plein quand la tête est active, creux sinon. **MODULE**, dessous, passe au modificateur suivant de cette tête.
+
+| Têtes actives | GAUCHE | DROITE |
+| --- | --- | --- |
+| Les deux | Garde la droite seule | Garde la gauche seule |
+| La droite seule | Ramène les deux, en grattage | Rien |
+| La gauche seule | Rien | Ramène les deux, en grattage |
+| Aucune (après FRACTURE ou DÉSINTÈGRE) | Prend la gauche seule | Prend la droite seule |
+
+Le jeu n'a pas de commande pour couper une tête, et n'envoie pas lesquelles sont actives : DRCTouch le déduit des appuis que le jeu a acceptés. Un appui refusé ne change pas les voyants. Ils deviennent faux si tu changes de tête au clavier, à la manette ou sur un autre appareil : chaque appareil a son propre compte. **GRATTAGE**, qui prend les deux têtes, remet tout d'accord. Un autre vaisseau repart avec les deux têtes ; recharger la page aussi. Vérifié dans le jeu : GAUCHE garde la tête droite seule, et GRATTAGE ramène en grattage. Supposé, pas encore vérifié : DROITE fait l'inverse, et GRATTAGE reprend bien les deux têtes. Le modificateur de la structure et l'écart des faisceaux n'ont plus de touche ici : ils restent dans Diagnostic.
 
 **Les touches des missiles.** Le jeu n'ouvre pas ces actions aux applications : DRCTouch simule les touches par défaut du jeu (et la molette de la souris), donc Star Citizen doit être au premier plan.
 
@@ -472,6 +483,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | Interrupteur à bascule (Tablette) | L'interrupteur du thème affiché, avec l'icône de l'action et le mot ON ou OFF ; en mouvement, le mot et la position demandés, le voyant clignote ; grisé, « - - - » sans donnée et N/I pas installé. Sur PILOTE : ÉNERGIE, sur deux cases, son nom à gauche ; les autres sont en rangées (ci-dessous) | Toute la case : bascule le système, d'un appui. L'interrupteur suit le jeu, pas ton doigt. |
 | Rangée (Tablette, PILOTE, cinq cases) | TRAIN, VTOL, TRANSFO, FEUX et AMPL LUM, cinq interrupteurs à bascule dans un même cadre, le nom dessous | Chaque zone, sur toute la hauteur du bloc : bascule son système. TRANSFO sort ou rentre d'après l'état donné par le jeu ; sans cet état (« - - - »), l'appui inverse la transformation. Train sorti, le jeu ne transforme pas le vaisseau et ne le dit pas (vu sur le Stingray) : rentre d'abord le train. Masquée sans énergie |
 | Contre-mesures (Tablette, PILOTE, deux petites touches) | LEURRES et BRUIT : ce qu'il en reste, en rouge à zéro ; un tiret sans donnée | Lance un leurre, ou un bruit |
+| Tête de récupération (BORD, mode RÉCUP, deux petites touches) | GAUCHE ou DROITE, avec un voyant plein quand la tête est active, et MODULE dessous | En haut : coupe ou rallume cette tête (plus haut : « Les têtes de récupération »). En bas : son modificateur suivant |
 | Écran des boucliers (Tablette, PILOTE, quatre cases sur trois rangées) | Le vaisseau vu de dessus, un arc et un pourcentage par bouclier, et le TOTAL (plus bas : « Les boucliers ») | **+** : renforce ce bouclier. **↻** : remet tout à égalité. Hors d'un vaisseau, un hologramme prend toute la place. Le reste : rien |
 | Rangée (Tablette, BORD, neuf cases) | Le contrôle de vol en huit interrupteurs à bascule dans un même cadre, le nom dessous : G-SAFE, RÉGUL, PROX, COMP VNT, COMP GRV, NOYAU, SURFACES et STAB | Chaque zone, sur toute la hauteur du bloc : bascule son système. Masquée dans une tourelle habitée |
 | Bloc de quatre interrupteurs (Tablette, BORD) | RAVITAIL (allumé dans ce mode), DÉCOUPLÉ, HUD AVANCÉ (celui du mode SCM ou NAV en cours) et PRÉCISION | Chaque zone : bascule son système. RAVITAIL passe dans ce mode ; pour en sortir, choisis un autre mode. Masqué dans une tourelle habitée |
