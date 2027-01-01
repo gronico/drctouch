@@ -774,7 +774,7 @@ const KEY_KINDS = {
       svg: box, title: "Mode opérateur", zones: tabs, keys: () => live,
       setMode(operator, seat, noPower, make) {
         const mode = DeckCore.zoneMode(own, operator), shown = DeckCore.modeKeys(own, mode).filter((x) => DeckCore.keyShown(x, operator, seat, own, noPower));
-        const name = !shown.length && operator && !tabs.some((t) => t.mode === operator) ? MODE_SHORT[operator] || "" : ""; // mode sans onglet : son nom
+        const name = !shown.length && operator && !DeckCore.modeTab(operator) ? MODE_SHORT[operator] || "" : ""; // mode sans onglet : son nom
         const next = [mode, name, ...shown.map((x) => x.x)].join(" ");
         if (next === drawn) return false;
         drawn = next;
@@ -786,8 +786,8 @@ const KEY_KINDS = {
         return true;
       },
       update(rc) {
-        const now = rc.values["actor.state.operator_mode"];
-        for (const t of tabs) setAttr(t.node, "aria-pressed", t.mode === now);
+        const now = rc.values["actor.state.operator_mode"], lit = DeckCore.modeTab(now);
+        for (const t of tabs) setAttr(t.node, "aria-pressed", !!lit && t.mode === lit.mode);
         jump.see(now);
       },
     };

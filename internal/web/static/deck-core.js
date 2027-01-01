@@ -538,12 +538,14 @@
   }
 
   // Onglets du bloc MODE OP (BORD, Tablette) : le mode du jeu et sa commande directe. MISSILES n'en a pas.
+  // NAV réunit le vol et la navigation quantique (« also ») : allumé dans les deux, il demande le vol.
   const MODE_TABS = [
-    { mode: "FLIGHT", action: "v_set_flight_mode" }, { mode: "COMBAT", action: "v_set_guns_mode" },
+    { mode: "FLIGHT", also: "QUANTUM_NAVIGATION", label: "NAV", action: "v_set_flight_mode" }, { mode: "COMBAT", action: "v_set_guns_mode" },
     { mode: "MISSILE", label: "MISSILES", glyph: "5-modes/missiles_mode__missile_bomb.svg" }, { mode: "SCANNING", action: "v_set_scan_mode" },
     { mode: "MINING", action: "v_set_mining_mode" }, { mode: "SALVAGE", action: "v_set_salvage_mode" },
-    { mode: "QUANTUM_NAVIGATION", action: "v_set_quantum_mode" }, { mode: "REFUEL", action: "v_set_refuel_mode" },
+    { mode: "REFUEL", action: "v_set_refuel_mode" },
   ];
+  const modeTab = (mode) => MODE_TABS.find((t) => !!mode && (t.mode === mode || t.also === mode)); // l'onglet d'un mode du jeu
   // Choix d'un onglet. MISSILES : CANONS, puis « mode suivant » une seule fois, quand le jeu annonce CANONS (ms au plus).
   // press(action) envoie ce second appui ; clock : set, clear. step : "guns" (CANONS demandé) ou "next" (mode suivant demandé).
   class ModeJump {
@@ -552,10 +554,10 @@
     stop() { if (this.step) this.clock.clear(this.timer); this.step = ""; }
     // Onglet touché : l'action à envoyer, null pour rien. Un autre onglet annule la suite de MISSILES.
     tap(mode) {
-      const busy = !!this.step;
-      if (mode === "MISSILE" ? busy || this.mode === mode : !busy && this.mode === mode) return null;
+      const busy = !!this.step, tab = modeTab(mode), here = modeTab(this.mode) === tab;
+      if (mode === "MISSILE" ? busy || here : !busy && here) return null;
       this.stop();
-      if (mode !== "MISSILE") return MODE_TABS.find((t) => t.mode === mode).action;
+      if (mode !== "MISSILE") return tab.action;
       if (this.mode === "COMBAT") { this.wait("next"); return "v_operator_mode_cycle_forward"; }
       this.wait("guns");
       return "v_set_guns_mode";
@@ -745,7 +747,7 @@
   }
 
   const api = { NO_DATA, read, extract, needs, format, fixed, trimZeros, siSuffix, duration, distance, shownNumber, ratio, level,
-    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, FACES, shieldFaces, shieldText, shieldArc, countermeasures, quantum, place, Tracker, faceState, resolve, pickPage, keyRows, gridRows, groupKeys, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, hasTabs, keySize, knobsFit, modelFor, fold, pageOf, tabOf,
+    toggleState, ACTION_STATE, annunciator, lampName, LAMP_FR, wideKeys, FACES, shieldFaces, shieldText, shieldArc, countermeasures, quantum, place, Tracker, faceState, resolve, pickPage, keyRows, gridRows, groupKeys, zoneMode, modeKeys, zonePlaces, pageKeys, MODE_TABS, modeTab, ModeJump, ONLY_IN, NO_POWER, powerOff, keyShown, fitText, logoPlace, modelId, ownModels, savedModel, dialLayout, pageGrid, faceUnits, hasTabs, keySize, knobsFit, modelFor, fold, pageOf, tabOf,
     iconHref, actionGlyph, toggleGlyph, EMBLEM, CRIME_SEAL, makerCode, makerLogo, MAKER_LOGOS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DeckCore = api;

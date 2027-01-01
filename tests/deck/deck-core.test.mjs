@@ -609,13 +609,15 @@ test("RAVITAIL et HUD AVANCÉ : leur état, lu dans le mode opérateur et dans l
 });
 
 test("bloc MODE OP : une commande directe par onglet, l'onglet du mode en cours ne fait rien", () => {
-  assert.equal(D.MODE_TABS.map((t) => t.label || deck.actions[t.action].label).join(" "), "VOL CANONS MISSILES SCAN MINAGE RÉCUP QUANTIQUE RAVITAIL");
+  assert.equal(D.MODE_TABS.map((t) => t.label || deck.actions[t.action].label).join(" "), "NAV CANONS MISSILES SCAN MINAGE RÉCUP RAVITAIL");
   assert.deepEqual(D.MODE_TABS.filter((t) => !t.action).map((t) => t.mode), ["MISSILE"], "le jeu n'a pas de commande directe pour les missiles");
   const j = new D.ModeJump(() => assert.fail("aucun second appui"), { set: () => 1, clear() {} });
   for (const t of D.MODE_TABS.filter((x) => x.action)) {
     j.see("TURRET"); assert.equal(j.tap(t.mode), t.action);
     j.see(t.mode); assert.equal(j.tap(t.mode), null, t.mode + " : déjà là");
   }
+  j.see("QUANTUM_NAVIGATION"); assert.equal(j.tap("FLIGHT"), null, "NAV : déjà en navigation quantique"); assert.equal(j.tap("COMBAT"), "v_set_guns_mode");
+  assert.equal(D.modeTab("QUANTUM_NAVIGATION"), D.modeTab("FLIGHT")); for (const m of ["TURRET", "", null, undefined]) assert.equal(D.modeTab(m), undefined);
   j.see(undefined); assert.equal(j.tap("FLIGHT"), "v_set_flight_mode", "mode inconnu : la commande part");
 });
 
