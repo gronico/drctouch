@@ -222,6 +222,7 @@ GLYPHS = {
     "v_set_refuel_mode": "5-modes/v_set_refuel_mode__icon_services_ship2ship_refuel.svg",
     "v_lights": "3-ship/v_lights__icon_common_ship_headlight.svg",
     "visor_wipe": "2-player/derived_visor_wipe.svg",  # dessinée pour DRCTouch (VISOR_ICON) : celle de StarDeck est la même que CASQUE
+    "v_ifcs_command_toggle": "6-flight/v_ifcs_command_toggle__derived_atmo.svg",  # dessinée pour DRCTouch (ATMO_ICON) : un vaisseau au-dessus de l'horizon
     # Dessinées pour DRCTouch (SALVAGE_ICONS) : StarDeck n'a pas d'icône pour ces actions.
     "v_salvage_focus_all_heads": "5-modes/v_salvage_focus_all_heads__derived_scrape.svg",
     "v_salvage_focus_fracture": "5-modes/v_salvage_focus_fracture__derived_fracture.svg",
@@ -236,6 +237,11 @@ VISOR_ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill
 <path d="M12 13H52Q59 13 59 21V33Q59 41 52 43L40 51H24L12 43Q5 41 5 33V21Q5 13 12 13Z"/>
 <path d="M15 32Q32 13 49 32" stroke-width="4"/>
 <path d="M32 45L43 25" stroke-width="5"/>
+</svg>
+"""
+ATMO_ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#fff">
+<path d="M29 2H35L38 18L51 26.5V34L38 32L41 37V44L35.5 45L34.5 38H29.5L28.5 45L23 44V37L26 32L13 34V26.5L26 18Z"/>
+<path d="M4 59Q32 41 60 59" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
 </svg>
 """
 # Touches de la Tablette dessinées en interrupteur à bascule (« toggle_style » : « bascule »), par page. Mobile garde le voyant.
@@ -836,8 +842,9 @@ def build_mobile(decks: list) -> None:
 
 
 def derived_icons() -> None:
-    """Dessine l'icône d'ESSUIE (VISOR_ICON), celles de GRATTAGE, FRACTURE et DÉSINTÈGRE (SALVAGE_ICONS), et celles de MOINS et PLUS (MISSILE_SIGNS) à partir de celle des missiles, tout juste copiée."""
+    """Dessine l'icône d'ESSUIE (VISOR_ICON), celle d'ATMO (ATMO_ICON), celles de GRATTAGE, FRACTURE et DÉSINTÈGRE (SALVAGE_ICONS), et celles de MOINS et PLUS (MISSILE_SIGNS) à partir de celle des missiles, tout juste copiée."""
     (ICONS / GLYPHS["visor_wipe"]).write_text(VISOR_ICON, encoding="utf-8", newline="\n")
+    (ICONS / GLYPHS["v_ifcs_command_toggle"]).write_text(ATMO_ICON, encoding="utf-8", newline="\n")
     for name, shapes in SALVAGE_ICONS.items():
         (ICONS / GLYPHS[name]).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#fff">{shapes}</svg>\n', encoding="utf-8", newline="\n")
     svg = (ICONS / MISSILE_ICON).read_text(encoding="utf-8")

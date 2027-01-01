@@ -1069,6 +1069,17 @@ func TestDeckVitals(t *testing.T) {
 	}
 }
 
+// ATMO (le « comportement des commandes » de l'IFCS) : son nom, et l'icône dessinée pour DRCTouch.
+func TestDeckAtmo(t *testing.T) {
+	d := loadDeck(t)
+	if got := d.Fields["ifcs_command_behaviour"].Label; got != "ATMO" {
+		t.Errorf("nom %q, attendu ATMO", got)
+	}
+	if got := d.Actions["v_ifcs_command_toggle"].Glyph; got != "6-flight/v_ifcs_command_toggle__derived_atmo.svg" {
+		t.Errorf("icône d'ATMO %q", got)
+	}
+}
+
 // À PIED et DIVERS : chaque touche à sa place, colonnes et rangées comptées depuis 0. Les groupes d'émotes sont les mêmes partout.
 func TestDeckOnFootAndMisc(t *testing.T) {
 	const pairs = "body_temp+intoxication hunger+thirst gravity+ambient_radiation"

@@ -115,7 +115,7 @@
   "ifcs_stability": {"label": "STAB", "long": "Assistance de stabilité"},
   "ifcs_core": {"label": "NOYAU", "long": "Cœur de l'IFCS"},
   "ifcs_wind_comp": {"label": "COMP VNT", "long": "Compensation du vent"},
-  "ifcs_command_behaviour": {"label": "SURFACES", "long": "Comportement des commandes"},
+  "ifcs_command_behaviour": {"label": "ATMO", "long": "Comportement des commandes"},
   "ifcs_spacebrake_boost": {"label": "FREIN", "long": "Le frein spatial engage le boost"},
   "hud_adv_scm": {"label": "HUD SCM", "long": "HUD avancé (SCM)"},
   "hud_adv_nav": {"label": "HUD NAV", "long": "HUD avancé (NAV)"},
