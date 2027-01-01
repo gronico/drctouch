@@ -289,6 +289,9 @@ var previousDefaults = map[string][]string{
 		"75c56dc4f935e60a120cd26d93259bd450bed22cb4dd4f88c0a442e2bdb6b20e", // jusqu'à 0.18.0 (avant les touches du mode MISSILES)
 		"cccbf986ae4bdcb057b4b6a426870fcb320dfd7a985ca8693a4790ef9c4cc801", // develop fa2f6cc (À PIED sans bandeau d'état)
 		"f967fee06ed679f900b9b49d53a725669cdc45c88b94b043bcc80f630c022378", // develop cd4f284 (mode RÉCUP avec MOD G, MOD D et MOD STR, CARDANS)
+		"db0823f14c290a712e2d24e9bcb020949e4300f68e3073e514cc7b49bae18222", // develop 9b49aa1 (mode RÉCUP avec GAUCHE, DROITE et GRATTAGE)
+		"5c6effc8f99c5e7f62bd921f8dfa1c84a642fe0e4f5e2a657311924a55a30246", // develop deb87a1 (SURFACES devient ATMO)
+		"102fccebefc9d9ad401cfbc672a6073f2a9d58234d0170161e5e7d0fc96cd354", // develop 79e4c6f (PRÉCISION et RÉGUL échangés)
 	},
 }
 
