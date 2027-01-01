@@ -91,7 +91,7 @@ func TestGameKeyNames(t *testing.T) {
 	}
 }
 
-// Seuls la lampe et l'accroupi suivent les touches du jeu ; ils gardent une touche de secours.
+// Seuls la lampe, l'accroupi, le boost et le type de missile suivent les touches du jeu ; ils gardent une touche de secours.
 func TestGameActionButtons(t *testing.T) {
 	s, err := Open(t.TempDir(), secret.Plain{})
 	if err != nil {
@@ -107,7 +107,7 @@ func TestGameActionButtons(t *testing.T) {
 			got[id] = b.GameAction + " " + b.Keys
 		}
 	}
-	if len(got) != 3 || got["boost"] != "v_afterburner LShift" || got["crouch"] != "crouch C" || got["flashlight"] != "toggle_flashlight T" {
+	if len(got) != 4 || got["missile_type"] != "v_weapon_cycle_missile_fwd WheelUp" || got["boost"] != "v_afterburner LShift" || got["crouch"] != "crouch C" || got["flashlight"] != "toggle_flashlight T" {
 		t.Errorf("boutons qui suivent le jeu : %v", got)
 	}
 }

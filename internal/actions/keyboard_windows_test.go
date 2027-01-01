@@ -3,26 +3,30 @@
 package actions
 
 import (
+	"slices"
 	"testing"
 	"unsafe"
 )
 
-// Entrées de SendInput : une touche en code de scan, et le clic droit dans dwFlags de MOUSEINPUT, à l'octet 20, sans déplacement.
+// Entrées de SendInput : une touche en code de scan, et un cran de molette vers le haut (MOUSEINPUT : mouseData à l'octet 16,
+// dwFlags à l'octet 20), sans déplacement, envoyé une seule fois.
 func TestSendInputEntries(t *testing.T) {
-	if at := unsafe.Offsetof(keyboardInput{}.mouse); at != 20 {
-		t.Errorf("dwFlags de la souris à l'octet %d", at)
+	if data, flags := unsafe.Offsetof(keyboardInput{}.time), unsafe.Offsetof(keyboardInput{}.mouse); data != 16 || flags != 20 {
+		t.Errorf("souris : mouseData à l'octet %d, dwFlags à l'octet %d", data, flags)
 	}
-	keys, err := ParseKeys("LAlt+MouseRight")
+	keys, err := ParseKeys("LAlt+WheelUp")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for up, want := range map[bool][2]keyboardInput{
-		false: {{typ: 1, wScan: 0x38, flags: 0x0008}, {typ: 0, mouse: 0x0008}},
-		true:  {{typ: 1, wScan: 0x38, flags: 0x000A}, {typ: 0, mouse: 0x0010}},
+	for up, want := range map[bool][]keyboardInput{
+		false: {{typ: 1, wScan: 0x38, flags: 0x0008}, {typ: 0, time: 120, mouse: 0x0800}},
+		true:  {{typ: 1, wScan: 0x38, flags: 0x000A}},
 	} {
-		got := inputs(keys, up)
-		if len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
+		if got := inputs(keys, up); !slices.Equal(got, want) {
 			t.Errorf("levé %v : %+v, attendu %+v", up, got, want)
 		}
+	}
+	if got := inputs(keys[1:], true); len(got) != 0 {
+		t.Errorf("molette seule : rien à relâcher, %+v", got)
 	}
 }

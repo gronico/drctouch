@@ -69,7 +69,7 @@ type Button struct {
 	TapMs int `json:"tap_ms,omitempty"`
 	// OnlyMode est le seul mode opérateur du jeu (MISSILE…) où le bouton part ; refusé sans état récent.
 	OnlyMode string `json:"only_mode,omitempty"`
-	// CountDown fait du bouton le « moins » d'une valeur que le jeu ne sait pas baisser.
+	// CountDown fait du bouton le « moins » d'une valeur que les touches par défaut du jeu ne savent pas baisser.
 	CountDown *CountDown `json:"count_down,omitempty"`
 
 	keys  []Key

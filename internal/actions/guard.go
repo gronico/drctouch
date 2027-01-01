@@ -20,7 +20,7 @@ type GameState struct {
 	Ship string // vehicle.class_name ; vide : inconnu
 }
 
-// CountDown décrit un bouton « moins » pour une valeur que le jeu ne sait pas baisser : remise à un (Reset),
+// CountDown décrit un bouton « moins » pour une valeur que les touches par défaut du jeu ne savent pas baisser : remise à un (Reset),
 // puis autant de « plus » (Plus) qu'il faut. Les deux sont des boutons d'actions.json, au clavier.
 type CountDown struct {
 	Reset string `json:"reset"`

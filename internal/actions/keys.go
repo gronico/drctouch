@@ -12,7 +12,7 @@ type Key struct {
 	Name     string
 	Scan     uint16
 	Extended bool // touches du pavé de navigation, flèches, Ctrl et Alt droits…
-	Mouse    bool // bouton droit de la souris, le seul simulé : ni Scan ni Extended
+	Wheel    bool // un cran de molette vers le haut, le seul geste de souris simulé : ni Scan ni Extended, rien à relâcher
 }
 
 // ErrUnsupported signale que les touches simulées n'existent pas sur ce système.
@@ -42,7 +42,7 @@ func init() {
 			add(start+uint16(i), false, string(c))
 		}
 	}
-	keyTable["MOUSERIGHT"] = Key{Name: "MouseRight", Mouse: true}
+	keyTable["WHEELUP"] = Key{Name: "WheelUp", Wheel: true}
 	row(0x02, "1234567890")
 	row(0x10, "QWERTYUIOP")
 	row(0x1E, "ASDFGHJKL")

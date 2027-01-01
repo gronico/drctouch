@@ -21,14 +21,14 @@ const (
 	keyeventfExtended   = 0x0001
 	keyeventfKeyUp      = 0x0002
 	keyeventfScanCode   = 0x0008
-	mouseeventfRightDn  = 0x0008
-	mouseeventfRightUp  = 0x0010
+	mouseeventfWheel    = 0x0800
+	wheelDelta          = 120 // un cran vers le haut
 	gameExecutableLower = "starcitizen.exe"
 )
 
 // keyboardInput reproduit la structure INPUT de Windows (64 bits : 40 octets), avec une touche (KEYBDINPUT).
-// Pour la souris (MOUSEINPUT), seul mouse sert : à cette place, le clavier n'a que du remplissage. Le reste
-// à zéro : le curseur ne bouge pas.
+// Pour la souris (MOUSEINPUT), time est à la place de mouseData (les crans de molette) et mouse à celle de dwFlags,
+// où le clavier n'a que du remplissage. Le reste à zéro : le curseur ne bouge pas.
 type keyboardInput struct {
 	typ   uint32
 	_     uint32
@@ -47,14 +47,13 @@ type SystemKeyboard struct{}
 // NewSystemKeyboard renvoie le clavier du système.
 func NewSystemKeyboard() Keyboard { return SystemKeyboard{} }
 
-// inputs prépare l'appel à SendInput : une entrée par touche, ou par bouton de souris.
+// inputs prépare l'appel à SendInput : une entrée par touche, ou par cran de molette, qui part à l'appui et n'a pas de relâchement.
 func inputs(keys []Key, up bool) []keyboardInput {
-	in := make([]keyboardInput, len(keys))
-	for i, k := range keys {
-		if k.Mouse {
-			in[i] = keyboardInput{typ: inputMouse, mouse: mouseeventfRightDn}
-			if up {
-				in[i].mouse = mouseeventfRightUp
+	in := make([]keyboardInput, 0, len(keys))
+	for _, k := range keys {
+		if k.Wheel {
+			if !up {
+				in = append(in, keyboardInput{typ: inputMouse, time: wheelDelta, mouse: mouseeventfWheel})
 			}
 			continue
 		}
@@ -65,16 +64,16 @@ func inputs(keys []Key, up bool) []keyboardInput {
 		if up {
 			flags |= keyeventfKeyUp
 		}
-		in[i] = keyboardInput{typ: inputKeyboard, wScan: k.Scan, flags: flags}
+		in = append(in, keyboardInput{typ: inputKeyboard, wScan: k.Scan, flags: flags})
 	}
 	return in
 }
 
 func send(keys []Key, up bool) error {
-	if len(keys) == 0 {
+	in := inputs(keys, up)
+	if len(in) == 0 {
 		return nil
 	}
-	in := inputs(keys, up)
 	n, _, err := procSendInput.Call(uintptr(len(in)), uintptr(unsafe.Pointer(&in[0])), unsafe.Sizeof(in[0]))
 	if int(n) != len(in) {
 		return err

@@ -42,7 +42,7 @@ func missileButtons() map[string]*Button {
 		"plus":  {Keys: "G", TapMs: 1, OnlyMode: "MISSILE"},
 		"reset": {Keys: "LAlt+G", TapMs: 1, OnlyMode: "MISSILE"},
 		"minus": {CountDown: &CountDown{Reset: "reset", Plus: "plus"}, OnlyMode: "MISSILE"},
-		"type":  {Keys: "MouseRight", TapMs: 1, OnlyMode: "MISSILE"},
+		"type":  {Keys: "WheelUp", GameAction: "v_weapon_cycle_missile_fwd", TapMs: 1, OnlyMode: "MISSILE"},
 		"decoy": {Keys: "H", TapMs: 1},
 	}
 }
@@ -67,13 +67,13 @@ func (m *missiles) press(button string) Result {
 	return m.Press(context.Background(), "tab", button, nil)
 }
 
-// strokes renvoie les frappes parties depuis le dernier appel : « + » pour G, « 0 » pour LAlt+G, « R » pour le clic droit.
+// strokes renvoie les frappes parties depuis le dernier appel : « + » pour G, « 0 » pour LAlt+G, « M » pour un cran de molette.
 func (m *missiles) strokes() string {
 	log := strings.Join(m.kb.events(), ",") + ","
 	m.kb.mu.Lock()
 	m.kb.log = nil
 	m.kb.mu.Unlock()
-	return strings.TrimSuffix(strings.NewReplacer("down LAlt,down G,up G,up LAlt,", "0", "down G,up G,", "+", "down MouseRight,up MouseRight,", "R").Replace(log), ",")
+	return strings.TrimSuffix(strings.NewReplacer("down LAlt,down G,up G,up LAlt,", "0", "down G,up G,", "+", "down WheelUp,up WheelUp,", "M").Replace(log), ",")
 }
 
 func (m *missiles) count() int {
@@ -83,7 +83,7 @@ func (m *missiles) count() int {
 	return c.n
 }
 
-// Hors du mode MISSILE, G change les cardans et le clic droit tire : rien ne part, et le refus est clair et au journal.
+// Hors du mode MISSILE, G change les cardans et la molette fait autre chose : rien ne part, et le refus est clair et au journal.
 func TestOnlyModeGuard(t *testing.T) {
 	m := newMissiles(t)
 	guarded := []string{"minus", "plus", "reset", "type"}
@@ -118,7 +118,7 @@ func TestOnlyModeGuard(t *testing.T) {
 	m.strokes()
 
 	m.set(GameState{Mode: "MISSILE", Ship: "AEGS_Gladius"}, true)
-	for b, want := range map[string]string{"plus": "+", "reset": "0", "type": "R"} {
+	for b, want := range map[string]string{"plus": "+", "reset": "0", "type": "M"} {
 		if r := m.press(b); r.Status != StatusKeysSent {
 			t.Errorf("%s en mode MISSILE : %+v", b, r)
 		}
@@ -302,16 +302,36 @@ func TestInvalidGuardConfig(t *testing.T) {
 	}
 }
 
-// Le clic droit est une « touche » nommée ; le jeu ne le reçoit jamais comme une action native.
-func TestMouseRight(t *testing.T) {
-	k, err := ParseKeys("mouseright")
-	if err != nil || len(k) != 1 || k[0] != (Key{Name: "MouseRight", Mouse: true}) {
-		t.Fatalf("MouseRight = %+v, %v", k, err)
+// TYPE SUIV : un cran de molette, une « touche » nommée ; la touche de clavier choisie dans le jeu la remplace, avec la même garde.
+// Plus de clic droit : dans le jeu, c'est le zoom.
+func TestMissileTypeKey(t *testing.T) {
+	k, err := ParseKeys("wheelup")
+	if err != nil || len(k) != 1 || k[0] != (Key{Name: "WheelUp", Wheel: true}) {
+		t.Fatalf("WheelUp = %+v, %v", k, err)
+	}
+	if _, err := ParseKeys("MouseRight"); err == nil {
+		t.Error("le clic droit n'est plus une touche connue")
 	}
 	m := newMissiles(t)
 	m.SetGameActions(true, []game.Action{})
 	if r := m.press("type"); r.Status != StatusKeysSent || r.Via != "keys" {
 		t.Errorf("résultat : %+v", r)
 	}
-	wantEvents(t, m.kb, "down MouseRight", "up MouseRight")
+	wantEvents(t, m.kb, "down WheelUp", "up WheelUp")
+	m.strokes()
+
+	chosen, err := ParseKeys("RCtrl+1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.SetGameKeys(map[string]GameKey{"v_weapon_cycle_missile_fwd": {Keys: chosen}})
+	if r := m.press("type"); r.Status != StatusKeysSent {
+		t.Errorf("touche choisie dans le jeu : %+v", r)
+	}
+	wantEvents(t, m.kb, "down RCtrl", "down 1", "up 1", "up RCtrl")
+	m.strokes()
+	m.set(GameState{Mode: "COMBAT", Ship: "AEGS_Gladius"}, true)
+	if r := m.press("type"); r.Status != StatusWrongMode || m.strokes() != "" {
+		t.Errorf("touche choisie, hors du mode : %+v", r)
+	}
 }

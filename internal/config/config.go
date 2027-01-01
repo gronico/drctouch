@@ -184,6 +184,7 @@ var previousDefaults = map[string][]string{
 		"fcd75f5e52c864a914e855b7449cca86838fc4c3f442da085677041acae1fcb6", // develop 2b34994 (avant Boost)
 		"3db0229f3acfac4dd39eb137c34f7b9e10a49e0ec04cb1cd90e89aedfe2a3560", // develop 192974c à 5d21774 (avant les boucliers par face)
 		"38c4c219a37d42b57a44d4e05fdd7cc2092f9c3352e09017bc53928fe580f431", // jusqu'à 0.18.0 (avant les boutons des missiles)
+		"57d8cc021571871b64fddcb7445024c1e48349b7a0922d61c3263a30b22015ab", // develop fa2f6cc à 07c24c1 (type de missile au clic droit)
 	},
 	"layout.json": {
 		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1

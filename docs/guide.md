@@ -416,20 +416,20 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 
 **FOCUS** se règle en glissant le doigt, comme le limiteur sur VITESSE : vers le haut pour augmenter, vers le bas pour diminuer. Le réglage continue tant que tu gardes le doigt, d'autant plus vite qu'il est loin, et s'arrête quand tu le lèves. Un simple appui ne fait rien. La touche l'écrit : SLIDE.
 
-**Les touches des missiles.** Le jeu n'ouvre pas ces actions aux applications : DRCTouch simule les touches par défaut du jeu, donc Star Citizen doit être au premier plan.
+**Les touches des missiles.** Le jeu n'ouvre pas ces actions aux applications : DRCTouch simule les touches par défaut du jeu (et la molette de la souris), donc Star Citizen doit être au premier plan.
 
 | Touche | Ce qu'elle fait | Touche du jeu |
 | --- | --- | --- |
-| MOINS | Un missile de moins dans la salve : le jeu n'a pas de commande pour ça, DRCTouch remet à un puis en rajoute (de 4 à 3 : RAZ, PLUS, PLUS) | `LAlt+G`, puis `G` |
+| MOINS | Un missile de moins dans la salve : DRCTouch remet à un puis en rajoute (de 4 à 3 : RAZ, PLUS, PLUS). Le jeu a bien une commande pour enlever un missile, mais DRCTouch ne s'en sert pas | `LAlt+G`, puis `G` |
 | PLUS | Un missile de plus dans la salve | `G` |
 | RAZ | Revient à un missile | `LAlt+G` |
-| TYPE SUIV | Type de missile suivant | clic droit |
+| TYPE SUIV | Type de missile suivant | un cran de molette vers le haut, ou la touche de clavier que tu as choisie dans le jeu pour cette commande |
 | LEURRE | Lance un leurre ; dessous, RESTE et ce qu'il en reste | `H` |
 | BRUIT | Lance un bruit ; dessous, RESTE et ce qu'il en reste | `J` |
 
-RESTE affiche un tiret sans donnée, et passe sur une plaque rouge à zéro. Il n'y a pas de touche de tir. Ces touches viennent du wiki et n'ont pas encore été essayées dans le jeu ; si les tiennes sont différentes, adapte `actions.json` (voir [configuration](configuration.md#actionsjson--les-boutons)).
+RESTE affiche un tiret sans donnée, et passe sur une plaque rouge à zéro. Il n'y a pas de touche de tir. PLUS, MOINS, RAZ et le changement de type à la molette sont vérifiés dans le jeu (1er janvier 2027) ; LEURRE et BRUIT, pas encore. Si les tiennes sont différentes, adapte `actions.json` (voir [configuration](configuration.md#actionsjson--les-boutons)).
 
-- **MOINS, PLUS, RAZ et TYPE SUIV ne partent qu'en mode MISSILES.** Ailleurs, les mêmes touches changent les cardans ou tirent. Le PC vérifie le mode annoncé par le jeu avant chaque frappe ; dans un autre mode, ou sans nouvelles du jeu depuis 3 secondes, rien ne part et la page répond « Touche non envoyée ». Le refus est noté au journal.
+- **MOINS, PLUS, RAZ et TYPE SUIV ne partent qu'en mode MISSILES.** Ailleurs, les mêmes touches font autre chose (`G` change les cardans). Le PC vérifie le mode annoncé par le jeu avant chaque frappe ; dans un autre mode, ou sans nouvelles du jeu depuis 3 secondes, rien ne part et la page répond « Touche non envoyée ». Le refus est noté au journal.
 - **MOINS se fie à un compte tenu par DRCTouch**, car le jeu ne donne pas le nombre de missiles choisis. Ce compte est le même pour tous tes appareils, n'est jamais affiché, et repart à un quand tu changes de vaisseau. Il devient faux si tu changes le nombre au clavier ou à la manette, ou si tu appuies sur PLUS au-delà du maximum du vaisseau. Un appui sur RAZ remet tout d'accord.
 
 **ATC** est à gauche de PILOTE (4ᵉ rangée sur Tablette, tout en bas sur Mobile) dans tous les modes, et reste là sans énergie. Un appui court demande l'atterrissage ou le décollage ; garde le doigt 0,7 s pour la zone de chargement (ATC CARGO). La touche l'écrit : LONG : CARGO. **PING** est toujours juste à sa droite. **AMARRAGE** et **HÉLER** sont sur BORD (Tablette : à droite d'ÉNERGIE), dans tous les modes ; l'énergie coupée les masque, une tourelle habitée aussi. ATC marche de la même façon dans RÉGLAGES (Mobile).

@@ -670,7 +670,7 @@ func TestDeckModeRow(t *testing.T) {
 }
 
 // Mode MISSILES : pas d'action native, des boutons d'actions.json au clavier. Ceux des missiles ne partent que dans ce mode, sinon G
-// change les cardans et le clic droit tire ; LEURRE et BRUIT, seuls, montrent ce qui reste.
+// change les cardans et la molette fait autre chose ; LEURRE et BRUIT, seuls, montrent ce qui reste.
 func TestDeckMissileKeys(t *testing.T) {
 	s, _ := Open(t.TempDir(), secret.Plain{})
 	buttons, err := s.Buttons()
@@ -679,7 +679,7 @@ func TestDeckMissileKeys(t *testing.T) {
 	}
 	want := map[string]struct{ keys, mode, left string }{
 		"missile_minus": {"", "MISSILE", ""}, "missile_plus": {"G", "MISSILE", ""}, "missile_reset": {"LAlt+G", "MISSILE", ""},
-		"missile_type": {"MouseRight", "MISSILE", ""}, "decoy": {"H", "", "decoy"}, "noise": {"J", "", "noise"},
+		"missile_type": {"WheelUp", "MISSILE", ""}, "decoy": {"H", "", "decoy"}, "noise": {"J", "", "noise"},
 	}
 	for id, w := range want {
 		if b := buttons[id]; b == nil || b.Keys != w.keys || b.OnlyMode != w.mode || b.Native != "" || b.Mode != "" || b.Protect != "" {
