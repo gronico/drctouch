@@ -248,7 +248,7 @@ try {
   if (delay < 900) fail("la zone Mode OP doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
   await shot(page, "deck-mode-minage.png");
-  // Récupération et scan : seule la rangée Mode OP change.
+  // Récupération et scan : seule la rangée Mode OP change. Les 19 touches de la page et les sept onglets sont les mêmes.
   await page.evaluate(() => { window.__kept = [...document.querySelectorAll(".dk-key:not(.dk-modes-keys .dk-key), .dk-mode-tab")]; });
   for (const [name, op, file] of [["salvage", "SALVAGE", "recup"], ["scan", "SCANNING", "scan"]]) {
     await setMode(page, name);
@@ -258,7 +258,7 @@ try {
     await page.waitForTimeout(300);
     await shot(page, `deck-mode-${file}.png`);
   }
-  if (!(await page.evaluate(() => window.__kept.length === 27 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
+  if (!(await page.evaluate(() => window.__kept.length === 26 && window.__kept.every((b) => b.isConnected)))) fail("zone Mode OP : le reste de la page ne doit pas être refait");
   // Onglets du bloc MODE OP : commande directe, et MISSILES en deux appuis, le second quand le jeu annonce CANONS.
   await page.evaluate(() => { window.__modes = []; const s = app.ws.send.bind(app.ws); app.ws.send = (m) => { const x = JSON.parse(m); if (x.t === "press") window.__modes.push(x.button); s(m); }; });
   const tabOf = (name) => page.locator(".dk-mode-tab", { hasText: name }), litTab = async () => (await page.locator('.dk-mode-tab[aria-pressed="true"]').allTextContents()).join();
