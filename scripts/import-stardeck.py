@@ -139,8 +139,8 @@ SHIP_TO_FLIGHT = [".", "v_toggle_all_portlocks", "doors_open"]  # « . » : plac
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified .",
     "v_flightready pwr_shields pwr_engines pwr_weapons . ifcs_spacebrake_boost ifcs_g_safe_boost_off v_self_destruct",
-    "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_set_refuel_mode ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp v_emergency_exit",
-    "ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
+    "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_set_refuel_mode ifcs_coupled v_flight_advanced_hud_toggle ifcs_cruise v_emergency_exit",
+    "ifcs_g_safe ifcs_esp ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
 
 # Rangée Mode OP, la première de BORD (place_modes) : MODE OP, puis à partir de la 2e colonne les touches de visée et, à leur

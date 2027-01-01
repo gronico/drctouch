@@ -476,9 +476,9 @@ test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa pr
   const before = writes.n; r.update(reader({ [S + "ifcs_core.enabled"]: true, [S + "ifcs_core.active"]: false }).rc); assert.equal(writes.n, before, "mêmes valeurs, rien à réécrire");
 });
 
-test("bloc des quatre interrupteurs : RAVITAIL et HUD AVANCÉ y lisent leur état ailleurs, DÉCOUPLÉ et PRÉCISION le leur", () => {
+test("bloc des quatre interrupteurs : RAVITAIL et HUD AVANCÉ y lisent leur état ailleurs, DÉCOUPLÉ et RÉGUL le leur", () => {
   const { k, ctx } = allKeys.find((x) => x.k.kind === "switch-row" && x.ctx.page.name === "Ship"), r = KEY_KINDS[k.kind](k, ctx), H = "vehicle.flight.settings.advanced_hud_enabled_scm";
-  assert.deepEqual(r.zones.map((z) => z.press().button), ["sdk:v_set_refuel_mode", "sdk:v_ifcs_vector_decoupling_toggle", "sdk:v_flight_advanced_hud_toggle", "sdk:v_ifcs_toggle_esp"]);
+  assert.deepEqual(r.zones.map((z) => z.press().button), ["sdk:v_set_refuel_mode", "sdk:v_ifcs_vector_decoupling_toggle", "sdk:v_flight_advanced_hud_toggle", "sdk:v_ifcs_throttle_swap_mode"]);
   const show = (v) => { r.update(reader(v).rc); return r.zones.map((z) => z.node.one("dk-bascule").dataset.state + " " + z.node.one("dk-state").textContent); };
   assert.deepEqual(show({}), Array(4).fill("unknown - - -"));
   const got = show({ "actor.state.operator_mode": "REFUEL", "vehicle.master_mode.current": "SCM", [H]: false }); assert.equal(got[0], "on ON"); assert.equal(got[2], "off OFF");
