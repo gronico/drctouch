@@ -720,7 +720,8 @@ def group_gauges(decks: list) -> None:
 
 def ship_blocks(decks: list) -> None:
     """Tablette, BORD : la rangée Mode OP en un bloc à onglets (ses touches et ses modes sont les siens), ÉNERGIE avec ses trois systèmes
-    en un autre, haut de deux rangées, et la 4e rangée en une rangée d'interrupteurs à bascule. AMARRAGE et HÉLER vont à leur place (SHIP_LAST)."""
+    en un autre, haut de deux rangées, et la 4e rangée en une rangée d'interrupteurs à bascule. AMARRAGE et HÉLER vont à leur place (SHIP_LAST).
+    RAVITAIL n'y est plus : son onglet du bloc MODE OP suffit ; Mobile, déjà composé (build_mobile), le garde dans RÉGLAGES."""
     ship = next(p for d in decks if d["id"] == "tablette" for p in d["pages"] if p["name"] == "Ship")
 
     def inside(keys: list) -> list:
@@ -735,15 +736,15 @@ def ship_blocks(decks: list) -> None:
     switches = sorted((k for k in ship["keys"] if k["y"] == 3), key=lambda k: k["x"])
     if len(switches) != 8 or any(k["kind"] != "state-toggle" for k in switches):
         raise SystemExit("BORD : huit bascules attendues sur la 4e rangée")
-    third = sorted((k for k in ship["keys"] if k["y"] == 2 and k["x"] < 7), key=lambda k: k["x"])  # tourelles, puis quatre interrupteurs
+    third = sorted((k for k in ship["keys"] if k["y"] == 2 and k["x"] < 7), key=lambda k: k["x"])  # tourelles, RAVITAIL, puis trois interrupteurs
     ids = [k.get("field") or k["game_action"] for k in third]
-    if len(ids) != 7 or not all(n.startswith("v_enter_remote_turret_") for n in ids[:3]):
-        raise SystemExit(f"BORD : trois tourelles puis quatre bascules attendues sur la 3e rangée, {ids}")
+    if len(ids) != 7 or not all(n.startswith("v_enter_remote_turret_") for n in ids[:3]) or ids[3] != "v_set_refuel_mode":
+        raise SystemExit(f"BORD : trois tourelles, RAVITAIL puis trois bascules attendus sur la 3e rangée, {ids}")
     rack = {"x": 4, "y": 1, "kind": "weapon-rack", "w": 4}  # les armes du groupe actif, à lire seulement
     circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "h": 2, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[:0:-1],  # ARMES d'abord
                "levels": [{s: f"{n}_{s}" for s in ("up", "down", "max", "min")} for n in ("weapons", "engines", "shields")], "reset": "power_reset"}
     ship["keys"] = [tabs, circuit, rack, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4] + third + switches)]
-    ship["keys"] += [{"x": 0, "y": 2, "kind": "action-row", "w": 3, "actions": ids[:3]}, {"x": 4, "y": 2, "kind": "switch-row", "w": 4, "fields": ids[3:]},
+    ship["keys"] += [{"x": 0, "y": 2, "kind": "action-row", "w": 3, "actions": ids[:3]}, {"x": 4, "y": 2, "kind": "switch-row", "w": 3, "fields": ids[4:]},
                      {"x": 0, "y": 3, "kind": "switch-row", "w": 9, "fields": [k["field"] for k in switches]}]
     ship["columns"] = 9  # la neuvième : SORTIE et AUTODESTR (SHIP_EDGE)
     for k in ship["keys"]:

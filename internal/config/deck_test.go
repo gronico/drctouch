@@ -395,7 +395,7 @@ func TestDeckMobile(t *testing.T) {
 				}
 				if k.Kind == "power-circuit" || k.Kind == "switch-row" { // de même ; ÉNERGIE est sur PILOTE
 					for _, part := range k.Fields {
-						keys[m.ID][part] = true // un champ, ou une action (RAVITAIL, HUD AVANCÉ)
+						keys[m.ID][part] = true // un champ, ou une action (HUD AVANCÉ)
 					}
 					continue
 				}
@@ -792,13 +792,13 @@ func TestDeckBascules(t *testing.T) {
 	}
 }
 
-// BORD de la Tablette : le contrôle de vol en une rangée de huit interrupteurs à bascule, quatre autres au-dessus et les tourelles en un
+// BORD de la Tablette : le contrôle de vol en une rangée de huit interrupteurs à bascule, trois autres au-dessus (RAVITAIL n'est plus qu'un onglet du bloc MODE OP) et les tourelles en un
 // bloc, plus en touches séparées. Mobile garde les siennes.
 func TestDeckSwitchRow(t *testing.T) {
 	want := map[string]string{
 		"switch-row 0,2 5": "gear vtol transformation lights light_amp", // PILOTE
 		"action-row 0,3 3": "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3",
-		"switch-row 4,3 4": "v_set_refuel_mode ifcs_coupled v_flight_advanced_hud_toggle ifcs_cruise",
+		"switch-row 4,3 3": "ifcs_coupled v_flight_advanced_hud_toggle ifcs_cruise",
 		"switch-row 0,4 9": "ifcs_g_safe ifcs_esp ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 	}
 	all := strings.Fields(strings.Join(slices.Collect(maps.Values(want)), " "))
@@ -817,7 +817,7 @@ func TestDeckSwitchRow(t *testing.T) {
 				}
 				got[fmt.Sprintf("%s %d,%d %d", k.Kind, k.X, k.Y, k.W)] = strings.Join(append(k.Fields, k.Actions...), " ")
 				for _, f := range k.Fields {
-					if d.Fields[f].Toggle == "" && d.Fields[f].Cycle == nil && f != "v_set_refuel_mode" && f != "v_flight_advanced_hud_toggle" { // ces deux-là : DeckCore.ACTION_STATE
+					if d.Fields[f].Toggle == "" && d.Fields[f].Cycle == nil && f != "v_flight_advanced_hud_toggle" { // celle-là : DeckCore.ACTION_STATE
 						t.Errorf("rangée : %s sans bascule", f)
 					}
 				}

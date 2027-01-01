@@ -458,7 +458,7 @@ test("bloc Circuit sur une rangée (deck.json personnalisé) : sans segments, le
 
 test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa propre action, position et mot d'après le jeu", () => {
   const all = allKeys.filter((x) => x.k.kind === "switch-row");
-  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Flight", 5], ["tablette", "Ship", 4], ["tablette", "Ship", 9]]);
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Flight", 5], ["tablette", "Ship", 3], ["tablette", "Ship", 9]]);
   const { k, ctx } = all[2], r = KEY_KINDS[k.kind](k, ctx), F = data.fields, S = "vehicle.flight.settings.";
   assert.equal(r.zones.length, 8); assert.ok(!r.press && !r.long, "le bloc lui-même ne fait rien");
   assert.deepEqual(r.zones.map((z) => z.press().button), k.fields.map((f) => "sdk:" + F[f].toggle)); assert.equal(new Set(r.zones.map((z) => z.press().button)).size, 8);
@@ -476,14 +476,16 @@ test("rangée (Tablette) : huit interrupteurs à bascule, une zone chacun, sa pr
   const before = writes.n; r.update(reader({ [S + "ifcs_core.enabled"]: true, [S + "ifcs_core.active"]: false }).rc); assert.equal(writes.n, before, "mêmes valeurs, rien à réécrire");
 });
 
-test("bloc des quatre interrupteurs : RAVITAIL et HUD AVANCÉ y lisent leur état ailleurs, DÉCOUPLÉ et RÉGUL le leur", () => {
+test("bloc des trois interrupteurs : HUD AVANCÉ y lit son état ailleurs, comme RAVITAIL dans un deck.json personnalisé, DÉCOUPLÉ et RÉGUL le leur", () => {
   const { k, ctx } = allKeys.find((x) => x.k.kind === "switch-row" && x.ctx.page.name === "Ship"), r = KEY_KINDS[k.kind](k, ctx), H = "vehicle.flight.settings.advanced_hud_enabled_scm";
-  assert.deepEqual(r.zones.map((z) => z.press().button), ["sdk:v_set_refuel_mode", "sdk:v_ifcs_vector_decoupling_toggle", "sdk:v_flight_advanced_hud_toggle", "sdk:v_ifcs_throttle_swap_mode"]);
+  assert.deepEqual(r.zones.map((z) => z.press().button), ["sdk:v_ifcs_vector_decoupling_toggle", "sdk:v_flight_advanced_hud_toggle", "sdk:v_ifcs_throttle_swap_mode"]);
   const show = (v) => { r.update(reader(v).rc); return r.zones.map((z) => z.node.one("dk-bascule").dataset.state + " " + z.node.one("dk-state").textContent); };
-  assert.deepEqual(show({}), Array(4).fill("unknown - - -"));
-  const got = show({ "actor.state.operator_mode": "REFUEL", "vehicle.master_mode.current": "SCM", [H]: false }); assert.equal(got[0], "on ON"); assert.equal(got[2], "off OFF");
-  assert.equal(show({ "actor.state.operator_mode": "FLIGHT" })[0], "off OFF");
-  for (const path of ["actor.state.operator_mode", "vehicle.master_mode.current", H]) assert.ok(keyNeeds(k).some((n) => under(path, n)), path);
+  assert.deepEqual(show({}), Array(3).fill("unknown - - -"));
+  assert.equal(show({ "vehicle.master_mode.current": "SCM", [H]: false })[1], "off OFF");
+  const own = { ...k, fields: ["v_set_refuel_mode"] }, custom = KEY_KINDS[k.kind](own, ctx), op = "actor.state.operator_mode", [zone] = custom.zones;
+  for (const [mode, want] of [["REFUEL", "on ON"], ["FLIGHT", "off OFF"]]) { custom.update(reader({ [op]: mode }).rc); assert.equal(zone.node.one("dk-bascule").dataset.state + " " + zone.node.one("dk-state").textContent, want); }
+  assert.equal(zone.press().button, "sdk:v_set_refuel_mode"); assert.ok(keyNeeds(own).some((n) => under(op, n)), op);
+  for (const path of ["vehicle.master_mode.current", H]) assert.ok(keyNeeds(k).some((n) => under(path, n)), path);
   assert.ok(r.zones.every((z) => z.node.all("dk-icon").length === 1), "l'icône de chacun sur son interrupteur");
 });
 
