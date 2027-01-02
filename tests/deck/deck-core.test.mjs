@@ -257,7 +257,7 @@ test("rangée Mode OP de BORD : MODE OP, puis les touches du mode ; PILOTE ne ch
     // Touches montrées de la rangée, dans l'ordre des places.
     const row = (op, seat = "pilot", off = false) => D.modeKeys(own, off ? "" : op).filter((k) => k.y < top && D.keyShown(k, op, seat, own, off)).sort((a, b) => a.y - b.y || a.x - b.x);
     const want = { MINING: mining + (mobile ? " " + scan : ""), SALVAGE: salvage, SCANNING: scan + " FOCUS", COMBAT: aim, "": aim, UNSPECIFIED: aim,
-      FLIGHT: "", TURRET: "", MISSILE: missiles, QUANTUM_NAVIGATION: "", REFUEL: "", INACTIVE: "", INCONNU: "", constructor: "" };
+      TURRET: aim, FLIGHT: "", MISSILE: missiles, QUANTUM_NAVIGATION: "", REFUEL: "", INACTIVE: "", INCONNU: "", constructor: "" };
     for (const [op, keys] of Object.entries(want)) {
       const got = row(op), all = D.modeKeys(p, op);
       if (block) for (const off of [false, true]) for (const seat of ["pilot", "gunner"]) assert.equal(D.keyShown(block, op, seat, p, off), !off, `${where}, ${op} : le bloc reste en tourelle, et part sans énergie`);
@@ -592,12 +592,12 @@ test("bloc de voyants : noms du cockpit, touche large coupée au bord et ses pla
   assert.equal(D.lampName(undefined), "");
 });
 
-test("touches de visée : montrées en mode CANONS ou sans mode connu, masquées dans tous les autres", () => {
+test("touches de visée : montrées en mode CANONS, en tourelle ou sans mode connu, masquées dans tous les autres", () => {
   const aim = ["wpn_gimbal", "wpn_stagger", "wpn_prec_lines", "wpn_single_pip", "wpn_lag_pip", "wpn_pip_fade", "wpn_magnified"];
   assert.deepEqual(Object.keys(D.ONLY_IN), aim);
   for (const field of aim) {
-    for (const op of ["COMBAT", null, undefined, "", "UNSPECIFIED"]) assert.equal(D.keyShown({ field }, op), true, field + ", " + op);
-    for (const op of ["FLIGHT", "TURRET", "MISSILE", "SCANNING", "MINING", "QUANTUM_NAVIGATION", "REFUEL", "SALVAGE", "INACTIVE"]) assert.equal(D.keyShown({ field }, op), false, field + ", " + op);
+    for (const op of ["COMBAT", "TURRET", null, undefined, "", "UNSPECIFIED"]) assert.equal(D.keyShown({ field }, op), true, field + ", " + op);
+    for (const op of ["FLIGHT", "MISSILE", "SCANNING", "MINING", "QUANTUM_NAVIGATION", "REFUEL", "SALVAGE", "INACTIVE"]) assert.equal(D.keyShown({ field }, op), false, field + ", " + op);
   }
   for (const k of [{ field: "pwr_weapons" }, { game_action: "v_flightready" }, { field: "constructor" }, {}]) assert.equal(D.keyShown(k, "FLIGHT"), true, "les autres touches restent");
   // Chacune existe sur les deux modèles, dans BORD ou son dossier RÉGLAGES.
@@ -613,17 +613,16 @@ test("RAVITAIL et HUD AVANCÉ : leur état, lu dans le mode opérateur et dans l
 });
 
 test("bloc MODE OP : une commande directe par onglet, l'onglet du mode en cours ne fait rien", () => {
-  assert.equal(D.MODE_TABS.map((t) => t.label || deck.actions[t.action].label).join(" "), "NAV CANONS MISSILES SCAN MINAGE RÉCUP RAVITAIL TOURELLE");
-  assert.deepEqual(D.MODE_TABS.filter((t) => !t.action).map((t) => t.mode), ["MISSILE", "TURRET"], "le jeu n'a pas de commande directe pour les missiles ni la tourelle");
-  assert.deepEqual(D.MODE_TABS.filter((t) => t.lamp).map((t) => t.mode), ["TURRET"], "TOURELLE : un témoin");
+  assert.equal(D.MODE_TABS.map((t) => t.label || deck.actions[t.action].label).join(" "), "NAV CANONS MISSILES SCAN MINAGE RÉCUP RAVITAIL");
+  assert.deepEqual(D.MODE_TABS.filter((t) => !t.action).map((t) => t.mode), ["MISSILE"], "le jeu n'a pas de commande directe pour les missiles");
   const j = new D.ModeJump(() => assert.fail("aucun second appui"), { set: () => 1, clear() {} });
   for (const t of D.MODE_TABS.filter((x) => x.action)) {
-    j.see("TURRET"); assert.equal(j.tap(t.mode), t.action);
+    j.see("INACTIVE"); assert.equal(j.tap(t.mode), t.action);
     j.see(t.mode); assert.equal(j.tap(t.mode), null, t.mode + " : déjà là");
   }
   j.see("QUANTUM_NAVIGATION"); assert.equal(j.tap("FLIGHT"), null, "NAV : déjà en navigation quantique"); assert.equal(j.tap("COMBAT"), "v_set_guns_mode");
   assert.equal(D.modeTab("QUANTUM_NAVIGATION"), D.modeTab("FLIGHT")); for (const m of ["INACTIVE", "", null, undefined]) assert.equal(D.modeTab(m), undefined);
-  for (const m of ["TURRET", "COMBAT", undefined]) { j.see(m); assert.equal(j.tap("TURRET"), null, m + " : toucher TOURELLE ne fait rien"); }
+  j.see("TURRET"); assert.equal(j.tap("COMBAT"), null, "CANONS : déjà en tourelle"); assert.equal(j.tap("FLIGHT"), "v_set_flight_mode"); assert.equal(D.modeTab("TURRET"), D.modeTab("COMBAT"));
   j.see(undefined); assert.equal(j.tap("FLIGHT"), "v_set_flight_mode", "mode inconnu : la commande part");
 });
 
@@ -648,8 +647,9 @@ test("bloc MODE OP, MISSILES : CANONS, puis « mode suivant » une seule fois, q
   // Un autre onglet annule la suite ; même celui du mode en cours envoie sa commande, CANONS étant déjà parti.
   t = make("FLIGHT"); t.j.tap("MISSILE"); assert.equal(t.j.tap("SCANNING"), "v_set_scan_mode"); t.j.see("COMBAT"); assert.deepEqual(t.sent, []); assert.equal(t.timers.size, 0);
   t = make("FLIGHT"); t.j.tap("MISSILE"); assert.equal(t.j.tap("FLIGHT"), "v_set_flight_mode"); t.j.see("COMBAT"); assert.deepEqual(t.sent, []);
-  // TOURELLE, un témoin, n'annule pas la suite.
-  t = make("FLIGHT"); t.j.tap("MISSILE"); assert.equal(t.j.tap("TURRET"), null); assert.equal(t.timers.size, 1); t.j.see("COMBAT"); assert.deepEqual(t.sent, [NEXT]);
+  // Depuis une tourelle, même onglet que CANONS : la suite demande quand même CANONS, et attend que le jeu l'annonce.
+  t = make("TURRET"); assert.equal(t.j.tap("MISSILE"), GUNS); assert.deepEqual(t.sent, []); t.j.see("COMBAT"); assert.deepEqual(t.sent, [NEXT]);
+  t = make("FLIGHT"); t.j.tap("MISSILE"); t.j.see("TURRET"); assert.deepEqual(t.sent, [], "la tourelle n'est pas CANONS"); t.late(); t.j.see("COMBAT"); assert.deepEqual(t.sent, []);
   // Déjà en CANONS : « mode suivant » seul ; sans effet, un nouveau toucher repart après une seconde.
   t = make("COMBAT"); assert.equal(t.j.tap("MISSILE"), NEXT); assert.equal(t.j.tap("MISSILE"), null); t.late(); assert.equal(t.j.tap("MISSILE"), NEXT); assert.deepEqual(t.sent, []);
 });

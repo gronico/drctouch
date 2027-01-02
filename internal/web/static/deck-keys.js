@@ -101,7 +101,7 @@ function boostState(svg, rc) {
 }
 
 // Noms courts des modes opérateur.
-const MODE_SHORT = { INACTIVE: "OFF", FLIGHT: "VOL", COMBAT: "CANONS", TURRET: "TOUR", MISSILE: "MSL", SCANNING: "SCAN", MINING: "MINAGE", QUANTUM_NAVIGATION: "QT", REFUEL: "RAVIT", SALVAGE: "RÉCUP" };
+const MODE_SHORT = { INACTIVE: "OFF", FLIGHT: "VOL", COMBAT: "CANONS", TURRET: "CANONS", MISSILE: "MSL", SCANNING: "SCAN", MINING: "MINAGE", QUANTUM_NAVIGATION: "QT", REFUEL: "RAVIT", SALVAGE: "RÉCUP" };
 // État d'une bascule, en un mot.
 const stateWord = (f, s) => ({ on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", unknown: "---", ...f.words }[s]);
 
@@ -763,12 +763,11 @@ const KEY_KINDS = {
   "mode-tabs"(k, ctx) {
     const box = el("div", "dk-modes"), bar = el("div", "dk-modes-bar"), row = el("div", "dk-modes-keys");
     const own = { name: ctx.page.name, keys: k.keys, modes: k.modes };
-    const tabs = DeckCore.MODE_TABS.map(({ mode, action, label, glyph, lamp }) => {
+    const tabs = DeckCore.MODE_TABS.map(({ mode, action, label, glyph }) => {
       const node = el("button", "dk-mode-tab"), icon = sv("svg", { viewBox: "0 0 24 24", class: "dk-mode-tab-icon", "aria-hidden": "true" }), name = label || actionLabel(action);
       svIcon(icon, glyph ? DeckCore.iconHref(glyph) : DeckCore.actionGlyph(deck.data.actions, action), 0, 0, 24, "");
       node.append(icon, el("span", "", name));
-      node.title = lamp ? "Mode tourelle : prends une tourelle pour y passer" : "Mode " + name;
-      if (lamp) node.setAttribute("aria-disabled", "true"); // témoin : s'allume avec le jeu, ne se touche pas
+      node.title = "Mode " + name;
       return { mode, node, press: () => { const a = jump.tap(mode); return a && { button: sdkButton(a) }; } };
     });
     const jump = new DeckCore.ModeJump((a) => { const end = deckPress(tabs.find((t) => t.mode === "MISSILE").node, sdkButton(a)); if (end) end(); }, { set: (f, ms) => setTimeout(f, ms), clear: (id) => clearTimeout(id) });

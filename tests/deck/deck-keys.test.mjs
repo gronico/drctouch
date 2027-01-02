@@ -76,7 +76,7 @@ deckKeys(model, open);
   }
 });
 
-test("BORD : touches de visée en mode CANONS seulement, places vides ou touches du mode ailleurs, rien d'autre ne bouge", () => {
+test("BORD : touches de visée en mode CANONS ou en tourelle seulement, places vides ou touches du mode ailleurs, rien d'autre ne bouge", () => {
   const seat = (operator_mode, crew_role = "PILOT") => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": crew_role, "actor.state.operator_mode": operator_mode, "vehicle.type": "SPACESHIP" });
   const aim = Object.keys(page.DeckCore.ONLY_IN);
   for (const deckModel of data.decks) for (const portrait of deckModel.fold ? [false, true] : [false]) for (const name of ["Ship"]) {
@@ -115,7 +115,7 @@ const made = deckKeys(model, open);
     g.step(seat("FLIGHT"), 5100); assert.equal(g.step(seat("FLIGHT"), 6200), true, where + " : doigt levé, elles s'effacent");
     check("vol", false);
     let now = 10000;
-    for (const [op, role, visible] of [["MISSILE", "PILOT", false], ["COMBAT", "PILOT", true], ["COMBAT", "CREW", true], ["QUANTUM_NAVIGATION", "PILOT", false]]) {
+    for (const [op, role, visible] of [["MISSILE", "PILOT", false], ["COMBAT", "PILOT", true], ["COMBAT", "CREW", true], ["FLIGHT", "PILOT", false], ["TURRET", "PILOT", true], ["QUANTUM_NAVIGATION", "PILOT", false]]) {
       g.step(seat(op, role), now); g.step(seat(op, role), now + 1100); check(op + " " + role, visible, op);
       now += 10000;
     }
@@ -144,7 +144,8 @@ const made = deckKeys(model, open);
     touch.down = false; g.step(seat("COMBAT", "GUNNER"), 6200); g.step(seat("COMBAT", "GUNNER"), 7300);
     const guns = keys();
     assert.equal(places(), at, where + " : rien ne bouge");
-    g.step(seat("TURRET", "GUNNER"), 10000); g.step(seat("TURRET", "GUNNER"), 11100);
+    g.step(seat("TURRET", "GUNNER"), 10000); g.step(seat("TURRET", "GUNNER"), 11100); assert.deepEqual(keys(), guns, where + " : tourelle, comme CANONS");
+    g.step(seat("FLIGHT", "GUNNER"), 13000); g.step(seat("FLIGHT", "GUNNER"), 14100);
     if (["Ship", "Settings"].includes(open.name)) {
       seen[where] = guns.filter((k) => !aim.includes(k)).join(" ");
       assert.deepEqual(guns.filter((k) => aim.includes(k)), pilot.filter((k) => aim.includes(k)), where + " : visée en mode CANONS");
@@ -389,14 +390,14 @@ test("bloc MODE OP (Tablette) : l'onglet allumé suit le jeu, les touches du mod
   const all = allKeys.filter((x) => x.k.kind === "mode-tabs");
   assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w, x.k.h]), [["tablette", "Ship", 8, undefined]], "Mobile garde ses touches");
   const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), make = (key, draw) => { const live = KEY_KINDS[draw](key, ctx), b = new Node("button"); b.append(live.svg); return { b, k: key, live: { r: live, k: key } }; };
-  assert.equal(r.zones.length, 8); assert.equal(r.press, undefined, "le cadre ne se touche pas");
+  assert.equal(r.zones.length, 7); assert.equal(r.press, undefined, "le cadre ne se touche pas");
   const lit = () => r.zones.filter((z) => z.node.getAttribute("aria-pressed") === "true").map((z) => z.mode);
   const show = (op, seat = "pilot") => { const changed = r.setMode(op, seat, false, make); r.update(reader(op ? { "actor.state.operator_mode": op } : {}).rc); return changed; };
   const row = r.svg.one("dk-modes-keys"), names = () => row.all("dk-name").map((n) => n.textContent);
   show("MINING");
   assert.deepEqual(lit(), ["MINING"]); assert.equal(names().length, 6); assert.equal(r.keys().length, 6); assert.equal(row.dataset.zone, "MINING");
   const kept = row.childNodes.slice(); assert.equal(show("MINING"), false, "même mode : rien n'est refait"); assert.deepEqual(row.childNodes, kept);
-  show("COMBAT"); assert.deepEqual(lit(), ["COMBAT"]); assert.equal(names().length, 7); assert.ok(names().includes("GIMBAL"));
+  for (const op of ["COMBAT", "TURRET"]) { show("FLIGHT"); show(op); assert.deepEqual(lit(), ["COMBAT"], op + " : onglet CANONS"); assert.equal(names().length, 7); assert.ok(names().includes("GIMBAL")); }
   show("SALVAGE"); assert.deepEqual(lit(), ["SALVAGE"]); assert.equal(names().length, 4); assert.deepEqual(row.all("dk-cm-name").map((n) => n.textContent), ["GAUCHE", "MODULE", "DROITE", "MODULE"]);
   assert.deepEqual(row.childNodes.map((b) => b.style["grid-column"]).map(Number), [1, 3, 4, 5, 6, 8], "une tête à chaque bout, une place vide à côté");
   show("SCANNING"); assert.match(names().join(" "), /^v_scanning\S* FOCUS$/); assert.equal(row.one("dk-sub").textContent, "SLIDE");
@@ -404,15 +405,17 @@ test("bloc MODE OP (Tablette) : l'onglet allumé suit le jeu, les touches du mod
   assert.deepEqual(row.childNodes.map((b) => b.style["grid-column"]).map(Number), [1, 2, 3, 4, 7, 8], "les contre-mesures à droite, deux places vides avant");
   show("REFUEL"); assert.deepEqual(lit(), ["REFUEL"]); assert.equal(row.childNodes.length, 0, "aucune touche : la place reste vide, dans le cadre");
   show("INACTIVE"); assert.deepEqual(lit(), []); assert.equal(row.textContent, "OFF");
-  for (const seat of ["pilot", "gunner"]) { show("TURRET", seat); assert.deepEqual(lit(), ["TURRET"], "témoin TOURELLE allumé"); assert.equal(row.childNodes.length, 0); assert.equal(row.textContent, "", "son nom est déjà sur l'onglet"); }
-  assert.deepEqual(r.zones.filter((z) => z.node.getAttribute("aria-disabled") === "true").map((z) => z.mode), ["TURRET"]); assert.match(r.zones[7].node.title, /prends une tourelle/);
   for (const op of ["FLIGHT", "QUANTUM_NAVIGATION"]) { show(op); assert.deepEqual(lit(), ["FLIGHT"], op + " : onglet NAV"); assert.equal(row.childNodes.length, 0, "NAV est vide"); assert.equal(row.textContent, ""); }
   show("INCONNU"); assert.deepEqual(lit(), []); assert.equal(row.textContent, "");
   show(null); assert.deepEqual(lit(), []); assert.equal(names().length, 7, "mode inconnu : la visée, comme avant");
   // Un onglet envoie sa commande, jamais celle du mode en cours ; il ne s'allume pas au toucher.
   show("FLIGHT");
   const tap = (mode) => r.zones.find((z) => z.mode === mode).press();
-  assert.equal(tap("FLIGHT"), null); assert.equal(tap("TURRET"), null, "un témoin n'envoie rien"); assert.equal(tap("MINING").button, "sdk:v_set_mining_mode"); assert.deepEqual(lit(), ["FLIGHT"]);
+  assert.equal(tap("FLIGHT"), null); assert.equal(tap("MINING").button, "sdk:v_set_mining_mode"); assert.deepEqual(lit(), ["FLIGHT"]);
+  show("TURRET"); assert.equal(tap("COMBAT"), null, "déjà en tourelle : CANONS ne fait rien");
+  // Mobile : MODE OP dit CANONS dans les deux modes.
+  const own = allKeys.find((x) => x.k.kind === "operator-mode"), op = KEY_KINDS["operator-mode"](own.k, own.ctx);
+  for (const mode of ["COMBAT", "TURRET"]) { op.update(reader({ "actor.state.operator_mode": mode }).rc); assert.equal(op.svg.one("dk-value").textContent, "CANONS", mode); }
 });
 
 test("bloc Circuit (Tablette) : gestes d'ÉNERGIE, une zone par système, point plein ou creux, sans données", () => {

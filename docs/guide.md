@@ -338,9 +338,9 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 ![Page BORD sur une tablette : 9×5 touches](captures/deck-bord-tablette.png)
 
-**Touches de visée** (page BORD, dans la zone Mode OP). GIMBAL (les cardans des armes), DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE ne servent qu'en mode CANONS, aux commandes comme dans une tourelle. Dans tous les autres modes, elles sont masquées : leurs places restent vides, ou prennent les touches des missiles, du minage, de la récupération ou du scan. Elles suivent le mode 1 seconde après lui, et jamais sous un doigt. Sans mode connu (à pied, jeu pas connecté), elles sont affichées.
+**Touches de visée** (page BORD, dans la zone Mode OP). GIMBAL (les cardans des armes), DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE ne servent qu'en mode CANONS ou tourelle, aux commandes comme dans une tourelle. Dans tous les autres modes, elles sont masquées : leurs places restent vides, ou prennent les touches des missiles, du minage, de la récupération ou du scan. Elles suivent le mode 1 seconde après lui, et jamais sous un doigt. Sans mode connu (à pied, jeu pas connecté), elles sont affichées.
 
-**En tourelle habitée**, le jeu refuse les commandes du vaisseau : la page BORD ne garde que la zone Mode OP (sur Tablette ses onglets, sur Mobile MODE OP, et les touches du mode, dont la visée en mode CANONS), TOURELLE 1 à 3, EXIT, AUTODESTR, SORTIE, et la touche GSF BST et FREIN et la liste des armes, qui se lisent seulement. Sur Mobile, RÉGLAGES reste aussi, avec les siennes. Tout revient dès que tu quittes la tourelle. Une tourelle télécommandée est un autre poste pour le jeu : rien n'y est masqué, sauf la visée hors du mode CANONS.
+**En tourelle habitée**, le jeu refuse les commandes du vaisseau : la page BORD ne garde que la zone Mode OP (sur Tablette ses onglets, sur Mobile MODE OP, et les touches du mode, dont la visée en mode CANONS ou tourelle), TOURELLE 1 à 3, EXIT, AUTODESTR, SORTIE, et la touche GSF BST et FREIN et la liste des armes, qui se lisent seulement. Sur Mobile, RÉGLAGES reste aussi, avec les siennes. Tout revient dès que tu quittes la tourelle. Une tourelle télécommandée est un autre poste pour le jeu : rien n'y est masqué, sauf la visée hors des modes CANONS et tourelle.
 
 **L'état du corps** (page À PIED). Sur Tablette, un bandeau en haut, à lire seulement : FAIM et SOIF, puis en grand SANTÉ, POULS (avec un tracé qui suit le rythme du cœur) et OXYGÈNE, puis T° CORPS et INTOX, l'air autour de toi (RESPIR, TEMP EXT, PRESSION), GRAV et RAD. Une mesure à surveiller teinte sa case en orange ; grave, toute la case passe au rouge ; critique, elle clignote. Sur Mobile, les mêmes mesures ont chacune leur jauge. Les seuils :
 
@@ -407,12 +407,12 @@ Un changement n'est retenu qu'après 1 seconde (3 secondes pour un passage atmos
 
 | Mode opérateur | Touches du mode, dans l'ordre |
 | --- | --- |
-| Canons, ou mode inconnu (à pied, jeu pas connecté) | Les sept touches de visée : GIMBAL, DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE |
+| Canons, tourelle, ou mode inconnu (à pied, jeu pas connecté) | Les sept touches de visée : GIMBAL, DÉCALÉ, LIGNES, PIP UNIQ, AV/RET, PIP FOND et LOUPE |
 | Minage | MODULE 1 à 3, MOD PERM, FRAC/EXT (type de laser) et LARGUER ; sur Mobile, SCAN aussi |
 | Récupération | À gauche : GAUCHE, avec MODULE dessous ; au milieu : GRATTAGE, FRACTURE, DÉSINTÈGRE et GIMBAL ; à droite : DROITE, avec MODULE dessous. Sur Tablette, une place vide les sépare des deux côtés |
 | Scan | SCAN et FOCUS |
 | Missiles | À gauche : MOINS, PLUS, RAZ et TYPE SUIV ; à droite, après deux places vides : LEURRE et BRUIT |
-| Tous les autres (vol, tourelle, quantique, ravitaillement…) | Aucune : les places restent vides |
+| Tous les autres (vol, quantique, ravitaillement…) | Aucune : les places restent vides |
 
 **FOCUS** se règle en glissant le doigt, comme le limiteur sur VITESSE : vers le haut pour augmenter, vers le bas pour diminuer. Le réglage continue tant que tu gardes le doigt, d'autant plus vite qu'il est loin, et s'arrête quand tu le lèves. Un simple appui ne fait rien. La touche l'écrit : SLIDE.
 
@@ -447,7 +447,7 @@ RESTE affiche un tiret sans donnée, et passe sur une plaque rouge à zéro. Il 
 
 La zone change 1 seconde après le mode, pour ne pas défiler avec lui, et jamais sous un doigt : la touche tenue finit d'abord son appui.
 
-**Les onglets du bloc MODE OP** (Tablette) : NAV, CANONS, MISSILES, SCAN, MINAGE, RÉCUP, RAVITAIL et TOURELLE. NAV réunit le vol et la navigation quantique : il est allumé dans les deux modes, n'a aucune touche dessous, et le toucher depuis un autre mode demande le vol. Touche un onglet pour passer directement dans ce mode ; celui du mode en cours ne fait rien. L'onglet allumé suit ce que le jeu annonce, jamais ton doigt : s'il ne s'allume pas, le jeu a refusé le mode (vaisseau sans minage, par exemple). TOURELLE est un témoin : il s'allume quand le jeu annonce ce mode, et le toucher ne fait rien, car le jeu n'a pas de commande pour y passer ; prends une tourelle avec TOURELLE 1 à 3. Le mode inactif, sans onglet, n'en allume aucun, et OFF s'affiche dessous.
+**Les onglets du bloc MODE OP** (Tablette) : NAV, CANONS, MISSILES, SCAN, MINAGE, RÉCUP et RAVITAIL. NAV réunit le vol et la navigation quantique : il est allumé dans les deux modes, n'a aucune touche dessous, et le toucher depuis un autre mode demande le vol. CANONS réunit de même les canons et la tourelle : il est allumé dans les deux, avec les mêmes touches de visée dessous. Touche un onglet pour passer directement dans ce mode ; celui du mode en cours ne fait rien. L'onglet allumé suit ce que le jeu annonce, jamais ton doigt : s'il ne s'allume pas, le jeu a refusé le mode (vaisseau sans minage, par exemple). Le mode inactif, sans onglet, n'en allume aucun, et OFF s'affiche dessous.
 
 Le jeu n'a pas de commande directe pour **MISSILES** : DRCTouch demande CANONS, attend que le jeu l'annonce (une seconde au plus), puis envoie une fois « mode suivant ». Si CANONS n'arrive pas, rien d'autre ne part ; si le jeu passe dans un autre mode que MISSILES, DRCTouch n'insiste pas. Toucher un autre onglet pendant ce temps annule la suite.
 
@@ -501,7 +501,7 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | MODE | Le mode maître (NAV ou SCM) | Passe de NAV à SCM et inversement |
 | Bloc Circuit (Tablette, BORD, quatre cases, deux rangées) | ÉNERGIE à gauche, puis un trait qui passe au-dessus d'ARMES, MOTEURS et BCL. Allumé, un système a son point plein et un contour vif ; coupé, un point creux et une boîte sombre. Sans énergie, tout le trait s'éteint. --- (pas de donnée) : contour en pointillé. Chaque système a une colonne de huit segments et son niveau estimé | ÉNERGIE : comme la touche ÉNERGIE. Chaque système, sur toute la hauteur du bloc : un appui court l'allume ou le coupe, au relâchement ; glisser vers le haut ou le bas règle son niveau ([détail](#onglet-deck), « Le niveau d'énergie ») |
 | Liste des armes (Tablette, BORD, quatre cases, à droite d'ÉNERGIE) | Les armes du groupe actif : son nom et le nombre d'armes prêtes en haut, puis une ligne par modèle avec le nombre d'exemplaires (×4), le nom, la sorte et une munition par arme, pleine si l'arme est prête à tirer. Un modèle dont aucune arme n'est prête est atténué. Plus de quatre modèles : deux colonnes, sans la sorte ; plus de huit : la dernière ligne compte les autres. Trop d'armes d'un même modèle pour les dessiner : « 5 / 12 ». Armes sans énergie : tout est atténué, aucune n'est prête. Aucune arme dans le groupe : AUCUNE ARME ACTIVE | À lire seulement. Masquée quand l'énergie du vaisseau est coupée, ou si le jeu n'envoie rien sur les armes |
-| MODE OP (Mobile) | Le mode opérateur (VOL, CANONS, TOUR, MINAGE, RÉCUP, SCAN, QT…) | Mode suivant, sans changer de page |
+| MODE OP (Mobile) | Le mode opérateur (VOL, CANONS, aussi en tourelle, MINAGE, RÉCUP, SCAN, QT…) | Mode suivant, sans changer de page |
 | QUANTIQUE | L'état du moteur quantique (OFF, PRÊT, ALIGN avec l'avancement, EN ROUTE avec le temps restant) | Engage ou désengage le saut |
 | CRIMESTAT, MISSION, LIEU (dans un `deck.json` personnalisé ; les pages livrées ont les bandeaux) | Sceau CrimeStat du jeu avec le niveau de recherche (gris à 0, orange à 1 et 2, rouge à partir de 3) et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
 | JEU (dans un `deck.json` personnalisé ; les pages livrées ont le bandeau du bas) | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), dans la couleur de l'état, avec les FPS quand le jeu les envoie, sur l'emblème de StarDeck en filigrane | Rien |
