@@ -152,7 +152,7 @@ const made = deckKeys(model, open);
     } else assert.deepEqual(guns, pilot, where + " : autre page, rien ne change");
     for (const role of ["CREW", "PILOT"]) { g.step(seat("COMBAT", role), 20000); g.step(seat("COMBAT", role), 21100); assert.deepEqual(keys(), pilot, where + ", " + role); }
   }
-  assert.deepEqual(seen, { "tablette, Ship": "action-row gauge-pair mode-tabs turret_exit v_emergency_exit v_self_destruct weapon-rack", "mobile, Ship": "folder operator-mode turret_exit v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back gauge-pair" });
+  assert.deepEqual(seen, { "tablette, Ship": "action-row gauge-pair mode-tabs v_emergency_exit v_self_destruct weapon-rack", "mobile, Ship": "folder operator-mode turret_exit v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back gauge-pair" });
 });
 
 test("sans énergie : la rangée d'interrupteurs, PING, MODE et QUANTIQUE de PILOTE, et la rangée Mode OP, la liste des armes, AMARRAGE et HÉLER de BORD masquées, le reste et ÉNERGIE en place", () => {
@@ -659,23 +659,26 @@ test("écran des boucliers (Tablette) : un arc et un « + » par face, ↻, nive
   assert.equal(r.svg.one("dk-shields-svg").getAttribute("viewBox"), "0 0 466 359", "quatre cases");
 });
 
-test("bloc des tourelles : trois touches dans un cadre, chacune sa tourelle", () => {
+test("bloc des tourelles : quatre touches dans un cadre, chacune sa tourelle, puis EXIT", () => {
   const all = allKeys.filter((x) => x.k.kind === "action-row");
-  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Ship", 3]]);
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w]), [["tablette", "Ship", 4]]);
   const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx);
-  assert.deepEqual(r.zones.map((z) => z.press().button), [1, 2, 3].map((n) => "sdk:v_enter_remote_turret_" + n));
+  assert.deepEqual(r.zones.map((z) => z.press().button), [...[1, 2, 3].map((n) => "sdk:v_enter_remote_turret_" + n), "turret_exit"]);
+  assert.deepEqual(r.zones.map((z) => !!z.long), [false, false, false, true], "un appui long sur EXIT seulement");
   assert.ok(!r.press && !r.long, "le cadre ne se touche pas"); assert.ok(r.zones.every((z) => z.node.all("dk-icon").length === 1 && z.node.getAttribute("aria-label")));
 });
 
-test("EXIT, à côté des tourelles : un simple appui envoie turret_exit, sans danger ; gardée en tourelle habitée et sans énergie", () => {
-  const all = allKeys.filter((x) => x.k.button === "turret_exit");
-  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.x, x.k.y]), [["tablette", "Ship", 3, 3], ["mobile", "Ship", 2, 1]]);
-  for (const { k, ctx } of all) {
-    const r = KEY_KINDS[k.kind](k, ctx), where = ctx.model.id;
-    assert.equal(r.press().button, "turret_exit", where); assert.ok(!r.long && !r.slide && !r.danger, where + " : un simple appui");
-    assert.equal(r.svg.one("dk-name").textContent, "EXIT", where); assert.equal(r.svg.all("dk-glyph").length, 0, where + " : son icône, pas un rond");
-    for (const op of ["TURRET", "COMBAT", "FLIGHT", ""]) for (const seat of ["gunner", "pilot"]) for (const off of [false, true]) assert.equal(page.DeckCore.keyShown(k, op, seat, ctx.page, off), true, [where, op, seat, off].join(", "));
+test("EXIT : un appui court envoie turret_exit, un appui long la même action que SORTIE ; gardée en tourelle habitée et sans énergie", () => {
+  const key = allKeys.filter((x) => x.k.button === "turret_exit"), row = allKeys.find((x) => x.k.kind === "action-row"), zone = KEY_KINDS["action-row"](row.k, row.ctx).zones[3];
+  assert.deepEqual(key.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.x, x.k.y]), [["mobile", "Ship", 2, 1]], "sur Tablette, dans le cadre");
+  const alone = KEY_KINDS.trigger(key[0].k, key[0].ctx); assert.ok(!alone.danger && !alone.slide);
+  for (const [where, r, svg, title] of [["mobile", alone, alone.svg, alone.title], ["tablette", zone, zone.node, zone.node.title]]) {
+    assert.equal(r.press().button, "turret_exit", where); assert.equal(r.long().button, "sdk:v_emergency_exit", where);
+    assert.equal(svg.one("dk-name").textContent, "EXIT", where); assert.equal(svg.one("dk-sub").textContent, "LONG : FORCE", where);
+    assert.equal(svg.all("dk-long-ring").length, 1, where + " : contour de l'appui long"); assert.equal(svg.all("dk-glyph").length, 0, where + " : son icône, pas un rond");
+    assert.equal(title, "EXIT (appui long : v_emergency_exit)", where);
   }
+  for (const { k, ctx } of [key[0], row]) for (const op of ["TURRET", "COMBAT", "FLIGHT", ""]) for (const seat of ["gunner", "pilot"]) for (const off of [false, true]) assert.equal(page.DeckCore.keyShown(k, op, seat, ctx.page, off), true, [ctx.model.id, op, seat, off].join(", "));
 });
 
 test("liste des armes (Tablette) : lignes par modèle, armes coupées, aucune, rien reçu ; seule la ligne qui change est refaite", () => {
@@ -743,11 +746,11 @@ test("grande touche en photo : ce qui se presse sans interrupteur ; ce qui se li
   for (const kind of ["trigger", "group", "folder"]) assert.match(made(kind).className, /\bcap\b/, kind);
   for (const kind of ["gauge", "action-row", "power-circuit", "switch-row", "mode-tabs"]) assert.doesNotMatch(made(kind).className, /\bcap\b/, kind);
   const zones = (kind) => { const { k, ctx } = first(kind); return KEY_KINDS[kind](k, ctx).svg.all("dk-key").map((b) => b.className); };
-  assert.deepEqual(zones("action-row"), ["dk-key cap", "dk-key cap", "dk-key cap"]); assert.deepEqual(zones("power-circuit"), ["dk-key"]);
+  assert.deepEqual(zones("action-row"), ["dk-key cap", "dk-key cap", "dk-key cap", "dk-key cap"]); assert.deepEqual(zones("power-circuit"), ["dk-key"]);
 });
 
 test("ATC : appui court ATC, appui long ATC CARGO, écrit sur la touche, même sans énergie", () => {
-  const all = allKeys.filter((x) => x.k.long_action);
+  const all = allKeys.filter((x) => x.k.long_action && x.k.button !== "turret_exit");
   assert.deepEqual(all.map((x) => x.ctx.model.id + " " + x.ctx.page.name), ["tablette Flight", "mobile Flight", "mobile Settings"], "plus sur À PIED");
   for (const { k, ctx } of all) {
     const r = KEY_KINDS[k.kind](k, ctx);

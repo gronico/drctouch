@@ -294,6 +294,7 @@ var previousDefaults = map[string][]string{
 		"5c6effc8f99c5e7f62bd921f8dfa1c84a642fe0e4f5e2a657311924a55a30246", // develop deb87a1 (SURFACES devient ATMO)
 		"102fccebefc9d9ad401cfbc672a6073f2a9d58234d0170161e5e7d0fc96cd354", // develop 79e4c6f (PRÉCISION et RÉGUL échangés)
 		"09049d1922698e4608442a56a251e07fd3a1665fae2f246b8dd80c1d1f92a6a0", // develop bb2fbbd (BORD sans EXIT)
+		"5f7ac0ec7aed38ec642a2006140caed498e130e1b669a64f56aa78c359e1383b", // develop d410a43 (EXIT hors du cadre des tourelles, sans appui long)
 	},
 }
 

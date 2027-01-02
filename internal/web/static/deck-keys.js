@@ -190,10 +190,17 @@ const heads = new HeadsCore.Heads();
 function countLevel(button) { const level = energy.press(button), head = heads.press(button); if (level || head) render(); }
 
 // Seconde action d'une touche, sous son nom : toujours en entier, quitte à être plus petite.
-function note(svg, y, text) {
-  const t = svText(svg, 36, y, 9, "dk-sub dk-other");
+function note(svg, y, text, x = 36) {
+  const t = svText(svg, x, y, 9, "dk-sub dk-other");
   t.min = 6;
   fitText(t, text, 9, CAP_ROOM);
+}
+// Autre action d'une touche, par un appui long (« long_action ») : son nom en bas, et le contour qui se remplit. rend { long, title }.
+function otherAction(svg, k, label, width = 72) {
+  const other = actionLabel(k.long_action);
+  note(svg, width === 72 ? 62 : 62.5, "LONG : " + (k.long_label || other), width / 2);
+  sv("rect", { x: 2, y: 2, width: width - 4, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
+  return { title: `${label} (appui long : ${other})`, long: () => ({ button: sdkButton(k.long_action) }) };
 }
 // Ce qui reste d'une contre-mesure (« left » : decoy ou noise), sous le nom de LEURRE et BRUIT : un tiret sans donnée ; à zéro, une
 // plaque rouge derrière, pour se lire sur toutes les photos de touche.
@@ -275,12 +282,7 @@ const KEY_KINDS = {
       note(svg, 62, "SLIDE");
       return { cap: true, svg: frame, title: `${label} (glisser vers le haut : +, vers le bas : −)`, danger, press: null, slide: slideState(frame, k.slide, ""), update() {} };
     }
-    if (k.long_action) {
-      const other = actionLabel(k.long_action);
-      note(svg, 62, "LONG : " + (k.long_label || other));
-      sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
-      return { cap: true, svg: frame, title: `${label} (appui long : ${other})`, danger, press: () => ({ button: sdkButton(name) }), long: () => ({ button: sdkButton(k.long_action) }), update() {} };
-    }
+    if (k.long_action) return { cap: true, svg: frame, danger, press: () => ({ button: k.button || sdkButton(name) }), update() {}, ...otherAction(svg, k, label) };
     return { cap: true, svg: frame, title: label, danger, sign, press: () => ({ button: k.button || sdkButton(name) }), update: k.left ? leftState(svg, 36, 62, k.left) : () => {}, ...(k.long ? longState(frame, label, k.long) : {}) };
   },
 
@@ -802,15 +804,15 @@ const KEY_KINDS = {
     const f = k.field && (fieldOf(k.field) || {}), name = f ? f.toggle : k.button ? "" : k.game_action || k.slide.up, label = k.label || (f ? f.label : actionLabel(name));
     const svg = capFrame(f ? "dk-toggle" : "dk-trigger", 78), { danger, sign, held } = keyDanger(name, k.button), sub = k.slide ? "SLIDE" : held ? "MAINTENIR" : "";
     const glyph = f ? DeckCore.toggleGlyph(f, deck.data.actions) : k.button ? DeckCore.iconHref(k.glyph) : DeckCore.actionGlyph(deck.data.actions, name);
-    const top = f ? 4 : sub || k.left ? 7 : 11, side = f ? 26 : 30; // la place de l'icône, d'après ce qui est écrit sous le nom
+    const two = sub || k.left || k.long_action, top = f ? 4 : two ? 7 : 11, side = f ? 26 : 30; // la place de l'icône, d'après ce qui est écrit sous le nom
     if (glyph) svIcon(svg, glyph, 39 - side / 2, top, side, f ? "dk-toggle-icon" : "");
     else { sv("circle", { cx: 39, cy: top + side / 2, r: 12, class: "dk-glyph" }, svg); sv("circle", { cx: 39, cy: top + side / 2, r: 4, class: "dk-glyph-dot" }, svg); }
     const text = (y, size, cls, t, room) => { const n = svText(svg, 39, y, size, cls); fitText(n, t, size, room); return n; };
-    text(f ? 42.5 : sub || k.left ? 50.5 : 57, 13, "dk-name", label, CAP_ROOM);
+    text(f ? 42.5 : two ? 50.5 : 57, 13, "dk-name", label, CAP_ROOM);
     if (sub) text(62.5, 9.5, "dk-sub", sub, CAP_ROOM);
     if (!f) {
       const title = label + (k.slide ? " (glisser vers le haut : +, vers le bas : −)" : "");
-      return { cap: true, svg, title, danger, sign, press: k.slide ? null : () => ({ button: k.button || sdkButton(name) }), slide: k.slide && slideState(svg, k.slide, "", { transform: "translate(3 0)" }), update: k.left ? leftState(svg, 39, 62.5, k.left) : () => {} };
+      return { cap: true, svg, title, danger, sign, press: k.slide ? null : () => ({ button: k.button || sdkButton(name) }), slide: k.slide && slideState(svg, k.slide, "", { transform: "translate(3 0)" }), update: k.left ? leftState(svg, 39, 62.5, k.left) : () => {}, ...(k.long_action ? otherAction(svg, k, label, 78) : {}) };
     }
     sv("rect", { x: 14, y: 48.5, width: 50, height: 16.5, rx: 3, class: "dk-lamp-box" }, svg);
     const st = svText(svg, 39, 61.2, 13, "dk-state");
@@ -1028,11 +1030,11 @@ const KEY_KINDS = {
   "action-row"(k, ctx) {
     const box = el("div", "dk-actions");
     box.style.setProperty("--n", k.actions.length);
-    const zones = k.actions.map((game_action) => {
-      const r = KEY_KINDS["mode-key"]({ kind: "trigger", game_action }, ctx), node = el("button", "dk-key cap");
+    const zones = k.actions.map((a) => { // une action du jeu, ou une touche « trigger » (EXIT : son bouton et son appui long)
+      const r = KEY_KINDS["mode-key"]({ kind: "trigger", ...(typeof a === "string" ? { game_action: a } : a) }, ctx), node = el("button", "dk-key cap");
       node.append(r.svg);
       node.title = r.title; setAttr(node, "aria-label", r.title);
-      return { node, press: r.press };
+      return { node, press: r.press, long: r.long };
     });
     box.append(...zones.map((z) => z.node));
     return { svg: box, title: zones.map((z) => z.node.title).join(", "), zones, update() {} };

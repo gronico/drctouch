@@ -79,7 +79,7 @@ type deckKey struct {
 	Also                []string
 	W, H                int                      // largeur et hauteur en cases ; 0 : une
 	Fields              []string                 // bloc de voyants, Circuit, rangée d'interrupteurs
-	Actions             []string                 // bloc d'actions (tourelles)
+	Actions             []deckAction             // bloc d'actions (tourelles)
 	Levels              []map[string]string      // Circuit : boutons d'actions.json qui règlent le niveau de chaque système
 	Raise               []string                 // écran des boucliers : le bouton qui renforce chaque face
 	Reset               string                   // Circuit, écran des boucliers : le bouton qui remet tout à égalité
@@ -88,6 +88,35 @@ type deckKey struct {
 	Settings            map[string]any
 	Keys                []deckKey            // bloc MODE OP : ses touches sans mode (la visée), x compté dans le bloc
 	Modes               map[string][]deckKey // bloc MODE OP : ses touches, par mode opérateur
+}
+
+// deckAction : une touche d'un bloc d'actions, une action du jeu ou une touche trigger entière (EXIT).
+type deckAction struct {
+	Name string
+	Key  *deckKey
+}
+
+func (a *deckAction) UnmarshalJSON(b []byte) error {
+	if b[0] == '"' {
+		return json.Unmarshal(b, &a.Name)
+	}
+	a.Key = &deckKey{Kind: "trigger"}
+	return json.Unmarshal(b, a.Key)
+}
+
+func (a deckAction) id() string {
+	if a.Key != nil {
+		return a.Key.id()
+	}
+	return a.Name
+}
+
+func (k deckKey) actionIDs() []string {
+	out := []string{}
+	for _, a := range k.Actions {
+		out = append(out, a.id())
+	}
+	return out
 }
 
 func (k deckKey) id() string {
@@ -259,9 +288,16 @@ func TestDeckProfiles(t *testing.T) {
 				if k.Kind == "trigger" && k.Slide == nil && k.Button == "" && !official[k.GameAction] {
 					t.Errorf("%s %s : action %q absente de la liste officielle", where, at, k.GameAction)
 				}
+				if k.LongAction != "" && !official[k.LongAction] {
+					t.Errorf("%s %s : appui long %q absent de la liste officielle", where, at, k.LongAction)
+				}
 				for _, a := range k.Actions {
-					if !official[a] {
-						t.Errorf("%s %s : action %q absente de la liste officielle", where, at, a)
+					if b := a.Key; b != nil {
+						if b.Kind != "trigger" || buttons[b.Button] == nil || b.GameAction != "" || b.Label == "" || b.Glyph == "" || b.LongAction != "" && !official[b.LongAction] {
+							t.Errorf("%s %s : %+v, un bouton d'actions.json avec son nom et son icône attendu", where, at, *b)
+						}
+					} else if !official[a.Name] {
+						t.Errorf("%s %s : action %q absente de la liste officielle", where, at, a.Name)
 					}
 				}
 				for _, f := range append(append(slices.Clone(k.Fields), k.gauges()...), k.Field) {
@@ -400,7 +436,7 @@ func TestDeckMobile(t *testing.T) {
 					continue
 				}
 				if k.Kind == "action-row" {
-					for _, part := range k.Actions {
+					for _, part := range k.actionIDs() {
 						keys[m.ID][part] = true
 					}
 					continue
@@ -550,8 +586,8 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 					}
 				}
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 12 || len(places) != 12 || slices.Contains(where["g_current"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 12 attendues sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 11 || len(places) != 11 || slices.Contains(where["g_current"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 11 attendues sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
 			}
 		}
 	}
@@ -751,10 +787,39 @@ func TestDeckMissileKeys(t *testing.T) {
 					t.Errorf("%s/%s : %+v", m.ID, p.Name, k)
 				}
 			}
-			if attendu := map[string]int{"Ship": 7}[p.Name]; n != attendu {
+			if attendu := map[string]int{"tablette/Ship": 6, "mobile/Ship": 7}[m.ID+"/"+p.Name]; n != attendu { // EXIT : sur Tablette, dans le cadre des tourelles (TestDeckTurretExit)
 				t.Errorf("%s/%s : %d touches d'actions.json, attendu %d", m.ID, p.Name, n, attendu)
 			}
 		}
+	}
+}
+
+// EXIT : sur Tablette la dernière touche du cadre des tourelles, sur Mobile à côté d'elles ; un appui long force la sortie, comme SORTIE.
+func TestDeckTurretExit(t *testing.T) {
+	got := []string{}
+	for _, m := range loadDeck(t).Decks {
+		for _, p := range m.Pages {
+			for _, k := range p.all() {
+				exits := []deckKey{k}
+				for _, a := range k.Actions {
+					if a.Key != nil {
+						exits = append(exits, *a.Key)
+					}
+				}
+				for _, e := range exits {
+					if e.Button != "turret_exit" {
+						continue
+					}
+					got = append(got, m.ID+" "+p.Name+" "+k.Kind)
+					if e.Label != "EXIT" || e.LongAction != "v_emergency_exit" || e.LongLabel != "FORCE" || e.Long+e.Hold != "" {
+						t.Errorf("%s/%s : %+v", m.ID, p.Name, e)
+					}
+				}
+			}
+		}
+	}
+	if !slices.Equal(got, []string{"tablette Ship action-row", "mobile Ship trigger"}) {
+		t.Errorf("EXIT : %q", got)
 	}
 }
 
@@ -793,12 +858,12 @@ func TestDeckBascules(t *testing.T) {
 	}
 }
 
-// BORD de la Tablette : le contrôle de vol en une rangée de huit interrupteurs à bascule, trois autres au-dessus (RAVITAIL n'est plus qu'un onglet du bloc MODE OP) et les tourelles en un
+// BORD de la Tablette : le contrôle de vol en une rangée de huit interrupteurs à bascule, trois autres au-dessus (RAVITAIL n'est plus qu'un onglet du bloc MODE OP) et les tourelles, avec EXIT, en un
 // bloc, plus en touches séparées. Mobile garde les siennes.
 func TestDeckSwitchRow(t *testing.T) {
 	want := map[string]string{
 		"switch-row 0,2 5": "gear vtol transformation lights light_amp", // PILOTE
-		"action-row 0,3 3": "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3",
+		"action-row 0,3 4": "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 turret_exit",
 		"switch-row 4,3 3": "ifcs_coupled v_flight_advanced_hud_toggle ifcs_cruise",
 		"switch-row 0,4 9": "ifcs_g_safe ifcs_esp ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 	}
@@ -816,7 +881,7 @@ func TestDeckSwitchRow(t *testing.T) {
 				if m.ID != "tablette" || p.Name != "Ship" && (p.Name != "Flight" || k.Y != 2) {
 					t.Errorf("%s/%s : bloc %+v", m.ID, p.Name, k)
 				}
-				got[fmt.Sprintf("%s %d,%d %d", k.Kind, k.X, k.Y, k.W)] = strings.Join(append(k.Fields, k.Actions...), " ")
+				got[fmt.Sprintf("%s %d,%d %d", k.Kind, k.X, k.Y, k.W)] = strings.Join(append(k.Fields, k.actionIDs()...), " ")
 				for _, f := range k.Fields {
 					if d.Fields[f].Toggle == "" && d.Fields[f].Cycle == nil && f != "v_flight_advanced_hud_toggle" { // celle-là : DeckCore.ACTION_STATE
 						t.Errorf("rangée : %s sans bascule", f)
@@ -1406,7 +1471,7 @@ func TestDoorLocksRemoved(t *testing.T) {
 			}
 		}
 		for place, id := range map[string]map[string]string{
-			"tablette": {"Ship 3,3": "turret_exit", "Ship 5,2": "v_toggle_docking_request", "Ship 4,2": "v_target_hail", "Ship 8,0": "v_emergency_exit", "Ship 6,2": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 7,1": "v_toggle_all_portlocks", "Flight 8,1": "doors_open"},
+			"tablette": {"Ship 3,3": "", "Ship 5,2": "v_toggle_docking_request", "Ship 4,2": "v_target_hail", "Ship 8,0": "v_emergency_exit", "Ship 6,2": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 7,1": "v_toggle_all_portlocks", "Flight 8,1": "doors_open"},
 			"mobile":   {"Ship 0,3": "pwr_weapons", "Ship 1,3": "pwr_engines", "Ship 2,3": "pwr_shields", "Ship 3,3": "Settings", "Ship 7,3": "v_toggle_docking_request", "Ship 8,3": "v_target_hail", "Settings 3,1": "", "Settings 4,1": "", "Ship 1,1": "doors_open", "Ship 2,1": "turret_exit", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
 		}[m.ID] {
 			if at[place] != id {

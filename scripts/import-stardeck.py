@@ -213,8 +213,9 @@ FOOT_DROPPED = {"pilot", "mission", "locomotion", "crew_role", "uec", "status", 
                 "v_target_hail", "v_toggle_docking_request", "foip_pushtotalk", "foip_pushtotalk_proximity"}
 
 # EXIT, ajoutée par DRCTouch à côté des tourelles : le jeu n'a pas d'action native pour en sortir, la touche nomme un bouton d'actions.json.
-# Sur la Tablette, ship_blocks la pose.
-TURRET_EXIT = {"kind": "trigger", "button": "turret_exit", "label": "EXIT", "glyph": "4-seat/v_emergency_exit__marker_icon_area_entrance_exit.svg"}
+# Un appui long force la sortie, comme SORTIE. Sur la Tablette, ship_blocks la met dans le cadre des tourelles.
+TURRET_EXIT = {"kind": "trigger", "button": "turret_exit", "label": "EXIT", "glyph": "4-seat/v_emergency_exit__marker_icon_area_entrance_exit.svg",
+               "long_action": "v_emergency_exit", "long_label": "FORCE"}
 
 # Touches de Mobile que le modèle de la Tablette n'a pas encore quand build_mobile le lit.
 MOBILE_EXTRA = [
@@ -749,7 +750,8 @@ def ship_blocks(decks: list) -> None:
     circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "h": 2, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[:0:-1],  # ARMES d'abord
                "levels": [{s: f"{n}_{s}" for s in ("up", "down", "max", "min")} for n in ("weapons", "engines", "shields")], "reset": "power_reset"}
     ship["keys"] = [tabs, circuit, rack, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4] + third + switches)]
-    ship["keys"] += [{"x": 0, "y": 2, "kind": "action-row", "w": 3, "actions": ids[:3]}, {"x": 3, "y": 2, **TURRET_EXIT}, {"x": 4, "y": 2, "kind": "switch-row", "w": 3, "fields": ids[4:]},
+    leave = {n: v for n, v in TURRET_EXIT.items() if n != "kind"}
+    ship["keys"] += [{"x": 0, "y": 2, "kind": "action-row", "w": 4, "actions": [*ids[:3], leave]}, {"x": 4, "y": 2, "kind": "switch-row", "w": 3, "fields": ids[4:]},
                      {"x": 0, "y": 3, "kind": "switch-row", "w": 9, "fields": [k["field"] for k in switches]}]
     ship["columns"] = 9  # la neuvième : SORTIE et AUTODESTR (SHIP_EDGE)
     for k in ship["keys"]:
