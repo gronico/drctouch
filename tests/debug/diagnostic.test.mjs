@@ -30,6 +30,7 @@ const place = { saved: null };
 const DECK_PAGE = { id: "deck", title: "Deck" }, SON_PAGE = { id: "son", title: "Son" }, DECK_APP_PAGES = ["diag"];
 const makeSonPage = () => ({ widgets: [makeWidget({ type: "value", path: "vehicle.speed" })], paths: ["vehicle.speed"] }); // une carte de décor
 const localStorage = { getItem: () => place.saved, setItem(_, v) { place.saved = v; } };
+${nav.match(/^const DIAG_KEY = .*\nconst diagShown = .*$/m)[0]}
 const makePanels = () => null, everywhere = () => [], markTabs = () => {}, revealTab = () => {};
 ${["tabs", "pickPage", "showPage"].map(fn).join("")}
 return { place, tabs, pickPage, showPage };

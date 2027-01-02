@@ -109,14 +109,16 @@ const stateWord = (f, s) => ({ on: "ON", off: "OFF", deploying: "DÉPLOIE", retr
 // mot posés dessus. cx : son milieu, y : son haut, scale : taille de son cadre de 100 × 84 ; rend set(état, mot). redraw : refait dans un autre thème (deckSkinChanged).
 function bascule(parent, glyph, cx, y, scale) {
   const g = sv("g", { class: "dk-bascule", transform: `translate(${cx - 50 * scale} ${y}) scale(${scale})` }, parent);
-  let last = null;
+  let last = null, layers = [];
   const draw = onChange((key) => {
-    const [maker, state, text] = key.split("|");
-    g.replaceChildren(...BasculeCore.layers(maker, state).map((layer) => switchLayer(layer, glyph, text)));
+    const [maker, state] = key.split("|");
+    layers = BasculeCore.layers(maker, state).map((layer) => switchLayer(layer, glyph));
+    g.replaceChildren(...layers.map((l) => l.node));
   });
-  g.redraw = () => { const maker = switchMaker(); loadSwitches(maker); if (last) draw(maker + "|" + last); };
+  // Le mot à part : un compte à rebours (KEEP ALIVE) ne recharge pas l'image à chaque seconde.
+  g.redraw = () => { const maker = switchMaker(); loadSwitches(maker); if (last) { draw(maker + "|" + last.state); for (const l of layers) l.write(last.text); } };
   g.redraw();
-  return (state, text) => { last = state + "|" + text; g.dataset.state = state; g.redraw(); };
+  return (state, text) => { last = { state, text }; g.dataset.state = state; g.redraw(); };
 }
 // Marque du thème affiché ; DRC sans marque.
 const switchMaker = () => (typeof theme !== "undefined" && (SkinCore.THEMES.find((x) => x.id === theme.shown) || {}).code) || "DRC";
@@ -126,7 +128,7 @@ function loadSwitches(maker) {
   if (switchImages.maker === maker || typeof Image === "undefined") return;
   switchImages = { maker, list: [...BasculeCore.images(maker), ...BasculeCore.caps(maker)].map((src) => Object.assign(new Image(), { src })) };
 }
-function switchLayer({ image, lit, icon, word }, glyph, text) {
+function switchLayer({ image, lit, icon, word }, glyph) {
   const g = sv("g", { class: lit ? "dk-brand dk-lit" : "dk-brand" }), scale = (deckLook() || {}).scale || 1;
   sv("image", { href: image, width: 100, height: 84 }, g);
   const ink = glyph ? svIcon(g, glyph, icon.x - icon.size / 2, icon.y - icon.size / 2, icon.size, "").lastChild : sv("circle", { cx: icon.x, cy: icon.y, r: icon.size / 5 }, g);
@@ -135,9 +137,11 @@ function switchLayer({ image, lit, icon, word }, glyph, text) {
   t.wide = true; t.min = 7;
   t.style.fill = word.ink; t.style.fontWeight = word.weight;
   if (icon.opacity < 1) { setAttr(ink, "opacity", icon.opacity); setAttr(t, "opacity", word.opacity); }
-  fitText(t, text, word.size / scale, word.width); // word.size : la taille voulue dans la police du thème
-  setAttr(t, "y", (word.y + Number(t.getAttribute("font-size")) * 0.35).toFixed(1)); // y : milieu des capitales
-  return g;
+  const write = onChange((text) => {
+    fitText(t, text, word.size / scale, word.width); // word.size : la taille voulue dans la police du thème
+    setAttr(t, "y", (word.y + Number(t.getAttribute("font-size")) * 0.35).toFixed(1)); // y : milieu des capitales
+  });
+  return { node: g, write };
 }
 // Mot d'un interrupteur : en mouvement, celui de la position demandée.
 const switchWord = (f, s) => (s === "unknown" ? "- - -" : stateWord(f, { deploying: "on", retracting: "off" }[s] || s));
@@ -571,24 +575,29 @@ const KEY_KINDS = {
     return { svg: box, title: "Émotes", zones, update() { for (const z of zones) setAttr(z.node, "aria-pressed", deck.group === z.name); } };
   },
 
-  // Keep Alive (DIVERS) : l'automatisme du PC, sur un interrupteur à la marque du thème, avec le temps qui reste avant le prochain geste.
+  // Keep Alive (DIVERS) : l'automatisme du PC, sur un interrupteur à la marque du thème. Allumé, le voyant montre le temps qui reste avant le
+  // prochain geste, et ON pendant le geste ; un refus cerne la touche d'orange.
   keepalive() {
     const svg = keyFrame(""), title = "Keep Alive : lampe ou accroupi, au hasard, toutes les 2 à 3 minutes";
-    setAttr(svg, "viewBox", `0 0 ${WIDE_SWITCH} 72`);
-    const set = bascule(svg, DeckCore.iconHref("4-seat/v_light_amplification__icon_eye.svg"), 104.3, 2.1, 0.807);
-    const text = (y, size, cls) => { const t = svText(svg, 33, y, size, cls); t.wide = true; return t; };
-    const name = text(24, 12, "dk-wide-name"), note = text(41, 9.5, "dk-sub"), time = text(60, 18, "dk-energy");
-    note.min = 6.5; // « prochain geste » en entier, sans toucher l'interrupteur
-    fitText(name, "KEEP ALIVE", 12, 54);
+    const set = basculeKey(svg, "KEEP ALIVE", DeckCore.iconHref("4-seat/v_light_amplification__icon_eye.svg"));
     return { svg, title, press: () => ({ local: () => toggleMode("keepalive") }), update() {
       const st = app.modes.keepalive || {}, key = svg.parentNode, { text: last, bad } = modeResult(st), left = st.on ? modeLeft(st) : 0;
-      set(st.on ? "on" : "off", st.on ? "ON" : "OFF");
-      fitText(note, !st.on ? "arrêté" : !left ? "geste en cours" : st.retry ? "nouvel essai" : "prochain geste", 9.5, 57);
-      fitText(time, left ? DeckCore.duration(left) : "", 18, 56); // relu deux fois par seconde (keyRunsOnClock)
+      set(st.on ? "on" : "off", left ? DeckCore.duration(left) : st.on ? "ON" : "OFF"); // relu deux fois par seconde (keyRunsOnClock)
       svg.dataset.level = st.on && bad ? "warning" : "";
       if (key) { setAttr(key, "aria-pressed", !!st.on); setAttr(key, "title", title + (st.on && last ? ". Dernier geste : " + [GESTURE_FR[st.gesture], last].filter(Boolean).join(", ") : "")); }
     } };
   },
+  // DEBUG (DIVERS) : montre ou cache l'onglet Diagnostic de cet appareil (nav.js).
+  debug() {
+    const svg = keyFrame(""), set = basculeKey(svg, "DEBUG", DeckCore.iconHref("8-other/derived_pulse.svg"));
+    return { svg, title: "Montre ou cache l'onglet Diagnostic, sur cet appareil", press: () => ({ local: () => showDiag(!diagShown()) }), update() {
+      const on = diagShown(), key = svg.parentNode;
+      set(on ? "on" : "off", on ? "ON" : "OFF");
+      if (key) setAttr(key, "aria-pressed", on);
+    } };
+  },
+  // Réglages des alertes de l'appareil (DIVERS) : ALERTE, VOIX et ESSAYER (alerts.js).
+  "alert-row": () => makeAlertRow(),
 
   back(k, ctx) {
     const svg = capFrame("dk-folder dk-back");

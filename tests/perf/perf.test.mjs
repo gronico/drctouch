@@ -66,7 +66,7 @@ test("phrase d'aide : seulement si le jeu envoie des trames sans ces mesures", (
 });
 
 test("carte de DIVERS : dessinée, mise à jour sans rien réécrire pour les mêmes valeurs, mémoire reçue à part", () => {
-  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], { device: {}, buttons: {} }, `card: (() => { const makeAlertSettings = () => null;\n${source}\nreturn DECK_CARDS.perf(); })()`);
+  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], { device: {}, buttons: {} }, `card: (() => { ${source}\nreturn DECK_CARDS.perf(); })()`);
   const w = p.card, row = (name) => w.node.all("grp-row").find((r) => r.one("grp-name").textContent === name);
   assert.deepEqual([...w.paths].sort(), ["game.debug", "header.game_time_unix_ms"], "chemins demandés au PC");
   for (const p of w.paths) assert.ok(w.needs.some((n) => p === n || p.startsWith(n + ".")), p + " redessine la carte");
@@ -121,7 +121,7 @@ test("échelle : elle grandit avec la courbe, sans dépasser le cadre", () => {
 });
 
 test("carte des courbes : dessinée sans rien reçu, puis seulement à chaque nouveau point", () => {
-  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], { device: {}, buttons: {} }, `card: (() => { const makeAlertSettings = () => null;\n${source}\nreturn DECK_CARDS.courbes(); })()`);
+  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], { device: {}, buttons: {} }, `card: (() => { ${source}\nreturn DECK_CARDS.courbes(); })()`);
   const w = p.card, values = () => w.node.all("curve-val").map((n) => n.textContent), server = (level) => w.node.all("curve")[0].all("curve-line").find((n) => n.getAttribute("class") === "curve-line " + level).getAttribute("d");
   w.update();
   assert.equal(w.node.all("curve").length, 4); assert.deepEqual(values(), ["—", "—", "—", "—"]);

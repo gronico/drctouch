@@ -176,11 +176,11 @@ test("casque : rien à dire dans un air respirable ou inconnu, ou mort", () => {
 function open(saved = {}) {
   const spoken = [];
   // Décor : l'interrupteur à la marque du thème, dessiné par deck-keys.js, dit ici son nom, son état et son mot.
-  const p = runPage(["deck-core.js", "deck-svg.js", "casque-core.js", "alerts-core.js", "alerts.js"], { device: {}, buttons: { decoy: {}, noise: {}, "sdk:toggleEquipHelmet": {} } }, `alerts, casque, makeAlertSettings, speech(list) {
-    globalThis.keyFrame = () => el("b"); globalThis.basculeKey = (svg, label, icon) => { if (!icon) throw new Error(label + " : sans icône"); return (state, word) => setText(svg, label + " " + state + " " + word); };
+  const p = runPage(["deck-core.js", "deck-svg.js", "casque-core.js", "alerts-core.js", "alerts.js"], { device: {}, buttons: { decoy: {}, noise: {}, "sdk:toggleEquipHelmet": {} } }, `alerts, casque, makeAlertRow, speech(list) {
+    globalThis.keyFrame = () => el("b"); globalThis.capFrame = () => el("i"); globalThis.CAP_ROOM = 60; globalThis.basculeKey = (svg, label, icon) => { if (!icon) throw new Error(label + " : sans icône"); return (state, word) => setText(svg, label + " " + state + " " + word); };
     globalThis.SpeechSynthesisUtterance = function (text) { this.text = text; };
     globalThis.speechSynthesis = { speaking: false, getVoices: () => [{ lang: "en-US" }, { lang: "fr-FR" }], speak: (u) => list.push(u), cancel() {} };
-  }`);
+  }, mute() { delete globalThis.speechSynthesis; }`);
   p.speech(spoken);
   Object.assign(p.alerts, saved);
   const red = p.document.querySelector("#alert"), panel = p.document.querySelector("#alert-panel"), under = { at: red };
@@ -273,27 +273,38 @@ test("collision, coque, boucliers : ni bouton, ni voile", () => {
   assert.equal(p.text(), "COQUE CRITIQUE"); assert.equal(p.red.classList.contains("touch"), false); assert.deepEqual(p.names(), []);
 });
 
-test("essai : les boutons se montrent mais n'envoient rien, un toucher le ferme ; ÉCRAN ROUGE coupé : rien du tout", () => {
+test("essai : les boutons se montrent mais n'envoient rien, un toucher le ferme ; ALERTE coupée : rien du tout", () => {
   const p = open(); p.alerts.tryUntil = Date.now() + 4000; p.show({});
   assert.equal(p.names().length, 2); for (const k of p.keys()) p.press(k);
   assert.deepEqual(p.pressed(), []); p.touch(); assert.equal(p.red.hidden, true);
   const dark = open({ screen: false }); dark.alerts.tryUntil = Date.now() + 4000; dark.show(MISSILE); assert.equal(dark.red.hidden, true); assert.deepEqual(dark.names(), []);
 });
 
-test("réglages : deux interrupteurs à bascule nommés, à droite du texte, et bouton Essayer", () => {
-  const p = open(), card = p.makeAlertSettings();
-  card.update();
-  assert.deepEqual(card.node.childNodes.map((n) => n.className), ["alert-text", "alert-row"]);
-  const [screen, voice, tryIt] = card.node.one("alert-row").childNodes, seen = (b) => [b.getAttribute("aria-label"), b.getAttribute("aria-pressed"), b.childNodes[0].textContent];
-  assert.ok(card.node instanceof Node);
-  assert.deepEqual([screen, voice].map(seen), [["ÉCRAN ROUGE", "true", "ÉCRAN ROUGE on ON"], ["VOIX", "true", "VOIX on ON"]]);
-  assert.equal(tryIt.textContent, "ESSAYER"); assert.ok(tryIt.one("pp-ico").innerHTML, "icône de lecture");
+test("réglages (bloc de DIVERS) : ALERTE, VOIX et ESSAYER", () => {
+  const p = open(), row = p.makeAlertRow();
+  row.update();
+  const [screen, voice, last] = row.svg.childNodes, tryIt = last.childNodes[0], seen = (b) => [b.getAttribute("aria-label"), b.getAttribute("aria-pressed"), b.childNodes[0].textContent];
+  assert.equal(row.svg.childNodes.length, 3);
+  assert.ok(row.svg instanceof Node);
+  assert.deepEqual([screen, voice].map(seen), [["ALERTE", "true", "ALERTE on ON"], ["VOIX", "true", "VOIX on ON"]]);
+  assert.equal(tryIt.textContent, "ESSAYER"); assert.ok(tryIt.one("dk-icon-ink"), "icône de lecture");
   voice.fire("click");
-  card.update();
+  row.update();
   assert.equal(p.alerts.voice, false);
-  assert.deepEqual([screen, voice].map(seen), [["ÉCRAN ROUGE", "true", "ÉCRAN ROUGE on ON"], ["VOIX", "false", "VOIX off OFF"]]);
+  assert.deepEqual([screen, voice].map(seen), [["ALERTE", "true", "ALERTE on ON"], ["VOIX", "false", "VOIX off OFF"]]);
   tryIt.fire("click");
   p.show({});
   assert.equal(p.text(), "MISSILE");
   assert.equal(p.spoken.length, 1);
+});
+
+test("réglages : navigateur qui ne sait pas parler, VOIX est grisée et ALERTE marche", () => {
+  const p = open();
+  p.mute();
+  const row = p.makeAlertRow(), [screen, voice] = row.svg.childNodes;
+  row.update();
+  assert.equal(voice.disabled, true); assert.equal(voice.childNodes[0].textContent, "VOIX unknown - - -"); assert.equal(voice.getAttribute("aria-pressed"), "false");
+  assert.match(voice.title, /ne sait pas parler/);
+  screen.fire("click"); row.update();
+  assert.equal(p.alerts.screen, false); assert.equal(screen.childNodes[0].textContent, "ALERTE off OFF");
 });

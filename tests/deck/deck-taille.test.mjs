@@ -141,7 +141,7 @@ test("choix du modèle : absent avec le deck.json livré, « Automatique » en t
   const page = (list, phone, model = "", at = "", group = "Signal") => run(["dom.js"], { DeckCore, LayoutCore, list, phone, model, at, group }, `
 const kept = { m: model }, localStorage = { setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } }, DECK_MODEL_KEY = "m", DECK_HEAD_H = ${HEAD};
 const calls = [], heads = [], app = { page: "deck" }, deck = { model, data: { decks: list }, page: at, shape: "", group };
-const DECK_CARDS = { perf: () => ({ node: el("div", "perf"), paths: ["game.debug"], update() {} }), alertes: () => ({ node: el("div", "alertes"), update() {} }), courbes: () => ({ node: el("div", "courbes"), update() {} }) };
+const DECK_CARDS = { perf: () => ({ node: el("div", "perf"), paths: ["game.debug"], update() {} }), courbes: () => ({ node: el("div", "courbes"), update() {} }) };
 const window = { matchMedia: () => ({ matches: true }), screen: phone ? { width: 390, height: 844 } : { width: 1180, height: 820 } }, viewSize = () => ({ w: window.screen.width, h: window.screen.height });
 ${read("deck.js").match(/^const deckPhone = [\s\S]*?^};/m)[0]}
 ${read("deck.js").match(/^const deckPortrait = .*$/m)[0]}
@@ -170,11 +170,11 @@ const made = makeDeckPage();
   const forced = page([...decks, plus], false, "mobile");
   assert.equal(forced.heads.join(), "mobile " + HEAD, "choix à la main respecté sur une tablette");
   assert.equal(forced.node.one("dk-model").childNodes.find((o) => o.selected).value, "mobile");
-  // DIVERS : ses trois cartes sous les touches, larges comme la grille ; le PC sait que cette page montre les performances.
+  // DIVERS : ses deux cartes sous les touches, larges comme la grille ; le PC sait que cette page montre les performances.
   for (const phone of [false, true]) {
     const misc = page(decks, phone, "", "Misc");
     assert.equal(misc.deck.page, "Misc");
-    assert.equal(misc.made.widgets.slice(1).map((w) => w.node.className).join(), "perf dk-below,alertes dk-below,courbes dk-below");
+    assert.equal(misc.made.widgets.slice(1).map((w) => w.node.className).join(), "perf dk-below,courbes dk-below");
     assert.equal(misc.made.widgets[1].node.style["--cols"], phone ? "3" : "9");
     assert.equal(misc.made.id, "divers"); assert.ok(misc.made.paths.includes("game.debug"));
     assert.equal(misc.deck.group, "", "groupe d'émotes refermé en quittant À PIED");

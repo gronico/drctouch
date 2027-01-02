@@ -108,7 +108,7 @@ MOBILE_PAGES = {
         "breathable . . headtrack_enabled headtrack_recenter_device foip_viewownplayer . . .",
     ],
     "Misc": [
-        "foip_cyclechannel hmd_toggle hmd_theater_mode_toggle hmd_recenter keepalive . . . v_emergency_exit",
+        "foip_cyclechannel hmd_toggle hmd_theater_mode_toggle alert-row . . keepalive hmd_recenter debug",
         ". . . . . . . . .",
         ". . . . . . . . .",
     ],
@@ -202,10 +202,10 @@ FOOT_FOLDERS = {"Signal", "Happy", "Hostile", "Mood"}  # leurs touches de dossie
 FOOT_TABS = {"kind": "group-tabs", "w": 9, "always_open": True}
 TABS_MOBILE = {"w": 3, "h": 2}  # sur Mobile : un bloc de deux sur deux, aucun groupe ouvert au départ
 FOOT_PAIRED = {"thirst", "intoxication", "ambient_radiation", "ext_temp", "pressure"}
-# DIVERS (Misc), page de DRCTouch ajoutée après À PIED : ses touches, prises à SOCIAL, KEEP ALIVE sur deux cases, et les cartes sous elles.
-MISC_ROWS = ["foip_cyclechannel hmd_toggle hmd_theater_mode_toggle hmd_recenter keepalive . . . v_emergency_exit"]
-MISC_CARDS = ["perf", "alertes", "courbes"]
-KEEPALIVE = {"kind": "keepalive", "w": 2}
+# DIVERS (Misc), page de DRCTouch ajoutée après À PIED : ses touches, prises à SOCIAL, KEEP ALIVE, le bloc des alertes et DEBUG (MISC_OWN), et les cartes sous elles.
+MISC_ROWS = ["foip_cyclechannel hmd_toggle hmd_theater_mode_toggle hmd_recenter keepalive alert-row . . debug"]
+MISC_CARDS = ["perf", "courbes"]
+MISC_OWN = {"keepalive": {"kind": "keepalive"}, "alert-row": {"kind": "alert-row", "w": 3}, "debug": {"kind": "debug"}}
 
 # Touches d'À PIED et de SOCIAL retirées : les bandeaux du haut et du bas les montrent déjà, PILOTE et BORD les ont, ou elles n'y
 # servent pas (PARLER et PARL PROX, encore dans Diagnostic).
@@ -244,6 +244,9 @@ VISOR_ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill
 <path d="M15 32Q32 13 49 32" stroke-width="4"/>
 <path d="M32 45L43 25" stroke-width="5"/>
 </svg>
+"""
+# Icône de DEBUG (DIVERS) : le tracé de l'onglet Diagnostic (PP_ICONS.diag, icons.js).
+DEBUG_ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff"><path d="M2 12h4l3-7 4 14 3-7h6v2h-4.7L13 23 9 9l-1.7 5H2z"/></svg>
 """
 ATMO_ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#fff">
 <path d="M29 2H35L38 18L51 26.5V34L38 32L41 37V44L35.5 45L34.5 38H29.5L28.5 45L23 44V37L26 32L13 34V26.5L26 18Z"/>
@@ -515,7 +518,7 @@ def merge_social(decks: list) -> None:
     def place(by: dict, rows: list) -> list:
         return [{"x": x, "y": y, **content(by[n])} for y, row in enumerate(rows) for x, n in enumerate(row.split()) if n != "."]
 
-    names = {n for row in FOOT_ROWS + MISC_ROWS for n in row.split()} - {".", "keepalive"} | FOOT_PAIRED | FOOT_FOLDERS
+    names = {n for row in FOOT_ROWS + MISC_ROWS for n in row.split()} - {".", *MISC_OWN} | FOOT_PAIRED | FOOT_FOLDERS
     label = json.loads(FR.read_text(encoding="utf-8"))["pages"]["Misc"]
     for d in decks:
         pages = {p["name"]: p for p in d["pages"]}
@@ -525,7 +528,7 @@ def merge_social(decks: list) -> None:
             raise SystemExit(f"{d['id']}/À PIED : touches à placer dans FOOT_ROWS : {set(by) - FOOT_DROPPED ^ names}")
         paired = [{"x": 0, "y": len(FOOT_ROWS), **content(by[n])} for n in sorted(FOOT_PAIRED)]  # retirées par group_gauges, après build_mobile
         foot["keys"] = place(by, FOOT_ROWS) + paired
-        misc = {"name": "Misc", "label": label, "columns": 9, "rows": 5, "keys": place(by | {"keepalive": KEEPALIVE}, MISC_ROWS), "cards": MISC_CARDS}
+        misc = {"name": "Misc", "label": label, "columns": 9, "rows": 5, "keys": place(by | MISC_OWN, MISC_ROWS), "cards": MISC_CARDS}
         foot["columns"], foot["rows"] = 9, 5
         d["pages"].insert(d["pages"].index(foot) + 1, misc)
         d["pages"].remove(social)
@@ -847,9 +850,10 @@ def build_mobile(decks: list) -> None:
 
 
 def derived_icons() -> None:
-    """Dessine l'icône d'ESSUIE (VISOR_ICON), celle d'ATMO (ATMO_ICON), celles de GRATTAGE, FRACTURE et DÉSINTÈGRE (SALVAGE_ICONS), et celles de MOINS et PLUS (MISSILE_SIGNS) à partir de celle des missiles, tout juste copiée."""
+    """Dessine l'icône d'ESSUIE (VISOR_ICON), celle d'ATMO (ATMO_ICON), celle de DEBUG (DEBUG_ICON), celles de GRATTAGE, FRACTURE et DÉSINTÈGRE (SALVAGE_ICONS), et celles de MOINS et PLUS (MISSILE_SIGNS) à partir de celle des missiles, tout juste copiée."""
     (ICONS / GLYPHS["visor_wipe"]).write_text(VISOR_ICON, encoding="utf-8", newline="\n")
     (ICONS / GLYPHS["v_ifcs_command_toggle"]).write_text(ATMO_ICON, encoding="utf-8", newline="\n")
+    (ICONS / "8-other/derived_pulse.svg").write_text(DEBUG_ICON, encoding="utf-8", newline="\n")
     for name, shapes in SALVAGE_ICONS.items():
         (ICONS / GLYPHS[name]).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#fff">{shapes}</svg>\n', encoding="utf-8", newline="\n")
     svg = (ICONS / MISSILE_ICON).read_text(encoding="utf-8")

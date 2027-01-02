@@ -152,31 +152,38 @@ function setAlertOption(key, name, on) {
   render();
 }
 
-// Carte de réglage, en bas de DIVERS : le texte, un interrupteur à la marque du thème pour l'écran et pour la voix, et l'essai.
-function makeAlertSettings() {
-  const node = el("div", "w span4");
-  node.dataset.type = "alertes";
-  const row = el("div", "alert-row"), about = el("div", "alert-text");
-  const toggle = (label, icon, key, name) => {
-    const b = el("button", "alert-switch"), svg = keyFrame(""), set = basculeKey(svg, label, DeckCore.iconHref(icon), false);
+// Bloc de réglage de DIVERS (touche « alert-row », deck-keys.js) : un interrupteur à la marque du thème pour l'écran et pour la voix, et
+// l'essai. Un clic, pas l'appui des autres touches : Safari ne laisse parler la page qu'après un vrai toucher.
+const PLAY = "M6 3.6v16.8a1 1 0 0 0 1.5.86l14-8.4a1 1 0 0 0 0-1.72l-14-8.4A1 1 0 0 0 6 3.6Z";
+function makeAlertRow() {
+  const box = el("div", "dk-switches");
+  box.style.setProperty("--n", 3);
+  const toggle = (label, icon, key, name, title, able = true) => {
+    const b = el("button", "dk-switch"), svg = keyFrame(""), set = basculeKey(svg, label, DeckCore.iconHref(icon));
     b.append(svg);
+    b.disabled = !able;
     setAttr(b, "aria-label", label);
+    setAttr(b, "title", title);
     b.addEventListener("click", () => setAlertOption(key, name, !alerts[name]));
-    row.append(b);
-    return () => { const on = alerts[name]; set(on ? "on" : "off", on ? "ON" : "OFF"); setAttr(b, "aria-pressed", on); };
+    box.append(b);
+    return () => { const on = able && alerts[name]; set(!able ? "unknown" : on ? "on" : "off", !able ? "- - -" : on ? "ON" : "OFF"); setAttr(b, "aria-pressed", on); };
   };
-  const draw = [toggle("ÉCRAN ROUGE", "3-ship/v_self_destruct__icon_common_warning_destroyed.svg", ALERT_SCREEN_KEY, "screen"), toggle("VOIX", "2-player/foip_pushtotalk__icon_common_comms_audio.svg", ALERT_VOICE_KEY, "voice")];
-  const tryIt = el("button", "btn alert-try", "ESSAYER");
-  tryIt.prepend(svgIcon("lecture"));
+  const draw = [
+    toggle("ALERTE", "3-ship/v_self_destruct__icon_common_warning_destroyed.svg", ALERT_SCREEN_KEY, "screen", "Alertes du vaisseau et du casque sur tout l'écran, sur cet appareil"),
+    toggle("VOIX", "2-player/foip_pushtotalk__icon_common_comms_audio.svg", ALERT_VOICE_KEY, "voice", canSpeak() ? "Alertes à voix haute, sur cet appareil" : "Ce navigateur ne sait pas parler", canSpeak()),
+  ];
+  const last = el("div", "dk-actions"), tryIt = el("button", "dk-key cap"), svg = capFrame("", 78);
+  last.style.setProperty("--n", 1);
+  sv("path", { d: PLAY, transform: "translate(25 13) scale(1.2)", class: "dk-icon-ink" }, svg);
+  fitText(svText(svg, 39, 59, 13, "dk-name"), "ESSAYER", 13, CAP_ROOM);
+  tryIt.append(svg);
+  setAttr(tryIt, "aria-label", "ESSAYER");
+  setAttr(tryIt, "title", "Montre l'alerte MISSILE, sans rien envoyer au jeu");
   tryIt.addEventListener("click", () => {
     alerts.tryUntil = Date.now() + ALERT_TRY_MS;
     alertSpeak(AlertsCore.alertOf("missile").say);
     render();
   });
-  row.append(tryIt);
-  about.append(el("div", "lbl", "Alertes du vaisseau et du casque, sur cet appareil"),
-    el("p", "alert-note", canSpeak() ? "Missile en approche, collision, dépressurisation, coque critique, boucliers tombés. Missile et dépressurisation ont leurs boutons ; un toucher à côté les ferme. Sur iPad et iPhone, la voix marche après un premier toucher de la page."
-      : "Missile en approche, collision, dépressurisation, coque critique, boucliers tombés. Missile et dépressurisation ont leurs boutons ; un toucher à côté les ferme. Ce navigateur ne sait pas parler : seul l'écran rouge marche."));
-  node.append(about, row);
-  return { node, needs: [], update() { for (const f of draw) f(); } };
+  last.append(tryIt); box.append(last);
+  return { svg: box, title: "Alertes du vaisseau et du casque, sur cet appareil", update() { for (const f of draw) f(); } };
 }

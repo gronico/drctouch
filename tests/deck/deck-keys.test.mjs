@@ -34,6 +34,8 @@ const { ENUM_FR } = WidgetsCore;
 const drawn = { n: 0 };
 function render() { drawn.n++; } // app.js
 function onPointerEnd() {} // buttons.js : les appuis ne sont pas testés ici
+let diag = true; const diagShown = () => diag, showDiag = (on) => { diag = on; }; // nav.js, testé dans tests/onglets
+const makeAlertRow = () => ({ svg: el("div"), title: "", update() {} }); // alerts.js, testé dans tests/alertes
 const modeOn = (name) => !!(app.modes[name] && app.modes[name].on);
 const fieldOf = (id) => deckData.fields[id], actionLabel = (n) => n, sdkButton = (n) => (n ? "sdk:" + n : ""), deckStale = () => false;
 ({ deckState: deck, KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs: deck.dialTabs, levels: energy, heads, countLevel, drawn });`);
@@ -924,26 +926,42 @@ ${jsFn("deckToggleGroup")}
   assert.equal(p.touch("Happy", true), "Happy");
 });
 
-test("KEEP ALIVE (DIVERS) : l'interrupteur dit l'état, le temps qui reste, le geste en cours et un refus", () => {
+test("KEEP ALIVE (DIVERS) : sur une case, le voyant dit l'état ou le temps qui reste, un refus cerne la touche", () => {
   const all = allKeys.filter((x) => x.k.kind === "keepalive");
-  assert.deepEqual(all.map((x) => x.ctx.model.id + " " + x.ctx.page.name + " " + x.k.w), ["tablette Misc 2", "mobile Misc 2"]);
+  assert.deepEqual(all.map((x) => x.ctx.model.id + " " + x.ctx.page.name + " " + (x.k.w || 1)), ["tablette Misc 1", "mobile Misc 1"]);
   const r = KEY_KINDS.keepalive(), key = new Node("button");
   key.append(r.svg);
-  const show = (st) => { page.app.modes.keepalive = st; r.update(); return [r.svg.one("dk-bascule").dataset.state, r.svg.one("dk-sub").textContent, r.svg.one("dk-energy").textContent, r.svg.dataset.level, key.getAttribute("aria-pressed")]; };
-  assert.deepEqual(show(undefined), ["off", "arrêté", "", "", "false"], "avant la première nouvelle du PC");
+  assert.equal(r.svg.one("dk-wide-name").textContent, "KEEP ALIVE");
+  const show = (st) => { page.app.modes.keepalive = st; r.update(); return [r.svg.one("dk-bascule").dataset.state, r.svg.one("dk-bascule-word").textContent, r.svg.dataset.level, key.getAttribute("aria-pressed")]; };
+  assert.deepEqual(show(undefined), ["off", "OFF", "", "false"], "avant la première nouvelle du PC");
   // Heure du PC à l'envoi : 22:29:41 ; reçu il y a ago ms, à l'horloge de l'appareil (qui n'est pas à la même heure).
   const sent = (next, ago) => ({ on: true, now: "2026-12-30T22:29:41+01:00", next: "2026-12-30T" + next + "+01:00", at: Date.now() - ago });
-  assert.deepEqual(show(sent("22:32:11.9", 0)), ["on", "prochain geste", "2:31", "", "true"]);
-  assert.equal(show(sent("22:32:11.9", 60000))[2], "1:31", "sans nouveau message, le temps descend");
-  assert.equal(show(sent("22:32:11.9", 145000))[2], "0:06");
-  assert.deepEqual(show(sent("22:32:11.9", 152000)), ["on", "geste en cours", "", "", "true"], "échéance passée : pas de compteur figé");
-  assert.deepEqual(show(sent("22:29:41", 0)), ["on", "geste en cours", "", "", "true"], "premier geste, dès l'allumage");
-  assert.deepEqual(show({ ...sent("22:29:50.9", 0), retry: true, result: "NOT_FOREGROUND", gesture: "crouch" }), ["on", "nouvel essai", "0:10", "warning", "true"]);
+  assert.deepEqual(show(sent("22:32:11.9", 0)), ["on", "2:31", "", "true"]);
+  const picture = r.svg.one("dk-bascule").childNodes[0];
+  assert.equal(show(sent("22:32:11.9", 60000))[1], "1:31", "sans nouveau message, le temps descend");
+  assert.equal(r.svg.one("dk-bascule").childNodes[0], picture, "le compte à rebours ne redessine pas l'interrupteur");
+  assert.equal(show(sent("22:32:11.9", 145000))[1], "0:06");
+  assert.deepEqual(show(sent("22:32:11.9", 152000)), ["on", "ON", "", "true"], "échéance passée, geste en cours : pas de compteur figé");
+  assert.deepEqual(show(sent("22:29:41", 0)), ["on", "ON", "", "true"], "premier geste, dès l'allumage");
+  assert.deepEqual(show({ ...sent("22:29:50.9", 0), retry: true, result: "NOT_FOREGROUND", gesture: "crouch" }), ["on", "0:10", "warning", "true"]);
   assert.match(key.title, /Dernier geste : accroupi, jeu pas au premier plan/);
-  assert.equal(show({ on: true })[2], "", "sans heure : pas de chiffre");
-  assert.deepEqual(show({ on: false, result: "OK" }), ["off", "arrêté", "", "", "false"]);
+  assert.equal(show({ on: true })[1], "ON", "sans heure : pas de chiffre");
+  assert.deepEqual(show({ on: false, result: "OK" }), ["off", "OFF", "", "false"]);
   asked.length = 0; r.press().local(); assert.deepEqual(asked, ["keepalive"]);
   delete page.app.modes.keepalive;
+});
+
+test("DEBUG (DIVERS) : l'interrupteur montre ou cache l'onglet Diagnostic, SORTIE n'y est plus", () => {
+  const misc = allKeys.filter((x) => x.ctx.page.name === "Misc");
+  assert.deepEqual(misc.filter((x) => x.k.kind === "debug").map((x) => x.ctx.model.id + " " + x.k.x), ["tablette 8", "mobile 8"]);
+  assert.ok(!misc.some((x) => x.k.game_action === "v_emergency_exit"));
+  const r = KEY_KINDS.debug(), key = new Node("button");
+  key.append(r.svg);
+  const show = () => { r.update(); return [r.svg.one("dk-bascule").dataset.state, r.svg.one("dk-bascule-word").textContent, key.getAttribute("aria-pressed")]; };
+  assert.equal(r.svg.one("dk-wide-name").textContent, "DEBUG");
+  assert.deepEqual(show(), ["on", "ON", "true"]);
+  r.press().local(); assert.deepEqual(show(), ["off", "OFF", "false"]);
+  r.press().local(); assert.deepEqual(show(), ["on", "ON", "true"]);
 });
 
 test("deux jauges dans une touche : chacune sa valeur, sa barre et son niveau, rien à toucher", () => {

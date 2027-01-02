@@ -172,11 +172,11 @@ var deckKinds = map[string]bool{
 	"trigger": true, "state-toggle": true, "gauge": true, "annunciator": true, "page": true, "folder": true,
 	"status": true, "game": true, "boost": true, "flight-instrument": true, "master-mode": true,
 	"annunciators": true, "gauge-pair": true, "gauge-list": true, "flight-core": true, "operator-mode": true, "mode-tabs": true, "power-circuit": true, "switch-row": true, "shield-screen": true, "countermeasures": true, "salvage-head": true, "action-row": true, "weapon-rack": true, "quantum-drive": true, "pilot": true, "mission": true, "navigation": true,
-	"group": true, "group-tabs": true, "vitals-strip": true, "keepalive": true,
+	"group": true, "group-tabs": true, "vitals-strip": true, "keepalive": true, "alert-row": true, "debug": true,
 }
 
 // Cartes que deck.js pose sous les touches d'une page (DECK_CARDS).
-var deckCards = map[string]bool{"perf": true, "alertes": true, "courbes": true}
+var deckCards = map[string]bool{"perf": true, "courbes": true}
 
 // Molettes que deck.js sait dessiner.
 var deckDials = map[string]bool{
@@ -1152,19 +1152,21 @@ func TestDeckAtmo(t *testing.T) {
 // À PIED et DIVERS : chaque touche à sa place, colonnes et rangées comptées depuis 0. Les groupes d'émotes sont les mêmes partout.
 func TestDeckOnFootAndMisc(t *testing.T) {
 	const pairs = "body_temp+intoxication hunger+thirst gravity+ambient_radiation"
-	misc := "0,0 foip_cyclechannel|1,0 hmd_toggle|2,0 hmd_theater_mode_toggle|3,0 hmd_recenter|4,0 keepalive|8,0 v_emergency_exit"
+	// KEEP ALIVE à côté du bloc des alertes, et DEBUG au bout, sans SORTIE. Sur Mobile, le bloc occupe les colonnes 3 à 5 : debout, la grille se replie tous les trois et il reste entier.
+	misc := "0,0 foip_cyclechannel|1,0 hmd_toggle|2,0 hmd_theater_mode_toggle|3,0 hmd_recenter|4,0 keepalive|5,0 alert-row|8,0 debug"
+	miscMobile := "0,0 foip_cyclechannel|1,0 hmd_toggle|2,0 hmd_theater_mode_toggle|3,0 alert-row|6,0 keepalive|7,0 hmd_recenter|8,0 debug"
 	want := map[string]map[string]string{
 		"tablette": {"Misc": misc, "On Foot": "0,0 hunger+thirst+health+heart_rate+oxygen+body_temp+intoxication+breathable+ext_temp+pressure+gravity+ambient_radiation|8,0 v_emergency_exit|" +
 			"0,1 mobiglas|1,1 v_starmap|2,1 pc_pit_inventory|3,1 toggleEquipHelmet|4,1 visor_wipe|5,1 toggle_flashlight|6,1 headtrack_enabled|7,1 headtrack_recenter_device|8,1 foip_viewownplayer|" +
 			"0,2 group-tabs"},
-		"mobile": {"Misc": misc, "On Foot": "0,0 health|1,0 heart_rate|2,0 oxygen|3,0 mobiglas|4,0 v_starmap|5,0 pc_pit_inventory|8,0 v_emergency_exit|" +
+		"mobile": {"Misc": miscMobile, "On Foot": "0,0 health|1,0 heart_rate|2,0 oxygen|3,0 mobiglas|4,0 v_starmap|5,0 pc_pit_inventory|8,0 v_emergency_exit|" +
 			"0,1 hunger+thirst|1,1 body_temp+intoxication|2,1 gravity+ambient_radiation|3,1 toggleEquipHelmet|4,1 visor_wipe|5,1 toggle_flashlight|6,1 group-tabs|" +
 			"0,2 breathable+ext_temp+pressure|3,2 headtrack_enabled|4,2 headtrack_recenter_device|5,2 foip_viewownplayer"},
 	}
 	// Largeur et hauteur des blocs, en cases ; une touche simple n'a ni l'une ni l'autre.
 	sizes := map[string]map[string][2]int{
-		"tablette": {"vitals-strip": {8, 0}, "group-tabs": {9, 0}, "keepalive": {2, 0}},
-		"mobile":   {"gauge-list": {3, 0}, "group-tabs": {3, 2}, "keepalive": {2, 0}},
+		"tablette": {"vitals-strip": {8, 0}, "group-tabs": {9, 0}, "alert-row": {3, 0}},
+		"mobile":   {"gauge-list": {3, 0}, "group-tabs": {3, 2}, "alert-row": {3, 0}},
 	}
 	d := loadDeck(t)
 	for _, m := range d.Decks {
@@ -1219,7 +1221,7 @@ func TestDeckOnFootAndMisc(t *testing.T) {
 					t.Errorf("groupe %s : plus haut que la place libre d'À PIED", g.Name)
 				}
 			}
-			cards := map[string]string{"On Foot": "", "Misc": "perf alertes courbes"}[p.Name]
+			cards := map[string]string{"On Foot": "", "Misc": "perf courbes"}[p.Name]
 			groups := map[string]string{"On Foot": "SIGNES 11 JOIE 9 HOSTILE 6 HUMEUR 8", "Misc": ""}[p.Name]
 			if strings.Join(p.Cards, " ") != cards || strings.Join(counts, " ") != groups {
 				t.Errorf("%s/%s : cartes %v, groupes %v", m.ID, p.Name, p.Cards, counts)

@@ -328,32 +328,37 @@ try {
   await keyAt(page, 8, 0).click();
   await waitFor(() => page.evaluate(() => window.__exit.some((m) => m.t === "press" && m.button === "sdk:v_emergency_exit")), "SORTIE : un simple appui part au PC");
   if (await keyAt(page, 8, 0).evaluate((b) => b.classList.contains("holding"))) fail("SORTIE : aucun appui long attendu");
-  // DIVERS : touches de la taille de PILOTE, puis les performances et les alertes, larges comme la grille, sans défiler.
+  // DIVERS : touches de la taille de PILOTE, puis les performances et les courbes, larges comme la grille, sans défiler.
   const below = (p) => p.evaluate(() => { const r = (e) => e.getBoundingClientRect(), g = r(document.querySelector(".dk-grid")), row = [...document.querySelectorAll('.dk-key[data-y="0"]')].map(r), root = document.querySelector("#page"), cards = [...document.querySelectorAll(".dk-below")];
     return { types: cards.map((c) => c.dataset.type).join(), aligned: cards.every((c) => Math.abs(r(c).left - row[0].left) < 8 && Math.abs(r(c).right - row[row.length - 1].right) < 8), full: cards.every((c) => c.scrollHeight <= c.clientHeight + 1), order: cards.every((c, i) => r(c).top >= (i ? r(cards[i - 1]).bottom : g.bottom) - 1),
       cut: [...document.querySelectorAll(".dk-below *")].some((e) => r(e).width && r(e).right > innerWidth + 1), wide: root.scrollWidth > root.clientWidth + 1, scrolls: root.scrollHeight > root.clientHeight + 1,
-      touch: Math.min(...[...document.querySelectorAll(".alert-row button")].map((b) => Math.min(r(b).width, r(b).height))), perf: document.querySelector('[data-type="perf"]').textContent }; });
+      touch: Math.min(...[...document.querySelectorAll('[data-kind="alert-row"] button')].map((b) => Math.min(r(b).width, r(b).height))), perf: document.querySelector('[data-type="perf"]').textContent }; });
   await page.click('#tabs button[data-deck="Misc"]');
-  await waitFor(async () => (await deckPageName(page)) === "Misc" && (await page.locator(".dk-key").count()) === 8, "DIVERS : une rangée de neuf cases, dont une touche de deux");
+  await waitFor(async () => (await deckPageName(page)) === "Misc" && (await page.locator(".dk-key").count()) === 8, "DIVERS : une rangée de neuf cases, dont le bloc des alertes de trois et sa touche ESSAYER");
   if ((await faceK()) !== pilotK) fail("DIVERS : touches de " + (await faceK()) + " px, " + pilotK + " sur PILOTE");
-  await settle(() => below(page), (d) => d.types === "perf,alertes,courbes" && d.aligned && d.full && d.order && !d.cut && !d.wide && !d.scrolls && d.touch >= 44 && /28[.,]6/.test(d.perf), "tablette, DIVERS : performances, alertes puis courbes sous les touches");
+  await settle(() => below(page), (d) => d.types === "perf,courbes" && d.aligned && d.full && d.order && !d.cut && !d.wide && !d.scrolls && d.touch >= 44 && /28[.,]6/.test(d.perf), "tablette, DIVERS : performances puis courbes sous les touches");
   // KEEP ALIVE : l'appui demande l'automatisme au PC. La demande est retenue ici : allumé, il jouerait un geste au clavier.
   await page.evaluate(() => { window.__send = app.ws.send; window.__modes = []; app.ws.send = (m) => { const x = JSON.parse(m); if (x.t === "mode") window.__modes.push(x.name + " " + x.on); else window.__send.call(app.ws, m); }; });
   await keyAt(page, 4, 0).click();
   await settle(() => page.evaluate(() => window.__modes.join()), (t) => t === "keepalive true", "KEEP ALIVE : l'appui demande l'automatisme");
   await page.evaluate(() => onMessage({ t: "mode", name: "keepalive", now: "2026-12-30T22:27:11+01:00", state: { on: true, next: "2026-12-30T22:29:41+01:00", result: "OK", gesture: "flashlight" } }));
-  await settle(() => keyText(page, 4, 0), (t) => /KEEP ALIVE/.test(t) && /prochain geste/.test(t) && /2:[12]\d/.test(t), "KEEP ALIVE allumé : temps avant le prochain geste, qui descend");
+  await settle(() => keyText(page, 4, 0), (t) => /KEEP ALIVE/.test(t) && /2:[12]\d/.test(t), "KEEP ALIVE allumé : le voyant montre le temps avant le prochain geste, qui descend");
   await page.waitForTimeout(500);
   await shot(page, "deck-divers-tablette.png");
   await page.evaluate(() => { onMessage({ t: "mode", name: "keepalive", state: { on: false } }); app.ws.send = window.__send; });
-  await settle(() => keyText(page, 4, 0), (t) => /arrêté/.test(t), "KEEP ALIVE éteint");
+  await settle(() => keyText(page, 4, 0), (t) => /OFF/.test(t), "KEEP ALIVE éteint");
+  // DEBUG : l'onglet Diagnostic disparaît, puis revient.
+  for (const n of [0, 1]) {
+    await keyAt(page, 8, 0).click();
+    await settle(() => page.locator('#tabs button[data-page="diag"]').count(), (c) => c === n, "DEBUG : onglet Diagnostic " + (n ? "revenu" : "caché"));
+  }
   // Alertes : l'écran rouge se coupe et se rallume, l'essai le montre.
-  const redKey = page.locator(".alert-switch").first();
+  const redKey = page.locator('[data-kind="alert-row"] .dk-switch').first();
   await redKey.click();
-  await settle(() => redKey.getAttribute("aria-pressed"), (v) => v === "false", "ÉCRAN ROUGE coupé");
+  await settle(() => redKey.getAttribute("aria-pressed"), (v) => v === "false", "ALERTE coupée");
   await redKey.click();
-  await settle(() => redKey.getAttribute("aria-pressed"), (v) => v === "true", "ÉCRAN ROUGE rallumé");
-  await page.click(".alert-try");
+  await settle(() => redKey.getAttribute("aria-pressed"), (v) => v === "true", "ALERTE rallumée");
+  await page.click('[data-kind="alert-row"] .dk-key');
   await waitFor(() => page.locator("#alert").isVisible(), "ESSAYER : écran rouge");
   await waitFor(async () => !(await page.locator("#alert").isVisible()), "essai terminé");
   // Commande protégée (ÉJECTION, sur PILOTE) : appui long (barre qui se remplit), relâcher annule.
@@ -511,7 +516,7 @@ try {
   await pp.click('#tabs button[data-deck="Misc"]');
   await checkGrid("3×3", "Misc", "téléphone debout, DIVERS");
   if ((await phoneK()) !== standingK) fail("téléphone, DIVERS : touches de " + (await phoneK()) + " px au lieu de " + standingK);
-  await settle(() => below(pp), (d) => d.types === "perf,alertes,courbes" && d.full && d.order && !d.cut && !d.wide && d.touch >= 44, "téléphone debout, DIVERS : performances, alertes puis courbes sous les touches");
+  await settle(() => below(pp), (d) => d.types === "perf,courbes" && d.full && d.order && !d.cut && !d.wide && d.touch >= 44, "téléphone debout, DIVERS : performances puis courbes sous les touches");
   await pp.waitForTimeout(400);
   await shot(pp, "deck-divers-telephone.png");
   await pp.setViewportSize({ width: 844, height: 390 });

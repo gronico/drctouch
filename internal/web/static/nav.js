@@ -6,10 +6,18 @@
 
 function pages() { return (app.hello && app.hello.layout && app.hello.layout.pages) || []; }
 // Le Deck (deck.js) est l'affichage principal : de layout.json ne reste que la page Diagnostic, puis l'onglet Son (son.js).
-// Diagnostic est toujours là, même retirée de layout.json : elle montre aussi tout ce que
-// DRCTouch reçoit et sait faire (debug.js).
+// Diagnostic est là même retirée de layout.json : elle montre aussi tout ce que DRCTouch reçoit et sait
+// faire (debug.js). L'interrupteur DEBUG de DIVERS la cache ou la montre, pour cet appareil ; visible au départ.
 const DECK_APP_PAGES = ["diag"];
+const DIAG_KEY = "drctouch.diagnostic";
+const diagShown = () => localStorage.getItem(DIAG_KEY) !== "0";
+function showDiag(on) {
+  localStorage.setItem(DIAG_KEY, on ? "1" : "0");
+  buildTabs();
+  render();
+}
 function tabs() {
+  if (!diagShown()) return [DECK_PAGE, SON_PAGE];
   const out = [DECK_PAGE, ...pages().filter((p) => DECK_APP_PAGES.includes(p.id))];
   if (!out.some((p) => p.id === DIAG_PAGE.id)) out.push(DIAG_PAGE);
   return [...out, SON_PAGE]; // Son en dernier : la CSS le pousse tout à droite, contre l'état du jeu

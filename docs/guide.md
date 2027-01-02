@@ -79,7 +79,7 @@ Tu peux appairer autant d'appareils que tu veux. Chacun affiche la page de son c
 
 ## 4. Utiliser les pages
 
-Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **À PIED**, **DIVERS**), puis **Diagnostic**, et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. À côté des onglets, toujours à la même place quelle que soit la page :
+Le **Deck** est l'affichage principal : c'est lui qui s'ouvre au démarrage. Sur une tablette couchée ou un PC, les onglets sont dans un **rail à gauche** ; sur un téléphone ou une tablette debout, dans une **barre en bas**, sous les pouces. Ce sont d'abord les pages du Deck (**PILOTE**, **BORD**, **À PIED**, **DIVERS**), puis **Diagnostic** (que **DEBUG**, sur DIVERS, peut cacher), et **Son** en dernier. L'onglet de la page affichée est en rouge sombre. À côté des onglets, toujours à la même place quelle que soit la page :
 
 - **État du jeu**, en haut du rail ou dans la barre : « Jeu connecté » avec un voyant vert quand tout va bien (le voyant change de forme et de couleur sinon : carré orange, losange rouge). Voir plus bas pour les autres messages. **Touche-le pour couper le changement automatique d'interface** (les pages du Deck ne changent plus toutes seules ; c'est le seul réglage de ce changement automatique) ; il affiche alors « auto coupé » en dessous, avec un bord en pointillé. Touche-le à nouveau pour le rallumer. Le réglage est gardé par l'appareil.
 - **Latence**, en petit sous l'état du jeu : le temps d'aller-retour entre l'appareil et le PC.
@@ -118,7 +118,7 @@ Touche l'écran à côté des boutons pour fermer l'alerte, écran et voix. Elle
 
 **Le casque est deviné.** Le jeu ne dit pas s'il est porté : DRCTouch regarde l'oxygène de ton sang, là où l'air n'est pas respirable. S'il tient, le casque est là ; s'il perd 3 points en moins de 30 secondes, il manque. L'alerte peut donc arriver avec un peu de retard. Et si ton oxygène baisse casque mis (réserve vide, par exemple), elle se trompe : METTRE LE CASQUE l'enlèverait. Vérifie avant d'appuyer.
 
-Les réglages sont en bas de l'onglet **DIVERS**, pour chaque appareil : les interrupteurs **ÉCRAN ROUGE** et **VOIX**, et le bouton **ESSAYER**, qui montre l'alerte MISSILE (ses boutons n'envoient alors rien au jeu). ÉCRAN ROUGE coupé, il n'y a ni rouge ni boutons. Avec plusieurs appareils allumés, coupe la voix sur tous sauf un. La voix est celle de l'appareil ; sur iPad et iPhone, elle marche après un premier toucher de la page.
+Les réglages sont dans un bloc en haut de l'onglet **DIVERS**, pour chaque appareil : les interrupteurs **ALERTE** (l'écran rouge) et **VOIX**, et la touche **ESSAYER**, qui montre l'alerte MISSILE (ses boutons n'envoient alors rien au jeu). ALERTE coupée, il n'y a ni rouge ni boutons. Avec plusieurs appareils allumés, coupe la voix sur tous sauf un. La voix est celle de l'appareil ; sur iPad et iPhone, elle marche après un premier toucher de la page. Si ton navigateur ne sait pas parler, VOIX est grisée.
 
 ### Couleurs de ton vaisseau
 
@@ -367,9 +367,8 @@ POULS, GRAV et PRESSION ne changent jamais de couleur.
 
 **La page DIVERS** s'ouvre à la main : le changement automatique n'y mène jamais, et n'en sort qu'à ton prochain changement de place. De haut en bas :
 
-- **Les touches** : CANAL (canal radio suivant), VR ON, THÉÂTRE et VR CTR (casque VR), **KEEP ALIVE** sur deux cases ([plus bas](#keep-alive)), et SORTIE tout à droite, comme sur les autres pages ;
+- **Les touches** : CANAL (canal radio suivant), VR ON, THÉÂTRE et VR CTR (casque VR), **KEEP ALIVE** ([plus bas](#keep-alive)), le bloc **ALERTE**, **VOIX** et **ESSAYER**, pour les alertes de cet appareil ([détail](#alertes-sur-tout-lécran-et-à-voix-haute)), et tout à droite l'interrupteur **DEBUG**, qui montre ou cache l'onglet **Diagnostic** sur cet appareil (visible au départ ; le réglage est gardé). Il n'y a pas de SORTIE sur cette page. Sur un téléphone, le bloc est avant KEEP ALIVE et VR CTR : debout, il garde ainsi sa rangée entière ;
 - **Performances et serveur** : les mesures techniques du jeu (ci-dessous) ;
-- **Alertes du vaisseau et du casque** : les interrupteurs ÉCRAN ROUGE et VOIX, et ESSAYER, pour cet appareil ([détail](#alertes-sur-tout-lécran-et-à-voix-haute)) ;
 - **Courbes** : les dix dernières minutes de quatre de ces mesures (plus bas).
 
 ![Page DIVERS sur une tablette](captures/deck-divers-tablette.png)
@@ -513,7 +512,9 @@ Un texte trop long pour sa touche rétrécit, puis finit par « … ». Les touc
 | QUANTIQUE | L'état du moteur quantique (OFF, PRÊT, ALIGN avec l'avancement, EN ROUTE avec le temps restant) | Engage ou désengage le saut |
 | CRIMESTAT, MISSION, LIEU (dans un `deck.json` personnalisé ; les pages livrées ont les bandeaux) | Sceau CrimeStat du jeu avec le niveau de recherche (gris à 0, orange à 1 et 2, rouge à partir de 3) et nom du pilote ; contrat suivi (objectifs faits / total, temps restant) ; lieu et système | Rien |
 | JEU (dans un `deck.json` personnalisé ; les pages livrées ont le bandeau du bas) | La liaison et l'état du jeu (EN JEU, MENU, CHARGEMENT, HORS LIGNE, FIGÉ), dans la couleur de l'état, avec les FPS quand le jeu les envoie, sur l'emblème de StarDeck en filigrane | Rien |
-| KEEP ALIVE (DIVERS, deux cases) | Un interrupteur à bascule ON ou OFF ; allumé, le temps qui reste avant le prochain geste, en orange après un refus | Allume ou coupe l'automatisme du PC, pour tous les appareils |
+| KEEP ALIVE (DIVERS) | Un interrupteur à bascule : OFF, ou le temps qui reste avant le prochain geste (ON pendant le geste) ; cerné d'orange après un refus | Allume ou coupe l'automatisme du PC, pour tous les appareils |
+| DEBUG (DIVERS) | Un interrupteur à bascule ON ou OFF | Montre ou cache l'onglet Diagnostic, sur cet appareil |
+| Bloc des alertes (DIVERS, trois cases) | ALERTE et VOIX, deux interrupteurs à bascule ON ou OFF, et ESSAYER | Allume ou coupe l'écran rouge ou la voix, sur cet appareil ; ESSAYER montre l'alerte MISSILE sans rien envoyer au jeu |
 | Onglets des émotes (À PIED) | L'icône et le nom des quatre groupes ; l'onglet du groupe ouvert est allumé | Ouvre ses émotes dessous. Sur Mobile, l'onglet ouvert les referme |
 | Dossier, retour (Mobile, RÉGLAGES) | Le nom du dossier, un dessin de dossier et l’étiquette DOSSIER | Change de page sur cet appareil |
 
@@ -583,6 +584,8 @@ Le réglage du son ne marche que sous Windows (Windows 10 version 1809 ou plus r
 
 ## Page Diagnostic
 
+Si l'onglet n'est pas là, allume **DEBUG** dans l'onglet **DIVERS**.
+
 ![Page Diagnostic sur une tablette](captures/diag-tablette.png)
 
 En haut : la liaison avec le jeu, son état, le mode de jeu, puis le **Journal** des événements. Les performances et l'état du serveur sont dans l'onglet [**DIVERS**](#onglet-deck).
@@ -616,9 +619,9 @@ Dans la zone **Automatismes du PC** de la page Diagnostic, le bouton **Ping rada
 
 ## Keep Alive
 
-La touche **KEEP ALIVE**, dans l'onglet **DIVERS**, évite que le jeu se mette en pause ou en veille pendant une longue attente. Tant qu'il est allumé, DRCTouch fait un geste toutes les **2 à 3 minutes** : allumer puis éteindre la lampe (T), ou s'accroupir puis se relever (C). Le geste, le délai et la pause entre les deux appuis sont tirés au hasard à chaque fois, sans jamais faire trois fois de suite le même geste. Un premier geste part dès que tu l'allumes, et la touche décompte le temps qui reste avant le suivant (« geste en cours » pendant qu'il le joue). Sur un PC, garde la souris dessus pour lire le dernier geste et son résultat : « accepté par le jeu », « touche envoyée » (DRCTouch ne sait pas si le jeu a réagi) ou la raison d'un refus. Après un refus, le compte à rebours passe à l'orange et DRCTouch essaie l'autre geste au bout de 10, 20 puis 40 secondes, avant de reprendre son rythme : la lampe marche même quand Star Citizen n'est pas au premier plan. Si c'est la fin d'un geste qui n'est pas passée, elle repart seule en premier, pour ne pas laisser la lampe allumée ou le personnage accroupi. C'est le PC qui le fait : la tablette peut se mettre en veille, ça continue. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand DRCTouch s'arrête.
+La touche **KEEP ALIVE**, dans l'onglet **DIVERS**, évite que le jeu se mette en pause ou en veille pendant une longue attente. Tant qu'il est allumé, DRCTouch fait un geste toutes les **2 à 3 minutes** : allumer puis éteindre la lampe (T), ou s'accroupir puis se relever (C). Le geste, le délai et la pause entre les deux appuis sont tirés au hasard à chaque fois, sans jamais faire trois fois de suite le même geste. Un premier geste part dès que tu l'allumes, et le voyant décompte le temps qui reste avant le suivant (ON pendant qu'il le joue). Sur un PC, garde la souris dessus pour lire le dernier geste et son résultat : « accepté par le jeu », « touche envoyée » (DRCTouch ne sait pas si le jeu a réagi) ou la raison d'un refus. Après un refus, la touche est cernée d'orange et DRCTouch essaie l'autre geste au bout de 10, 20 puis 40 secondes, avant de reprendre son rythme : la lampe marche même quand Star Citizen n'est pas au premier plan. Si c'est la fin d'un geste qui n'est pas passée, elle repart seule en premier, pour ne pas laisser la lampe allumée ou le personnage accroupi. C'est le PC qui le fait : la tablette peut se mettre en veille, ça continue. Touche-le à nouveau pour l'arrêter ; il s'arrête aussi quand DRCTouch s'arrête.
 
-Les touches ne partent que si Star Citizen est au premier plan ; sinon le geste est refusé et le compte à rebours passe à l'orange. Si tu as changé la touche de la lampe ou de l'accroupissement dans le jeu, DRCTouch la lit dans les réglages de Star Citizen, sans rien y écrire, et la suit en moins de 10 secondes quand tu en changes. À défaut, il utilise T et C.
+Les touches ne partent que si Star Citizen est au premier plan ; sinon le geste est refusé et la touche est cernée d'orange. Si tu as changé la touche de la lampe ou de l'accroupissement dans le jeu, DRCTouch la lit dans les réglages de Star Citizen, sans rien y écrire, et la suit en moins de 10 secondes quand tu en changes. À défaut, il utilise T et C.
 
 ## Modèle 3D du vaisseau
 

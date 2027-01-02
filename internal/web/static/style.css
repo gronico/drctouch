@@ -293,7 +293,7 @@ html.narrow .curves { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .curve-name { color: var(--soft); font-size: 14px; }
 .curve-val { color: var(--text); font: 700 18px/22px var(--font-num); font-variant-numeric: tabular-nums; } .curve-val small { margin-left: 4px; color: var(--muted); font-size: 13px; }
 .curve-val.ok { color: var(--ok); } .curve-val.warn { color: var(--warn); } .curve-val.bad { color: var(--bad); }
-.curve-plot { position: relative; height: max(56px, calc(var(--k) * .54)); margin: 5px 4px 7px 34px; }
+.curve-plot { position: relative; height: max(56px, calc(var(--k) * 1.06)); margin: 5px 4px 7px 34px; }
 .curve-plot svg { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .curve-line { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .curve-line.ok { stroke: var(--ok); } .curve-line.warn { stroke: var(--warn); } .curve-line.bad { stroke: var(--bad); }
@@ -404,6 +404,8 @@ html:not(.narrow) .curve:nth-child(-n + 2) .curve-axis { display: none; } /* la 
 :is(.dk-switches, .dk-actions) { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); height: 100%; padding: var(--bw, 1px); }
 .dk-actions .dk-key:last-child { border-right: 0; }
 .dk-switch { height: 100%; overflow: hidden; } .dk-switch + .dk-switch { border-left: 1px solid var(--sep, var(--line)); }
+.dk-switch:disabled { cursor: default; filter: none; } .dk-switches > .dk-actions { min-width: 0; padding: 0; border-left: 1px solid var(--sep, var(--line)); } /* ESSAYER, au bout du bloc des alertes */
+.dk-key[data-kind="keepalive"]:has(> [data-level="warning"])::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--warn); border-radius: inherit; pointer-events: none; } /* geste refusé */
 .dk-circuit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 100%; padding: var(--bw, 1px); }
 .dk-circuit-sys { position: relative; height: 100%; overflow: hidden; }
 .dk-circuit-svg { position: relative; overflow: visible; }
@@ -793,15 +795,6 @@ html.fs-ios[data-nav="bar"] #jump { padding-left: 72px; }
 #page.editing > [data-panel] { position: relative; outline: 2px dashed var(--edge); outline-offset: -2px; cursor: pointer; }
 #page.editing > [data-panel] > * { pointer-events: none; opacity: .4; }
 #page.editing > [data-panel]::after { content: "Masquer"; position: absolute; left: 50%; top: 50%; z-index: 2; transform: translate(-50%, -50%); padding: 8px 12px; border-radius: 6px; background: var(--warn); color: var(--on-state); font: 800 13px/1 var(--font-num); }
-
-/* Alertes : réglage de l'appareil, en bas de DIVERS. Le texte à gauche, les interrupteurs et l'essai à droite ; dessous quand la carte est étroite. */
-.w[data-type="alertes"] { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: var(--k); padding-block: 4px; }
-.alert-text { flex: 1 1 260px; min-width: 0; }
-.alert-row { display: flex; flex: 0 1 auto; align-items: center; gap: calc(var(--k) * .12); }
-.alert-switch { flex: none; width: calc(var(--k) * .97); height: calc(var(--k) * .9); margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
-.alert-switch:active { filter: brightness(1.35); }
-.alert-try { gap: 8px; min-height: 48px; } .alert-try svg { width: 18px; height: 18px; }
-.alert-note { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 
 /* ---------- 11. Pages d'aide : installation, administration, documentation ---------- */
 body.doc { height: auto; min-height: 100%; padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); border-top: 4px solid var(--brand); font-size: 16px; line-height: 1.5; overscroll-behavior: auto; }
