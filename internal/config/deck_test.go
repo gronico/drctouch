@@ -550,8 +550,8 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 					}
 				}
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 11 || len(places) != 11 || slices.Contains(where["g_current"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 11 attendues sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 12 || len(places) != 12 || slices.Contains(where["g_current"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 12 attendues sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
 			}
 		}
 	}
@@ -719,7 +719,7 @@ func TestDeckSalvageKeys(t *testing.T) {
 }
 
 // Mode MISSILES : pas d'action native, des boutons d'actions.json au clavier. Ceux des missiles ne partent que dans ce mode, sinon G
-// change les cardans et la molette fait autre chose ; LEURRE et BRUIT, seuls, montrent ce qui reste.
+// change les cardans et la molette fait autre chose ; LEURRE et BRUIT, seuls, montrent ce qui reste. EXIT, hors de la zone, part dans tous les modes.
 func TestDeckMissileKeys(t *testing.T) {
 	s, _ := Open(t.TempDir(), secret.Plain{})
 	buttons, err := s.Buttons()
@@ -729,6 +729,7 @@ func TestDeckMissileKeys(t *testing.T) {
 	want := map[string]struct{ keys, mode, left string }{
 		"missile_minus": {"", "MISSILE", ""}, "missile_plus": {"G", "MISSILE", ""}, "missile_reset": {"LAlt+G", "MISSILE", ""},
 		"missile_type": {"WheelUp", "MISSILE", ""}, "decoy": {"H", "", "decoy"}, "noise": {"J", "", "noise"},
+		"turret_exit": {"Y", "", ""}, // EXIT, à côté des tourelles
 	}
 	for id, w := range want {
 		if b := buttons[id]; b == nil || b.Keys != w.keys || b.OnlyMode != w.mode || b.Native != "" || b.Mode != "" || b.Protect != "" {
@@ -750,7 +751,7 @@ func TestDeckMissileKeys(t *testing.T) {
 					t.Errorf("%s/%s : %+v", m.ID, p.Name, k)
 				}
 			}
-			if attendu := map[string]int{"Ship": 6}[p.Name]; n != attendu {
+			if attendu := map[string]int{"Ship": 7}[p.Name]; n != attendu {
 				t.Errorf("%s/%s : %d touches d'actions.json, attendu %d", m.ID, p.Name, n, attendu)
 			}
 		}
@@ -1405,8 +1406,8 @@ func TestDoorLocksRemoved(t *testing.T) {
 			}
 		}
 		for place, id := range map[string]map[string]string{
-			"tablette": {"Ship 5,2": "v_toggle_docking_request", "Ship 4,2": "v_target_hail", "Ship 8,0": "v_emergency_exit", "Ship 6,2": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 7,1": "v_toggle_all_portlocks", "Flight 8,1": "doors_open"},
-			"mobile":   {"Ship 0,3": "pwr_weapons", "Ship 1,3": "pwr_engines", "Ship 2,3": "pwr_shields", "Ship 3,3": "Settings", "Ship 7,3": "v_toggle_docking_request", "Ship 8,3": "v_target_hail", "Settings 3,1": "", "Settings 4,1": "", "Ship 1,1": "doors_open", "Ship 2,1": "", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
+			"tablette": {"Ship 3,3": "turret_exit", "Ship 5,2": "v_toggle_docking_request", "Ship 4,2": "v_target_hail", "Ship 8,0": "v_emergency_exit", "Ship 6,2": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 7,1": "v_toggle_all_portlocks", "Flight 8,1": "doors_open"},
+			"mobile":   {"Ship 0,3": "pwr_weapons", "Ship 1,3": "pwr_engines", "Ship 2,3": "pwr_shields", "Ship 3,3": "Settings", "Ship 7,3": "v_toggle_docking_request", "Ship 8,3": "v_target_hail", "Settings 3,1": "", "Settings 4,1": "", "Ship 1,1": "doors_open", "Ship 2,1": "turret_exit", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
 		}[m.ID] {
 			if at[place] != id {
 				t.Errorf("%s, %s : %q, attendu %q", m.ID, place, at[place], id)

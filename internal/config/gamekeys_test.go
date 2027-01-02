@@ -107,7 +107,7 @@ func TestGameActionButtons(t *testing.T) {
 			got[id] = b.GameAction + " " + b.Keys
 		}
 	}
-	if len(got) != 4 || got["missile_type"] != "v_weapon_cycle_missile_fwd WheelUp" || got["boost"] != "v_afterburner LShift" || got["crouch"] != "crouch C" || got["flashlight"] != "toggle_flashlight T" {
+	if len(got) != 5 || got["turret_exit"] != "turret_remote_exit Y" || got["missile_type"] != "v_weapon_cycle_missile_fwd WheelUp" || got["boost"] != "v_afterburner LShift" || got["crouch"] != "crouch C" || got["flashlight"] != "toggle_flashlight T" {
 		t.Errorf("boutons qui suivent le jeu : %v", got)
 	}
 }

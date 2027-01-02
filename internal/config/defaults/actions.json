@@ -34,6 +34,7 @@
     "turret1":       {"label": "Tourelle 1", "native": "v_enter_remote_turret_1"},
     "turret2":       {"label": "Tourelle 2", "native": "v_enter_remote_turret_2"},
     "turret3":       {"label": "Tourelle 3", "native": "v_enter_remote_turret_3"},
+    "turret_exit":   {"label": "Quitter la tourelle", "keys": "Y", "game_action": "turret_remote_exit"},
 
     "mining_mode":   {"label": "Mode minage", "native": "v_set_mining_mode"},
     "salvage_mode":  {"label": "Mode salvage", "native": "v_set_salvage_mode"},

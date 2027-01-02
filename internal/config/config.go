@@ -185,6 +185,7 @@ var previousDefaults = map[string][]string{
 		"3db0229f3acfac4dd39eb137c34f7b9e10a49e0ec04cb1cd90e89aedfe2a3560", // develop 192974c à 5d21774 (avant les boucliers par face)
 		"38c4c219a37d42b57a44d4e05fdd7cc2092f9c3352e09017bc53928fe580f431", // jusqu'à 0.18.0 (avant les boutons des missiles)
 		"57d8cc021571871b64fddcb7445024c1e48349b7a0922d61c3263a30b22015ab", // develop fa2f6cc à 07c24c1 (type de missile au clic droit)
+		"1f5d2b30848dbb4cfcde58bd3369fc03d33287fe8d674d2c78a5ed87c6133a12", // develop 36b58db (avant le bouton pour quitter une tourelle)
 	},
 	"layout.json": {
 		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1
@@ -292,6 +293,7 @@ var previousDefaults = map[string][]string{
 		"db0823f14c290a712e2d24e9bcb020949e4300f68e3073e514cc7b49bae18222", // develop 9b49aa1 (mode RÉCUP avec GAUCHE, DROITE et GRATTAGE)
 		"5c6effc8f99c5e7f62bd921f8dfa1c84a642fe0e4f5e2a657311924a55a30246", // develop deb87a1 (SURFACES devient ATMO)
 		"102fccebefc9d9ad401cfbc672a6073f2a9d58234d0170161e5e7d0fc96cd354", // develop 79e4c6f (PRÉCISION et RÉGUL échangés)
+		"09049d1922698e4608442a56a251e07fd3a1665fae2f246b8dd80c1d1f92a6a0", // develop bb2fbbd (BORD sans EXIT)
 	},
 }
 

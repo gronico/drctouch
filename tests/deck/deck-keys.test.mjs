@@ -123,9 +123,9 @@ const made = deckKeys(model, open);
   }
 });
 
-test("BORD en tourelle habitée : la visée, TOURELLE 1 à 3, AUTODESTR, SORTIE et ce qui se lit ; tout revient au siège suivant", () => {
+test("BORD en tourelle habitée : la visée, TOURELLE 1 à 3, EXIT, AUTODESTR, SORTIE et ce qui se lit ; tout revient au siège suivant", () => {
   const seat = (operator_mode, crew_role) => ({ "actor.state.locomotion": "SEATED", "actor.state.crew_role": crew_role, "actor.state.operator_mode": operator_mode, "vehicle.type": "SPACESHIP" });
-  const aim = Object.keys(page.DeckCore.ONLY_IN), id = (k) => k.game_action || k.field || k.kind, seen = {};
+  const aim = Object.keys(page.DeckCore.ONLY_IN), id = (k) => k.game_action || k.button || k.field || k.kind, seen = {};
   for (const model of data.decks) for (const open of model.pages) {
     const touch = { down: false };
     const g = run(["dom.js"], { DeckCore: page.DeckCore, KEY_KINDS, keyNeeds, keyRunsOnClock, model, open, touch, rules: data.switch, app: { values: {}, state: { hasUnder: (n) => n === "actor" } } }, `
@@ -152,7 +152,7 @@ const made = deckKeys(model, open);
     } else assert.deepEqual(guns, pilot, where + " : autre page, rien ne change");
     for (const role of ["CREW", "PILOT"]) { g.step(seat("COMBAT", role), 20000); g.step(seat("COMBAT", role), 21100); assert.deepEqual(keys(), pilot, where + ", " + role); }
   }
-  assert.deepEqual(seen, { "tablette, Ship": "action-row gauge-pair mode-tabs v_emergency_exit v_self_destruct weapon-rack", "mobile, Ship": "folder operator-mode v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back gauge-pair" });
+  assert.deepEqual(seen, { "tablette, Ship": "action-row gauge-pair mode-tabs turret_exit v_emergency_exit v_self_destruct weapon-rack", "mobile, Ship": "folder operator-mode turret_exit v_emergency_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_self_destruct", "mobile, Settings": "back gauge-pair" });
 });
 
 test("sans énergie : la rangée d'interrupteurs, PING, MODE et QUANTIQUE de PILOTE, et la rangée Mode OP, la liste des armes, AMARRAGE et HÉLER de BORD masquées, le reste et ÉNERGIE en place", () => {
@@ -530,7 +530,7 @@ test("interrupteur d'une marque : son image, l'icône et le mot à leur place, r
 });
 
 test("mode MISSILES : chaque touche envoie son bouton d'actions.json ; RESTE sous LEURRE et BRUIT, un tiret sans donnée, rouge à zéro", () => {
-  const all = allKeys.filter((x) => x.k.kind === "trigger" && x.k.button), drawn = all.filter((x) => x.ctx.model.id === "mobile" || x.ctx.draw), P = "weapons.countermeasures";
+  const all = allKeys.filter((x) => x.k.kind === "trigger" && x.k.button && x.k.button !== "turret_exit"), drawn = all.filter((x) => x.ctx.model.id === "mobile" || x.ctx.draw), P = "weapons.countermeasures";
   assert.deepEqual(drawn.map((x) => x.ctx.model.id + " " + x.k.button), ["mobile", "tablette"].flatMap((m) => ["missile_minus", "missile_plus", "missile_reset", "missile_type", "decoy", "noise"].map((b) => m + " " + b)));
   for (const { k, ctx } of drawn) {
     const r = KEY_KINDS[ctx.draw || k.kind](k, ctx), where = ctx.model.id + " " + k.button, sub = () => r.svg.all("dk-sub").map((t) => t.textContent).join("|");
@@ -663,6 +663,17 @@ test("bloc des tourelles : trois touches dans un cadre, chacune sa tourelle", ()
   const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx);
   assert.deepEqual(r.zones.map((z) => z.press().button), [1, 2, 3].map((n) => "sdk:v_enter_remote_turret_" + n));
   assert.ok(!r.press && !r.long, "le cadre ne se touche pas"); assert.ok(r.zones.every((z) => z.node.all("dk-icon").length === 1 && z.node.getAttribute("aria-label")));
+});
+
+test("EXIT, à côté des tourelles : un simple appui envoie turret_exit, sans danger ; gardée en tourelle habitée et sans énergie", () => {
+  const all = allKeys.filter((x) => x.k.button === "turret_exit");
+  assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.x, x.k.y]), [["tablette", "Ship", 3, 3], ["mobile", "Ship", 2, 1]]);
+  for (const { k, ctx } of all) {
+    const r = KEY_KINDS[k.kind](k, ctx), where = ctx.model.id;
+    assert.equal(r.press().button, "turret_exit", where); assert.ok(!r.long && !r.slide && !r.danger, where + " : un simple appui");
+    assert.equal(r.svg.one("dk-name").textContent, "EXIT", where); assert.equal(r.svg.all("dk-glyph").length, 0, where + " : son icône, pas un rond");
+    for (const op of ["TURRET", "COMBAT", "FLIGHT", ""]) for (const seat of ["gunner", "pilot"]) for (const off of [false, true]) assert.equal(page.DeckCore.keyShown(k, op, seat, ctx.page, off), true, [where, op, seat, off].join(", "));
+  }
 });
 
 test("liste des armes (Tablette) : lignes par modèle, armes coupées, aucune, rien reçu ; seule la ligne qui change est refaite", () => {

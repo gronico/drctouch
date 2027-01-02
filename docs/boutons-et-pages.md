@@ -126,6 +126,7 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 | `missile_plus` | Missiles + | — | touches `G` | mode MISSILE seulement |
 | `missile_reset` | Missiles à un | — | touches `LAlt+G` | mode MISSILE seulement |
 | `missile_type` | Type de missile suivant | — | touches `WheelUp` (un cran de molette), ou celle choisie dans le jeu | mode MISSILE seulement |
+| `turret_exit` | Quitter la tourelle | — | touches `Y`, ou celle choisie dans le jeu |  |
 | `quantum_mode` | Mode quantique | `v_set_quantum_mode` | natif |  |
 | `gimbals` | Cardans verrouillés | `v_weapon_gimbals_state_toggle` | natif |  |
 | `stagger` | Tir décalé | `v_weapon_staggered_fire_toggle` | natif |  |
