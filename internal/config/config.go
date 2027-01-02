@@ -186,6 +186,7 @@ var previousDefaults = map[string][]string{
 		"38c4c219a37d42b57a44d4e05fdd7cc2092f9c3352e09017bc53928fe580f431", // jusqu'à 0.18.0 (avant les boutons des missiles)
 		"57d8cc021571871b64fddcb7445024c1e48349b7a0922d61c3263a30b22015ab", // develop fa2f6cc à 07c24c1 (type de missile au clic droit)
 		"1f5d2b30848dbb4cfcde58bd3369fc03d33287fe8d674d2c78a5ed87c6133a12", // develop 36b58db (avant le bouton pour quitter une tourelle)
+		"3b1b5e2f9c9aae63865e910f6c0c9f4fd97797324b76859f971cd800f98d9782", // develop d410a43 (avant le bouton qui force le casque)
 	},
 	"layout.json": {
 		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1
