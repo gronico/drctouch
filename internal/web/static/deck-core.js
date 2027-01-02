@@ -541,11 +541,13 @@
 
   // Onglets du bloc MODE OP (BORD, Tablette) : le mode du jeu et sa commande directe. MISSILES n'en a pas.
   // NAV réunit le vol et la navigation quantique (« also ») : allumé dans les deux, il demande le vol.
+  // TOURELLE est un témoin (« lamp ») : le jeu n'a pas de commande pour ce mode, on y passe en prenant une tourelle.
   const MODE_TABS = [
     { mode: "FLIGHT", also: "QUANTUM_NAVIGATION", label: "NAV", action: "v_set_flight_mode" }, { mode: "COMBAT", action: "v_set_guns_mode" },
     { mode: "MISSILE", label: "MISSILES", glyph: "5-modes/missiles_mode__missile_bomb.svg" }, { mode: "SCANNING", action: "v_set_scan_mode" },
     { mode: "MINING", action: "v_set_mining_mode" }, { mode: "SALVAGE", action: "v_set_salvage_mode" },
     { mode: "REFUEL", action: "v_set_refuel_mode" },
+    { mode: "TURRET", label: "TOURELLE", glyph: "4-seat/v_enter_remote_turret__icon_common_turret.svg", lamp: true },
   ];
   const modeTab = (mode) => MODE_TABS.find((t) => !!mode && (t.mode === mode || t.also === mode)); // l'onglet d'un mode du jeu
   // Choix d'un onglet. MISSILES : CANONS, puis « mode suivant » une seule fois, quand le jeu annonce CANONS (ms au plus).
@@ -554,9 +556,10 @@
     constructor(press, clock, ms = 1000) { Object.assign(this, { press, clock, ms, mode: null, step: "", timer: 0 }); }
     wait(step) { this.stop(); this.step = step; this.timer = this.clock.set(() => { this.step = ""; }, this.ms); }
     stop() { if (this.step) this.clock.clear(this.timer); this.step = ""; }
-    // Onglet touché : l'action à envoyer, null pour rien. Un autre onglet annule la suite de MISSILES.
+    // Onglet touché : l'action à envoyer, null pour rien. Un autre onglet annule la suite de MISSILES, sauf un témoin.
     tap(mode) {
       const busy = !!this.step, tab = modeTab(mode), here = modeTab(this.mode) === tab;
+      if (tab.lamp) return null; // témoin : sans effet, même sur la suite de MISSILES
       if (mode === "MISSILE" ? busy || here : !busy && here) return null;
       this.stop();
       if (mode !== "MISSILE") return tab.action;

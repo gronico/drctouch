@@ -389,7 +389,7 @@ test("bloc MODE OP (Tablette) : l'onglet allumé suit le jeu, les touches du mod
   const all = allKeys.filter((x) => x.k.kind === "mode-tabs");
   assert.deepEqual(all.map((x) => [x.ctx.model.id, x.ctx.page.name, x.k.w, x.k.h]), [["tablette", "Ship", 8, undefined]], "Mobile garde ses touches");
   const { k, ctx } = all[0], r = KEY_KINDS[k.kind](k, ctx), make = (key, draw) => { const live = KEY_KINDS[draw](key, ctx), b = new Node("button"); b.append(live.svg); return { b, k: key, live: { r: live, k: key } }; };
-  assert.equal(r.zones.length, 7); assert.equal(r.press, undefined, "le cadre ne se touche pas");
+  assert.equal(r.zones.length, 8); assert.equal(r.press, undefined, "le cadre ne se touche pas");
   const lit = () => r.zones.filter((z) => z.node.getAttribute("aria-pressed") === "true").map((z) => z.mode);
   const show = (op, seat = "pilot") => { const changed = r.setMode(op, seat, false, make); r.update(reader(op ? { "actor.state.operator_mode": op } : {}).rc); return changed; };
   const row = r.svg.one("dk-modes-keys"), names = () => row.all("dk-name").map((n) => n.textContent);
@@ -403,14 +403,16 @@ test("bloc MODE OP (Tablette) : l'onglet allumé suit le jeu, les touches du mod
   show("MISSILE"); assert.deepEqual(lit(), ["MISSILE"]); assert.deepEqual(names(), ["MOINS", "PLUS", "RAZ", "TYPE SUIV", "LEURRE", "BRUIT"]);
   assert.deepEqual(row.childNodes.map((b) => b.style["grid-column"]).map(Number), [1, 2, 3, 4, 7, 8], "les contre-mesures à droite, deux places vides avant");
   show("REFUEL"); assert.deepEqual(lit(), ["REFUEL"]); assert.equal(row.childNodes.length, 0, "aucune touche : la place reste vide, dans le cadre");
-  for (const [op, name] of [["TURRET", "TOUR"], ["INACTIVE", "OFF"]]) { show(op); assert.deepEqual(lit(), []); assert.equal(row.textContent, name); }
+  show("INACTIVE"); assert.deepEqual(lit(), []); assert.equal(row.textContent, "OFF");
+  for (const seat of ["pilot", "gunner"]) { show("TURRET", seat); assert.deepEqual(lit(), ["TURRET"], "témoin TOURELLE allumé"); assert.equal(row.childNodes.length, 0); assert.equal(row.textContent, "", "son nom est déjà sur l'onglet"); }
+  assert.deepEqual(r.zones.filter((z) => z.node.getAttribute("aria-disabled") === "true").map((z) => z.mode), ["TURRET"]); assert.match(r.zones[7].node.title, /prends une tourelle/);
   for (const op of ["FLIGHT", "QUANTUM_NAVIGATION"]) { show(op); assert.deepEqual(lit(), ["FLIGHT"], op + " : onglet NAV"); assert.equal(row.childNodes.length, 0, "NAV est vide"); assert.equal(row.textContent, ""); }
   show("INCONNU"); assert.deepEqual(lit(), []); assert.equal(row.textContent, "");
   show(null); assert.deepEqual(lit(), []); assert.equal(names().length, 7, "mode inconnu : la visée, comme avant");
   // Un onglet envoie sa commande, jamais celle du mode en cours ; il ne s'allume pas au toucher.
   show("FLIGHT");
   const tap = (mode) => r.zones.find((z) => z.mode === mode).press();
-  assert.equal(tap("FLIGHT"), null); assert.equal(tap("MINING").button, "sdk:v_set_mining_mode"); assert.deepEqual(lit(), ["FLIGHT"]);
+  assert.equal(tap("FLIGHT"), null); assert.equal(tap("TURRET"), null, "un témoin n'envoie rien"); assert.equal(tap("MINING").button, "sdk:v_set_mining_mode"); assert.deepEqual(lit(), ["FLIGHT"]);
 });
 
 test("bloc Circuit (Tablette) : gestes d'ÉNERGIE, une zone par système, point plein ou creux, sans données", () => {

@@ -613,15 +613,17 @@ test("RAVITAIL et HUD AVANCÉ : leur état, lu dans le mode opérateur et dans l
 });
 
 test("bloc MODE OP : une commande directe par onglet, l'onglet du mode en cours ne fait rien", () => {
-  assert.equal(D.MODE_TABS.map((t) => t.label || deck.actions[t.action].label).join(" "), "NAV CANONS MISSILES SCAN MINAGE RÉCUP RAVITAIL");
-  assert.deepEqual(D.MODE_TABS.filter((t) => !t.action).map((t) => t.mode), ["MISSILE"], "le jeu n'a pas de commande directe pour les missiles");
+  assert.equal(D.MODE_TABS.map((t) => t.label || deck.actions[t.action].label).join(" "), "NAV CANONS MISSILES SCAN MINAGE RÉCUP RAVITAIL TOURELLE");
+  assert.deepEqual(D.MODE_TABS.filter((t) => !t.action).map((t) => t.mode), ["MISSILE", "TURRET"], "le jeu n'a pas de commande directe pour les missiles ni la tourelle");
+  assert.deepEqual(D.MODE_TABS.filter((t) => t.lamp).map((t) => t.mode), ["TURRET"], "TOURELLE : un témoin");
   const j = new D.ModeJump(() => assert.fail("aucun second appui"), { set: () => 1, clear() {} });
   for (const t of D.MODE_TABS.filter((x) => x.action)) {
     j.see("TURRET"); assert.equal(j.tap(t.mode), t.action);
     j.see(t.mode); assert.equal(j.tap(t.mode), null, t.mode + " : déjà là");
   }
   j.see("QUANTUM_NAVIGATION"); assert.equal(j.tap("FLIGHT"), null, "NAV : déjà en navigation quantique"); assert.equal(j.tap("COMBAT"), "v_set_guns_mode");
-  assert.equal(D.modeTab("QUANTUM_NAVIGATION"), D.modeTab("FLIGHT")); for (const m of ["TURRET", "", null, undefined]) assert.equal(D.modeTab(m), undefined);
+  assert.equal(D.modeTab("QUANTUM_NAVIGATION"), D.modeTab("FLIGHT")); for (const m of ["INACTIVE", "", null, undefined]) assert.equal(D.modeTab(m), undefined);
+  for (const m of ["TURRET", "COMBAT", undefined]) { j.see(m); assert.equal(j.tap("TURRET"), null, m + " : toucher TOURELLE ne fait rien"); }
   j.see(undefined); assert.equal(j.tap("FLIGHT"), "v_set_flight_mode", "mode inconnu : la commande part");
 });
 
@@ -646,6 +648,8 @@ test("bloc MODE OP, MISSILES : CANONS, puis « mode suivant » une seule fois, q
   // Un autre onglet annule la suite ; même celui du mode en cours envoie sa commande, CANONS étant déjà parti.
   t = make("FLIGHT"); t.j.tap("MISSILE"); assert.equal(t.j.tap("SCANNING"), "v_set_scan_mode"); t.j.see("COMBAT"); assert.deepEqual(t.sent, []); assert.equal(t.timers.size, 0);
   t = make("FLIGHT"); t.j.tap("MISSILE"); assert.equal(t.j.tap("FLIGHT"), "v_set_flight_mode"); t.j.see("COMBAT"); assert.deepEqual(t.sent, []);
+  // TOURELLE, un témoin, n'annule pas la suite.
+  t = make("FLIGHT"); t.j.tap("MISSILE"); assert.equal(t.j.tap("TURRET"), null); assert.equal(t.timers.size, 1); t.j.see("COMBAT"); assert.deepEqual(t.sent, [NEXT]);
   // Déjà en CANONS : « mode suivant » seul ; sans effet, un nouveau toucher repart après une seconde.
   t = make("COMBAT"); assert.equal(t.j.tap("MISSILE"), NEXT); assert.equal(t.j.tap("MISSILE"), null); t.late(); assert.equal(t.j.tap("MISSILE"), NEXT); assert.deepEqual(t.sent, []);
 });
