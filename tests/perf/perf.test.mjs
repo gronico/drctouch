@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { runPage, writes } from "../aide/faux-dom.mjs";
 
-const { LIMITS, HINT, health, groups, hint } = createRequire(import.meta.url)("../../internal/web/static/perf-core.js");
+const { LIMITS, HINT, CURVES, health, groups, hint, addPoints, curve } = createRequire(import.meta.url)("../../internal/web/static/perf-core.js");
 // La carte telle que DIVERS la pose sous ses touches (DECK_CARDS, deck.js).
 const source = readFileSync(new URL("../../internal/web/static/deck.js", import.meta.url), "utf8").match(/^const PERF_PATHS = .*\nconst DECK_CARDS = \{[\s\S]*?^\};/m)[0];
 
@@ -66,7 +66,7 @@ test("phrase d'aide : seulement si le jeu envoie des trames sans ces mesures", (
 });
 
 test("carte de DIVERS : dessinée, mise à jour sans rien réécrire pour les mêmes valeurs, mémoire reçue à part", () => {
-  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], { device: {}, buttons: {} }, `card: (() => { const makeAlertSettings = () => null;\n${source}\nreturn DECK_CARDS.perf(); })()`);
+  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], { device: {}, buttons: {} }, `card: (() => { ${source}\nreturn DECK_CARDS.perf(); })()`);
   const w = p.card, row = (name) => w.node.all("grp-row").find((r) => r.one("grp-name").textContent === name);
   assert.deepEqual([...w.paths].sort(), ["game.debug", "header.game_time_unix_ms"], "chemins demandés au PC");
   for (const p of w.paths) assert.ok(w.needs.some((n) => p === n || p.startsWith(n + ".")), p + " redessine la carte");
@@ -83,4 +83,52 @@ test("carte de DIVERS : dessinée, mise à jour sans rien réécrire pour les m�
   const before = writes.n; w.update(); assert.equal(writes.n, before, "mêmes valeurs : rien réécrit");
   p.onMessage({ t: "memory", game: 0 }); w.update();
   assert.equal(row("Mémoire vive du jeu").one("grp-val").textContent, "—", "jeu fermé");
+});
+
+// Courbes : un point réunit les quatre mesures, dans l'ordre de CURVES.
+const line = (i, ...values) => curve(i, { kept: 5, points: values.map((v) => { const p = [null, null, null, null]; p[i] = v; return p; }) });
+
+test("courbes : FPS du serveur, FPS du jeu, ping, image la plus longue", () => {
+  assert.deepEqual(CURVES.map((c) => c.title), ["FPS du serveur", "FPS du jeu", "Ping", "Image la plus longue"]);
+  const points = [[28.64, 72.4, 38.4, 48.9]];
+  assert.deepEqual(CURVES.map((_, i) => { const { now } = curve(i, { kept: 300, points }); return (now.text + " " + now.unit + " " + now.level).trim(); }), ["28.6  ok", "72", "38 ms ok", "48.9 ms"]);
+});
+
+test("points reçus : tout à l'ouverture, puis à la suite, les plus anciens oubliés", () => {
+  const p = (n) => [n, null, null, null];
+  let data = addPoints(null, { first: true, kept: 3, points: [p(1), p(2)] });
+  data = addPoints(data, { first: false, kept: 3, points: [p(3), p(4)] });
+  assert.deepEqual(data, { kept: 3, points: [p(2), p(3), p(4)] });
+  assert.deepEqual(addPoints(data, { first: true, kept: 3, points: [] }), { kept: 3, points: [] }, "DRCTouch relancé : tout est oublié");
+});
+
+test("tracé : dernier point à droite, une couleur par niveau, coupé par une mesure inconnue", () => {
+  assert.deepEqual(line(0, 30, 15, 6).paths, { ok: "M2 0.0h0", warn: "M2 0.0L3 50.0", bad: "M3 50.0L4 80.0", "": "" });
+  assert.equal(line(0, 30, 30, 30).paths.ok, "M2 0.0h0L3 0.0L4 0.0");
+  assert.equal(line(1, 60, null, 30).paths[""], "M2 0.0h0M4 50.0h0");
+  assert.deepEqual(line(1, 60, null).now, { text: "—", unit: "", level: "" }, "mesure perdue : un tiret, pas l'ancienne valeur");
+  for (const nothing of [null, { kept: 300, points: [] }]) assert.deepEqual(curve(2, nothing).paths, { ok: "", warn: "", bad: "", "": "" });
+});
+
+test("échelle : elle grandit avec la courbe, sans dépasser le cadre", () => {
+  assert.deepEqual([20, 30, 31, 500].map((v) => line(0, v).top), [30, 30, 60, 120]);
+  assert.equal(line(0, 500).paths.ok, "M4 0.0h0", "hors échelle : collée en haut");
+  const texts = (i, v) => line(i, v).marks.map((m) => m.text).join(" ");
+  assert.equal(texts(0, 30), "0 10 20 30"); assert.equal(texts(1, 100), "0 60 120"); assert.equal(texts(2, 40), "0 150 250 300");
+  assert.equal(texts(2, 2000), "0   3000", "graduations trop proches : le trait reste, sans son nombre");
+  assert.deepEqual(line(2, 40).marks.map((m) => m.level), ["", "warn", "bad", ""]);
+  assert.deepEqual(line(0, 30).marks.map((m) => m.level), ["", "bad", "warn", ""]);
+});
+
+test("carte des courbes : dessinée sans rien reçu, puis seulement à chaque nouveau point", () => {
+  const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], { device: {}, buttons: {} }, `card: (() => { ${source}\nreturn DECK_CARDS.courbes(); })()`);
+  const w = p.card, values = () => w.node.all("curve-val").map((n) => n.textContent), server = (level) => w.node.all("curve")[0].all("curve-line").find((n) => n.getAttribute("class") === "curve-line " + level).getAttribute("d");
+  w.update();
+  assert.equal(w.node.all("curve").length, 4); assert.deepEqual(values(), ["—", "—", "—", "—"]);
+  p.onMessage({ t: "perf", first: true, kept: 300, points: [[28.6, 72, 38, 48.9]] }); w.update();
+  assert.deepEqual(values(), ["28.6", "72", "38ms", "48.9ms"]); assert.match(server("ok"), /^M299 /);
+  const before = writes.n; w.update(); assert.equal(writes.n, before, "aucun nouveau point : rien réécrit");
+  p.onMessage({ t: "perf", first: false, kept: 300, points: [[8, 72, 38, 48.9]] }); w.update();
+  assert.match(server("ok"), /^M298 /); assert.match(server("bad"), /^M298 .*L299 /);
+  assert.ok(w.node.one("curve-val").className.includes("bad"));
 });

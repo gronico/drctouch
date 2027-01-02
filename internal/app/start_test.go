@@ -11,11 +11,38 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"drctouch/internal/actions"
 	"drctouch/internal/config"
 	"drctouch/internal/state"
 )
+
+// État lu par la garde du mode : le dernier reçu, jamais un état vide (jeu coupé) ni trop vieux.
+func TestGameState(t *testing.T) {
+	a := &App{Store: state.NewStore()}
+	missile := state.Values{"actor.state.operator_mode": "MISSILE", "vehicle.class_name": "AEGS_Gladius"}
+	if _, ok := a.gameState(); ok {
+		t.Error("rien reçu : état inconnu attendu")
+	}
+	a.Store.Publish(missile, 1)
+	if st, ok := a.gameState(); !ok || st != (actions.GameState{Mode: "MISSILE", Ship: "AEGS_Gladius"}) {
+		t.Errorf("état reçu : %+v, %v", st, ok)
+	}
+	a.Store.Current().Received = time.Now().Add(-stateFresh - time.Second)
+	if _, ok := a.gameState(); ok {
+		t.Error("état trop vieux : inconnu attendu")
+	}
+	a.Store.Publish(state.Values{"vehicle.class_name": "AEGS_Gladius"}, 2)
+	if _, ok := a.gameState(); ok {
+		t.Error("mode absent : inconnu attendu")
+	}
+	a.Store.Publish(missile, 3)
+	a.Store.Publish(state.Values{}, 4)
+	if _, ok := a.gameState(); ok {
+		t.Error("jeu coupé : inconnu attendu")
+	}
+}
 
 // L'arrêt défait le démarrage en commençant par la fin, une seule fois.
 func TestStopInReverseOrder(t *testing.T) {

@@ -8,7 +8,7 @@ Les touches indiquées sont les raccourcis par défaut du jeu. Si tu as changé 
 
 Un petit ⌨ apparaît sur un bouton quand l'action est passée par le clavier.
 
-Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **Diagnostic**, et **Son** en dernier.
+Le **Deck** est l'affichage principal : les onglets montrent ses pages, puis **Diagnostic** (caché ou montré par DEBUG, sur DIVERS), et **Son** en dernier.
 
 ## Diagnostic
 
@@ -100,6 +100,7 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 | `tractor_far` | Rayon tracteur + | `tractor_beam_vehicle_increase_distance` | natif |  |
 | `tractor_near` | Rayon tracteur − | `tractor_beam_vehicle_decrease_distance` | natif |  |
 | `helmet` | Casque | `toggleEquipHelmet` | natif |  |
+| `helmet_force` | Forcer le casque | — | touches `LAlt+H` |  |
 | `ptt` | Parler (radio) | `foip_pushtotalk` | natif | maintenir le doigt |
 | `ptt_proximity` | Parler (proximité) | `foip_pushtotalk_proximity` | natif | maintenir le doigt |
 | `headtrack_recenter` | Recentrer la tête | `headtrack_recenter_device` | natif |  |
@@ -122,6 +123,11 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 | `power_thrusters` | Alim. propulseurs | `v_power_toggle_thrusters` | natif, sinon touches `I` |  |
 | `decoy` | Leurres | — | touches `H` |  |
 | `noise` | Bruit | — | touches `J` |  |
+| `missile_minus` | Missiles − | — | `missile_reset`, puis `missile_plus` | mode MISSILE seulement |
+| `missile_plus` | Missiles + | — | touches `G` | mode MISSILE seulement |
+| `missile_reset` | Missiles à un | — | touches `LAlt+G` | mode MISSILE seulement |
+| `missile_type` | Type de missile suivant | — | touches `WheelUp` (un cran de molette), ou celle choisie dans le jeu | mode MISSILE seulement |
+| `turret_exit` | Quitter la tourelle | — | touches `Y`, ou celle choisie dans le jeu |  |
 | `quantum_mode` | Mode quantique | `v_set_quantum_mode` | natif |  |
 | `gimbals` | Cardans verrouillés | `v_weapon_gimbals_state_toggle` | natif |  |
 | `stagger` | Tir décalé | `v_weapon_staggered_fire_toggle` | natif |  |
@@ -148,7 +154,7 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 
 ## Deck
 
-Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 2 modèles (Tablette et Mobile), pages PILOTE, BORD (avec les commandes d'armes et d'IFCS), À PIED (avec les émotes, ouvertes sous les touches), DIVERS (canal radio, casque VR, KEEP ALIVE, SORTIE, puis les cartes Performances et serveur et Alertes du vaisseau), zone Mode OP de BORD (MODE OP, puis les touches de visée, de minage, de récupération ou de scan selon le mode opérateur ; sur Tablette, un bloc à onglets), bloc Circuit de BORD (ÉNERGIE, BCL, MOTEURS, ARMES) sur Tablette, les dix voyants d'alerte en un bloc sur PILOTE, et sur Tablette sa rangée d'interrupteurs, l'écran des boucliers et les contre-mesures, sur Mobile, dossier RÉGLAGES de BORD, libellés traduits en français (`scripts/stardeck-fr.json`), 237 touches en tout, émotes et zone Mode OP comprise, chaque bloc compté pour une (celles qui doublaient les onglets sont retirées). Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses). Voir le [guide](guide.md#onglet-deck).
+Affichage principal, ouvert au démarrage : ses pages sont les premiers onglets, avant Diagnostic et Son. C'est un Stream Deck dans la page, avec les profils de StarDeck (plugin Stream Deck officiel de CIG), importés dans `deck.json` : 2 modèles (Tablette et Mobile), pages PILOTE, BORD (avec les commandes d'armes et d'IFCS), À PIED (bandeau d'état du corps sur Tablette, jauges sur Mobile, équipement, dont CASQUE, à maintenir dans un air non respirable, et les émotes, ouvertes sous leurs onglets), DIVERS (canal radio, casque VR, KEEP ALIVE, bloc ALERTE, VOIX et ESSAYER, interrupteur DEBUG, puis les cartes Performances et serveur et Courbes), zone Mode OP de BORD (MODE OP, puis les touches de visée, des missiles, de minage, de récupération ou de scan selon le mode opérateur ; sur Tablette, un bloc à onglets), bloc Circuit de BORD (ÉNERGIE, BCL, MOTEURS, ARMES) sur Tablette, les dix voyants d'alerte en un bloc sur PILOTE, et sur Tablette sa rangée d'interrupteurs, l'écran des boucliers et les contre-mesures, sur Mobile, dossier RÉGLAGES de BORD, libellés traduits en français (`scripts/stardeck-fr.json`), 235 touches en tout, émotes et zone Mode OP comprise, chaque bloc compté pour une (celles qui doublaient les onglets sont retirées). Chaque touche d'action ou interrupteur utilise le bouton `sdk:<action>` de l'action du jeu (voie *natif*, protections reprises d'`actions.json`, appui long pour les actions dangereuses) ; celles du mode MISSILES, que le jeu n'ouvre pas aux applications, utilisent les boutons `missile_…`, `decoy` et `noise` ci-dessus. Voir le [guide](guide.md#onglet-deck).
 
 ## Son
 

@@ -14,7 +14,7 @@
   const NAMES = { ANVL: "Anvil", AEGS: "Aegis", ARGO: "Argo", CNOU: "Consolidated", DRAK: "Drake", KRIG: "Kruger", MRAI: "Mirai", ORIG: "Origin", RSI: "RSI", BANU: "Banu", GAMA: "Gatac", CRUS: "Crusader", MISC: "MISC", ESPR: "Esperia", GRIN: "Greycat", XNAA: "Aopoa", VNCL: "Vanduul", TMBL: "Tumbril" };
   // Textes du Deck dans chaque habillage (deck-svg.js) : police de polices.css, échelle des tailles, largeur moyenne d'un
   // caractère tant que la police n'est pas chargée, interlettrage ; tag et half : dessin d'un nom, seul ou par deux dans une
-  // touche ; label : place d'un nom ; long : place de l'appui long (ATC) ; plate : valeur toujours sur une plaque ; zeros : zéros de tête atténués ; quote : chevrons.
+  // touche ; label : place d'un nom ; long : place de l'appui long (ATC) ; pad : marge des petites touches doubles (LEURRES et BRUIT, têtes de RÉCUP), si les bords de la touche sont en biais ou ronds ; plate : valeur toujours sur une plaque ; zeros : zéros de tête atténués ; quote : chevrons.
   const LOOKS = {
     drctouch: { font: "Barlow Semi Condensed", scale: 1, char: 0.54, ls: 0.02 },
     anvil: { font: "Quantico", scale: 0.94, char: 0.65, ls: 0.01, plate: true },
@@ -23,17 +23,17 @@
     consolidated: { font: "Chakra Petch", scale: 0.98, char: 0.63, ls: 0.01, tag: "band" },
     drake: { font: "Share Tech Mono", scale: 1.06, char: 0.54, ls: 0.04, quote: true },
     kruger: { font: "Aldrich", scale: 0.92, char: 0.71, ls: 0.01, label: 60 },
-    mirai: { font: "Bai Jamjuree", scale: 0.98, char: 0.65, ls: 0.01, label: 60, name: 57, long: 57 },
+    mirai: { font: "Bai Jamjuree", scale: 0.98, char: 0.65, ls: 0.01, label: 60, name: 57, long: 57, pad: 11.5 },
     origin: { font: "Barlow Condensed", scale: 1.17, char: 0.46, ls: 0.035 },
     rsi: { font: "Goldman", scale: 0.9, char: 0.75, ls: 0.01, tag: "box", half: "box", label: 54, zeros: true },
-    banu: { font: "Tektur", scale: 1, char: 0.64, ls: 0.01, tag: "line", label: 58, name: 59, long: 59 },
-    gatac: { font: "Montserrat", scale: 0.88, char: 0.73, ls: 0.01, label: 60, name: 52, long: 52 },
+    banu: { font: "Tektur", scale: 1, char: 0.64, ls: 0.01, tag: "line", label: 58, name: 59, long: 59, pad: 12 },
+    gatac: { font: "Montserrat", scale: 0.88, char: 0.73, ls: 0.01, label: 60, name: 52, long: 52, pad: 13 },
     crusader: { font: "Barlow Condensed", scale: 1.17, char: 0.46, ls: 0.03 },
     misc: { font: "Barlow Condensed", scale: 1.15, char: 0.46, ls: 0.02, half: "dot" },
     esperia: { font: "Rajdhani", scale: 1.12, char: 0.54, ls: 0.02 },
     greycat: { font: "Orbitron", scale: 0.8, char: 0.82, ls: 0.01, tag: "box", label: 58 },
-    aopoa: { font: "Jura", scale: 1, char: 0.67, ls: 0.01, label: 52, name: 56, long: 54 },
-    vanduul: { font: "Iceberg", scale: 1.12, char: 0.58, ls: 0.03, label: 46, name: 57, long: 56 },
+    aopoa: { font: "Jura", scale: 1, char: 0.67, ls: 0.01, label: 52, name: 56, long: 54, pad: 13 },
+    vanduul: { font: "Iceberg", scale: 1.12, char: 0.58, ls: 0.03, label: 46, name: 57, long: 56, pad: 11.5 },
     tumbril: { font: "Electrolize", scale: 0.97, char: 0.68, ls: 0.01 },
   };
   // Nom écrit sous le logo de PILOTE, sur une ou deux lignes ; Esperia l'a déjà dans son logo.

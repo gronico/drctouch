@@ -30,6 +30,7 @@ Adresse : `wss://<pc>:8443/ws`. Messages JSON texte, champ `t` pour le type.
 | `audio` | `state` | État du son du PC, aux appareils qui affichent l'onglet Son (`subscribe` avec `page: "son"`) : à l'ouverture de l'onglet puis à chaque changement |
 | `levels` | `levels` | Niveaux des vumètres de l'onglet Son, au plus à chaque envoi (`interval_ms`), quand ils changent |
 | `memory` | `game` | Mémoire vive du jeu en octets (0 : inconnue), aux appareils qui affichent DIVERS (`subscribe` avec `page: "divers"`) : à l'ouverture de la page puis à chaque changement, mesurée toutes les 5 s au plus |
+| `perf` | `first`, `kept`, `points` | Courbes de performance, aux appareils qui affichent DIVERS : tous les points gardés à l'ouverture de la page (`first` vrai : l'appareil oublie les siens), puis les nouveaux, un toutes les 2 s. `kept` : nombre de points à garder (300, soit 10 min). Un point : FPS du serveur, FPS du jeu, ping (ms), image la plus longue du serveur (ms) ; `null` = mesure inconnue |
 | `pong` | `ts` | Réponse au `ping` |
 
 `values` est un objet plat dont les clés sont des chemins pointés, par exemple `"vehicle.flight.instruments.speed": 53.2`.
@@ -91,6 +92,7 @@ Le PC met les commandes en file et ne garde que la dernière de chaque sorte (vo
 | `RELEASED` | Touche maintenue relâchée |
 | `DEBOUNCED` | Appui trop rapproché du précédent : moins de 200 ms, ou la durée de frappe plus 20 ms pour un bouton « touches seulement » |
 | `NOT_FOREGROUND` | Star Citizen n'est pas au premier plan |
+| `WRONG_MODE` | Bouton à `only_mode` : le jeu n'est pas dans ce mode, ou son mode est inconnu ; ou le vaisseau a changé pendant une suite de frappes. Rien (de plus) n'est parti, voir `message` |
 | `UNAVAILABLE` | Ni action native ni touche possible |
 | `UNKNOWN_BUTTON` | Bouton absent de `actions.json` |
 | `UNKNOWN_ACTION`, `MAP_INACTIVE`, `RATE_LIMITED`, `FILTERED`, `HOLD_NOT_ALLOWED`, `FAILED` | Refus du jeu |

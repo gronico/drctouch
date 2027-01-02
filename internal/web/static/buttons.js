@@ -2,6 +2,7 @@
 "use strict";
 
 const pending = new Map(); // id de requête → nœud du bouton
+const onReply = new Map(); // id de requête → fonction appelée avec la réponse du PC (casque, alerts.js)
 const held = new PressCore.Held(send); // boutons tenus par un doigt (press-core.js)
 // Page masquée (autre application, écran verrouillé) : le relâchement du doigt n'arrivera peut-être pas.
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") held.endAll(); });
@@ -155,6 +156,7 @@ const RESULT_TEXT = {
   DEBOUNCED: null, CANCELLED: ["Annulé : maintiens plus longtemps", "warn"],
   CONFIRM_EXPIRED: ["Confirmation expirée", "warn"], NOT_FOREGROUND: ["Star Citizen n'est pas au premier plan", "warn"],
   UNAVAILABLE: ["Action indisponible", "bad"], ERROR: ["Erreur", "bad"], UNKNOWN_BUTTON: ["Bouton inconnu", "bad"],
+  WRONG_MODE: ["Touche non envoyée", "warn"],
 };
 
 // Dernier geste d'un automatisme du PC : { text, bad }. Une touche envoyée ne dit pas si le jeu a réagi.
@@ -168,6 +170,7 @@ function modeResult(st) {
 function onResult(m) {
   const node = pending.get(m.id) || pending.get(m.button);
   if (m.id) pending.delete(m.id);
+  if (onReply.has(m.id)) onReply.get(m.id)(m.status);
   const quiet = keyQueue.done(m.id, m.status); // un segment du glissé : le niveau bouge, pas de cadre vert à chaque frappe
   if (m.status === "CONFIRM_REQUIRED") return askConfirm(m);
   if (m.status === "HOLDING" || m.status === "DEBOUNCED") return;

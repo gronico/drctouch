@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"time"
 
+	"drctouch/internal/perfhist"
 	"drctouch/internal/state"
 )
 
@@ -35,6 +36,10 @@ type writer struct {
 	// Page Diagnostic ouverte (diag) : dernière mémoire du jeu envoyée.
 	diag   bool
 	memory uint64
+
+	// Page DIVERS ouverte (curves) : nombre de points des courbes déjà envoyés.
+	curves bool
+	points uint64
 }
 
 // sentMode est l'état d'un automatisme déjà envoyé, tel quel et en JSON.
@@ -100,7 +105,7 @@ func (w *writer) hello(ctx context.Context) error {
 
 // changes envoie tout ce qui a changé, dans un ordre fixe.
 func (w *writer) changes(ctx context.Context) error {
-	for _, send := range []func(context.Context) error{w.sendLink, w.sendModes, w.sendValues, w.sendMemory, w.sendAudio} {
+	for _, send := range []func(context.Context) error{w.sendLink, w.sendModes, w.sendValues, w.sendMemory, w.sendPerf, w.sendAudio} {
 		if err := send(ctx); err != nil {
 			return err
 		}
@@ -178,6 +183,28 @@ func (w *writer) sendMemory(ctx context.Context) error {
 	}
 	w.diag, w.memory = true, n
 	return w.out(ctx, map[string]any{"t": "memory", "game": n})
+}
+
+// sendPerf, sur la page DIVERS seulement : toutes les courbes à l'ouverture de la
+// page (first), puis les nouveaux points.
+func (w *writer) sendPerf(ctx context.Context) error {
+	if w.c.h.opt.PerfHistory == nil {
+		return nil
+	}
+	if sub := w.c.sub.Load(); sub == nil || sub.page != PerfPage {
+		w.curves, w.points = false, 0
+		return nil
+	}
+	first := !w.curves
+	points, total := w.c.h.opt.PerfHistory(w.points)
+	if !first && len(points) == 0 {
+		return nil
+	}
+	if points == nil {
+		points = []perfhist.Point{} // [] en JSON, pas null
+	}
+	w.curves, w.points = true, total
+	return w.out(ctx, map[string]any{"t": "perf", "first": first, "kept": perfhist.Kept, "points": points})
 }
 
 // sendAudio, sur la page Son seulement : état du mélangeur quand il change,

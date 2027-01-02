@@ -20,17 +20,21 @@ function fitText(node, t, base, width) {
   drawText(node, deckLook());
 }
 const deckLook = () => (typeof theme !== "undefined" && typeof SkinCore !== "undefined" && SkinCore.LOOKS && SkinCore.LOOKS[theme.shown]) || null;
+// node.room : sa place selon l'habillage ; node.like : un texte plus long dont il prend la taille ; node.place : le pose, une fois sa taille connue.
 function drawText(node, look) {
-  const [t, base, width] = node.fit, cls = String(node.getAttribute("class") || "");
+  const [t, base, wide] = node.fit, width = node.room ? node.room(look) : wide, cls = String(node.getAttribute("class") || "");
   const label = cls.includes("dk-label"), half = !!(node.parentNode && node.parentNode.dataset && String(node.parentNode.getAttribute("class")).includes("dk-half"));
   const room = !look || node.wide ? width : width >= 66 && !label ? 63 : label && !half && look.label ? Math.min(width, look.label) : cls.includes("dk-name") && look.name ? Math.min(width, look.name) : cls.includes("dk-other") && look.long ? Math.min(width, look.long) : width;
   const lead = look && look.zeros && node.field ? SkinCore.leadingZeros(node.field, String(t)) : "", quote = look && look.quote && node.quote && t !== DeckCore.NO_DATA;
-  const f = DeckCore.fitText(quote ? "›" + t + "‹" : lead + (t ?? ""), base, room, look && { scale: half ? Math.min(1, look.scale) : look.scale, em: (s) => textEm(s, look) }, node.min);
+  const fit = (s) => DeckCore.fitText(s, base, room, look && { scale: half ? Math.min(1, look.scale) : look.scale, em: (s) => textEm(s, look) }, node.min);
+  const f = fit(quote ? "›" + t + "‹" : lead + (t ?? ""));
+  if (node.like) f.size = Math.min(f.size, fit(node.like).size);
   if (lead && f.text.startsWith(lead)) {
     if (node.textContent !== f.text || !node.lead) { const z = sv("tspan", { class: "dk-zeros" }); z.textContent = lead; node.replaceChildren(z, f.text.slice(lead.length)); }
   } else if (node.lead) node.replaceChildren(f.text); else setText(node, f.text);
   node.lead = lead;
   setAttr(node, "font-size", f.size);
+  if (node.place) node.place(look, f.size);
   if (look || node.dress) dressText(node, look, f, { label, half, value: cls.includes("dk-value"), room });
 }
 // Largeur d'un texte, police 1, chaque chiffre compté large comme un 0 : la taille ne change pas à chaque valeur. Mesurée une fois la police chargée ; avant, une moyenne.

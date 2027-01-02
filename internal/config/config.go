@@ -183,6 +183,10 @@ var previousDefaults = map[string][]string{
 		"9e803ffebc581fffe32da9588cbafb531af19c0f39d45a7c6aa13d615991f179", // develop 38b2169 (Précision sous le nom ESP)
 		"fcd75f5e52c864a914e855b7449cca86838fc4c3f442da085677041acae1fcb6", // develop 2b34994 (avant Boost)
 		"3db0229f3acfac4dd39eb137c34f7b9e10a49e0ec04cb1cd90e89aedfe2a3560", // develop 192974c à 5d21774 (avant les boucliers par face)
+		"38c4c219a37d42b57a44d4e05fdd7cc2092f9c3352e09017bc53928fe580f431", // jusqu'à 0.18.0 (avant les boutons des missiles)
+		"57d8cc021571871b64fddcb7445024c1e48349b7a0922d61c3263a30b22015ab", // develop fa2f6cc à 07c24c1 (type de missile au clic droit)
+		"1f5d2b30848dbb4cfcde58bd3369fc03d33287fe8d674d2c78a5ed87c6133a12", // develop 36b58db (avant le bouton pour quitter une tourelle)
+		"3b1b5e2f9c9aae63865e910f6c0c9f4fd97797324b76859f971cd800f98d9782", // develop d410a43 (avant le bouton qui force le casque)
 	},
 	"layout.json": {
 		"d6c20fa678f79c240a700850712989adc86848c2ce386af40badb069109b2f31", // 0.1
@@ -284,6 +288,17 @@ var previousDefaults = map[string][]string{
 		"de95a415b0d6cfbb000af1f8308c4989b29e5b58b986b350c3ab34f81167138d", // develop 5ea7a7b (PILOTE et BORD sur 8 colonnes)
 		"6198f4df9c8a1bb8d7a0a81b07cc5e14e92e58e4cd3bc312157afe1fb52d7dc1", // develop 5b9d2b3 (BORD sur 9 colonnes, PILOTE sur 8)
 		"ede30168ebbf15be71d717cbaa326349eadf72f568215fa1c20b4b757b6eaae6", // develop 8886962 (émotes et VR en dossiers, MODE OP, PARLER et commandes de vaisseau sur À PIED)
+		"75c56dc4f935e60a120cd26d93259bd450bed22cb4dd4f88c0a442e2bdb6b20e", // jusqu'à 0.18.0 (avant les touches du mode MISSILES)
+		"cccbf986ae4bdcb057b4b6a426870fcb320dfd7a985ca8693a4790ef9c4cc801", // develop fa2f6cc (À PIED sans bandeau d'état)
+		"f967fee06ed679f900b9b49d53a725669cdc45c88b94b043bcc80f630c022378", // develop cd4f284 (mode RÉCUP avec MOD G, MOD D et MOD STR, CARDANS)
+		"db0823f14c290a712e2d24e9bcb020949e4300f68e3073e514cc7b49bae18222", // develop 9b49aa1 (mode RÉCUP avec GAUCHE, DROITE et GRATTAGE)
+		"5c6effc8f99c5e7f62bd921f8dfa1c84a642fe0e4f5e2a657311924a55a30246", // develop deb87a1 (SURFACES devient ATMO)
+		"102fccebefc9d9ad401cfbc672a6073f2a9d58234d0170161e5e7d0fc96cd354", // develop 79e4c6f (PRÉCISION et RÉGUL échangés)
+		"09049d1922698e4608442a56a251e07fd3a1665fae2f246b8dd80c1d1f92a6a0", // develop bb2fbbd (BORD sans EXIT)
+		"5f7ac0ec7aed38ec642a2006140caed498e130e1b669a64f56aa78c359e1383b", // develop d410a43 (EXIT hors du cadre des tourelles, sans appui long)
+		"eec4be0c035c789d7096f62452f9376976e546d8343565f8aac1452eb4d7f679", // develop 81cb2ea (DIVERS sans les courbes)
+		"b984ea92b73123a33c8492ad57a6f89d3f4816a8c137ea2a500d16dae116493f", // develop c92c8bf (GSF BST et FREIN sur BORD et RÉGLAGES)
+		"0821e78c331f9888bbdf2300c74b4d54ea793ee2e016ca8b28afa834a471f867", // develop d760425 (KEEP ALIVE sur deux cases, alertes sous les performances)
 	},
 }
 

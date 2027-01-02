@@ -22,7 +22,7 @@ const settle = (read, ok, what) => attend(read, ok, what, fail);
 const data = mkdtempSync(join(tmpdir(), "drctouch-deck-"));
 const server = startServer(exe, data, { DRCTOUCH_HORS_LIGNE: "1" });
 
-const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-minage.png", "deck-mode-recup.png", "deck-mode-scan.png", "deck-a-pied-tablette.png", "deck-dossier-tablette.png", "deck-divers-tablette.png", "deck-divers-telephone.png", "deck-a-pied-telephone.png", "deck-telephone.png", "deck-telephone-couche.png",
+const DOC_SHOTS = ["deck-xl-tablette.png", "deck-bord-tablette.png", "deck-mode-minage.png", "deck-mode-recup.png", "deck-mode-scan.png", "deck-a-pied-tablette.png", "deck-divers-tablette.png", "deck-divers-telephone.png", "deck-a-pied-telephone.png", "deck-telephone.png", "deck-telephone-couche.png",
   "anvil-pilote-tablette.png", "anvil-bord-tablette.png", "anvil-pilote-telephone.png",
   "aegis-pilote-tablette.png", "aegis-bord-tablette.png", "aegis-pilote-telephone.png",
   "argo-pilote-tablette.png", "argo-bord-tablette.png", "argo-pilote-telephone.png",
@@ -221,8 +221,8 @@ try {
   if ((await deckPageName(page)) !== "Ship") fail("une page ouverte à la main doit rester");
   if (await page.locator('.dk-key[data-kind="page"]').count()) fail("Tablette, page BORD : aucune touche ne doit doubler un onglet");
   // Le faux jeu est en mode vol : les touches de visée, utiles en mode CANONS seulement, laissent leurs places vides.
-  await waitFor(async () => (await page.locator(".dk-key.empty").count()) === 4 && !/CARDAN/.test(await page.textContent(".dk-grid")) && /ÉNERGIE.*ARMES.*MOTEURS.*BCL/.test(await keyText(page, 0, 1)), "Tablette, page BORD : touches de visée masquées hors du mode CANONS", 5000);
-  if ((await page.locator(".dk-key").count()) !== 19 || !(await page.locator('.dk-mode-tab[aria-pressed="true"]').textContent()).includes("VOL") || !/AMARRAGE/.test(await keyText(page, 5, 2)) || !/HÉLER/.test(await keyText(page, 4, 2)) || !/GSF BST \| (ON|OFF) \| FREIN \| (ON|OFF)/.test(await keyText(page, 6, 2)) || !/G-SAFE.*RÉGUL.*PROX.*COMP VNT.*COMP GRV.*NOYAU.*SURFACES.*STAB/.test(await keyText(page, 0, 4)) || (await page.locator(".dk-switch").count()) !== 12 || !/RAVITAIL.*DÉCOUPLÉ.*HUD AVANCÉ.*PRÉCISION/.test(await keyText(page, 4, 3)) || !/SORTIE/.test(await keyText(page, 8, 0)) || !/AUTODESTR/.test(await keyText(page, 8, 2)) || !/TOURELLE 1.*TOURELLE 2.*TOURELLE 3/.test(await keyText(page, 0, 3))) fail("Tablette, page BORD : grille 9×5, blocs MODE OP et Circuit, AMARRAGE, HÉLER et la rangée, " + (await keyText(page, 6, 2)) + ", " + (await keyText(page, 0, 4)));
+  await waitFor(async () => (await page.locator(".dk-key.empty").count()) === 5 && !/GIMBAL/.test(await page.textContent(".dk-grid")) && /ÉNERGIE.*ARMES.*MOTEURS.*BCL/.test(await keyText(page, 0, 1)), "Tablette, page BORD : touches de visée masquées hors du mode CANONS", 5000);
+  if ((await page.locator(".dk-key").count()) !== 20 || !(await page.locator('.dk-mode-tab[aria-pressed="true"]').textContent()).includes("NAV") || !/AMARRAGE/.test(await keyText(page, 5, 2)) || !/HÉLER/.test(await keyText(page, 4, 2)) || /GSF BST|FREIN/.test(await page.textContent(".dk-grid")) || !/G-SAFE.*PRÉCISION.*PROX.*COMP VNT.*COMP GRV.*NOYAU.*ATMO.*STAB/.test(await keyText(page, 0, 4)) || (await page.locator(".dk-switch").count()) !== 11 || !/DÉCOUPLÉ.*HUD AVANCÉ.*RÉGUL/.test(await keyText(page, 4, 3)) || !/SORTIE/.test(await keyText(page, 8, 0)) || !/AUTODESTR/.test(await keyText(page, 8, 2)) || !/TOURELLE 1.*TOURELLE 2.*TOURELLE 3.*EXIT.*LONG : FORCE/.test(await keyText(page, 0, 3))) fail("Tablette, page BORD : grille 9×5, blocs MODE OP et Circuit, AMARRAGE, HÉLER et la rangée, sans GSF BST ni FREIN, " + (await keyText(page, 0, 4)));
   if (await page.locator(".dk-info").count()) fail("la ligne d'état du Deck doit avoir disparu");
   // Liste des armes : quatre modèles sur quatre lignes, rien ne dépasse du cadre, et un toucher la traverse.
   const rack = await page.$eval('.dk-key[data-kind="weapon-rack"]', (b) => { const r = b.getBoundingClientRect(), lines = [...b.querySelectorAll(".dk-rack-line:not([hidden])")]; return { head: b.querySelector(".dk-rack-head").textContent, lines: lines.map((l) => l.textContent), lit: b.querySelectorAll("i.lit").length, out: lines.some((l) => l.getBoundingClientRect().bottom > r.bottom || l.lastChild.getBoundingClientRect().right > r.right), events: getComputedStyle(b).pointerEvents }; });
@@ -240,7 +240,7 @@ try {
   await waitFor(async () => (await zoneMode(page)) === "MINING", "zone Mode OP sur le minage", 5000);
   const delay = Date.now() - t0;
   console.log("zone Mode OP sur le minage :", delay, "ms");
-  if ((await page.locator(".dk-key").count()) !== 25 || (await page.locator(".dk-modes-keys .dk-key").count()) !== 6) fail("bloc MODE OP : 6 touches de minage");
+  if ((await page.locator(".dk-key").count()) !== 26 || (await page.locator(".dk-modes-keys .dk-key").count()) !== 6) fail("bloc MODE OP : 6 touches de minage");
   // Bloc haut : des onglets d'au moins 44 px, des touches hautes comme les autres, et le bloc Circuit juste dessous, haut de deux rangées, son bas aligné sur HÉLER.
   const sizes = await page.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(), b = box('.dk-key[data-kind="mode-tabs"]'), next = box('.dk-key[data-kind="power-circuit"]'); return { onglet: box(".dk-mode-tab").height, touche: box(".dk-modes-keys .dk-key").height, tuile: box('.dk-key[data-x="4"][data-y="2"]').height, vide: next.top - b.bottom, haut: next.height, bas: next.bottom - box('.dk-key[data-x="4"][data-y="2"]').bottom, ecart: box('.dk-key[data-x="0"][data-y="4"]').top - box('.dk-key[data-x="0"][data-y="3"]').bottom }; });
   if (sizes.onglet < 43.5 || Math.abs(sizes.touche - sizes.tuile) > 1.5 || Math.abs(sizes.vide - sizes.ecart) > 1.5 || sizes.haut < 2.1 * sizes.tuile || Math.abs(sizes.bas) > 1.5) fail("bloc MODE OP : tailles " + JSON.stringify(sizes));
@@ -248,7 +248,7 @@ try {
   if (delay < 900) fail("la zone Mode OP doit attendre la seconde de StarDeck : " + delay + " ms");
   await page.waitForTimeout(300);
   await shot(page, "deck-mode-minage.png");
-  // Récupération et scan : seule la rangée Mode OP change.
+  // Récupération et scan : seule la rangée Mode OP change. Les 20 touches de la page, places vides comprises, et les sept onglets sont les mêmes.
   await page.evaluate(() => { window.__kept = [...document.querySelectorAll(".dk-key:not(.dk-modes-keys .dk-key), .dk-mode-tab")]; });
   for (const [name, op, file] of [["salvage", "SALVAGE", "recup"], ["scan", "SCANNING", "scan"]]) {
     await setMode(page, name);
@@ -305,23 +305,21 @@ try {
   const pilotK = await faceK();
   await page.click('#tabs button[data-page="son"]');
   await page.click('#tabs button[data-deck="On Foot"]');
-  await waitFor(async () => (await deckPageName(page)) === "On Foot" && (await page.locator(".dk-key").count()) === 44, "À PIED : grille 9×5, dont une touche de deux cases");
+  await waitFor(async () => (await deckPageName(page)) === "On Foot" && (await page.locator(".dk-key").count()) === 30, "À PIED : grille 9×5, dont le bandeau d'état de huit cases et la barre des émotes de neuf");
   if ((await faceK()) !== pilotK) fail("À PIED : touches de " + (await faceK()) + " px, " + pilotK + " sur PILOTE");
   await page.waitForTimeout(300);
   await shot(page, "deck-a-pied-tablette.png");
-  const emotes = (p, group) => p.locator(`.dk-key[data-group="${group}"]`).count(), openGroup = (p) => p.$$eval(".dk-key.open", (bs) => bs.map((b) => b.querySelector(".dk-name").textContent + " " + b.getAttribute("aria-expanded")).join());
-  await keyAt(page, 1, 2).click();
-  await waitFor(async () => (await emotes(page, "Signal")) === 11, "SIGNES : onze émotes sous les touches");
+  const emotes = (p, group) => p.locator(`.dk-key[data-group="${group}"]`).count(), groupTab = (p, label) => p.locator(".dk-group-tab", { hasText: label }), openGroup = (p) => p.$$eval('.dk-group-tab[aria-pressed="true"]', (bs) => bs.map((b) => b.textContent).join());
+  await waitFor(async () => (await emotes(page, "Signal")) === 11, "SIGNES : déjà ouvert, onze émotes sous les onglets");
   await settle(() => keyText(page, 0, 3), (t) => /COUCOU/.test(t), "première émote, au début de la rangée libre");
-  await settle(() => openGroup(page), (t) => t === "SIGNES true", "SIGNES : touche allumée");
-  if ((await deckPageName(page)) !== "On Foot" || (await page.locator(".dk-key").count()) !== 44 || (await page.locator('.dk-key[data-kind="back"]').count())) fail("émotes ouvertes : même page, même grille, sans touche RETOUR");
-  await page.waitForTimeout(300);
-  await shot(page, "deck-dossier-tablette.png");
-  await keyAt(page, 2, 2).click();
+  await settle(() => openGroup(page), (t) => t === "SIGNES", "SIGNES : onglet allumé");
+  if ((await deckPageName(page)) !== "On Foot" || (await page.locator(".dk-key").count()) !== 30 || (await page.locator('.dk-key[data-kind="back"]').count())) fail("émotes ouvertes : même page, même grille, sans touche RETOUR");
+  await groupTab(page, "JOIE").click();
   await waitFor(async () => (await emotes(page, "Happy")) === 9 && (await emotes(page, "Signal")) === 0, "JOIE remplace SIGNES");
-  await settle(() => openGroup(page), (t) => t === "JOIE true", "JOIE seule allumée");
-  await keyAt(page, 2, 2).click();
-  await waitFor(async () => (await page.locator(".dk-key[data-group]").count()) === 0 && (await openGroup(page)) === "", "JOIE touchée à nouveau : tout se referme");
+  await settle(() => openGroup(page), (t) => t === "JOIE", "JOIE seule allumée");
+  await groupTab(page, "JOIE").click();
+  await page.waitForTimeout(300);
+  if ((await emotes(page, "Happy")) !== 9 || (await openGroup(page)) !== "JOIE") fail("JOIE touchée à nouveau : sur Tablette, le groupe reste ouvert");
 
   // SORTIE : rouge, sans appui long ; un simple appui part tout de suite.
   await settle(() => keyText(page, 8, 0), (t) => /SORTIE$/.test(t.trim()), "touche SORTIE");
@@ -330,32 +328,37 @@ try {
   await keyAt(page, 8, 0).click();
   await waitFor(() => page.evaluate(() => window.__exit.some((m) => m.t === "press" && m.button === "sdk:v_emergency_exit")), "SORTIE : un simple appui part au PC");
   if (await keyAt(page, 8, 0).evaluate((b) => b.classList.contains("holding"))) fail("SORTIE : aucun appui long attendu");
-  // DIVERS : touches de la taille de PILOTE, puis les performances et les alertes, larges comme la grille, sans défiler.
+  // DIVERS : touches de la taille de PILOTE, puis les performances et les courbes, larges comme la grille, sans défiler.
   const below = (p) => p.evaluate(() => { const r = (e) => e.getBoundingClientRect(), g = r(document.querySelector(".dk-grid")), row = [...document.querySelectorAll('.dk-key[data-y="0"]')].map(r), root = document.querySelector("#page"), cards = [...document.querySelectorAll(".dk-below")];
     return { types: cards.map((c) => c.dataset.type).join(), aligned: cards.every((c) => Math.abs(r(c).left - row[0].left) < 8 && Math.abs(r(c).right - row[row.length - 1].right) < 8), full: cards.every((c) => c.scrollHeight <= c.clientHeight + 1), order: cards.every((c, i) => r(c).top >= (i ? r(cards[i - 1]).bottom : g.bottom) - 1),
       cut: [...document.querySelectorAll(".dk-below *")].some((e) => r(e).width && r(e).right > innerWidth + 1), wide: root.scrollWidth > root.clientWidth + 1, scrolls: root.scrollHeight > root.clientHeight + 1,
-      touch: Math.min(...[...document.querySelectorAll(".alert-row button")].map((b) => Math.min(r(b).width, r(b).height))), perf: document.querySelector('[data-type="perf"]').textContent }; });
+      touch: Math.min(...[...document.querySelectorAll('[data-kind="alert-row"] button')].map((b) => Math.min(r(b).width, r(b).height))), perf: document.querySelector('[data-type="perf"]').textContent }; });
   await page.click('#tabs button[data-deck="Misc"]');
-  await waitFor(async () => (await deckPageName(page)) === "Misc" && (await page.locator(".dk-key").count()) === 8, "DIVERS : une rangée de neuf cases, dont une touche de deux");
+  await waitFor(async () => (await deckPageName(page)) === "Misc" && (await page.locator(".dk-key").count()) === 8, "DIVERS : une rangée de neuf cases, dont le bloc des alertes de trois et sa touche ESSAYER");
   if ((await faceK()) !== pilotK) fail("DIVERS : touches de " + (await faceK()) + " px, " + pilotK + " sur PILOTE");
-  await settle(() => below(page), (d) => d.types === "perf,alertes" && d.aligned && d.full && d.order && !d.cut && !d.wide && !d.scrolls && d.touch >= 44 && /28[.,]6/.test(d.perf), "tablette, DIVERS : performances puis alertes sous les touches");
+  await settle(() => below(page), (d) => d.types === "perf,courbes" && d.aligned && d.full && d.order && !d.cut && !d.wide && !d.scrolls && d.touch >= 44 && /28[.,]6/.test(d.perf), "tablette, DIVERS : performances puis courbes sous les touches");
   // KEEP ALIVE : l'appui demande l'automatisme au PC. La demande est retenue ici : allumé, il jouerait un geste au clavier.
   await page.evaluate(() => { window.__send = app.ws.send; window.__modes = []; app.ws.send = (m) => { const x = JSON.parse(m); if (x.t === "mode") window.__modes.push(x.name + " " + x.on); else window.__send.call(app.ws, m); }; });
   await keyAt(page, 4, 0).click();
   await settle(() => page.evaluate(() => window.__modes.join()), (t) => t === "keepalive true", "KEEP ALIVE : l'appui demande l'automatisme");
   await page.evaluate(() => onMessage({ t: "mode", name: "keepalive", now: "2026-12-30T22:27:11+01:00", state: { on: true, next: "2026-12-30T22:29:41+01:00", result: "OK", gesture: "flashlight" } }));
-  await settle(() => keyText(page, 4, 0), (t) => /KEEP ALIVE/.test(t) && /prochain geste/.test(t) && /2:[12]\d/.test(t), "KEEP ALIVE allumé : temps avant le prochain geste, qui descend");
+  await settle(() => keyText(page, 4, 0), (t) => /KEEP ALIVE/.test(t) && /2:[12]\d/.test(t), "KEEP ALIVE allumé : le voyant montre le temps avant le prochain geste, qui descend");
   await page.waitForTimeout(500);
   await shot(page, "deck-divers-tablette.png");
   await page.evaluate(() => { onMessage({ t: "mode", name: "keepalive", state: { on: false } }); app.ws.send = window.__send; });
-  await settle(() => keyText(page, 4, 0), (t) => /arrêté/.test(t), "KEEP ALIVE éteint");
+  await settle(() => keyText(page, 4, 0), (t) => /OFF/.test(t), "KEEP ALIVE éteint");
+  // DEBUG : l'onglet Diagnostic disparaît, puis revient.
+  for (const n of [0, 1]) {
+    await keyAt(page, 8, 0).click();
+    await settle(() => page.locator('#tabs button[data-page="diag"]').count(), (c) => c === n, "DEBUG : onglet Diagnostic " + (n ? "revenu" : "caché"));
+  }
   // Alertes : l'écran rouge se coupe et se rallume, l'essai le montre.
-  const redKey = page.locator(".alert-switch").first();
+  const redKey = page.locator('[data-kind="alert-row"] .dk-switch').first();
   await redKey.click();
-  await settle(() => redKey.getAttribute("aria-pressed"), (v) => v === "false", "ÉCRAN ROUGE coupé");
+  await settle(() => redKey.getAttribute("aria-pressed"), (v) => v === "false", "ALERTE coupée");
   await redKey.click();
-  await settle(() => redKey.getAttribute("aria-pressed"), (v) => v === "true", "ÉCRAN ROUGE rallumé");
-  await page.click(".alert-try");
+  await settle(() => redKey.getAttribute("aria-pressed"), (v) => v === "true", "ALERTE rallumée");
+  await page.click('[data-kind="alert-row"] .dk-key');
   await waitFor(() => page.locator("#alert").isVisible(), "ESSAYER : écran rouge");
   await waitFor(async () => !(await page.locator("#alert").isVisible()), "essai terminé");
   // Commande protégée (ÉJECTION, sur PILOTE) : appui long (barre qui se remplit), relâcher annule.
@@ -383,7 +386,7 @@ try {
   await page.click('#tabs button[data-deck="Flight"]');
   await page.waitForSelector(".dk-dial[data-dial]");
   await page.click('#tabs button[data-deck="Ship"]');
-  await waitFor(async () => (await page.locator(".dk-key:not(.dk-modes-keys .dk-key)").count()) === 19, "Tablette, page BORD : grille 9×5");
+  await waitFor(async () => (await page.locator(".dk-key:not(.dk-modes-keys .dk-key)").count()) === 20, "Tablette, page BORD : grille 9×5");
   if (await page.locator(".dk-dials").count()) fail("Tablette, page BORD : les bandes tactiles doivent avoir disparu");
   await settle(() => page.evaluate(() => { const f = document.querySelector(".dk-face").getBoundingClientRect(); return f.right > window.innerWidth + 1 || f.bottom > window.innerHeight + 1; }), (spill) => !spill, "Tablette, page BORD : la façade déborde de l'écran");
   await page.waitForTimeout(800); // valeurs et icônes de la page arrivées
@@ -444,7 +447,8 @@ try {
   if (model !== "mobile" || (await pp.locator(".dk-model").count())) fail("téléphone : modèle " + model + ", sans choix à l'écran attendu");
   // Debout, la grille 9×3 est repliée en 3×9 ; couchée, elle s'étale. Rien ne déborde, l'onglet reste.
   const grid = () => pp.evaluate(() => {
-    const f = document.querySelector(".dk-face").getBoundingClientRect(), g = document.querySelector("#page").getBoundingClientRect(), xy = [...document.querySelectorAll(".dk-key")].map((b) => [+b.dataset.x, +b.dataset.y]);
+    const f = document.querySelector(".dk-face").getBoundingClientRect(), g = document.querySelector("#page").getBoundingClientRect(), cases = (b, name) => +b.style.getPropertyValue(name) || 1; // un bloc compte toutes ses cases (--w, --h)
+    const xy = [...document.querySelectorAll(".dk-grid > .dk-key")].map((b) => [+b.dataset.x + cases(b, "--w") - 1, +b.dataset.y + cases(b, "--h") - 1]);
     return { size: Math.max(...xy.map((p) => p[0])) + 1 + "×" + (Math.max(...xy.map((p) => p[1])) + 1), page: deck.page, spill: f.left < g.left - 1 || f.right > g.right + 1 || f.top < g.top - 1 || f.bottom > g.bottom + 1 };
   });
   // setViewportSize rend la main avant l'événement resize : la page peut encore avoir ses anciennes
@@ -494,9 +498,9 @@ try {
   const emotesOpen = async (label, group, n, where, picture) => {
     await pp.click('#tabs button[data-deck="On Foot"]');
     await waitFor(async () => (await deckPageName(pp)) === "On Foot", where + " : page À PIED");
-    const k = await phoneK(), key = pp.locator('.dk-key[data-kind="group"]', { hasText: label });
+    const k = await phoneK(), key = groupTab(pp, label);
     await key.click();
-    await waitFor(async () => (await emotes(pp, group)) === n && (await openGroup(pp)) === label + " true", `${where} : ${label}, ${n} émotes`);
+    await waitFor(async () => (await emotes(pp, group)) === n && (await openGroup(pp)) === label, `${where} : ${label}, ${n} émotes`);
     await settle(() => pp.evaluate(() => { const all = document.querySelectorAll(".dk-key[data-group]"), b = all[all.length - 1].getBoundingClientRect(), g = document.querySelector("#page").getBoundingClientRect(); return b.bottom <= g.bottom + 2 && b.top >= g.top - 2; }), (seen) => seen, where + " : dernière émote en vue");
     if ((await phoneK()) !== k || (await overflows(pp))) fail(where + " : émotes ouvertes, touches rapetissées ou page qui déborde");
     if (picture) await shot(pp, picture);
@@ -512,7 +516,7 @@ try {
   await pp.click('#tabs button[data-deck="Misc"]');
   await checkGrid("3×3", "Misc", "téléphone debout, DIVERS");
   if ((await phoneK()) !== standingK) fail("téléphone, DIVERS : touches de " + (await phoneK()) + " px au lieu de " + standingK);
-  await settle(() => below(pp), (d) => d.types === "perf,alertes" && d.full && d.order && !d.cut && !d.wide && d.touch >= 44, "téléphone debout, DIVERS : performances puis alertes sous les touches");
+  await settle(() => below(pp), (d) => d.types === "perf,courbes" && d.full && d.order && !d.cut && !d.wide && d.touch >= 44, "téléphone debout, DIVERS : performances puis courbes sous les touches");
   await pp.waitForTimeout(400);
   await shot(pp, "deck-divers-telephone.png");
   await pp.setViewportSize({ width: 844, height: 390 });

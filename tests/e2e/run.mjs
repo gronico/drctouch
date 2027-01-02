@@ -210,7 +210,7 @@ try {
   // premier), curseurs, muet et choix de la sortie.
   await page.click("#tabs button[data-page='son']");
   await page.waitForSelector('.son-row[data-app="spotify"] img');
-  if (await page.locator('[data-type="alertes"]').count()) fail("onglet Son : les alertes sont sur DIVERS");
+  if (await page.locator('[data-kind="alert-row"]').count()) fail("onglet Son : les alertes sont sur DIVERS");
   const sonApps = await page.$$eval(".son-apps .son-row", (rs) => rs.map((r) => r.dataset.app));
   if (JSON.stringify(sonApps) !== JSON.stringify(["starcitizen", "discord", "chrome", "spotify", "systeme"])) fail("ordre des applications de l'onglet Son : " + sonApps.join(", "));
   const pctOf = (id) => page.textContent(`.son-row[data-app="${id}"] .son-pct`);

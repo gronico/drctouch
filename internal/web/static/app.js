@@ -13,6 +13,7 @@ const app = {
   state: new ValuesCore.State(), // valeurs du jeu, groupes présents et changements à dessiner
   get values() { return this.state.values; },
   lastUpdate: 0, lastMessage: 0, reqId: 0, retry: 500, pingTimer: null, wakeLock: null,
+  perf: null, // courbes de performance : { kept, points }, reçues sur DIVERS seulement
   memory: 0, // mémoire vive du jeu en octets, 0 si inconnue ; reçue sur DIVERS seulement
   modes: {}, // automatismes du PC : keepalive, autoping
 };
@@ -135,6 +136,10 @@ function onMessage(m) {
       break;
     case "memory": // page DIVERS : mémoire vive du jeu (perf.js)
       app.memory = m.game || 0;
+      render();
+      break;
+    case "perf": // page DIVERS : points des courbes (perf.js)
+      app.perf = PerfCore.addPoints(app.perf, m);
       render();
       break;
     case "audio": // onglet Son (son.js) : état du mélangeur du PC

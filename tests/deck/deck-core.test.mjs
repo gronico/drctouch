@@ -63,7 +63,7 @@ test("lecture : absent = zéro si le groupe est là, inconnu sinon ; champs facu
   assert.equal(D.read(F.alt, ctxOf({ "vehicle.flight.instruments.speed": 1 }, ["vehicle.flight.instruments.altitude"])), null);
   const avail = D.read(F.ifcs_esp, ctxOf({ "vehicle.flight.settings.ifcs_esp.enabled": true }));
   assert.deepEqual(avail, { t: "avail", enabled: true, v: false });
-  assert.equal(D.format(F.ifcs_esp, D.read(F.ifcs_esp, ctxOf({ "vehicle.flight.settings.ifcs_core.enabled": true }))), "N/I");
+  assert.equal(D.format(F.ifcs_esp, D.read(F.ifcs_esp, ctxOf({ "vehicle.flight.settings.ifcs_core.enabled": true }))), "OFF");
 });
 
 test("valeurs calculées (extract.rs)", () => {
@@ -87,7 +87,7 @@ test("valeurs calculées (extract.rs)", () => {
   assert.equal(D.read(F.light_amp, ctxOf({ "turret.light_amplification": true, "vehicle.flight.settings.flight_light_amplification": false })).v, true, "tourelle d'abord");
 });
 
-test("interrupteurs : états, inversion, non installé", () => {
+test("interrupteurs : états, inversion, réglage que le jeu omet = coupé", () => {
   const st = (id, values) => D.toggleState(F[id], D.read(F[id], ctxOf(values)));
   assert.equal(st("gear", { "vehicle.flight.state.gear": "DEPLOYED" }), "on");
   assert.equal(st("gear", { "vehicle.flight.state.gear": "DEPLOYING" }), "deploying");
@@ -95,7 +95,11 @@ test("interrupteurs : états, inversion, non installé", () => {
   assert.equal(st("doors_lock", { "vehicle.doors.lock_state": "LOCKED" }), "on");
   assert.equal(st("ifcs_coupled", { "vehicle.flight.settings.ifcs_coupled.enabled": true, "vehicle.flight.settings.ifcs_coupled.active": true }), "off", "DECOUPLE inversé");
   assert.equal(st("ifcs_coupled", { "vehicle.flight.settings.ifcs_coupled.enabled": true }), "on");
-  assert.equal(st("ifcs_stability", { "vehicle.flight.settings.ifcs_core.enabled": true }), "na");
+  for (const id of ["ifcs_coupled", "ifcs_g_safe", "ifcs_cruise", "ifcs_wind_comp", "ifcs_gravity_comp", "ifcs_stability"]) {
+    assert.equal(st(id, { "vehicle.flight.settings.ifcs_core.enabled": true }), "off", id + " : omis par le jeu, jamais inversé");
+    assert.equal(st(id, { [F[id].path + ".active"]: true }), "off", id + " : pas disponible");
+    assert.equal(st(id, { "vehicle.name": "x" }), "unknown", id + " : aucun réglage reçu");
+  }
   assert.equal(st("wpn_gimbal", { "weapons.settings.gimbals_locked": true }), "off", "cardans verrouillés = suivi coupé");
   assert.equal(st("gear", {}), "unknown");
 });
@@ -108,6 +112,16 @@ test("seuils et jauges", () => {
   assert.equal(lv("health", { "actor.vitals.health.current": 8, "actor.vitals.health.max": 100 }), "critical");
   assert.equal(lv("body_temp", { "actor.vitals.body_temperature.current": 39.5, "actor.vitals.body_temperature.max": 100 }), "danger");
   assert.equal(lv("h2_fuel", { "vehicle.flight.instruments.hydrogen_fuel": 0.6 }, { low: { danger: 70 } }), "danger", "seuil de la touche");
+  // Le corps : chaque seuil, juste au-dessus puis à la valeur.
+  const body = (id, v, max = 100) => lv(id, { [F[id].path + ".current"]: v, [F[id].path + ".max"]: max });
+  for (const id of ["hunger", "thirst"]) assert.deepEqual([36, 35, 21, 20, 11, 10, 0].map((v) => body(id, v)), ["", "warning", "warning", "danger", "danger", "critical", "critical"], id);
+  assert.deepEqual([0.81, 0.8, 0.51, 0.5, 0.26, 0.25].map((v) => body("oxygen", v, 1)), ["", "warning", "warning", "danger", "danger", "critical"]);
+  assert.deepEqual([51, 50, 26, 25, 11, 10].map((v) => body("health", v)), ["", "warning", "warning", "danger", "danger", "critical"]);
+  assert.deepEqual([undefined, 1, 2, 3].map((v) => lv("intoxication", { "actor.vitals.gravity": 1, "actor.vitals.intoxication_level": v })), ["", "", "warning", "danger"]);
+  const air = (values) => lv("breathable", values);
+  assert.deepEqual([air({ "actor.environment.breathable_atmosphere": true }), air({ "actor.environment.external_temperature": 3 }), air({})], ["", "danger", ""], "faux est omis par le jeu ; sans son groupe, on ne sait pas");
+  assert.equal(lv("heart_rate", { "actor.vitals.heart_rate": 200 }) + lv("gravity", { "actor.vitals.gravity": 9 }) + lv("pressure", { "actor.vitals.pressure": 0.001 }), "", "ni POULS, ni GRAV, ni PRESSION");
+  assert.deepEqual(["72.0", "37.2", "1.00", "21.0%", "-12.0 °C", "—", "10"].map(D.trimZeros), ["72", "37.2", "1", "21%", "-12 °C", "—", "10"]);
   assert.equal(D.ratio(F.shields, D.read(F.shields, ctxOf({ "vehicle.shields.level": 0.4 }))), 0.4);
   assert.equal(D.ratio(F.health, D.read(F.health, ctxOf({ "actor.vitals.health.current": 50, "actor.vitals.health.max": 200 }))), 0.25);
   assert.equal(D.ratio(F.speed, D.read(F.speed, ctxOf({ "vehicle.flight.instruments.speed": 50 }))), null, "pas d'échelle");
@@ -137,7 +151,7 @@ test("couleurs des touches : style.css ne vise que des états qui existent", () 
   const quantum = ["OFF", "IDLE", "ALIGNING", "TRAVELING", "COOLDOWN", undefined].map((s) => D.quantum(s, false).state);
   assert.deepEqual(states("\\.dk-qd", "state").sort(), ["aligning", "idle", "traveling"], "prêt, alignement et trajet ont chacun leur couleur");
   for (const s of states("\\.dk-qd", "state")) assert.ok(quantum.includes(s), `moteur quantique : ${s}`);
-  const toggle = ["on", "off", "deploying", "retracting", "na", "unknown"];
+  const toggle = ["on", "off", "deploying", "retracting", "unknown"];
   for (const sel of ["\\.dk-toggle", "\\.dk-bascule"]) for (const s of states(sel, "state")) assert.ok(toggle.includes(s), `interrupteur : ${s}`);
   assert.match(css, /\.dk-lit \{ animation: dk-lit 1s steps\(1\) infinite; \} @keyframes dk-lit \{ 50% \{ opacity: 0; \} \}/, "interrupteur en mouvement : le voyant clignote");
   const lamps = ["NOMINAL", "OFF", "MINOR_ON", "MAJOR_ON", "?"].map((v) => D.annunciator({ t: "enum", v }).lamp);
@@ -228,10 +242,11 @@ test("règles de page (switching.rs) sur chaque modèle", () => {
 });
 
 test("rangée Mode OP de BORD : MODE OP, puis les touches du mode ; PILOTE ne change jamais", () => {
-  const id = (k) => k.game_action || k.field || k.label || k.kind, tall = D.fold(deck.decks[1], true);
+  const id = (k) => k.game_action || k.field || k.button || k.label || k.kind, tall = D.fold(deck.decks[1], true);
   const aim = Object.keys(D.ONLY_IN).join(" "), scan = "v_scanning_trigger_scan";
+  const missiles = "missile_minus missile_plus missile_reset missile_type decoy noise"; // MISSILES : deux places vides avant les deux dernières
   const mining = "v_mining_use_consumable1 v_mining_use_consumable2 v_mining_use_consumable3 v_mining_use_permanent_modifier v_toggle_mining_laser_type v_jettison_volatile_cargo";
-  const salvage = "v_salvage_cycle_modifiers_left v_salvage_cycle_modifiers_right v_salvage_cycle_modifiers_structural v_salvage_focus_fracture v_salvage_focus_disintegrate v_salvage_toggle_gimbal_mode";
+  const salvage = "v_salvage_cycle_modifiers_left v_salvage_focus_all_heads v_salvage_focus_fracture v_salvage_focus_disintegrate v_salvage_toggle_gimbal_mode v_salvage_cycle_modifiers_right"; // RÉCUP : sur Tablette, une place vide après la première et avant la dernière
   for (const m of [...deck.decks, tall]) {
     const p = m.pages.find((x) => x.name === "Ship"), flight = m.pages.find((x) => x.name === "Flight"), mobile = m.id === "mobile", folded = m === tall;
     const { columns, rows } = D.pageGrid(m, p), where = `${m.id} ${columns}×${rows}`, top = folded ? 2 : 1, noPower = ["v_toggle_docking_request", "v_target_hail"];
@@ -241,13 +256,14 @@ test("rangée Mode OP de BORD : MODE OP, puis les touches du mode ; PILOTE ne ch
     assert.equal(!!block, m.id === "tablette", where); if (block) assert.deepEqual([block.x, block.y, block.w, p.modes], [0, 0, 8, undefined]);
     // Touches montrées de la rangée, dans l'ordre des places.
     const row = (op, seat = "pilot", off = false) => D.modeKeys(own, off ? "" : op).filter((k) => k.y < top && D.keyShown(k, op, seat, own, off)).sort((a, b) => a.y - b.y || a.x - b.x);
-    const want = { MINING: mining + (mobile ? " " + scan : ""), SALVAGE: salvage + (mobile ? " v_salvage_decrease_beam_spacing v_salvage_increase_beam_spacing" : ""), SCANNING: scan + " FOCUS", COMBAT: aim, "": aim, UNSPECIFIED: aim,
-      FLIGHT: "", TURRET: "", MISSILE: "", QUANTUM_NAVIGATION: "", REFUEL: "", INACTIVE: "", INCONNU: "", constructor: "" };
+    const want = { MINING: mining + (mobile ? " " + scan : ""), SALVAGE: salvage, SCANNING: scan + " FOCUS", COMBAT: aim, "": aim, UNSPECIFIED: aim,
+      TURRET: aim, FLIGHT: "", MISSILE: missiles, QUANTUM_NAVIGATION: "", REFUEL: "", INACTIVE: "", INCONNU: "", constructor: "" };
     for (const [op, keys] of Object.entries(want)) {
       const got = row(op), all = D.modeKeys(p, op);
       if (block) for (const off of [false, true]) for (const seat of ["pilot", "gunner"]) assert.equal(D.keyShown(block, op, seat, p, off), !off, `${where}, ${op} : le bloc reste en tourelle, et part sans énergie`);
       assert.equal(got.map(id).join(" "), ((block ? "" : "operator-mode ") + keys).trim(), `${where}, ${op}`);
-      got.forEach((k, i) => assert.deepEqual([k.x, k.y], folded ? [i % 5, Math.floor(i / 5)] : [i, 0], `${where}, ${op} : ${id(k)} à la suite`));
+      const place = (i) => (op === "MISSILE" && i >= got.length - 2 ? i + 2 : op === "SALVAGE" && !mobile ? [0, 2, 3, 4, 5, 7][i] : i);
+      got.forEach((k, i) => assert.deepEqual([k.x, k.y], folded ? [place(i) % 5, Math.floor(place(i) / 5)] : [place(i), 0], `${where}, ${op} : ${id(k)} à sa place`));
       assert.equal(new Set(all.map((k) => k.x + "," + k.y)).size, all.length, `${where}, ${op} : deux touches à la même place`);
       for (const k of p.keys) if (k.y >= top) assert.ok(all.includes(k), `${where}, ${op} : ${id(k)} ne bouge pas`);
       assert.deepEqual(row(op, "pilot", true), [], `${where}, ${op} : rangée vide sans énergie`);
@@ -393,7 +409,7 @@ test("repli de Mobile page debout : 3×9, chaque bloc de trois colonnes sous le 
     const at = new Set(p.keys.map((k) => k.x + "," + k.y));
     assert.equal(at.size, mobile.pages[i].keys.length, p.name);
     assert.deepEqual([p.cards, p.groups], [mobile.pages[i].cards, mobile.pages[i].groups], p.name + " : cartes et groupes gardés");
-    if (p.cards) assert.deepEqual([D.gridRows(tall, p), ...p.keys.map((k) => k.x + "," + k.y)], [3, "0,0", "1,0", "2,0", "0,1", "1,1", "2,2"], p.name + " : les cartes juste sous les touches");
+    if (p.cards) assert.deepEqual([D.gridRows(tall, p), ...p.keys.map((k) => k.x + "," + k.y)], [3, "0,0", "1,0", "2,0", "0,1", "0,2", "1,2", "2,2"], p.name + " : les cartes juste sous les touches");
     assert.deepEqual(D.pageGrid(tall, p), p.name === "Ship" ? { columns: 5, rows: 8 } : { columns: 3, rows: 9 }, p.name); // BORD, avec sa rangée Mode OP : deux blocs de cinq colonnes
     if (p.folder) assert.ok(!at.has("0,0"), `${p.name} : RETOUR`);
   }
@@ -435,8 +451,9 @@ test("onglet allumé : la page, ou celle d'où vient le dossier, même imbriqué
 test("groupes d'émotes et cartes : les rangées dessinées et la place des touches", () => {
   for (const m of deck.decks) for (const portrait of m.fold ? [false, true] : [false]) {
     const model = D.fold(m, portrait), foot = model.pages.find((p) => p.name === "On Foot"), misc = model.pages.find((p) => p.name === "Misc"), size = D.pageGrid(model, foot);
-    const top = D.keyRows(foot), taken = new Set(foot.keys.map((k) => k.y));
-    assert.equal(top, Math.max(...taken) + 1);
+    const top = D.keyRows(foot);
+    assert.equal(top, Math.max(...foot.keys.map((k) => k.y + (k.h || 1))));
+    assert.equal(top, m.id === "tablette" ? 3 : size.rows, "sous les onglets des émotes");
     assert.equal(D.gridRows(model, foot), size.rows, "À PIED garde sa grille");
     assert.ok(D.gridRows(model, misc) < D.pageGrid(model, misc).rows, "DIVERS : les cartes suivent ses touches");
     assert.deepEqual(foot.groups.map((g) => g.name + " " + g.keys.length), ["Signal 11", "Happy 9", "Hostile 6", "Mood 8"]);
@@ -575,12 +592,12 @@ test("bloc de voyants : noms du cockpit, touche large coupée au bord et ses pla
   assert.equal(D.lampName(undefined), "");
 });
 
-test("touches de visée : montrées en mode CANONS ou sans mode connu, masquées dans tous les autres", () => {
+test("touches de visée : montrées en mode CANONS, en tourelle ou sans mode connu, masquées dans tous les autres", () => {
   const aim = ["wpn_gimbal", "wpn_stagger", "wpn_prec_lines", "wpn_single_pip", "wpn_lag_pip", "wpn_pip_fade", "wpn_magnified"];
   assert.deepEqual(Object.keys(D.ONLY_IN), aim);
   for (const field of aim) {
-    for (const op of ["COMBAT", null, undefined, "", "UNSPECIFIED"]) assert.equal(D.keyShown({ field }, op), true, field + ", " + op);
-    for (const op of ["FLIGHT", "TURRET", "MISSILE", "SCANNING", "MINING", "QUANTUM_NAVIGATION", "REFUEL", "SALVAGE", "INACTIVE"]) assert.equal(D.keyShown({ field }, op), false, field + ", " + op);
+    for (const op of ["COMBAT", "TURRET", null, undefined, "", "UNSPECIFIED"]) assert.equal(D.keyShown({ field }, op), true, field + ", " + op);
+    for (const op of ["FLIGHT", "MISSILE", "SCANNING", "MINING", "QUANTUM_NAVIGATION", "REFUEL", "SALVAGE", "INACTIVE"]) assert.equal(D.keyShown({ field }, op), false, field + ", " + op);
   }
   for (const k of [{ field: "pwr_weapons" }, { game_action: "v_flightready" }, { field: "constructor" }, {}]) assert.equal(D.keyShown(k, "FLIGHT"), true, "les autres touches restent");
   // Chacune existe sur les deux modèles, dans BORD ou son dossier RÉGLAGES.
@@ -596,13 +613,16 @@ test("RAVITAIL et HUD AVANCÉ : leur état, lu dans le mode opérateur et dans l
 });
 
 test("bloc MODE OP : une commande directe par onglet, l'onglet du mode en cours ne fait rien", () => {
-  assert.equal(D.MODE_TABS.map((t) => t.label || deck.actions[t.action].label).join(" "), "VOL CANONS MISSILES SCAN MINAGE RÉCUP QUANTIQUE RAVITAIL");
+  assert.equal(D.MODE_TABS.map((t) => t.label || deck.actions[t.action].label).join(" "), "NAV CANONS MISSILES SCAN MINAGE RÉCUP RAVITAIL");
   assert.deepEqual(D.MODE_TABS.filter((t) => !t.action).map((t) => t.mode), ["MISSILE"], "le jeu n'a pas de commande directe pour les missiles");
   const j = new D.ModeJump(() => assert.fail("aucun second appui"), { set: () => 1, clear() {} });
   for (const t of D.MODE_TABS.filter((x) => x.action)) {
-    j.see("TURRET"); assert.equal(j.tap(t.mode), t.action);
+    j.see("INACTIVE"); assert.equal(j.tap(t.mode), t.action);
     j.see(t.mode); assert.equal(j.tap(t.mode), null, t.mode + " : déjà là");
   }
+  j.see("QUANTUM_NAVIGATION"); assert.equal(j.tap("FLIGHT"), null, "NAV : déjà en navigation quantique"); assert.equal(j.tap("COMBAT"), "v_set_guns_mode");
+  assert.equal(D.modeTab("QUANTUM_NAVIGATION"), D.modeTab("FLIGHT")); for (const m of ["INACTIVE", "", null, undefined]) assert.equal(D.modeTab(m), undefined);
+  j.see("TURRET"); assert.equal(j.tap("COMBAT"), null, "CANONS : déjà en tourelle"); assert.equal(j.tap("FLIGHT"), "v_set_flight_mode"); assert.equal(D.modeTab("TURRET"), D.modeTab("COMBAT"));
   j.see(undefined); assert.equal(j.tap("FLIGHT"), "v_set_flight_mode", "mode inconnu : la commande part");
 });
 
@@ -627,6 +647,9 @@ test("bloc MODE OP, MISSILES : CANONS, puis « mode suivant » une seule fois, q
   // Un autre onglet annule la suite ; même celui du mode en cours envoie sa commande, CANONS étant déjà parti.
   t = make("FLIGHT"); t.j.tap("MISSILE"); assert.equal(t.j.tap("SCANNING"), "v_set_scan_mode"); t.j.see("COMBAT"); assert.deepEqual(t.sent, []); assert.equal(t.timers.size, 0);
   t = make("FLIGHT"); t.j.tap("MISSILE"); assert.equal(t.j.tap("FLIGHT"), "v_set_flight_mode"); t.j.see("COMBAT"); assert.deepEqual(t.sent, []);
+  // Depuis une tourelle, même onglet que CANONS : la suite demande quand même CANONS, et attend que le jeu l'annonce.
+  t = make("TURRET"); assert.equal(t.j.tap("MISSILE"), GUNS); assert.deepEqual(t.sent, []); t.j.see("COMBAT"); assert.deepEqual(t.sent, [NEXT]);
+  t = make("FLIGHT"); t.j.tap("MISSILE"); t.j.see("TURRET"); assert.deepEqual(t.sent, [], "la tourelle n'est pas CANONS"); t.late(); t.j.see("COMBAT"); assert.deepEqual(t.sent, []);
   // Déjà en CANONS : « mode suivant » seul ; sans effet, un nouveau toucher repart après une seconde.
   t = make("COMBAT"); assert.equal(t.j.tap("MISSILE"), NEXT); assert.equal(t.j.tap("MISSILE"), null); t.late(); assert.equal(t.j.tap("MISSILE"), NEXT); assert.deepEqual(t.sent, []);
 });

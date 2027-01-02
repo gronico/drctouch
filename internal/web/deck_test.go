@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -144,6 +145,24 @@ func TestDeckTabServed(t *testing.T) {
 	}
 }
 
+// iconKey : une touche de deck.json, pour son icône propre (glyph, mode MISSILES) ; un bloc MODE OP a ses touches.
+type iconKey struct {
+	Glyph, Button string
+	Keys          []iconKey
+	Modes         map[string][]iconKey
+}
+
+func allIconKeys(keys []iconKey, modes map[string][]iconKey) []iconKey {
+	out := slices.Clone(keys)
+	for _, list := range modes {
+		out = append(out, list...)
+	}
+	for _, k := range keys {
+		out = append(out, allIconKeys(k.Keys, k.Modes)...)
+	}
+	return out
+}
+
 // Icônes de CIG (copie de tools/sc-icons de StarDeck) : intégrées à l'exe avec
 // leur licence, servies en SVG, et chaque icône nommée par deck.json existe.
 func TestDeckIconsServed(t *testing.T) {
@@ -183,6 +202,8 @@ func TestDeckIconsServed(t *testing.T) {
 			Pages []struct {
 				Name   string `json:"name"`
 				Icon   string `json:"icon"`
+				Keys   []iconKey
+				Modes  map[string][]iconKey
 				Groups []struct {
 					Name, Icon string
 				} `json:"groups"`
@@ -205,6 +226,11 @@ func TestDeckIconsServed(t *testing.T) {
 			}
 			for _, g := range p.Groups {
 				want[g.Icon] = "groupe " + dk.ID + "/" + g.Name
+			}
+			for _, k := range allIconKeys(p.Keys, p.Modes) {
+				if k.Glyph != "" {
+					want[k.Glyph] = "touche " + dk.ID + "/" + p.Name + " " + k.Button
+				}
 			}
 		}
 	}

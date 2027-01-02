@@ -79,14 +79,14 @@ function holdState(svg, title, id, icon, bare, { width = 72, height = 72, place 
   return { long: () => ({ button: sdkButton(f.toggle) }), update(rc) {
     const s = DeckCore.toggleState(f, DeckCore.read(f, rc)), key = svg.parentNode;
     svg.dataset.hold = s;
-    if (key) setAttr(key, "title", `${title}. ${f.long || id} : ${{ on: "allumé, appui long pour couper", off: "coupé, appui long pour allumer", na: "non disponible sur ce vaisseau" }[s] || "état inconnu"}`);
+    if (key) setAttr(key, "title", `${title}. ${f.long || id} : ${{ on: "allumé, appui long pour couper", off: "coupé, appui long pour allumer" }[s] || "état inconnu"}`);
   } };
 }
 // Action dangereuse pour le jeu (deck.json), ou protégée par un appui long ou une confirmation
 // (actions.json) : hachures. sign : panneau ⚠ et lettrage d'alerte, sauf sur ÉJECTION, SORTIE, PORTS, PORTES, AUTODESTR et LARGUER (UNSIGNED), au lettrage du thème. held : il faut tenir ; sinon un simple appui suffit (SORTIE, PORTES).
 const UNSIGNED = ["v_eject", "v_emergency_exit", "v_toggle_all_portlocks", "v_toggle_all_doors", "v_self_destruct", "v_jettison_volatile_cargo"];
-function keyDanger(name) {
-  const act = (deck.data.actions || {})[name] || {}, def = ((app.hello && app.hello.buttons) || {})[sdkButton(name)] || {};
+function keyDanger(name, button = sdkButton(name)) {
+  const act = (deck.data.actions || {})[name] || {}, def = ((app.hello && app.hello.buttons) || {})[button] || {};
   const danger = !!(act.danger || def.protect);
   return { danger, sign: danger && !UNSIGNED.includes(name), held: !!def.protect };
 }
@@ -101,22 +101,24 @@ function boostState(svg, rc) {
 }
 
 // Noms courts des modes opérateur.
-const MODE_SHORT = { INACTIVE: "OFF", FLIGHT: "VOL", COMBAT: "CANONS", TURRET: "TOUR", MISSILE: "MSL", SCANNING: "SCAN", MINING: "MINAGE", QUANTUM_NAVIGATION: "QT", REFUEL: "RAVIT", SALVAGE: "RÉCUP" };
+const MODE_SHORT = { INACTIVE: "OFF", FLIGHT: "VOL", COMBAT: "CANONS", TURRET: "CANONS", MISSILE: "MSL", SCANNING: "SCAN", MINING: "MINAGE", QUANTUM_NAVIGATION: "QT", REFUEL: "RAVIT", SALVAGE: "RÉCUP" };
 // État d'une bascule, en un mot.
-const stateWord = (f, s) => ({ on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", na: "N/I", unknown: "---", ...f.words }[s]);
+const stateWord = (f, s) => ({ on: "ON", off: "OFF", deploying: "DÉPLOIE", retracting: "RENTRE", unknown: "---", ...f.words }[s]);
 
 // Interrupteur à bascule (« toggle_style » : « bascule », et les rangées), à la marque du thème (BasculeCore) : une image, l'icône et le
 // mot posés dessus. cx : son milieu, y : son haut, scale : taille de son cadre de 100 × 84 ; rend set(état, mot). redraw : refait dans un autre thème (deckSkinChanged).
 function bascule(parent, glyph, cx, y, scale) {
   const g = sv("g", { class: "dk-bascule", transform: `translate(${cx - 50 * scale} ${y}) scale(${scale})` }, parent);
-  let last = null;
+  let last = null, layers = [];
   const draw = onChange((key) => {
-    const [maker, state, text] = key.split("|");
-    g.replaceChildren(...BasculeCore.layers(maker, state).map((layer) => switchLayer(layer, glyph, text)));
+    const [maker, state] = key.split("|");
+    layers = BasculeCore.layers(maker, state).map((layer) => switchLayer(layer, glyph));
+    g.replaceChildren(...layers.map((l) => l.node));
   });
-  g.redraw = () => { const maker = switchMaker(); loadSwitches(maker); if (last) draw(maker + "|" + last); };
+  // Le mot à part : un compte à rebours (KEEP ALIVE) ne recharge pas l'image à chaque seconde.
+  g.redraw = () => { const maker = switchMaker(); loadSwitches(maker); if (last) { draw(maker + "|" + last.state); for (const l of layers) l.write(last.text); } };
   g.redraw();
-  return (state, text) => { last = state + "|" + text; g.dataset.state = state; g.redraw(); };
+  return (state, text) => { last = { state, text }; g.dataset.state = state; g.redraw(); };
 }
 // Marque du thème affiché ; DRC sans marque.
 const switchMaker = () => (typeof theme !== "undefined" && (SkinCore.THEMES.find((x) => x.id === theme.shown) || {}).code) || "DRC";
@@ -126,7 +128,7 @@ function loadSwitches(maker) {
   if (switchImages.maker === maker || typeof Image === "undefined") return;
   switchImages = { maker, list: [...BasculeCore.images(maker), ...BasculeCore.caps(maker)].map((src) => Object.assign(new Image(), { src })) };
 }
-function switchLayer({ image, lit, icon, word }, glyph, text) {
+function switchLayer({ image, lit, icon, word }, glyph) {
   const g = sv("g", { class: lit ? "dk-brand dk-lit" : "dk-brand" }), scale = (deckLook() || {}).scale || 1;
   sv("image", { href: image, width: 100, height: 84 }, g);
   const ink = glyph ? svIcon(g, glyph, icon.x - icon.size / 2, icon.y - icon.size / 2, icon.size, "").lastChild : sv("circle", { cx: icon.x, cy: icon.y, r: icon.size / 5 }, g);
@@ -135,9 +137,11 @@ function switchLayer({ image, lit, icon, word }, glyph, text) {
   t.wide = true; t.min = 7;
   t.style.fill = word.ink; t.style.fontWeight = word.weight;
   if (icon.opacity < 1) { setAttr(ink, "opacity", icon.opacity); setAttr(t, "opacity", word.opacity); }
-  fitText(t, text, word.size / scale, word.width); // word.size : la taille voulue dans la police du thème
-  setAttr(t, "y", (word.y + Number(t.getAttribute("font-size")) * 0.35).toFixed(1)); // y : milieu des capitales
-  return g;
+  const write = onChange((text) => {
+    fitText(t, text, word.size / scale, word.width); // word.size : la taille voulue dans la police du thème
+    setAttr(t, "y", (word.y + Number(t.getAttribute("font-size")) * 0.35).toFixed(1)); // y : milieu des capitales
+  });
+  return { node: g, write };
 }
 // Mot d'un interrupteur : en mouvement, celui de la position demandée.
 const switchWord = (f, s) => (s === "unknown" ? "- - -" : stateWord(f, { deploying: "on", retracting: "off" }[s] || s));
@@ -159,7 +163,7 @@ const cycleAction = ({ forward, back }, state) => (state === "on" || state === "
 const togglePress = (f, state) => (f.toggle ? { button: sdkButton(f.toggle) } : f.cycle ? { button: sdkButton(cycleAction(f.cycle, state)) } : null);
 
 // Boîte haute d'un système (bloc Circuit) : icône, niveau estimé et nom à gauche, colonne de segments à droite. Renvoie la fonction qui la
-// redessine : level (LevelsCore.Levels.read), et word à la place du niveau (OFF, N/I, ---) ; elle rend de quoi compléter le nom accessible.
+// redessine : level (LevelsCore.Levels.read), et word à la place du niveau (OFF, ---) ; elle rend de quoi compléter le nom accessible.
 function levelColumn(node, box, label, glyph, last) {
   const wire = keyFrame("dk-circuit-wire"), svg = keyFrame(""), bars = el("div", "dk-level-bars");
   setAttr(wire, "viewBox", "0 0 78 24"); setAttr(svg, "viewBox", "0 0 54 128");
@@ -185,26 +189,90 @@ function levelColumn(node, box, label, glyph, last) {
 
 // Niveaux d'énergie estimés, gardés tant que l'application est ouverte, et comptés pour chaque appui que le jeu a reçu (onResult, buttons.js).
 const energy = new LevelsCore.Levels();
-function countLevel(button) { if (energy.press(button)) render(); }
+// Têtes de récupération, suivies de la même façon (heads-core.js).
+const heads = new HeadsCore.Heads();
+function countLevel(button) { const level = energy.press(button), head = heads.press(button); if (level || head) render(); }
 
 // Seconde action d'une touche, sous son nom : toujours en entier, quitte à être plus petite.
-function note(svg, y, text) {
-  const t = svText(svg, 36, y, 9, "dk-sub dk-other");
+function note(svg, y, text, x = 36) {
+  const t = svText(svg, x, y, 9, "dk-sub dk-other");
   t.min = 6;
   fitText(t, text, 9, CAP_ROOM);
+}
+// Autre action d'une touche, par un appui long (« long_action ») : son nom en bas, et le contour qui se remplit. rend { long, title }.
+function otherAction(svg, k, label, width = 72) {
+  const other = actionLabel(k.long_action);
+  note(svg, width === 72 ? 62 : 62.5, "LONG : " + (k.long_label || other), width / 2);
+  sv("rect", { x: 2, y: 2, width: width - 4, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
+  return { title: `${label} (appui long : ${other})`, long: () => ({ button: sdkButton(k.long_action) }) };
+}
+// Ce qui reste d'une contre-mesure (« left » : decoy ou noise), sous le nom de LEURRE et BRUIT : un tiret sans donnée ; à zéro, une
+// plaque rouge derrière, pour se lire sur toutes les photos de touche.
+function leftState(svg, x, y, id) {
+  sv("rect", { x: x - 29, y: y - 9, width: 58, height: 11.6, rx: 3, class: "dk-left-plate" }, svg);
+  const t = svText(svg, x, y, 9.5, "dk-sub dk-left");
+  return (rc) => {
+    const n = DeckCore.countermeasures(rc.values["weapons.countermeasures"])[id];
+    fitText(t, "RESTE " + (n === null ? DeckCore.NO_DATA : n), 9.5, 54);
+    setAttr(svg, "data-left", n === 0 ? "none" : "");
+  };
+}
+
+// CASQUE (À PIED) : le jeu ne dit pas s'il est porté, on le déduit de l'oxygène (casque, alerts.js). Porté dans un air non respirable :
+// rouge, à maintenir pour l'enlever. Absent : allumée, un appui le met. Demandé : un appui court n'envoie rien, il l'enlèverait.
+// Appui long, dans tous les états : Alt+H au clavier (forceHelmet, alerts.js), quoi que dise l'oxygène.
+const HELMET_ACTION = "toggleEquipHelmet";
+const HELMET_KEY = { "": ["LONG : FORCE", "appui long : forcer"], porte: ["MAINTENIR", "porté, air non respirable : maintenir pour l'enlever"], absent: ["LONG : FORCE", "absent, air non respirable : appuyer pour le mettre, appui long : forcer"], demande: ["DEMANDÉ", "demandé, quelques secondes, appui long : forcer"] };
+function helmetKey(label, glyph) {
+  const svg = capFrame("dk-trigger"), name = svText(svg, 36, 49, 13, "dk-name"), sub = svText(svg, 36, 61, 9, "dk-sub"), sign = svSign(null, 54, 4, 14);
+  svIcon(svg, glyph, 21, 5, 30, "");
+  sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
+  fitText(name, label, 13, CAP_ROOM);
+  // Appui court, d'après l'état au moment où il part.
+  const press = () => {
+    if (casque.state === "porte") { toast("Air non respirable : maintiens CASQUE pour l'enlever"); return null; }
+    if (casque.state === "demande") { toast("Casque déjà demandé"); return null; }
+    if (casque.state === "absent") askHelmet();
+    return { button: sdkButton(HELMET_ACTION) };
+  };
+  const draw = onChange((state) => {
+    const [word, long] = HELMET_KEY[state], key = svg.parentNode, risk = state === "porte";
+    svg.dataset.helmet = state;
+    fitText(sub, word, 9, CAP_ROOM);
+    if (risk) svg.append(sign); else sign.remove();
+    if (!key) return;
+    key.classList.toggle("danger", risk); key.classList.toggle("unsigned", risk); key.classList.toggle("open", state === "absent");
+    const title = `${label} : ${long}`;
+    setAttr(key, "title", title); setAttr(key, "aria-label", title);
+  });
+  return { cap: true, svg, title: label, press, long: forceHelmet, update() { draw(casque.state); } };
+}
+
+// Tracé d'électrocardiogramme : un battement par pouls sur secs secondes, posé sur y, haut de amp ; sans pouls, une ligne plate.
+const EKG_BEAT = [[8, 0], [11, -0.14], [14, 0], [18, 0], [20, 0.16], [23.5, -1], [27, 0.42], [29, 0], [35, 0], [39, -0.24], [43, 0]];
+function ekgPath(x, y, w, amp, bpm, secs) {
+  const beats = bpm > 0 ? Math.max(1, (bpm / 60) * secs) : 0, step = w / beats, scale = Math.min(step, 46) / 46;
+  let d = `M${x} ${y}`;
+  for (let i = 0; i < beats; i++) for (const [dx, dy] of EKG_BEAT) {
+    const at = x + i * step + dx * scale;
+    if (at < x + w) d += `L${at.toFixed(1)} ${(y + dy * amp).toFixed(1)}`;
+  }
+  return d + `L${x + w} ${y}`;
 }
 
 const KEY_KINDS = {
   // Déclencher : une icône et le nom de l'action. long_action (ATC) : une autre action par un appui long, écrite sous le nom.
-  // slide sans game_action (FOCUS) : deux actions en glissant, un simple appui ne fait rien.
+  // slide sans game_action (FOCUS) : deux actions en glissant, un simple appui ne fait rien. button (MISSILES) : un bouton
+  // d'actions.json au lieu d'une action du jeu, avec son nom (label), son icône (glyph) et, facultatif, ce qui reste (left).
   trigger(k) {
     const frame = capFrame("dk-trigger"), svg = k.long ? sv("g", { class: "dk-long-body" }, frame) : frame;
     const name = k.game_action || (k.slide && k.slide.up);
     const label = k.label || actionLabel(name);
-    const { danger, sign, held } = keyDanger(name), low = danger && !held ? 5 : 0, two = !!(k.long_action || k.slide); // sans « MAINTENIR », tout descend un peu
+    if (k.game_action === HELMET_ACTION) return helmetKey(label, DeckCore.actionGlyph(deck.data.actions, name));
+    const { danger, sign, held } = keyDanger(name, k.button), low = danger && !held ? 5 : 0, two = !!(k.long_action || k.slide || k.left); // sans « MAINTENIR », tout descend un peu
     // Icône de l'action (assets.toml de StarDeck), en rouge avec le panneau ⚠ ;
     // sans icône, un rond.
-    const glyph = DeckCore.actionGlyph(deck.data.actions, name);
+    const glyph = k.button ? DeckCore.iconHref(k.glyph) : DeckCore.actionGlyph(deck.data.actions, name);
     if (glyph) svIcon(svg, glyph, danger || two ? 21 : 18, danger || two ? 5 + low : 7, danger || two ? 30 : 36, sign ? "danger" : "");
     else {
       sv("circle", { cx: 36, cy: danger ? 20 + low : 25, r: 12, class: "dk-glyph" }, svg);
@@ -217,13 +285,8 @@ const KEY_KINDS = {
       note(svg, 62, "SLIDE");
       return { cap: true, svg: frame, title: `${label} (glisser vers le haut : +, vers le bas : −)`, danger, press: null, slide: slideState(frame, k.slide, ""), update() {} };
     }
-    if (k.long_action) {
-      const other = actionLabel(k.long_action);
-      note(svg, 62, "LONG : " + (k.long_label || other));
-      sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
-      return { cap: true, svg: frame, title: `${label} (appui long : ${other})`, danger, press: () => ({ button: sdkButton(name) }), long: () => ({ button: sdkButton(k.long_action) }), update() {} };
-    }
-    return { cap: true, svg: frame, title: label, danger, sign, press: () => ({ button: sdkButton(name) }), update() {}, ...(k.long ? longState(frame, label, k.long) : {}) };
+    if (k.long_action) return { cap: true, svg: frame, danger, press: () => ({ button: k.button || sdkButton(name) }), update() {}, ...otherAction(svg, k, label) };
+    return { cap: true, svg: frame, title: label, danger, sign, press: () => ({ button: k.button || sdkButton(name) }), update: k.left ? leftState(svg, 36, 62, k.left) : () => {}, ...(k.long ? longState(frame, label, k.long) : {}) };
   },
 
   // Basculer : le nom, l'icône, et en bas un voyant qui dit l'état. Avec tap (ÉNERGIE), l'appui court lance cette action ;
@@ -367,6 +430,50 @@ const KEY_KINDS = {
     return { svg, title: long.join(", "), press: null, update(rc) { for (const r of rows) r(rc); } };
   },
 
+  // Bandeau d'état (À PIED, Tablette), à lire seulement : douze jauges (« gauges », dans l'ordre) en cinq cases, SANTÉ, POULS et OXYGÈNE en
+  // grand au milieu. Un seuil franchi teinte la case de la mesure, un seuil grave la remplit.
+  "vitals-strip"(k) {
+    const box = el("div", "dk-vitals"), long = [], all = (k.gauges || []).map((g) => ({ ...g, f: fieldOf(g.field) || {}, st: g.settings || {} }));
+    // Une mesure dans sa case : le nom, la valeur, et ce que draw dessine de plus (barre, tracé).
+    const cell = (svg, g, [x, y, width, height], name, value, draw, unit) => {
+      const half = sv("g", { class: "dk-half dk-vital" }, svg);
+      sv("rect", { x, y, width, height, class: "dk-vital-tint" }, half);
+      const text = ({ x, y, size, room, anchor }, cls) => { const t = svText(half, x, y, size, cls); setAttr(t, "text-anchor", anchor); return (s) => fitText(t, s, size, room); };
+      text(name, "dk-label")(g.label || g.f.label || g.field);
+      const show = text(value, "dk-value"), more = draw && draw(half);
+      long.push(g.f.long || g.f.label || g.field);
+      return (rc) => {
+        const raw = DeckCore.read(g.f, rc), lv = DeckCore.level(g.f, raw, g.st), v = DeckCore.trimZeros(DeckCore.format(g.f, raw, "key"));
+        show(unit && g.f.unit && /\d$/.test(v) ? v + " " + g.f.unit : v);
+        half.dataset.level = lv;
+        if (more) more(raw, lv, g);
+      };
+    };
+    const part = (width, cls = "") => { const svg = keyFrame("dk-gauge"), node = el("div", "dk-vitals-part" + cls); setAttr(svg, "viewBox", `0 0 ${width} 72`); node.append(svg); box.append(node); return svg; };
+    const bar = (parts, place) => (half) => { const draw = svLevel(half, parts, place); return (raw, lv, g) => draw(DeckCore.ratio(g.f, raw, g.st), /^(danger|critical)$/.test(lv) ? "var(--vital-ink)" : LEVEL_COLOR[lv]); };
+    // Des lignes : le nom à gauche, la valeur à droite ; bars : une petite barre entre les deux.
+    const lines = (width, list, bars) => {
+      const svg = part(width), h = 72 / list.length, size = list.length > 2 ? 16 : 19;
+      return list.map((g, i) => {
+        const y = h * (i + 0.5) + 5, row = cell(svg, g, [0, h * i, width, h], { x: 7, y: y - 1, size: 11.5, room: bars ? 25 : width * 0.42, anchor: "start" },
+          { x: width - 7, y: y + 1, size, room: bars ? 25 : width * 0.46, anchor: "end" }, bars && bar(4, { x: 34, y: y - 8.5, w: 25, h: 9 }), list.length > 2);
+        if (i) sv("path", { d: `M6 ${h * i}H${width - 6}`, class: "dk-pair-line" }, svg);
+        return row;
+      });
+    };
+    // Le tracé d'électrocardiogramme suit le pouls ; sans pouls, une ligne plate.
+    const trace = (half) => {
+      const line = sv("path", { class: "dk-vital-trace" }, half), draw = onChange((bpm) => setAttr(line, "d", ekgPath(86, 61, 62, 8, bpm, 1.8)));
+      return (raw) => draw(raw ? Math.round(Math.min(240, Math.max(0, raw.v))) : 0);
+    };
+    const main = (list) => {
+      const svg = part(234, " main");
+      return list.map((g, i) => { const x = 39 + 78 * i; return cell(svg, g, [78 * i, 0, 78, 72], { x, y: 14, size: 11.5, room: 70, anchor: "middle" }, { x, y: 45, size: 32, room: 72, anchor: "middle" }, i === 1 ? trace : bar(8, { x: x - 32, y: 55, w: 64, h: 9 })); });
+    };
+    const cells = [...lines(92, all.slice(0, 2), true), ...main(all.slice(2, 5)), ...lines(104, all.slice(5, 7)), ...lines(126, all.slice(7, 10)), ...lines(80, all.slice(10, 12))];
+    return { svg: box, title: long.join(", "), press: null, update(rc) { for (const c of cells) c(rc); } };
+  },
+
   annunciator(k) {
     const f = fieldOf(k.field) || {};
     const svg = keyFrame("dk-ann");
@@ -451,24 +558,45 @@ const KEY_KINDS = {
     } };
   },
 
-  // Keep Alive (DIVERS) : l'automatisme du PC, sur un interrupteur à la marque du thème, avec le temps qui reste avant le prochain geste.
+  // Onglets des groupes d'émotes (À PIED) : l'icône et le nom côte à côte, un par groupe de la page ; leurs touches s'ouvrent dessous.
+  // always_open (Tablette) : un groupe reste toujours ouvert ; sinon, toucher l'onglet ouvert le referme.
+  "group-tabs"(k, ctx) {
+    const box = el("div", "dk-groups"), groups = ctx.page.groups || [];
+    box.style.setProperty("--n", groups.length);
+    const zones = groups.map((g) => {
+      const node = el("button", "dk-mode-tab dk-group-tab"), icon = sv("svg", { viewBox: "0 0 24 24", class: "dk-mode-tab-icon", "aria-hidden": "true" }), href = DeckCore.iconHref(g.icon), label = g.label || g.name;
+      if (href) svIcon(icon, href, 0, 0, 24, "");
+      node.append(icon, el("span", "", label));
+      node.title = "Émotes : " + label;
+      return { name: g.name, node, press: () => ({ local: () => deckToggleGroup(g.name, !!k.always_open) }) };
+    });
+    box.append(...zones.map((z) => z.node));
+    return { svg: box, title: "Émotes", zones, update() { for (const z of zones) setAttr(z.node, "aria-pressed", deck.group === z.name); } };
+  },
+
+  // Keep Alive (DIVERS) : l'automatisme du PC, sur un interrupteur à la marque du thème. Allumé, le voyant montre le temps qui reste avant le
+  // prochain geste, et ON pendant le geste ; un refus cerne la touche d'orange.
   keepalive() {
     const svg = keyFrame(""), title = "Keep Alive : lampe ou accroupi, au hasard, toutes les 2 à 3 minutes";
-    setAttr(svg, "viewBox", `0 0 ${WIDE_SWITCH} 72`);
-    const set = bascule(svg, DeckCore.iconHref("4-seat/v_light_amplification__icon_eye.svg"), 104.3, 2.1, 0.807);
-    const text = (y, size, cls) => { const t = svText(svg, 33, y, size, cls); t.wide = true; return t; };
-    const name = text(24, 12, "dk-wide-name"), note = text(41, 9.5, "dk-sub"), time = text(60, 18, "dk-energy");
-    note.min = 6.5; // « prochain geste » en entier, sans toucher l'interrupteur
-    fitText(name, "KEEP ALIVE", 12, 54);
+    const set = basculeKey(svg, "KEEP ALIVE", DeckCore.iconHref("4-seat/v_light_amplification__icon_eye.svg"));
     return { svg, title, press: () => ({ local: () => toggleMode("keepalive") }), update() {
       const st = app.modes.keepalive || {}, key = svg.parentNode, { text: last, bad } = modeResult(st), left = st.on ? modeLeft(st) : 0;
-      set(st.on ? "on" : "off", st.on ? "ON" : "OFF");
-      fitText(note, !st.on ? "arrêté" : !left ? "geste en cours" : st.retry ? "nouvel essai" : "prochain geste", 9.5, 57);
-      fitText(time, left ? DeckCore.duration(left) : "", 18, 56); // relu deux fois par seconde (keyRunsOnClock)
+      set(st.on ? "on" : "off", left ? DeckCore.duration(left) : st.on ? "ON" : "OFF"); // relu deux fois par seconde (keyRunsOnClock)
       svg.dataset.level = st.on && bad ? "warning" : "";
       if (key) { setAttr(key, "aria-pressed", !!st.on); setAttr(key, "title", title + (st.on && last ? ". Dernier geste : " + [GESTURE_FR[st.gesture], last].filter(Boolean).join(", ") : "")); }
     } };
   },
+  // DEBUG (DIVERS) : montre ou cache l'onglet Diagnostic de cet appareil (nav.js).
+  debug() {
+    const svg = keyFrame(""), set = basculeKey(svg, "DEBUG", DeckCore.iconHref("8-other/derived_pulse.svg"));
+    return { svg, title: "Montre ou cache l'onglet Diagnostic, sur cet appareil", press: () => ({ local: () => showDiag(!diagShown()) }), update() {
+      const on = diagShown(), key = svg.parentNode;
+      set(on ? "on" : "off", on ? "ON" : "OFF");
+      if (key) setAttr(key, "aria-pressed", on);
+    } };
+  },
+  // Réglages des alertes de l'appareil (DIVERS) : ALERTE, VOIX et ESSAYER (alerts.js).
+  "alert-row": () => makeAlertRow(),
 
   back(k, ctx) {
     const svg = capFrame("dk-folder dk-back");
@@ -639,7 +767,7 @@ const KEY_KINDS = {
   },
 
   // Bloc MODE OP « Choix direct » (BORD, Tablette) : un onglet par mode, celui que le jeu annonce allumé, et dessous les touches
-  // de ce mode (« keys » : la visée, « modes » : comme ceux d'une page, une place par septième). Seules ces touches changent avec le mode.
+  // de ce mode (« keys » : la visée, « modes » : comme ceux d'une page, une place par huitième). Seules ces touches changent avec le mode.
   "mode-tabs"(k, ctx) {
     const box = el("div", "dk-modes"), bar = el("div", "dk-modes-bar"), row = el("div", "dk-modes-keys");
     const own = { name: ctx.page.name, keys: k.keys, modes: k.modes };
@@ -658,7 +786,7 @@ const KEY_KINDS = {
       svg: box, title: "Mode opérateur", zones: tabs, keys: () => live,
       setMode(operator, seat, noPower, make) {
         const mode = DeckCore.zoneMode(own, operator), shown = DeckCore.modeKeys(own, mode).filter((x) => DeckCore.keyShown(x, operator, seat, own, noPower));
-        const name = !shown.length && operator && !tabs.some((t) => t.mode === operator) ? MODE_SHORT[operator] || "" : ""; // mode sans onglet : son nom
+        const name = !shown.length && operator && !DeckCore.modeTab(operator) ? MODE_SHORT[operator] || "" : ""; // mode sans onglet : son nom
         const next = [mode, name, ...shown.map((x) => x.x)].join(" ");
         if (next === drawn) return false;
         drawn = next;
@@ -670,8 +798,8 @@ const KEY_KINDS = {
         return true;
       },
       update(rc) {
-        const now = rc.values["actor.state.operator_mode"];
-        for (const t of tabs) setAttr(t.node, "aria-pressed", t.mode === now);
+        const now = rc.values["actor.state.operator_mode"], lit = DeckCore.modeTab(now);
+        for (const t of tabs) setAttr(t.node, "aria-pressed", !!lit && t.mode === lit.mode);
         jump.see(now);
       },
     };
@@ -679,18 +807,19 @@ const KEY_KINDS = {
 
   // Touche du bloc MODE OP, à la taille des autres touches : l'icône, le nom dessous, puis l'état d'une bascule ou le geste attendu.
   "mode-key"(k) {
-    const f = k.field && (fieldOf(k.field) || {}), name = f ? f.toggle : k.game_action || k.slide.up, label = k.label || (f ? f.label : actionLabel(name));
-    const svg = capFrame(f ? "dk-toggle" : "dk-trigger", 78), { danger, sign, held } = keyDanger(name), sub = k.slide ? "SLIDE" : held ? "MAINTENIR" : "";
-    const glyph = f ? DeckCore.toggleGlyph(f, deck.data.actions) : DeckCore.actionGlyph(deck.data.actions, name);
-    const top = f ? 4 : sub ? 7 : 11, side = f ? 26 : 30; // la place de l'icône, d'après ce qui est écrit sous le nom
+    if (k.kind === "salvage-head") return KEY_KINDS[k.kind](k); // deux petites touches, pas une grande
+    const f = k.field && (fieldOf(k.field) || {}), name = f ? f.toggle : k.button ? "" : k.game_action || k.slide.up, label = k.label || (f ? f.label : actionLabel(name));
+    const svg = capFrame(f ? "dk-toggle" : "dk-trigger", 78), { danger, sign, held } = keyDanger(name, k.button), sub = k.slide ? "SLIDE" : held ? "MAINTENIR" : "";
+    const glyph = f ? DeckCore.toggleGlyph(f, deck.data.actions) : k.button ? DeckCore.iconHref(k.glyph) : DeckCore.actionGlyph(deck.data.actions, name);
+    const two = sub || k.left || k.long_action, top = f ? 4 : two ? 7 : 11, side = f ? 26 : 30; // la place de l'icône, d'après ce qui est écrit sous le nom
     if (glyph) svIcon(svg, glyph, 39 - side / 2, top, side, f ? "dk-toggle-icon" : "");
     else { sv("circle", { cx: 39, cy: top + side / 2, r: 12, class: "dk-glyph" }, svg); sv("circle", { cx: 39, cy: top + side / 2, r: 4, class: "dk-glyph-dot" }, svg); }
     const text = (y, size, cls, t, room) => { const n = svText(svg, 39, y, size, cls); fitText(n, t, size, room); return n; };
-    text(f ? 42.5 : sub ? 50.5 : 57, 13, "dk-name", label, CAP_ROOM);
+    text(f ? 42.5 : two ? 50.5 : 57, 13, "dk-name", label, CAP_ROOM);
     if (sub) text(62.5, 9.5, "dk-sub", sub, CAP_ROOM);
     if (!f) {
       const title = label + (k.slide ? " (glisser vers le haut : +, vers le bas : −)" : "");
-      return { cap: true, svg, title, danger, sign, press: k.slide ? null : () => ({ button: sdkButton(name) }), slide: k.slide && slideState(svg, k.slide, "", { transform: "translate(3 0)" }), update() {} };
+      return { cap: true, svg, title, danger, sign, press: k.slide ? null : () => ({ button: k.button || sdkButton(name) }), slide: k.slide && slideState(svg, k.slide, "", { transform: "translate(3 0)" }), update: k.left ? leftState(svg, 39, 62.5, k.left) : () => {}, ...(k.long_action ? otherAction(svg, k, label, 78) : {}) };
     }
     sv("rect", { x: 14, y: 48.5, width: 50, height: 16.5, rx: 3, class: "dk-lamp-box" }, svg);
     const st = svText(svg, 39, 61.2, 13, "dk-state");
@@ -729,7 +858,7 @@ const KEY_KINDS = {
         node.dataset.state = s; node.dataset.lit = s === "on" && on ? "1" : "";
         fitText(note, known ? "" : stateWord(f, s), 9, 60);
         setAttr(body, "transform", known ? "" : "translate(0 -7)");
-        const title = `${f.long || f.label} : ${{ on: "ON", off: "OFF", na: "non installé" }[s] || "état inconnu"}` + (column ? column(levels.read(own.up, true), known ? (s === "on" && on ? "" : "OFF") : stateWord(f, s)) : "");
+        const title = `${f.long || f.label} : ${{ on: "ON", off: "OFF" }[s] || "état inconnu"}` + (column ? column(levels.read(own.up, true), known ? (s === "on" && on ? "" : "OFF") : stateWord(f, s)) : "");
         setAttr(node, "aria-label", title); setAttr(node, "title", title); setAttr(node, "aria-pressed", s === "on");
       } };
     });
@@ -782,20 +911,65 @@ const KEY_KINDS = {
     };
   },
 
-  // Contre-mesures restantes (PILOTE, Tablette), à lire : LEURRES et BRUIT, le nom à gauche, le nombre à droite.
+  // Contre-mesures (PILOTE, Tablette) : deux petites touches l'une sur l'autre, LEURRES et BRUIT, le nom à gauche, ce qui reste à droite.
   countermeasures() {
-    const svg = keyFrame("dk-gauge dk-counter");
-    sv("path", { d: "M5 36H67", class: "dk-pair-line" }, svg);
-    const lines = [["decoy", "LEURRES"], ["noise", "BRUIT"]].map(([id, label], i) => {
-      const half = sv("g", { class: "dk-half" }, svg), y = 36 * i, name = svText(half, 5, y + 22, 10, "dk-label"), val = svText(half, 67, y + 25.5, 19.5, "dk-value");
+    const CM_LEFT = 16, CM_GAP = 3; // place du nombre, jusqu'à trois chiffres, et l'espace devant lui
+    const box = el("div", "dk-cm");
+    loadSwitches(switchMaker());
+    const zones = [["decoy", "LEURRES", "Leurres"], ["noise", "BRUIT", "Bruit"]].map(([id, label, long]) => {
+      const node = el("button", "dk-cm-key"), svg = keyFrame(""), press = () => ({ button: id }); // boutons d'actions.json
+      setAttr(svg, "viewBox", "0 0 72 34.2");
+      const plate = sv("rect", { y: 10, width: 14, height: 14.2, rx: 3, class: "dk-left-plate" }, svg); // à zéro
+      const name = svText(svg, 0, 0, 10, "dk-cm-name"), val = svText(svg, 0, 0, 14, "dk-left");
       setAttr(name, "text-anchor", "start"); setAttr(val, "text-anchor", "end");
-      name.min = 6.4;
-      fitText(name, label, 10, 32);
-      return { id, half, val };
+      name.wide = val.wide = true; name.min = val.min = 5;
+      // Le nom prend ce que le nombre lui laisse, entre les marges du thème ; les deux noms ont la taille du plus long. Centrés en hauteur.
+      const pad = (look) => (look && look.pad) || 9.5, middle = (node, size) => setAttr(node, "y", (17.1 + size * 0.35).toFixed(1));
+      name.like = "LEURRES"; name.room = (look) => 72 - 2 * pad(look) - CM_LEFT - CM_GAP;
+      name.place = (look, size) => { setAttr(name, "x", pad(look)); middle(name, size); };
+      val.place = (look, size) => { setAttr(val, "x", 72 - pad(look)); setAttr(plate, "x", 60.5 - pad(look)); middle(val, size); };
+      fitText(name, label, 10);
+      node.append(svg);
+      return { node, press, update(rc) {
+        const n = DeckCore.countermeasures(rc.values["weapons.countermeasures"])[id], title = `${long} : ${n === null ? "reste inconnu" : "reste " + n}`;
+        fitText(val, n === null ? DeckCore.NO_DATA : String(n), 14, CM_LEFT);
+        setAttr(svg, "data-left", n === 0 ? "none" : "");
+        setAttr(node, "aria-label", title); setAttr(node, "title", title);
+      } };
     });
-    return { svg, title: "Leurres et bruit restants", press: null, update(rc) {
-      const left = DeckCore.countermeasures(rc.values["weapons.countermeasures"]);
-      for (const { id, half, val } of lines) { fitText(val, left[id] === null ? DeckCore.NO_DATA : String(left[id]), 19.5, 27); half.dataset.level = left[id] === 0 ? "danger" : ""; }
+    box.append(...zones.map((z) => z.node));
+    return { svg: box, title: "Leurres et bruit", zones, update(rc) { for (const z of zones) z.update(rc); } };
+  },
+
+  // Une tête de récupération (mode RÉCUP) : deux petites touches l'une sur l'autre, comme les contre-mesures. En haut, la tête (« head » :
+  // left ou right) et son voyant, plein quand elle est active, d'après les appuis (heads-core.js) ; en bas, son modificateur suivant (« game_action »).
+  "salvage-head"(k) {
+    const box = el("div", "dk-cm"), left = k.head === "left", LAMP = 3, GAP = 2.5; // le voyant, sous le nom
+    loadSwitches(switchMaker());
+    const half = (label, press, lamp) => {
+      const node = el("button", "dk-cm-key"), svg = keyFrame(lamp ? "dk-toggle" : "");
+      setAttr(svg, "viewBox", "0 0 72 34.2");
+      const bar = lamp && sv("rect", { x: 27, width: 18, height: LAMP, rx: 1.5, class: "dk-lamp-box" }, svg), name = svText(svg, 36, 0, 10, "dk-cm-name");
+      // Tous les noms à la même taille, celle du plus long ; le nom, et le voyant avec lui, centrés en hauteur.
+      name.wide = true; name.min = 5; name.like = "MODULE"; name.room = (look) => 72 - 2 * ((look && look.pad) || 9.5);
+      name.place = (look, size) => {
+        const y = 17.1 + size * 0.35 - (lamp ? (LAMP + GAP) / 2 : 0);
+        setAttr(name, "y", y.toFixed(1)); if (bar) setAttr(bar, "y", (y + GAP).toFixed(1));
+      };
+      fitText(name, label, 10);
+      node.append(svg);
+      return { node, svg, press };
+    };
+    const side = left ? "gauche" : "droite";
+    const head = half(left ? "GAUCHE" : "DROITE", () => { const a = heads.tap(k.head); return a && { button: sdkButton(a) }; }, true);
+    const module = half("MODULE", () => ({ button: sdkButton(k.game_action) })), title = `Tête ${side} : modificateur suivant`;
+    setAttr(module.node, "aria-label", title); setAttr(module.node, "title", title);
+    box.append(head.node, module.node);
+    return { svg: box, title: `Tête de récupération ${side}`, zones: [head, module], update(rc) {
+      heads.board(rc.values["vehicle.class_name"]);
+      const on = heads.lit(k.head), text = `Tête ${side} : ${on ? "active" : "coupée"}`;
+      setAttr(head.svg, "data-state", on ? "on" : "off");
+      setAttr(head.node, "aria-pressed", on); setAttr(head.node, "aria-label", text); setAttr(head.node, "title", text);
     } };
   },
 
@@ -863,11 +1037,11 @@ const KEY_KINDS = {
   "action-row"(k, ctx) {
     const box = el("div", "dk-actions");
     box.style.setProperty("--n", k.actions.length);
-    const zones = k.actions.map((game_action) => {
-      const r = KEY_KINDS["mode-key"]({ kind: "trigger", game_action }, ctx), node = el("button", "dk-key cap");
+    const zones = k.actions.map((a) => { // une action du jeu, ou une touche « trigger » (EXIT : son bouton et son appui long)
+      const r = KEY_KINDS["mode-key"]({ kind: "trigger", ...(typeof a === "string" ? { game_action: a } : a) }, ctx), node = el("button", "dk-key cap");
       node.append(r.svg);
       node.title = r.title; setAttr(node, "aria-label", r.title);
-      return { node, press: r.press };
+      return { node, press: r.press, long: r.long };
     });
     box.append(...zones.map((z) => z.node));
     return { svg: box, title: zones.map((z) => z.node.title).join(", "), zones, update() {} };
@@ -886,7 +1060,7 @@ const KEY_KINDS = {
       node.append(svg);
       names.push(f.long || label);
       return { node, press: () => togglePress(f, state), update(rc) {
-        const s = state = own ? own.state(rc) : DeckCore.toggleState(f, DeckCore.read(f, rc)), title = `${f.long || label} : ${{ on: "ON", off: "OFF", na: "non installé", deploying: "passe sur ON", retracting: "passe sur OFF" }[s] || "état inconnu"}`;
+        const s = state = own ? own.state(rc) : DeckCore.toggleState(f, DeckCore.read(f, rc)), title = `${f.long || label} : ${{ on: "ON", off: "OFF", deploying: "passe sur ON", retracting: "passe sur OFF" }[s] || "état inconnu"}`;
         set(s, switchWord(f, s));
         setAttr(node, "aria-label", title); setAttr(node, "title", title); setAttr(node, "aria-pressed", s === "on");
       } };
@@ -980,7 +1154,7 @@ function keyNeeds(k) {
   const f = (id) => DeckCore.needs(fieldOf(id));
   switch (k.kind) {
     case "gauge": case "state-toggle": return k.hold ? [...f(k.field), ...f(k.hold)] : f(k.field);
-    case "gauge-pair": case "gauge-list": return (k.gauges || []).flatMap((g) => f(g.field));
+    case "gauge-pair": case "gauge-list": case "vitals-strip": return (k.gauges || []).flatMap((g) => f(g.field));
     case "annunciator": return f(k.field);
     case "annunciators": return (k.fields || []).flatMap(f);
     case "flight-core": return [...f(k.field), ...f(k.hold), ...(k.gauges || []).flatMap((g) => f(g.field)), "vehicle.flight.instruments.boost"];
@@ -992,6 +1166,8 @@ function keyNeeds(k) {
     case "switch-row": return k.fields.flatMap((id) => (DeckCore.ACTION_STATE[id] || {}).needs || f(id));
     case "weapon-rack": return ["weapons", "vehicle.power"];
     case "countermeasures": return ["weapons.countermeasures"];
+    case "salvage-head": return ["vehicle.class_name"];
+    case "trigger": return k.left ? ["weapons.countermeasures"] : [];
     case "shield-screen": return ["vehicle.shields", "vehicle.class_name", "vehicle.name"];
     case "quantum-drive": return ["vehicle.quantum_travel"];
     case "pilot": return ["actor.state.crime_stat", "actor.state.player_name"];

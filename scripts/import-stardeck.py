@@ -71,6 +71,12 @@ FIELD_OVERRIDES = {
     },
     # StarDeck demande les neuf systèmes allumés : jamais vrai sur un vaisseau qui n'en a que huit.
     "pwr_all": {"path": "vehicle.power.powerplants", "extract": None},
+    # Seuils du corps choisis par Nicolas, au lieu de ceux de StarDeck ; « alarm » : le niveau d'un oui ou non.
+    "hunger": {"low": {"warning": 35, "danger": 20, "critical": 10}},
+    "thirst": {"low": {"warning": 35, "danger": 20, "critical": 10}},
+    "oxygen": {"low": {"warning": 80, "danger": 50, "critical": 25}},
+    "intoxication": {"high": {"warning": 2, "danger": 3}},
+    "breathable": {"alarm": {"off": "danger"}},
 }
 
 # Seul modèle repris de StarDeck, le Stream Deck + XL : c'est la Tablette de DRCTouch.
@@ -92,23 +98,23 @@ MOBILE_PAGES = {
         "v_atc_request v_invoke_ping boost . . . v_emergency_exit light_amp v_flightready",
     ],
     "Ship": [
-        ". doors_open . v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
+        ". doors_open turret_exit v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 ifcs_g_safe ifcs_esp ifcs_prox_assist",
         "v_toggle_all_portlocks ifcs_coupled ifcs_cruise v_emergency_exit . v_self_destruct ifcs_gravity_comp . .",
         "pwr_weapons pwr_engines pwr_shields Settings . . . v_toggle_docking_request v_target_hail",
     ],
     "On Foot": [
-        "mobiglas v_starmap toggle_flashlight health heart_rate oxygen headtrack_enabled headtrack_recenter_device .",
-        "pc_pit_inventory toggleEquipHelmet visor_wipe hunger body_temp gravity . . foip_viewownplayer",
-        "Signal Happy Hostile Mood breathable . . . v_emergency_exit",
+        "health heart_rate oxygen mobiglas v_starmap pc_pit_inventory . . v_emergency_exit",
+        "hunger body_temp gravity toggleEquipHelmet visor_wipe toggle_flashlight group-tabs . .",
+        "breathable . . headtrack_enabled headtrack_recenter_device foip_viewownplayer . . .",
     ],
     "Misc": [
-        "foip_cyclechannel hmd_toggle hmd_theater_mode_toggle hmd_recenter keepalive . . . v_emergency_exit",
+        "foip_cyclechannel hmd_toggle hmd_theater_mode_toggle alert-row . . keepalive hmd_recenter debug",
         ". . . . . . . . .",
         ". . . . . . . . .",
     ],
     "Settings": [
         ". . . . ifcs_core ifcs_command_behaviour ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle",
-        "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_set_refuel_mode . . v_atc_request . . .",
+        ". . v_set_refuel_mode . . v_atc_request . . .",
         ". . . . . . . . .",
     ],
 }
@@ -125,29 +131,53 @@ LAMPS_BESIDE = ["v_eject"]
 
 # BORD sur la Tablette (arrange_ship) : armes (remplacées par la rangée Mode OP), énergie, tourelles et vol, puis IFCS, qui devient la
 # rangée d'interrupteurs à bascule (ship_blocks). AMARRAGE et HÉLER (SHIP_LAST) y ont leur place. SHIP_TO_FLIGHT : ses touches qui passent
-# sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO, JEU et VERROUS
-# (sans effet dans le jeu). La place de FREIN (ifcs_spacebrake_boost) se libère quand GAUGE_GROUPS le réunit avec GSF BST.
+# sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO, JEU, VERROUS
+# (sans effet dans le jeu), GSF BST et FREIN (à lire seulement, le jeu n'a pas d'action pour les changer).
 SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock", "pwr_all",
-                "v_ifcs_speed_limiter_down", "v_ifcs_speed_limiter_up"}
+                "v_ifcs_speed_limiter_down", "v_ifcs_speed_limiter_up", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost"}
 SHIP_TO_FLIGHT = [".", "v_toggle_all_portlocks", "doors_open"]  # « . » : place vide
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified .",
-    "v_flightready pwr_shields pwr_engines pwr_weapons . ifcs_spacebrake_boost ifcs_g_safe_boost_off v_self_destruct",
-    "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_set_refuel_mode ifcs_coupled v_flight_advanced_hud_toggle ifcs_esp v_emergency_exit",
-    "ifcs_g_safe ifcs_cruise ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
+    "v_flightready pwr_shields pwr_engines pwr_weapons . . . v_self_destruct",
+    "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_set_refuel_mode ifcs_coupled v_flight_advanced_hud_toggle ifcs_cruise v_emergency_exit",
+    "ifcs_g_safe ifcs_esp ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
 
 # Rangée Mode OP, la première de BORD (place_modes) : MODE OP, puis à partir de la 2e colonne les touches de visée et, à leur
-# place, celles de chaque mode. Mobile a la place d'en montrer plus (MODE_MOBILE).
+# place, celles de chaque mode (« . » : place vide, sur la Tablette seulement). Mobile a la place d'en montrer plus (MODE_MOBILE).
 MODE_ROW = "operator-mode wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified".split()
 MODE_KEYS = {
     "MINING": ["v_mining_use_consumable1", "v_mining_use_consumable2", "v_mining_use_consumable3", "v_mining_use_permanent_modifier",
                "v_toggle_mining_laser_type", "v_jettison_volatile_cargo"],
-    "SALVAGE": ["v_salvage_cycle_modifiers_left", "v_salvage_cycle_modifiers_right", "v_salvage_cycle_modifiers_structural",
-                "v_salvage_focus_fracture", "v_salvage_focus_disintegrate", "v_salvage_toggle_gimbal_mode"],
+    "SALVAGE": ["v_salvage_cycle_modifiers_left", ".", "v_salvage_focus_all_heads", "v_salvage_focus_fracture", "v_salvage_focus_disintegrate",
+                "v_salvage_toggle_gimbal_mode", ".", "v_salvage_cycle_modifiers_right"],
     "SCANNING": ["v_scanning_trigger_scan", "FOCUS"],
 }
-MODE_MOBILE = {"MINING": ["v_scanning_trigger_scan"], "SALVAGE": ["v_salvage_decrease_beam_spacing", "v_salvage_increase_beam_spacing"]}
+# Mode RÉCUP : les deux modificateurs deviennent une touche par tête (GAUCHE ou DROITE, et MODULE dessous), et GRATTAGE, que la page de StarDeck
+# n'a pas, s'ajoute. MODE_DROPPED : ses touches retirées, encore dans Diagnostic.
+SALVAGE_KEYS = {
+    "v_salvage_cycle_modifiers_left": {"x": 0, "y": 0, "kind": "salvage-head", "game_action": "v_salvage_cycle_modifiers_left", "head": "left"},
+    "v_salvage_cycle_modifiers_right": {"x": 0, "y": 0, "kind": "salvage-head", "game_action": "v_salvage_cycle_modifiers_right", "head": "right"},
+    "v_salvage_focus_all_heads": {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_focus_all_heads"},
+}
+MODE_DROPPED = {"v_salvage_cycle_modifiers_structural"}
+# Mode MISSILES, ajouté par DRCTouch (mode_row) : le jeu n'a pas d'action native, chaque touche nomme un bouton d'actions.json. La colonne de la
+# rangée est la même sur les deux modèles : les missiles à gauche, les contre-mesures (« left » : ce qui reste) à droite.
+MISSILE_KEYS = {
+    1: {"button": "missile_minus", "label": "MOINS", "glyph": "5-modes/missiles_mode__derived_minus.svg"},
+    2: {"button": "missile_plus", "label": "PLUS", "glyph": "5-modes/missiles_mode__derived_plus.svg"},
+    3: {"button": "missile_reset", "label": "RAZ", "glyph": "5-modes/v_salvage_cycle_modifiers_left__icon_common_reset.svg"},
+    4: {"button": "missile_type", "label": "TYPE SUIV", "glyph": "5-modes/v_operator_mode_cycle_forward__arrow_encased_carat_right.svg"},
+    7: {"button": "decoy", "label": "LEURRE", "glyph": "8-other/countermeasures__Engineering_Icon_ItemCountermeasure.svg", "left": "decoy"},
+    8: {"button": "noise", "label": "BRUIT", "glyph": "6-flight/v_ifcs_wind_compensation_toggle__icon_common_signal_strength.svg", "left": "noise"},
+}
+# Icônes de MOINS et PLUS (derived_icons) : le missile de CIG, décalé à gauche, et le signe à sa droite.
+MISSILE_ICON = "5-modes/missiles_mode__missile_bomb.svg"
+MISSILE_SIGNS = {
+    "minus": '<rect x="21" y="14.4" width="10" height="3.2"/>',
+    "plus": '<rect x="21" y="14.4" width="10" height="3.2"/><rect x="24.4" y="11" width="3.2" height="10"/>',
+}
+MODE_MOBILE = {"MINING": ["v_scanning_trigger_scan"]}
 # Page debout, BORD de Mobile se replie par blocs de cinq colonnes (5×8), pas de trois comme les autres pages.
 SHIP_FOLD = 5
 # FOCUS + et FOCUS − en une touche : glisser vers le haut ou le bas.
@@ -161,37 +191,68 @@ MOBILE_FOLDERS = {
     "Settings": ("Ship", None),
 }
 
-# À PIED (On Foot) réunie avec SOCIAL (Social) sur la Tablette, 9×5 (merge_social) : état du corps et milieu, équipement et suivi
-# de tête, caméra et émotes, qui s'ouvrent sur les deux dernières rangées (emote_groups). « . » : place vide ; THIRST, INTOXICATION,
-# RADIATIONS, TEMP EXT et PRESSION (FOOT_PAIRED) rejoignent une autre jauge (GAUGE_GROUPS).
+# À PIED (On Foot) réunie avec SOCIAL (Social) sur la Tablette, 9×5 (merge_social) : état du corps et milieu, réunis ensuite en un bandeau
+# (GAUGE_GROUPS), puis équipement, suivi de tête et caméra. Les onglets des émotes (FOOT_TABS) prennent la rangée suivante, et les émotes les
+# deux dernières (emote_groups). « . » : place vide ; THIRST, INTOXICATION, RADIATIONS, TEMP EXT et PRESSION (FOOT_PAIRED) rejoignent une autre jauge.
 FOOT_ROWS = [
     "health heart_rate oxygen body_temp hunger gravity breathable . v_emergency_exit",
-    "mobiglas v_starmap toggle_flashlight visor_wipe toggleEquipHelmet pc_pit_inventory headtrack_enabled headtrack_recenter_device .",
-    "foip_viewownplayer Signal Happy Hostile Mood . . . .",
+    "mobiglas v_starmap pc_pit_inventory toggleEquipHelmet visor_wipe toggle_flashlight headtrack_enabled headtrack_recenter_device foip_viewownplayer",
 ]
+FOOT_FOLDERS = {"Signal", "Happy", "Hostile", "Mood"}  # leurs touches de dossier deviennent les onglets
+FOOT_TABS = {"kind": "group-tabs", "w": 9, "always_open": True}
+TABS_MOBILE = {"w": 3, "h": 2}  # sur Mobile : un bloc de deux sur deux, aucun groupe ouvert au départ
 FOOT_PAIRED = {"thirst", "intoxication", "ambient_radiation", "ext_temp", "pressure"}
-# DIVERS (Misc), page de DRCTouch ajoutée après À PIED : ses touches, prises à SOCIAL, KEEP ALIVE sur deux cases, et les cartes sous elles.
-MISC_ROWS = ["foip_cyclechannel hmd_toggle hmd_theater_mode_toggle hmd_recenter keepalive . . . v_emergency_exit"]
-MISC_CARDS = ["perf", "alertes"]
-KEEPALIVE = {"kind": "keepalive", "w": 2}
+# DIVERS (Misc), page de DRCTouch ajoutée après À PIED : ses touches, prises à SOCIAL, KEEP ALIVE, le bloc des alertes et DEBUG (MISC_OWN), et les cartes sous elles.
+MISC_ROWS = ["foip_cyclechannel hmd_toggle hmd_theater_mode_toggle hmd_recenter keepalive alert-row . . debug"]
+MISC_CARDS = ["perf", "courbes"]
+MISC_OWN = {"keepalive": {"kind": "keepalive"}, "alert-row": {"kind": "alert-row", "w": 3}, "debug": {"kind": "debug"}}
 
 # Touches d'À PIED et de SOCIAL retirées : les bandeaux du haut et du bas les montrent déjà, PILOTE et BORD les ont, ou elles n'y
 # servent pas (PARLER et PARL PROX, encore dans Diagnostic).
 FOOT_DROPPED = {"pilot", "mission", "locomotion", "crew_role", "uec", "status", "operator-mode", "v_invoke_ping", "v_atc_request", "v_atc_loading_area_request",
                 "v_target_hail", "v_toggle_docking_request", "foip_pushtotalk", "foip_pushtotalk_proximity"}
 
-# Touches de Mobile que la Tablette n'a pas.
+# EXIT, ajoutée par DRCTouch à côté des tourelles : le jeu n'a pas d'action native pour en sortir, la touche nomme un bouton d'actions.json.
+# Un appui long force la sortie, comme SORTIE. Sur la Tablette, ship_blocks la met dans le cadre des tourelles.
+TURRET_EXIT = {"kind": "trigger", "button": "turret_exit", "label": "EXIT", "glyph": "4-seat/v_emergency_exit__marker_icon_area_entrance_exit.svg",
+               "long_action": "v_emergency_exit", "long_label": "FORCE"}
+
+# Touches de Mobile que le modèle de la Tablette n'a pas encore quand build_mobile le lit.
 MOBILE_EXTRA = [
     {"kind": "folder", "label": "RÉGLAGES", "target": "Settings"},
-    {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_decrease_beam_spacing"},
-    {"x": 0, "y": 0, "kind": "trigger", "game_action": "v_salvage_increase_beam_spacing"},
+    TURRET_EXIT,
 ]
 
-# Icônes choisies par Nicolas parmi celles de StarDeck, à la place de celles d'assets.toml.
+# Icônes choisies par Nicolas parmi celles de StarDeck, à la place de celles d'assets.toml, ou dessinées pour DRCTouch (derived_icons).
 GLYPHS = {
     "v_set_refuel_mode": "5-modes/v_set_refuel_mode__icon_services_ship2ship_refuel.svg",
     "v_lights": "3-ship/v_lights__icon_common_ship_headlight.svg",
+    "visor_wipe": "2-player/derived_visor_wipe.svg",  # dessinée pour DRCTouch (VISOR_ICON) : celle de StarDeck est la même que CASQUE
+    "v_ifcs_command_toggle": "6-flight/v_ifcs_command_toggle__derived_atmo.svg",  # dessinée pour DRCTouch (ATMO_ICON) : un vaisseau au-dessus de l'horizon
+    # Dessinées pour DRCTouch (SALVAGE_ICONS) : StarDeck n'a pas d'icône pour ces actions.
+    "v_salvage_focus_all_heads": "5-modes/v_salvage_focus_all_heads__derived_scrape.svg",
+    "v_salvage_focus_fracture": "5-modes/v_salvage_focus_fracture__derived_fracture.svg",
+    "v_salvage_focus_disintegrate": "5-modes/v_salvage_focus_disintegrate__derived_disintegrate.svg",
 }
+SALVAGE_ICONS = {
+    "v_salvage_focus_all_heads": '<path d="M3 2h8v4L9 9H5L3 6zM21 2h8v4l-2 3h-4l-2-3z"/><path d="M6 11h2.4l5.6 11h-2.6zM26 11h-2.4L18 22h2.6z"/><path d="M1 25h9l2-1.6h8l2 1.6h9v5H1z"/>',
+    "v_salvage_focus_fracture": '<path d="M2 5h13l-4 7 5 4-5 5 2 6H2z"/><path d="M19 5h11v22H17l-2-6 5-5-5-4z"/>',
+    "v_salvage_focus_disintegrate": '<path d="M2 7h11v5h4v4h-4v4h4v5H2z"/><path d="M18 7h4v4h-4zM19 17h4v4h-4zM24 12h3.4v3.4H24zM25 5h2.6v2.6H25zM25 22h3v3h-3zM29 17.5h2v2h-2zM29.4 9h1.8v1.8h-1.8z"/>',
+}
+VISOR_ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 13H52Q59 13 59 21V33Q59 41 52 43L40 51H24L12 43Q5 41 5 33V21Q5 13 12 13Z"/>
+<path d="M15 32Q32 13 49 32" stroke-width="4"/>
+<path d="M32 45L43 25" stroke-width="5"/>
+</svg>
+"""
+# Icône de DEBUG (DIVERS) : le tracé de l'onglet Diagnostic (PP_ICONS.diag, icons.js).
+DEBUG_ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff"><path d="M2 12h4l3-7 4 14 3-7h6v2h-4.7L13 23 9 9l-1.7 5H2z"/></svg>
+"""
+ATMO_ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#fff">
+<path d="M29 2H35L38 18L51 26.5V34L38 32L41 37V44L35.5 45L34.5 38H29.5L28.5 45L23 44V37L26 32L13 34V26.5L26 18Z"/>
+<path d="M4 59Q32 41 60 59" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+</svg>
+"""
 # Touches de la Tablette dessinées en interrupteur à bascule (« toggle_style » : « bascule »), par page. Mobile garde le voyant.
 BASCULES = {
     "Flight": ["pwr_all"],
@@ -457,7 +518,7 @@ def merge_social(decks: list) -> None:
     def place(by: dict, rows: list) -> list:
         return [{"x": x, "y": y, **content(by[n])} for y, row in enumerate(rows) for x, n in enumerate(row.split()) if n != "."]
 
-    names = {n for row in FOOT_ROWS + MISC_ROWS for n in row.split()} - {".", "keepalive"} | FOOT_PAIRED
+    names = {n for row in FOOT_ROWS + MISC_ROWS for n in row.split()} - {".", *MISC_OWN} | FOOT_PAIRED | FOOT_FOLDERS
     label = json.loads(FR.read_text(encoding="utf-8"))["pages"]["Misc"]
     for d in decks:
         pages = {p["name"]: p for p in d["pages"]}
@@ -467,7 +528,7 @@ def merge_social(decks: list) -> None:
             raise SystemExit(f"{d['id']}/À PIED : touches à placer dans FOOT_ROWS : {set(by) - FOOT_DROPPED ^ names}")
         paired = [{"x": 0, "y": len(FOOT_ROWS), **content(by[n])} for n in sorted(FOOT_PAIRED)]  # retirées par group_gauges, après build_mobile
         foot["keys"] = place(by, FOOT_ROWS) + paired
-        misc = {"name": "Misc", "label": label, "columns": 9, "rows": 5, "keys": place(by | {"keepalive": KEEPALIVE}, MISC_ROWS), "cards": MISC_CARDS}
+        misc = {"name": "Misc", "label": label, "columns": 9, "rows": 5, "keys": place(by | MISC_OWN, MISC_ROWS), "cards": MISC_CARDS}
         foot["columns"], foot["rows"] = 9, 5
         d["pages"].insert(d["pages"].index(foot) + 1, misc)
         d["pages"].remove(social)
@@ -477,14 +538,11 @@ def merge_social(decks: list) -> None:
 
 
 def emote_groups(decks: list) -> None:
-    """Les dossiers d'émotes d'À PIED deviennent des groupes de la page (« groups »), que leur touche (« group ») ouvre dessous, sans RETOUR."""
+    """Les dossiers d'émotes d'À PIED deviennent des groupes de la page (« groups »), que leurs onglets (FOOT_TABS) ouvrent dessous, sans RETOUR."""
     for d in decks:
         foot = next(p for p in d["pages"] if p["name"] == "On Foot")
         folders = {p["name"]: p for p in d["pages"] if p.get("parent") == "On Foot"}
-        for k in foot["keys"]:
-            if k["kind"] == "folder" and k["target"] in folders:
-                k["kind"] = "group"
-                k.pop("label", None)  # le groupe a déjà son nom
+        foot["keys"].append({"x": 0, "y": len(FOOT_ROWS), **FOOT_TABS})
         foot["groups"] = [{"name": p["name"], "label": p["label"], "icon": p["icon"],
                            "keys": [content(k) for k in sorted(p["keys"], key=lambda k: (k["y"], k["x"])) if k["kind"] == "trigger"]}
                           for p in folders.values()]
@@ -603,50 +661,53 @@ def place_atc(decks: list) -> None:
             keys.sort(key=lambda k: (k["y"], k["x"]))
 
 
-def mode_row(ship: dict, pool: dict, columns: int, rows: int, more: dict) -> None:
-    """Ajoute la rangée Mode OP (MODE_ROW, MODE_KEYS) en haut de BORD, dont la première rangée est libre ; more : touches de plus, par mode."""
+def mode_row(ship: dict, pool: dict, columns: int, rows: int, more: dict, gaps: bool) -> None:
+    """Ajoute la rangée Mode OP (MODE_ROW, MODE_KEYS, MISSILE_KEYS) en haut de BORD, dont la première rangée est libre ; more : touches de plus,
+    par mode ; gaps : garder les places vides de MODE_KEYS."""
     ship["columns"], ship["rows"] = columns, rows
     ship["keys"] = [{**pool[n], "x": x, "y": 0} for x, n in enumerate(MODE_ROW)] + ship["keys"]
-    ship["modes"] = {mode: [{**pool[n], "x": x, "y": 0} for x, n in enumerate(names + more.get(mode, []), 1)] for mode, names in MODE_KEYS.items()}
+    rows_of = {mode: [n for n in names + more.get(mode, []) if gaps or n != "."] for mode, names in MODE_KEYS.items()}
+    ship["modes"] = {mode: [{**pool[n], "x": x, "y": 0} for x, n in enumerate(names, 1) if n != "."] for mode, names in rows_of.items()}
+    ship["modes"]["MISSILE"] = [{"x": x, "y": 0, "kind": "trigger", **k} for x, k in MISSILE_KEYS.items()]
 
 
 def place_modes(decks: list) -> None:
     """MODE OP et les touches de chaque mode passent de PILOTE à la rangée Mode OP de BORD, avec les touches de visée ; FOCUS + et
-    FOCUS − en une touche. AMARRAGE et HÉLER (SHIP_LAST) y passent aussi. Une touche du mode qui n'est ni dans MODE_KEYS ni sur PILOTE arrête l'import."""
+    FOCUS − en une touche. AMARRAGE et HÉLER (SHIP_LAST) y passent aussi. Une touche du mode qui n'est ni dans MODE_KEYS, ni dans MODE_DROPPED, ni sur PILOTE arrête l'import."""
     for d in decks:
         flight, ship = (next(p for p in d["pages"] if p["name"] == n) for n in ("Flight", "Ship"))
         always = {k.get("game_action") for k in flight["keys"]}
         modes = flight.pop("modes")
         for mode, keys in modes.items():
-            lost = {k["game_action"] for k in keys} - set(MODE_KEYS[mode]) - always - set(FOCUS["slide"].values())
+            lost = {k["game_action"] for k in keys} - set(MODE_KEYS[mode]) - always - set(FOCUS["slide"].values()) - MODE_DROPPED
             if lost:
                 raise SystemExit(f"{d['id']}, mode {mode} : touches sans place dans MODE_KEYS : {sorted(lost)}")
-        pool = {k["game_action"]: k for keys in modes.values() for k in keys} | {"FOCUS": FOCUS}
+        pool = {k["game_action"]: k for keys in modes.values() for k in keys} | {"FOCUS": FOCUS} | SALVAGE_KEYS
         pool |= {k.get("field") or k["kind"]: k for k in flight["keys"] + ship["keys"]}
         flight["keys"] = sorted((k for k in flight["keys"] if k["kind"] != "operator-mode"), key=lambda k: (k["y"], k["x"]))
         ship["keys"] = [k for k in ship["keys"] if k.get("field") not in MODE_ROW]
         last = {k["game_action"]: k for k in flight["keys"] if k.get("game_action") in SHIP_LAST}
         flight["keys"] = [k for k in flight["keys"] if k.get("game_action") not in SHIP_LAST]
         ship["keys"] += [{**last[n], "x": x, "y": d["rows"]} for x, n in enumerate(SHIP_LAST)]
-        mode_row(ship, pool, d["columns"], d["rows"] + 1, {})
+        mode_row(ship, pool, d["columns"], d["rows"] + 1, {}, True)
 
 
 # Jauges réunies dans une touche (group_gauges), par page : le type, ses jauges, puis sa place sur la Tablette et sur Mobile.
-# None : pas sur ce modèle. « gauge-list » : des lignes, sur deux cases.
-BOOST_LINKS = [{"field": "ifcs_g_safe_boost_off"}, {"field": "ifcs_spacebrake_boost"}]
+# None : pas sur ce modèle. GAUGE_WIDTH : la largeur, en cases, des lignes d'une « gauge-list » et du bandeau d'état.
+GAUGE_WIDTH = {"gauge-list": 3, "vitals-strip": 8}
+FOOT_STRIP = "hunger thirst health heart_rate oxygen body_temp intoxication breathable ext_temp pressure gravity ambient_radiation".split()
 GAUGE_GROUPS = {
     "Flight": [
         ("gauge-pair", [{"field": "shields", "settings": {"visual": "progress", "progress_style": "segments"}}, {"field": "hull"}], (2, 0), (3, 0)),
         ("gauge-pair", [{"field": "h2_fuel", "label": "CARB H2"}, {"field": "qt_fuel"}], (3, 0), (5, 0)),
     ],
     "On Foot": [
-        ("gauge-pair", [{"field": "body_temp", "settings": {"range_min": "33", "range_max": "41"}}, {"field": "intoxication"}], (3, 0), (4, 1)),
-        ("gauge-pair", [{"field": "hunger"}, {"field": "thirst"}], (4, 0), (3, 1)),
-        ("gauge-pair", [{"field": "gravity", "settings": {"range_min": "0", "range_max": "2"}}, {"field": "ambient_radiation"}], (5, 0), (5, 1)),
-        ("gauge-list", [{"field": "breathable"}, {"field": "ext_temp"}, {"field": "pressure"}], (6, 0), (4, 2)),
+        ("vitals-strip", [{"field": f} for f in FOOT_STRIP], (0, 0), None),
+        ("gauge-pair", [{"field": "hunger"}, {"field": "thirst"}], None, (0, 1)),
+        ("gauge-pair", [{"field": "body_temp", "settings": {"range_min": "33", "range_max": "41"}}, {"field": "intoxication"}], None, (1, 1)),
+        ("gauge-pair", [{"field": "gravity", "settings": {"range_min": "0", "range_max": "2"}}, {"field": "ambient_radiation"}], None, (2, 1)),
+        ("gauge-list", [{"field": "breathable"}, {"field": "ext_temp"}, {"field": "pressure"}], None, (0, 2)),
     ],
-    "Ship": [("gauge-pair", BOOST_LINKS, (6, 1), None)],
-    "Settings": [("gauge-pair", BOOST_LINKS, None, (0, 1))],
 }
 
 
@@ -654,21 +715,19 @@ def group_gauges(decks: list) -> None:
     """Remplace les jauges séparées par les touches de GAUGE_GROUPS ; les places libérées restent vides."""
     for d in decks:
         for p in d["pages"]:
-            groups = GAUGE_GROUPS.get(p["name"], [])
-            fields = {g["field"] for _, gauges, *_ in groups for g in gauges}
+            groups = [(kind, gauges, place) for kind, gauges, tablette, mobile in GAUGE_GROUPS.get(p["name"], [])
+                      if (place := tablette if d["id"] == "tablette" else mobile) is not None]
+            fields = {g["field"] for _, gauges, _ in groups for g in gauges}
             keys = [k for k in p["keys"] if k.get("field") not in fields]
-            for kind, gauges, tablette, mobile in groups:
-                place = tablette if d["id"] == "tablette" else mobile
-                if place is None:
-                    continue
-                x, y = place
-                keys.append({"x": x, "y": y, "kind": kind, **({"w": 2} if kind == "gauge-list" else {}), "gauges": gauges})
+            for kind, gauges, (x, y) in groups:
+                keys.append({"x": x, "y": y, "kind": kind, **({"w": GAUGE_WIDTH[kind]} if kind in GAUGE_WIDTH else {}), "gauges": gauges})
             p["keys"] = sorted(keys, key=lambda k: (k["y"], k["x"])) if groups else p["keys"]
 
 
 def ship_blocks(decks: list) -> None:
     """Tablette, BORD : la rangée Mode OP en un bloc à onglets (ses touches et ses modes sont les siens), ÉNERGIE avec ses trois systèmes
-    en un autre, haut de deux rangées, et la 4e rangée en une rangée d'interrupteurs à bascule. AMARRAGE et HÉLER vont à leur place (SHIP_LAST)."""
+    en un autre, haut de deux rangées, et la 4e rangée en une rangée d'interrupteurs à bascule. AMARRAGE et HÉLER vont à leur place (SHIP_LAST).
+    RAVITAIL n'y est plus : son onglet du bloc MODE OP suffit ; Mobile, déjà composé (build_mobile), le garde dans RÉGLAGES."""
     ship = next(p for d in decks if d["id"] == "tablette" for p in d["pages"] if p["name"] == "Ship")
 
     def inside(keys: list) -> list:
@@ -683,15 +742,16 @@ def ship_blocks(decks: list) -> None:
     switches = sorted((k for k in ship["keys"] if k["y"] == 3), key=lambda k: k["x"])
     if len(switches) != 8 or any(k["kind"] != "state-toggle" for k in switches):
         raise SystemExit("BORD : huit bascules attendues sur la 4e rangée")
-    third = sorted((k for k in ship["keys"] if k["y"] == 2 and k["x"] < 7), key=lambda k: k["x"])  # tourelles, puis quatre interrupteurs
+    third = sorted((k for k in ship["keys"] if k["y"] == 2 and k["x"] < 7), key=lambda k: k["x"])  # tourelles, RAVITAIL, puis trois interrupteurs
     ids = [k.get("field") or k["game_action"] for k in third]
-    if len(ids) != 7 or not all(n.startswith("v_enter_remote_turret_") for n in ids[:3]):
-        raise SystemExit(f"BORD : trois tourelles puis quatre bascules attendues sur la 3e rangée, {ids}")
+    if len(ids) != 7 or not all(n.startswith("v_enter_remote_turret_") for n in ids[:3]) or ids[3] != "v_set_refuel_mode":
+        raise SystemExit(f"BORD : trois tourelles, RAVITAIL puis trois bascules attendus sur la 3e rangée, {ids}")
     rack = {"x": 4, "y": 1, "kind": "weapon-rack", "w": 4}  # les armes du groupe actif, à lire seulement
     circuit = {"x": 0, "y": 1, "kind": "power-circuit", "w": 4, "h": 2, "field": names[0], "tap": rows[1][0]["tap"], "fields": names[:0:-1],  # ARMES d'abord
                "levels": [{s: f"{n}_{s}" for s in ("up", "down", "max", "min")} for n in ("weapons", "engines", "shields")], "reset": "power_reset"}
     ship["keys"] = [tabs, circuit, rack, *(k for k in ship["keys"] if k not in rows[0] + rows[1][:4] + third + switches)]
-    ship["keys"] += [{"x": 0, "y": 2, "kind": "action-row", "w": 3, "actions": ids[:3]}, {"x": 4, "y": 2, "kind": "switch-row", "w": 4, "fields": ids[3:]},
+    leave = {n: v for n, v in TURRET_EXIT.items() if n != "kind"}
+    ship["keys"] += [{"x": 0, "y": 2, "kind": "action-row", "w": 4, "actions": [*ids[:3], leave]}, {"x": 4, "y": 2, "kind": "switch-row", "w": 3, "fields": ids[4:]},
                      {"x": 0, "y": 3, "kind": "switch-row", "w": 9, "fields": [k["field"] for k in switches]}]
     ship["columns"] = 9  # la neuvième : SORTIE et AUTODESTR (SHIP_EDGE)
     for k in ship["keys"]:
@@ -756,7 +816,7 @@ def build_mobile(decks: list) -> None:
     Mêmes pages que la Tablette, sans bandes tactiles, plus le dossier RÉGLAGES (MOBILE_FOLDERS), ouvert depuis BORD.
     """
     def name(k: dict) -> str:
-        return k.get("field") or k.get("game_action") or k.get("target") or (k["label"] if "slide" in k else k["kind"])
+        return k.get("field") or k.get("game_action") or k.get("button") or k.get("target") or (k["label"] if "slide" in k else k["kind"])
 
     tablette = next(d for d in decks if d["id"] == "tablette")
     pool: dict[str, dict] = {}
@@ -777,19 +837,37 @@ def build_mobile(decks: list) -> None:
         for k in page["keys"]:
             if k["kind"] == "annunciators":
                 k["w"] = LAMPS_WIDTH["mobile"]
+            if k["kind"] == "group-tabs":
+                k.pop("always_open")
+                k.update(TABS_MOBILE)
         if p["name"] == "Ship":
             for k in page["keys"]:
                 k["y"] += 1
-            mode_row(page, pool, 9, 4, MODE_MOBILE)
+            mode_row(page, pool, 9, 4, MODE_MOBILE, False)
             page["fold"] = SHIP_FOLD
         pages.append(page)
     decks.append({"id": "mobile", "label": "Mobile", "columns": 9, "rows": 3, "fold": 3, "pages": pages})
 
 
+def derived_icons() -> None:
+    """Dessine l'icône d'ESSUIE (VISOR_ICON), celle d'ATMO (ATMO_ICON), celle de DEBUG (DEBUG_ICON), celles de GRATTAGE, FRACTURE et DÉSINTÈGRE (SALVAGE_ICONS), et celles de MOINS et PLUS (MISSILE_SIGNS) à partir de celle des missiles, tout juste copiée."""
+    (ICONS / GLYPHS["visor_wipe"]).write_text(VISOR_ICON, encoding="utf-8", newline="\n")
+    (ICONS / GLYPHS["v_ifcs_command_toggle"]).write_text(ATMO_ICON, encoding="utf-8", newline="\n")
+    (ICONS / "8-other/derived_pulse.svg").write_text(DEBUG_ICON, encoding="utf-8", newline="\n")
+    for name, shapes in SALVAGE_ICONS.items():
+        (ICONS / GLYPHS[name]).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#fff">{shapes}</svg>\n', encoding="utf-8", newline="\n")
+    svg = (ICONS / MISSILE_ICON).read_text(encoding="utf-8")
+    shapes = re.search(r"<svg[^>]*>\n?(.*?)</svg>", svg, re.S)[1]
+    for name, sign in MISSILE_SIGNS.items():
+        (ICONS / "5-modes" / f"missiles_mode__derived_{name}.svg").write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#FFFFFF"><g transform="translate(-6 0)">\n{shapes}</g>{sign}</svg>\n',
+            encoding="utf-8", newline="\n")
+
+
 def copy_icons(src: pathlib.Path) -> int:
     """Copie tools/sc-icons et l'emblème de StarDeck dans sc-icons/ ; renvoie le nombre de fichiers.
 
-    La copie remplace l'ancienne : une icône retirée par CIG disparaît aussi.
+    La copie remplace l'ancienne : une icône retirée par CIG disparaît aussi. Celles de DRCTouch sont refaites (derived_icons).
     LICENSE.md (licence des visuels de CIG) voyage avec les fichiers.
     """
     if ICONS.exists():
@@ -797,6 +875,7 @@ def copy_icons(src: pathlib.Path) -> int:
     shutil.copytree(src / "tools" / "sc-icons", ICONS)
     (ICONS / "brand").mkdir()
     shutil.copy2(src / "tools" / "brand" / "stardeck_emblem.svg", ICONS / "brand" / "stardeck_emblem.svg")
+    derived_icons()
     return sum(1 for f in ICONS.rglob("*") if f.is_file())
 
 
@@ -804,6 +883,7 @@ def missing_icons(acts: dict, decks: list) -> list[str]:
     """Icônes nommées par deck.json et absentes de la copie."""
     want = {a["glyph"] for a in acts.values() if "glyph" in a}
     want |= {p["icon"] for d in decks for page in d["pages"] for p in [page, *page.get("groups", [])] if "icon" in p}
+    want |= {k["glyph"] for d in decks for page in d["pages"] for k in all_keys(page) if "glyph" in k}
     return sorted(w for w in want if not (ICONS / w).is_file())
 
 
@@ -829,8 +909,8 @@ def main() -> int:
             x["hold_to_confirm"] = True
         if asset.get("danger") or a["name"] in DIRECT:
             x["danger"] = True  # touche rouge (éjection, autodestruction, sortie, portes)
-        if asset.get("glyph"):
-            x["glyph"] = GLYPHS.get(a["name"], asset["glyph"])
+        if glyph := GLYPHS.get(a["name"], asset.get("glyph")):
+            x["glyph"] = glyph
         acts[a["name"]] = x
 
     dropped: list[str] = []

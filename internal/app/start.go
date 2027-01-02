@@ -16,6 +16,7 @@ import (
 	"drctouch/internal/gamemem"
 	"drctouch/internal/hub"
 	"drctouch/internal/keepalive"
+	"drctouch/internal/perfhist"
 	"drctouch/internal/schema"
 	"drctouch/internal/security"
 	"drctouch/internal/state"
@@ -89,10 +90,12 @@ func (a *App) openEngine(ctx context.Context) error {
 	if a.Engine, err = actions.NewEngine(actions.WithDebugButtons(buttons, a.nativeActions), a.Game, a.opt.Keyboard, actions.Options{
 		RequireForeground: a.Config.Settings().RequireForeground && !a.opt.Fake,
 		Logger:            a.log,
+		State:             a.gameState,
 		Audit:             a.journal.add,
 	}); err != nil {
 		return err
 	}
+	a.watchShip()
 	a.startGameKeys(ctx, buttons)
 	a.Game.OnLink(func(l game.Link, msg string) {
 		a.log.Info("liaison avec le jeu", "état", l, "détail", msg)
@@ -106,6 +109,33 @@ func (a *App) openEngine(ctx context.Context) error {
 		}
 	})
 	return nil
+}
+
+// stateFresh : au-delà, le dernier état reçu du jeu ne dit plus dans quel mode il est. Il arrive plusieurs fois par seconde.
+const stateFresh = 3 * time.Second
+
+// gameState donne au moteur le mode opérateur et le vaisseau (only_mode, count_down).
+func (a *App) gameState() (actions.GameState, bool) {
+	s := a.Store.Current()
+	if time.Since(s.Received) > stateFresh {
+		return actions.GameState{}, false
+	}
+	mode, _ := s.Values["actor.state.operator_mode"].(string)
+	ship, _ := s.Values["vehicle.class_name"].(string)
+	return actions.GameState{Mode: mode, Ship: ship}, mode != ""
+}
+
+// watchShip prévient le moteur quand le joueur entre dans un vaisseau ou en sort, même si personne n'appuie entre-temps.
+func (a *App) watchShip() {
+	events, stop := a.Store.Subscribe(64)
+	a.onStop(stop)
+	go func() {
+		for ev := range events {
+			if ev.Type == "VEHICLE_ENTERED" || ev.Type == "VEHICLE_LEFT" {
+				a.Engine.ShipChanged()
+			}
+		}
+	}()
 }
 
 // openSound prépare l'onglet Son : mélangeur de volume du PC (Windows). Avec
@@ -147,7 +177,7 @@ func (a *App) openMedia() audio.MediaBackend {
 }
 
 // openHub prépare la liaison avec les tablettes : accueil, automatismes, son.
-func (a *App) openHub(context.Context) error {
+func (a *App) openHub(ctx context.Context) error {
 	layout, err := a.Config.Layout()
 	if err != nil {
 		return err
@@ -157,14 +187,23 @@ func (a *App) openHub(context.Context) error {
 	if a.opt.Fake {
 		memory = gamemem.Fixed(12_600_000_000)
 	}
+	// Courbes de DIVERS : mesurées dès le démarrage, même sans appareil connecté.
+	curves := perfhist.New(a.Store)
+	if a.opt.Fake {
+		curves.Demo()
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	a.onStop(cancel)
+	go curves.Run(ctx)
 	a.Hub = hub.New(a.Store, a.Engine, a.Registry, hub.Options{
-		Interval:   time.Duration(a.Config.Settings().IntervalMs) * time.Millisecond,
-		Audio:      a.Audio,
-		SetTheme:   a.Registry.SetTheme,
-		GameMemory: memory.Bytes,
-		Logger:     a.log,
-		Modes:      a.modes(),
-		Link:       func() (string, string) { l, m := a.Game.Link(); return string(l), m },
+		Interval:    time.Duration(a.Config.Settings().IntervalMs) * time.Millisecond,
+		Audio:       a.Audio,
+		SetTheme:    a.Registry.SetTheme,
+		GameMemory:  memory.Bytes,
+		PerfHistory: curves.Since,
+		Logger:      a.log,
+		Modes:       a.modes(),
+		Link:        func() (string, string) { l, m := a.Game.Link(); return string(l), m },
 		Hello: func(security.Device) map[string]any {
 			return map[string]any{"version": Version, "buttons": a.Engine.Buttons(), "layout": json.RawMessage(layout),
 				"debug": a.debugHello(a.nativeActions, paths)}

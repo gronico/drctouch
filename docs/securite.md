@@ -50,4 +50,5 @@ DRCTouch ne contacte que deux sites sur Internet : le site de RSI (`robertsspace
 - Les protections (appui long, confirmation) sont vérifiées par le serveur, pas seulement par la page. Le jeton de confirmation est lié à l'appareil et expire en 5 s.
 - Une touche maintenue est relâchée au bout de 10 s. Une connexion qui se ferme relâche les touches qu'elle tient ; un appareil révoqué relâche toutes les siennes. Si l'appareil s'est reconnecté et tient de nouveau le même bouton, la touche reste enfoncée et les 10 s repartent de ce nouvel appui.
 - Par défaut, les touches ne partent que si Star Citizen est au premier plan.
+- Un bouton à `only_mode` (missiles) ne part que si le dernier état reçu du jeu, vieux de 3 s au plus, est dans ce mode ; c'est le PC qui vérifie, avant chaque frappe.
 - La phrase secrète du jeu saisie à la main est chiffrée avec DPAPI (liée à ta session Windows).

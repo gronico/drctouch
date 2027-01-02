@@ -138,10 +138,10 @@ test("DIVERS : touches de la taille de PILOTE et de BORD, sur Tablette comme sur
 
 // Page du Deck avec le vrai makeDeckPage ; touches et molettes de décor.
 test("choix du modèle : absent avec le deck.json livré, « Automatique » en tête avec un deck.json personnalisé", () => {
-  const page = (list, phone, model = "", at = "") => run(["dom.js"], { DeckCore, LayoutCore, list, phone, model, at }, `
+  const page = (list, phone, model = "", at = "", group = "Signal") => run(["dom.js"], { DeckCore, LayoutCore, list, phone, model, at, group }, `
 const kept = { m: model }, localStorage = { setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } }, DECK_MODEL_KEY = "m", DECK_HEAD_H = ${HEAD};
-const calls = [], heads = [], app = { page: "deck" }, deck = { model, data: { decks: list }, page: at, shape: "", group: "Signal" };
-const DECK_CARDS = { perf: () => ({ node: el("div", "perf"), paths: ["game.debug"], update() {} }), alertes: () => ({ node: el("div", "alertes"), update() {} }) };
+const calls = [], heads = [], app = { page: "deck" }, deck = { model, data: { decks: list }, page: at, shape: "", group };
+const DECK_CARDS = { perf: () => ({ node: el("div", "perf"), paths: ["game.debug"], update() {} }), courbes: () => ({ node: el("div", "courbes"), update() {} }) };
 const window = { matchMedia: () => ({ matches: true }), screen: phone ? { width: 390, height: 844 } : { width: 1180, height: 820 } }, viewSize = () => ({ w: window.screen.width, h: window.screen.height });
 ${read("deck.js").match(/^const deckPhone = [\s\S]*?^};/m)[0]}
 ${read("deck.js").match(/^const deckPortrait = .*$/m)[0]}
@@ -174,12 +174,14 @@ const made = makeDeckPage();
   for (const phone of [false, true]) {
     const misc = page(decks, phone, "", "Misc");
     assert.equal(misc.deck.page, "Misc");
-    assert.equal(misc.made.widgets.slice(1).map((w) => w.node.className).join(), "perf dk-below,alertes dk-below");
+    assert.equal(misc.made.widgets.slice(1).map((w) => w.node.className).join(), "perf dk-below,courbes dk-below");
     assert.equal(misc.made.widgets[1].node.style["--cols"], phone ? "3" : "9");
     assert.equal(misc.made.id, "divers"); assert.ok(misc.made.paths.includes("game.debug"));
     assert.equal(misc.deck.group, "", "groupe d'émotes refermé en quittant À PIED");
     const foot = page(decks, phone, "", "On Foot");
     assert.equal(foot.made.id + " " + foot.made.widgets.length + " " + foot.deck.group, "deck 1 Signal");
+    assert.equal(page(decks, phone, "", "On Foot", "").deck.group, phone ? "" : "Signal", "Tablette : le premier groupe déjà ouvert ; Mobile : aucun");
+    assert.equal(page(decks, phone, "", "On Foot", "Mood").deck.group, "Mood", "le groupe ouvert le reste");
   }
 });
 

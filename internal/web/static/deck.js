@@ -117,8 +117,10 @@ function deckOpenPage(name, byHand) {
   if (app.page === "deck" || byHand) showPage("deck");
 }
 
-// Groupe d'émotes touché : ses touches apparaissent sous celles de la page, à la place du groupe ouvert avant ; le même, il se referme.
-function deckToggleGroup(name) {
+// Groupe d'émotes touché : ses touches apparaissent sous celles de la page, à la place du groupe ouvert avant ; le même, il se referme,
+// sauf si un groupe doit rester ouvert (stay : Tablette).
+function deckToggleGroup(name, stay) {
+  if (stay && deck.group === name) return;
   held.endAll(); // une émote retirée sous un autre doigt ne verrait jamais le relâchement
   deck.group = deck.group === name ? "" : name;
   render();
@@ -208,7 +210,8 @@ function makeDeckPage() {
   const m = DeckCore.fold(deckModel(), deckPortrait());
   const page = deckPage(m);
   deck.page = page.name;
-  if (!(page.groups || []).some((g) => g.name === deck.group)) deck.group = "";
+  const groups = page.groups || [], stay = page.keys.some((k) => k.kind === "group-tabs" && k.always_open);
+  if (!groups.some((g) => g.name === deck.group)) deck.group = stay && groups.length ? groups[0].name : ""; // Tablette : le premier est déjà ouvert
 
   // Les pages du Deck sont dans la barre principale (buildTabs dans nav.js). Le changement
   // de page automatique se coupe et se rallume par la pastille d'état du jeu (toggleAuto).
@@ -265,7 +268,7 @@ function makeDeckPage() {
 const PERF_PATHS = ["game.debug", "header.game_time_unix_ms"];
 const DECK_CARDS = {
   perf: () => ({ ...WIDGETS.perf({ type: "perf", label: "Performances et serveur", path: PERF_PATHS[0], clock_path: PERF_PATHS[1], w: 4 }), needs: ["game.debug", "header"], paths: PERF_PATHS }),
-  alertes: () => makeAlertSettings(),
+  courbes: () => makePerfCurves(),
 };
 
 // Choix du modèle, gardé par appareil : « Automatique » d'abord, avec le modèle que l'appareil prendrait.
@@ -304,7 +307,7 @@ function deckNoPower() {
 
 // Une touche de la grille ; live : ce qui se redessine, { r, k, needs, clock }, null pour une place vide.
 function deckKey(k, x, y, ctx) {
-  const group = !!k && ["annunciators", "flight-core", "mode-tabs", "power-circuit", "switch-row", "action-row", "weapon-rack", "shield-screen"].includes(k.kind); // pas un bouton : à lire, ou un bloc qui a ses zones à toucher (zones)
+  const group = !!k && ["annunciators", "flight-core", "mode-tabs", "power-circuit", "switch-row", "alert-row", "action-row", "weapon-rack", "shield-screen", "vitals-strip", "group-tabs", "countermeasures", "salvage-head"].includes(k.kind); // pas un bouton : à lire, ou un bloc qui a ses zones à toucher (zones)
   const b = el(group ? "div" : "button", "dk-key");
   if (ctx.draw) b.dataset.slot = x; else { b.dataset.x = x; b.dataset.y = y; } // slot : place dans un bloc
   const make = k && KEY_KINDS[ctx.draw || k.kind]; // draw : un autre dessin pour la touche, dans un bloc

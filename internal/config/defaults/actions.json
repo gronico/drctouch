@@ -27,9 +27,14 @@
     "scan_mode":     {"label": "Mode scan", "native": "v_set_scan_mode"},
     "decoy":         {"label": "Leurres", "keys": "H"},
     "noise":         {"label": "Bruit", "keys": "J"},
+    "missile_plus":  {"label": "Missiles +", "keys": "G", "only_mode": "MISSILE"},
+    "missile_reset": {"label": "Missiles à un", "keys": "LAlt+G", "only_mode": "MISSILE"},
+    "missile_minus": {"label": "Missiles −", "count_down": {"reset": "missile_reset", "plus": "missile_plus"}, "only_mode": "MISSILE"},
+    "missile_type":  {"label": "Type de missile suivant", "keys": "WheelUp", "game_action": "v_weapon_cycle_missile_fwd", "only_mode": "MISSILE"},
     "turret1":       {"label": "Tourelle 1", "native": "v_enter_remote_turret_1"},
     "turret2":       {"label": "Tourelle 2", "native": "v_enter_remote_turret_2"},
     "turret3":       {"label": "Tourelle 3", "native": "v_enter_remote_turret_3"},
+    "turret_exit":   {"label": "Quitter la tourelle", "keys": "Y", "game_action": "turret_remote_exit"},
 
     "mining_mode":   {"label": "Mode minage", "native": "v_set_mining_mode"},
     "salvage_mode":  {"label": "Mode salvage", "native": "v_set_salvage_mode"},
@@ -95,6 +100,7 @@
     "atc_cargo":     {"label": "ATC zone de chargement", "native": "v_atc_loading_area_request"},
 
     "helmet":        {"label": "Casque", "native": "toggleEquipHelmet"},
+    "helmet_force":  {"label": "Forcer le casque", "keys": "LAlt+H"},
     "ptt":           {"label": "Parler (radio)", "native": "foip_pushtotalk", "mode": "hold"},
     "ptt_proximity": {"label": "Parler (proximité)", "native": "foip_pushtotalk_proximity", "mode": "hold"},
     "headtrack_recenter": {"label": "Recentrer la tête", "native": "headtrack_recenter_device"},
