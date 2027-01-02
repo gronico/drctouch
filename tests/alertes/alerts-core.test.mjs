@@ -250,14 +250,14 @@ test("dépressurisation : un appui met le casque, un second n'envoie rien", () =
   assert.equal(p.spoken.map((u) => u.text).join(), "Dépressurisation,Dépressurisation");
 });
 
-test("dépressurisation : un appui long force le casque par Alt+H, même déjà demandé ; refusé, on peut recommencer", async () => {
+test("dépressurisation : un appui long force le casque par Alt+H, même déjà demandé ; refusé, on peut recommencer", () => {
   const p = open(); p.show(AIR(1)); p.show(AIR(0.64));
-  const key = p.keys()[0], box = { left: 0, right: 99, top: 0, bottom: 99 }; key.getBoundingClientRect = () => box; key.querySelector = () => null;
+  const key = p.keys()[0]; key.querySelector = () => null;
   assert.equal(key.one("alert-note-long").textContent, "LONG : FORCE"); assert.match(key.getAttribute("aria-label"), /appui long pour forcer/); assert.equal(key.all("dk-long-ring").length, 1);
-  const hold = async () => { key.fire("pointerdown", { pointerId: 1, clientX: 5, clientY: 5 }); await new Promise((r) => setTimeout(r, 750)); key.fire("pointerup", { pointerId: 1 }); p.frame(); };
-  await hold(); assert.deepEqual(p.pressed(), ["helmet_force"], "une seule fois, sans appui court"); assert.deepEqual(p.names(), ["CASQUE DEMANDÉ éteint"]);
+  const hold = () => { key.fire("pointerdown", { pointerId: 1 }); p.later(); key.fire("pointerup", { pointerId: 1 }); p.frame(); };
+  hold(); assert.deepEqual(p.pressed(), ["helmet_force"], "une seule fois, sans appui court"); assert.deepEqual(p.names(), ["CASQUE DEMANDÉ éteint"]);
   p.reply("NOT_FOREGROUND"); assert.deepEqual(p.names(), ["METTRE LE CASQUE"]);
-  p.press(key); p.reply("OK"); await hold(); p.reply("KEYS_SENT"); assert.deepEqual(p.pressed(), ["helmet_force", "sdk:toggleEquipHelmet", "helmet_force"]);
+  p.press(key); p.reply("OK"); hold(); p.reply("KEYS_SENT"); assert.deepEqual(p.pressed(), ["helmet_force", "sdk:toggleEquipHelmet", "helmet_force"]);
   assert.deepEqual(p.names(), ["CASQUE DEMANDÉ éteint"]);
 });
 
