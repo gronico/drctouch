@@ -112,11 +112,11 @@ Une seule alerte à la fois, la plus grave. Pendant COLLISION, COQUE CRITIQUE et
 Deux alertes ont leurs boutons, au milieu de l'écran :
 
 - **MISSILE** : **LEURRE** et **BRUIT**, avec ce qu'il t'en reste. Ils restent là après un appui, pour en lancer d'autres ; à zéro, le bouton s'éteint.
-- **DÉPRESSURISATION** : ton oxygène, et **METTRE LE CASQUE**. Après un appui, **CASQUE DEMANDÉ** pendant 5 secondes : rien d'autre ne part, car un second appui l'enlèverait. Si le jeu refuse l'appui (Star Citizen n'est pas au premier plan, par exemple) ou si rien ne répond, le bouton remarche et l'alerte reste.
+- **DÉPRESSURISATION** : ton oxygène, et **METTRE LE CASQUE**. Après un appui, **CASQUE DEMANDÉ** pendant 5 secondes : un second appui court n'envoie rien, car il l'enlèverait. Un **appui long** (0,7 seconde, LONG : FORCE) envoie **Alt+H** au clavier du PC, même pendant CASQUE DEMANDÉ. Si le jeu refuse l'appui (Star Citizen n'est pas au premier plan, par exemple) ou si rien ne répond, le bouton remarche et l'alerte reste.
 
 Touche l'écran à côté des boutons pour fermer l'alerte, écran et voix. Elle revient au prochain missile ou à la prochaine chute d'oxygène. Ce toucher n'appuie pas sur la touche qui est dessous.
 
-**Le casque est deviné.** Le jeu ne dit pas s'il est porté : DRCTouch regarde l'oxygène de ton sang, là où l'air n'est pas respirable. S'il tient, le casque est là ; s'il perd 3 points en moins de 30 secondes, il manque. L'alerte peut donc arriver avec un peu de retard. Et si ton oxygène baisse casque mis (réserve vide, par exemple), elle se trompe : METTRE LE CASQUE l'enlèverait. Vérifie avant d'appuyer.
+**Le casque est deviné.** Le jeu ne dit pas s'il est porté : DRCTouch regarde l'oxygène de ton sang, là où l'air n'est pas respirable. S'il tient, le casque est là ; s'il perd 3 points en moins de 30 secondes, il manque. L'alerte peut donc arriver avec un peu de retard. Et si ton oxygène baisse casque mis (réserve vide, par exemple), elle se trompe : METTRE LE CASQUE l'enlèverait, et l'appui long aussi si Alt+H est une bascule dans le jeu. Vérifie avant d'appuyer.
 
 Les réglages sont dans un bloc en haut de l'onglet **DIVERS**, pour chaque appareil : les interrupteurs **ALERTE** (l'écran rouge) et **VOIX**, et la touche **ESSAYER**, qui montre l'alerte MISSILE (ses boutons n'envoient alors rien au jeu). ALERTE coupée, il n'y a ni rouge ni boutons. Avec plusieurs appareils allumés, coupe la voix sur tous sauf un. La voix est celle de l'appareil ; sur iPad et iPhone, elle marche après un premier toucher de la page. Si ton navigateur ne sait pas parler, VOIX est grisée.
 
@@ -357,7 +357,7 @@ Le **Deck**, affichage principal, transforme l'appareil en Stream Deck, avec les
 
 POULS, GRAV et PRESSION ne changent jamais de couleur.
 
-**CASQUE** (page À PIED). Dans un air respirable, un appui le met ou l'enlève. Dans un air non respirable, la touche suit le casque, deviné d'après ton oxygène ([détail et limites](#alertes-sur-tout-lécran-et-à-voix-haute)) : porté, elle est rouge avec ⚠ et il faut la **maintenir** 0,7 seconde pour l'enlever ; absent, elle s'allume, **METTRE**, et un appui suffit ; **DEMANDÉ**, elle n'envoie rien pendant 5 secondes, sauf si le jeu a refusé l'appui : elle repasse alors à METTRE.
+**CASQUE** (page À PIED). Dans un air respirable, un appui le met ou l'enlève. Dans un air non respirable, la touche suit le casque, deviné d'après ton oxygène ([détail et limites](#alertes-sur-tout-lécran-et-à-voix-haute)) : porté, elle est rouge avec ⚠ et il faut la **maintenir** 0,7 seconde pour l'enlever ; absent, elle s'allume et un appui suffit ; **DEMANDÉ**, un appui court n'envoie rien pendant 5 secondes, sauf si le jeu a refusé l'appui : elle se rallume alors. **Forcer** : un appui long (0,7 seconde, LONG : FORCE) envoie toujours le raccourci **Alt+H** au clavier du PC, quel que soit l'état deviné ; Star Citizen doit être au premier plan. Si tu as changé ce raccourci dans le jeu, change `helmet_force` dans `actions.json`.
 
 **Les émotes** (page À PIED). Les onglets **SIGNES**, **JOIE**, **HOSTILE** et **HUMEUR** ouvrent chacun leurs émotes juste dessous, sans quitter la page ; l'onglet du groupe ouvert reste allumé. Touche un autre onglet : il prend la place. Sur Tablette, un groupe est toujours ouvert, SIGNES au départ. Sur Mobile, aucun ne l'est au départ ; touche l'onglet ouvert : il se referme. Il se referme aussi quand tu changes de page.
 

@@ -775,6 +775,9 @@ func TestDeckMissileKeys(t *testing.T) {
 			t.Errorf("%s : %+v", id, b)
 		}
 	}
+	if b := buttons["helmet_force"]; b == nil || b.Keys != "LAlt+H" || b.Native != "" || b.Mode != "" || b.Protect != "" { // appui long de CASQUE
+		t.Errorf("helmet_force : %+v", b)
+	}
 	if c := buttons["missile_minus"].CountDown; c == nil || c.Reset != "missile_reset" || c.Plus != "missile_plus" {
 		t.Errorf("MOINS : %+v", c)
 	}

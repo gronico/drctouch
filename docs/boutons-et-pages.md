@@ -100,6 +100,7 @@ Ces boutons existent dans `actions.json` mais ne sont placés sur aucune page af
 | `tractor_far` | Rayon tracteur + | `tractor_beam_vehicle_increase_distance` | natif |  |
 | `tractor_near` | Rayon tracteur − | `tractor_beam_vehicle_decrease_distance` | natif |  |
 | `helmet` | Casque | `toggleEquipHelmet` | natif |  |
+| `helmet_force` | Forcer le casque | — | touches `LAlt+H` |  |
 | `ptt` | Parler (radio) | `foip_pushtotalk` | natif | maintenir le doigt |
 | `ptt_proximity` | Parler (proximité) | `foip_pushtotalk_proximity` | natif | maintenir le doigt |
 | `headtrack_recenter` | Recentrer la tête | `headtrack_recenter_device` | natif |  |

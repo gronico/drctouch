@@ -219,34 +219,33 @@ function leftState(svg, x, y, id) {
 }
 
 // CASQUE (À PIED) : le jeu ne dit pas s'il est porté, on le déduit de l'oxygène (casque, alerts.js). Porté dans un air non respirable :
-// rouge, à maintenir pour l'enlever. Absent : allumée, un appui le met. Demandé : rien ne part, un second appui l'enlèverait.
+// rouge, à maintenir pour l'enlever. Absent : allumée, un appui le met. Demandé : un appui court n'envoie rien, il l'enlèverait.
+// Appui long, dans tous les états : Alt+H au clavier (forceHelmet, alerts.js), quoi que dise l'oxygène.
 const HELMET_ACTION = "toggleEquipHelmet";
-const HELMET_KEY = { porte: ["MAINTENIR", "porté, air non respirable : maintenir pour l'enlever"], absent: ["METTRE", "absent, air non respirable : appuyer pour le mettre"], demande: ["DEMANDÉ", "demandé, quelques secondes"] };
+const HELMET_KEY = { "": ["LONG : FORCE", "appui long : forcer"], porte: ["MAINTENIR", "porté, air non respirable : maintenir pour l'enlever"], absent: ["LONG : FORCE", "absent, air non respirable : appuyer pour le mettre, appui long : forcer"], demande: ["DEMANDÉ", "demandé, quelques secondes, appui long : forcer"] };
 function helmetKey(label, glyph) {
-  const svg = capFrame("dk-trigger"), icon = svIcon(svg, glyph, 18, 7, 36, ""), name = svText(svg, 36, 60, 13, "dk-name"), sub = svText(svg, 36, 61, 9, "dk-sub"), sign = svSign(null, 54, 4, 14);
+  const svg = capFrame("dk-trigger"), name = svText(svg, 36, 49, 13, "dk-name"), sub = svText(svg, 36, 61, 9, "dk-sub"), sign = svSign(null, 54, 4, 14);
+  svIcon(svg, glyph, 21, 5, 30, "");
   sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
   fitText(name, label, 13, CAP_ROOM);
-  const order = () => ({ button: sdkButton(HELMET_ACTION) });
-  // Appui court ou long, d'après l'état au moment où il part.
-  const press = (long) => () => {
-    if (casque.state === "porte" && !long) { toast("Air non respirable : maintiens CASQUE pour l'enlever"); return null; }
+  // Appui court, d'après l'état au moment où il part.
+  const press = () => {
+    if (casque.state === "porte") { toast("Air non respirable : maintiens CASQUE pour l'enlever"); return null; }
     if (casque.state === "demande") { toast("Casque déjà demandé"); return null; }
     if (casque.state === "absent") askHelmet();
-    return order();
+    return { button: sdkButton(HELMET_ACTION) };
   };
   const draw = onChange((state) => {
-    const [word, long] = HELMET_KEY[state] || ["", ""], key = svg.parentNode, risk = state === "porte";
+    const [word, long] = HELMET_KEY[state], key = svg.parentNode, risk = state === "porte";
     svg.dataset.helmet = state;
-    setAttr(icon, "transform", word ? "translate(6 -.83) scale(.8333)" : "");
-    setAttr(name, "y", word ? 49 : 60);
     fitText(sub, word, 9, CAP_ROOM);
     if (risk) svg.append(sign); else sign.remove();
     if (!key) return;
     key.classList.toggle("danger", risk); key.classList.toggle("unsigned", risk); key.classList.toggle("open", state === "absent");
-    const title = long ? `${label} : ${long}` : label;
+    const title = `${label} : ${long}`;
     setAttr(key, "title", title); setAttr(key, "aria-label", title);
   });
-  return { cap: true, svg, title: label, press: press(false), long: press(true), update() { draw(casque.state); } };
+  return { cap: true, svg, title: label, press, long: forceHelmet, update() { draw(casque.state); } };
 }
 
 // Tracé d'électrocardiogramme : un battement par pouls sur secs secondes, posé sur y, haut de amp ; sans pouls, une ligne plate.

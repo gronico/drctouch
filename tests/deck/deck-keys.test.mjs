@@ -23,7 +23,7 @@ const tops = [], holos = [], asked = [];
 const casque = new (require("../../internal/web/static/casque-core.js").Casque)(), toasts = [];
 const modeResult = readFileSync(new URL("../../internal/web/static/buttons.js", import.meta.url), "utf8").match(/^function modeResult[\s\S]*?^}/m)[0];
 const modeLeft = readFileSync(new URL("../../internal/web/static/widgets.js", import.meta.url), "utf8").match(/^function modeLeft[\s\S]*?^}/m)[0];
-const { deckState, KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels, heads, countLevel, drawn } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], { ...page, tops, holos, asked, casque, askHelmet: () => casque.ask(Date.now(), 1), toast: (t) => toasts.push(t), RESULT_TEXT: { NOT_FOREGROUND: ["jeu pas au premier plan"] } }, `
+const { deckState, KEY_KINDS, DIALS, keyNeeds, keyRunsOnClock, makeDial, dialTabs, levels, heads, countLevel, drawn } = run(["dom.js", "band-core.js", "deck-svg.js", "deck-keys.js", "deck-dials.js"], { ...page, tops, holos, asked, casque, askHelmet: () => casque.ask(Date.now(), 1), forceHelmet: () => { casque.force(Date.now(), 1); return { button: "helmet_force" }; }, toast: (t) => toasts.push(t), RESULT_TEXT: { NOT_FOREGROUND: ["jeu pas au premier plan"] } }, `
 function makeShipTop(changed) { const seen = []; seen.changed = changed; seen.ready = false; tops.push(seen); return { node: el("div", "dk-shields-ship"), update(c, n) { if (c + n !== seen[0]) { seen[0] = c + n; changed(seen.ready); } } }; }
 function makeHologram(makerOf) { const seen = { maker: makerOf() }; holos.push(seen); return { node: el("canvas", "dk-holo"), show(mode) { seen.mode = mode; } }; }
 const deck = { data: deckData, dialTabs: {}, history: new Map(), group: "" };
@@ -553,18 +553,20 @@ test("mode MISSILES : chaque touche envoie son bouton d'actions.json ; RESTE sou
   }
 });
 
-test("CASQUE : normale, à maintenir une fois porté, un appui pour le mettre, rien pendant qu'il est demandé", () => {
+test("CASQUE : normale, à maintenir une fois porté, un appui pour le mettre, plus d'appui court pendant qu'il est demandé ; un appui long force toujours", () => {
   const all = allKeys.filter((x) => x.k.game_action === "toggleEquipHelmet"); assert.deepEqual(all.map((x) => x.ctx.model.id), ["tablette", "mobile"]);
   for (const { k, ctx } of all) {
     const r = KEY_KINDS[k.kind](k, ctx), key = new Node("button"), rc = reader({}).rc; key.append(r.svg);
     const at = (state) => { casque.reset(); casque.state = state; r.update(rc); return [r.svg.one("dk-sub").textContent, ["danger", "unsigned", "open"].filter((c) => key.classList.contains(c)).join(" "), r.svg.all("dk-sign").length, r.svg.one("dk-name").getAttribute("y")].join(" / "); };
     const sent = (f) => { const b = f(); return b && b.button; };
     toasts.length = 0;
-    assert.equal(at(""), " /  / 0 / 60"); assert.equal(sent(r.press), "sdk:toggleEquipHelmet"); assert.equal(sent(r.long), "sdk:toggleEquipHelmet", "tenir ne change rien");
-    assert.equal(at("porte"), "MAINTENIR / danger unsigned / 1 / 49"); assert.equal(sent(r.press), null, "un appui court ne l'enlève pas"); assert.equal(toasts.length, 1); assert.match(toasts[0], /maintiens CASQUE/); assert.equal(sent(r.long), "sdk:toggleEquipHelmet");
-    assert.equal(at("absent"), "METTRE / open / 0 / 49"); assert.equal(sent(r.press), "sdk:toggleEquipHelmet"); assert.equal(casque.state, "demande");
+    assert.equal(at(""), "LONG : FORCE /  / 0 / 49"); assert.equal(sent(r.press), "sdk:toggleEquipHelmet"); assert.equal(sent(r.long), "helmet_force"); assert.equal(casque.state, "", "air respirable : rien à attendre");
+    assert.equal(at("porte"), "MAINTENIR / danger unsigned / 1 / 49"); assert.equal(sent(r.press), null, "un appui court ne l'enlève pas"); assert.equal(toasts.length, 1); assert.match(toasts[0], /maintiens CASQUE/); assert.equal(sent(r.long), "helmet_force");
+    at("absent"); assert.equal(sent(r.long), "helmet_force"); assert.equal(casque.state, "demande", "forcé : demandé aussi");
+    assert.equal(at("absent"), "LONG : FORCE / open / 0 / 49"); assert.equal(sent(r.press), "sdk:toggleEquipHelmet"); assert.equal(casque.state, "demande");
     r.update(rc); assert.equal(r.svg.one("dk-sub").textContent, "DEMANDÉ"); assert.equal(key.className.trim(), "");
-    assert.equal(sent(r.press), null); assert.equal(sent(r.long), null, "un second appui l'enlèverait");
+    assert.equal(sent(r.press), null, "un second appui court l'enlèverait"); assert.equal(sent(r.long), "helmet_force"); assert.equal(casque.state, "demande");
+    assert.equal(r.svg.all("dk-long-ring").length, 1, "contour de l'appui long");
     const before = writes.n; r.update(rc); assert.equal(writes.n, before, "même état : rien à réécrire");
   }
   casque.reset();

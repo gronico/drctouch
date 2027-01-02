@@ -20,11 +20,23 @@ const alerts = {
 // Casque porté ou non, d'après l'oxygène : aussi pour la touche CASQUE (deck-keys.js).
 const casque = new CasqueCore.Casque();
 const HELMET = { button: "sdk:toggleEquipHelmet" };
+const HELMET_FORCE = { button: "helmet_force" }; // appui long : Alt+H au clavier (actions.json), quel que soit l'état deviné
 // À appeler juste avant l'appui qui met le casque, qui prendra le numéro suivant (startPress) : faux s'il ne doit pas partir. Si le PC
 // ou le jeu le refuse, ou ne répond pas, le casque manque toujours : le bouton remarche et l'alerte revient.
 function askHelmet() {
   const id = app.reqId + 1;
   if (!casque.ask(Date.now(), id)) return false;
+  followHelmet(id, HELMET);
+  return true;
+}
+// Même chose pour l'appui long, qui part toujours : rend le bouton à presser.
+function forceHelmet() {
+  const id = app.reqId + 1;
+  casque.force(Date.now(), id);
+  followHelmet(id, HELMET_FORCE);
+  return HELMET_FORCE;
+}
+function followHelmet(id, { button }) {
   onReply.clear(); // un ancien appui ne compte plus
   onReply.set(id, (status) => {
     if (status === "HOLDING" || status === "CONFIRM_REQUIRED") return; // pas encore la réponse
@@ -33,9 +45,8 @@ function askHelmet() {
     helmetFailed();
     render();
   });
-  if (!app.ws || app.ws.readyState !== WebSocket.OPEN || !(app.hello.buttons || {})[HELMET.button]) onReply.get(id)("OFFLINE"); // rien ne partira
+  if (!app.ws || app.ws.readyState !== WebSocket.OPEN || !(app.hello.buttons || {})[button]) onReply.get(id)("OFFLINE"); // rien ne partira
   render();
-  return true;
 }
 const helmetFailed = () => { if (casque.state === "absent") alerts.tracker.reopen("air"); };
 
@@ -69,19 +80,23 @@ const paintAlert = onChange((id) => {
   Object.assign(alerts, { shown: id, since: Date.now() });
 });
 
-// Gros bouton d'une alerte, en photo allumée ; which, comme pour une touche du Deck (bindPress).
-function alertKey(label, glyph, which) {
+// Gros bouton d'une alerte, en photo allumée ; which et long, comme pour une touche du Deck (bindPress) ; note : ce que fait l'appui long.
+function alertKey(label, glyph, which, long, note) {
   const node = el("button", "alert-key"), svg = sv("svg", { viewBox: "-5 -5 82 82", class: "alert-svg", "aria-hidden": "true" }, node);
-  const icon = svIcon(svg, DeckCore.iconHref(glyph), 21, 9, 30, ""), count = svText(svg, 36, 47, 17, "alert-count"), name = svText(svg, 36, 60, 11, "alert-name");
+  const icon = svIcon(svg, DeckCore.iconHref(glyph), 21, 9, 30, ""), count = svText(svg, 36, 47, 17, "alert-count"), name = svText(svg, 36, note ? 49 : 60, 11, "alert-name");
   count.wide = name.wide = true; name.min = 5;
-  bindPress(node, which);
+  if (note) {
+    fitText(svText(svg, 36, 61, 9, "alert-note-long"), note, 9, 60);
+    sv("rect", { x: 2, y: 2, width: 68, height: 68, rx: 6.5, pathLength: 100, class: "dk-long-ring" }, svg);
+  }
+  bindPress(node, which, long);
   // left : ce qui reste, null pour un bouton sans nombre ; off : éteint.
   return { node, draw(text, left, off) {
-    setAttr(icon, "transform", left === null ? "translate(-7.2 1) scale(1.2)" : "");
+    setAttr(icon, "transform", note ? "translate(0 -4)" : left === null ? "translate(-7.2 1) scale(1.2)" : "");
     fitText(count, left === null ? "" : left, 17, 46);
     fitText(name, text, 11, 60);
     node.classList.toggle("out", !!off);
-    setAttr(node, "aria-label", left === null ? label : `${label}, reste ${left}`);
+    setAttr(node, "aria-label", left === null ? label + (note ? ", appui long pour forcer" : "") : `${label}, reste ${left}`);
   } };
 }
 // Panneau au milieu de l'écran : LEURRE et BRUIT, ou l'oxygène et le casque. Fait au premier besoin.
@@ -91,7 +106,7 @@ function makeAlertPanel() {
   const real = (button) => () => (alerts.real ? { button } : null);
   const decoy = alertKey("Leurre", "8-other/countermeasures__Engineering_Icon_ItemCountermeasure.svg", real("decoy"));
   const noise = alertKey("Bruit", "6-flight/v_ifcs_wind_compensation_toggle__icon_common_signal_strength.svg", real("noise"));
-  const helmet = alertKey("Mettre le casque", "2-player/toggleEquipHelmet__icon_common_helmet.svg", () => (alerts.real && askHelmet() ? HELMET : null));
+  const helmet = alertKey("Mettre le casque", "2-player/toggleEquipHelmet__icon_common_helmet.svg", () => (alerts.real && askHelmet() ? HELMET : null), () => (alerts.real ? forceHelmet() : null), "LONG : FORCE");
   keys.append(decoy.node, noise.node, helmet.node);
   node.append(oxygen, keys);
   return (id) => {

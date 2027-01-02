@@ -100,6 +100,7 @@
     "atc_cargo":     {"label": "ATC zone de chargement", "native": "v_atc_loading_area_request"},
 
     "helmet":        {"label": "Casque", "native": "toggleEquipHelmet"},
+    "helmet_force":  {"label": "Forcer le casque", "keys": "LAlt+H"},
     "ptt":           {"label": "Parler (radio)", "native": "foip_pushtotalk", "mode": "hold"},
     "ptt_proximity": {"label": "Parler (proximité)", "native": "foip_pushtotalk_proximity", "mode": "hold"},
     "headtrack_recenter": {"label": "Recentrer la tête", "native": "headtrack_recenter_device"},

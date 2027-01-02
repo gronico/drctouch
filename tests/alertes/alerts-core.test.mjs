@@ -147,6 +147,14 @@ test("casque refusé ou sans réponse : il manque toujours, sans attendre une no
   o.c.ask(7000, 3); assert.equal(o(0.92, 7000 + ASKED_MS), "porte", "sans réponse, mais l'oxygène remonte : il est là");
 });
 
+test("casque forcé : l'attente repart, même déjà demandé ; refusé après un appui reçu, on attend toujours", () => {
+  const o = helmet(); o(1, 0); o.c.force(500, 1); assert.equal(o.c.state, "porte", "cru porté : rien à attendre"); o(0.9, 1000);
+  o.c.force(1000, 2); assert.equal(o.c.state, "demande"); o.c.answer(2, false); assert.equal(o.c.state, "absent", "refusé");
+  o.c.ask(1000, 3); o.c.answer(3, true); o.c.force(3000, 4); assert.equal(o(0.9, 1000 + ASKED_MS), "demande", "5 s depuis le second appui");
+  o.c.answer(4, false); assert.equal(o.c.state, "demande", "le premier a été reçu"); assert.equal(o(0.9, 3000 + ASKED_MS), "porte");
+  const air = new Casque(); air.force(0, 1); assert.equal(air.state, "");
+});
+
 test("casque : une réponse tardive ne touche pas un appui plus récent", () => {
   const o = helmet(); o(1, 0); o(0.9, 1000);
   o.c.ask(1000, 1); o(0.9, 1000 + ASKED_MS); o.c.answer(1, true); assert.equal(o.c.state, "absent", "trop tard");
@@ -176,7 +184,7 @@ test("casque : rien à dire dans un air respirable ou inconnu, ou mort", () => {
 function open(saved = {}) {
   const spoken = [];
   // Décor : l'interrupteur à la marque du thème, dessiné par deck-keys.js, dit ici son nom, son état et son mot.
-  const p = runPage(["deck-core.js", "deck-svg.js", "casque-core.js", "alerts-core.js", "alerts.js"], { device: {}, buttons: { decoy: {}, noise: {}, "sdk:toggleEquipHelmet": {} } }, `alerts, casque, makeAlertRow, speech(list) {
+  const p = runPage(["deck-core.js", "deck-svg.js", "casque-core.js", "alerts-core.js", "alerts.js"], { device: {}, buttons: { decoy: {}, noise: {}, "sdk:toggleEquipHelmet": {}, helmet_force: {} } }, `alerts, casque, makeAlertRow, speech(list) {
     globalThis.keyFrame = () => el("b"); globalThis.capFrame = () => el("i"); globalThis.CAP_ROOM = 60; globalThis.basculeKey = (svg, label, icon) => { if (!icon) throw new Error(label + " : sans icône"); return (state, word) => setText(svg, label + " " + state + " " + word); };
     globalThis.SpeechSynthesisUtterance = function (text) { this.text = text; };
     globalThis.speechSynthesis = { speaking: false, getVoices: () => [{ lang: "en-US" }, { lang: "fr-FR" }], speak: (u) => list.push(u), cancel() {} };
@@ -240,6 +248,17 @@ test("dépressurisation : un appui met le casque, un second n'envoie rien", () =
   p.casque.until = 0; p.show(AIR(0.64)); assert.equal(p.red.hidden, true, "5 s passées : porté");
   p.show(AIR(0.6)); assert.equal(p.red.hidden, false, "il perd encore 3 points");
   assert.equal(p.spoken.map((u) => u.text).join(), "Dépressurisation,Dépressurisation");
+});
+
+test("dépressurisation : un appui long force le casque par Alt+H, même déjà demandé ; refusé, on peut recommencer", async () => {
+  const p = open(); p.show(AIR(1)); p.show(AIR(0.64));
+  const key = p.keys()[0], box = { left: 0, right: 99, top: 0, bottom: 99 }; key.getBoundingClientRect = () => box; key.querySelector = () => null;
+  assert.equal(key.one("alert-note-long").textContent, "LONG : FORCE"); assert.match(key.getAttribute("aria-label"), /appui long pour forcer/); assert.equal(key.all("dk-long-ring").length, 1);
+  const hold = async () => { key.fire("pointerdown", { pointerId: 1, clientX: 5, clientY: 5 }); await new Promise((r) => setTimeout(r, 750)); key.fire("pointerup", { pointerId: 1 }); p.frame(); };
+  await hold(); assert.deepEqual(p.pressed(), ["helmet_force"], "une seule fois, sans appui court"); assert.deepEqual(p.names(), ["CASQUE DEMANDÉ éteint"]);
+  p.reply("NOT_FOREGROUND"); assert.deepEqual(p.names(), ["METTRE LE CASQUE"]);
+  p.press(key); p.reply("OK"); await hold(); p.reply("KEYS_SENT"); assert.deepEqual(p.pressed(), ["helmet_force", "sdk:toggleEquipHelmet", "helmet_force"]);
+  assert.deepEqual(p.names(), ["CASQUE DEMANDÉ éteint"]);
 });
 
 test("casque refusé, ou sans réponse : le bouton remarche tout de suite, et une alerte fermée revient", () => {

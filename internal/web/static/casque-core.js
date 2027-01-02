@@ -46,10 +46,17 @@
       return true;
     }
 
-    // Réponse du PC à l'appui id. Refusé : il manque toujours, on peut redemander tout de suite. Une réponse à un ancien appui ne compte pas.
+    // Appui long (Alt+H) : il part toujours, même déjà demandé, et l'attente repart. Cru porté, ou dans un air respirable : rien à attendre.
+    force(now, id) {
+      if (this.state === "demande") Object.assign(this, { until: now + ASKED_MS, id });
+      else this.ask(now, id);
+    }
+
+    // Réponse du PC à l'appui id. Refusé : il manque toujours, on peut redemander tout de suite, sauf si le jeu a reçu un appui juste avant.
+    // Une réponse à un ancien appui ne compte pas.
     answer(id, ok) {
       if (this.state !== "demande" || id !== this.id) return;
-      if (ok) this.sent = true; else this.state = "absent";
+      if (ok) this.sent = true; else if (!this.sent) this.state = "absent";
     }
   }
 

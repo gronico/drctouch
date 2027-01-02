@@ -321,7 +321,7 @@ html:not(.narrow) .curve:nth-child(-n + 2) .curve-axis { display: none; } /* la 
 .dk-key.holding::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 9%; background: var(--text); transform-origin: left; animation: dk-hold var(--hold, 1.5s) linear forwards; }
 /* Touche à appui long (PING) : contour, et touche orange tant que l'automatisme tourne (longState, deck-keys.js). */
 .dk-key.cap.holding::after { left: 14%; bottom: 8%; width: 72%; height: 5%; } .dk-key.has-long.holding::after { content: none; }
-.dk-long-ring { fill: none; stroke: none; stroke-width: 3; stroke-dasharray: 100; } .dk-long-pill { display: none; } .dk-svg[data-helmet]:not([data-helmet="porte"]) .dk-long-ring { display: none; } /* CASQUE : à tenir seulement s'il est porté */
+.dk-long-ring { fill: none; stroke: none; stroke-width: 3; stroke-dasharray: 100; } .dk-long-pill { display: none; }
 .dk-key.auto .dk-long-body { transform: translate(5px, 0) scale(.86); }
 .dk-key.auto .dk-long-pill { display: inline; } .dk-long-pill rect { fill: var(--warn); } .dk-svg .dk-long-pill text { fill: var(--on-state); font-weight: 800; }
 .dk-hold-pill { display: none; } [data-hold="on"] .dk-hold-pill { display: inline; } .dk-hold-pill rect { fill: var(--ok); } .dk-svg .dk-hold-pill text { fill: var(--on-state); font-weight: 800; }
@@ -330,7 +330,7 @@ html:not(.narrow) .curve:nth-child(-n + 2) .curve-axis { display: none; } /* la 
 .dk-key.auto .dk-long-ring { stroke: var(--warn); }
 .dk-key.auto [data-beat="1"].dk-svg .dk-long-ring { animation: dk-empty-1 var(--auto) linear var(--auto-late, 0s) forwards; }
 .dk-key.auto [data-beat="2"].dk-svg .dk-long-ring { animation: dk-empty-2 var(--auto) linear var(--auto-late, 0s) forwards; }
-.dk-key.has-long.holding .dk-svg .dk-long-ring { stroke: var(--text); animation: dk-fill var(--hold) linear forwards !important; }
+:is(.dk-key, .alert-key).has-long.holding .dk-long-ring { stroke: var(--text); animation: dk-fill var(--hold) linear forwards !important; }
 @keyframes dk-empty-1 { to { stroke-dashoffset: -100; } } @keyframes dk-empty-2 { to { stroke-dashoffset: -100; } } @keyframes dk-fill { from { stroke-dashoffset: 100; } }
 @keyframes dk-hold { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes dk-pulse { 50% { opacity: .4; } }
