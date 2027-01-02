@@ -409,7 +409,7 @@ test("repli de Mobile page debout : 3×9, chaque bloc de trois colonnes sous le 
     const at = new Set(p.keys.map((k) => k.x + "," + k.y));
     assert.equal(at.size, mobile.pages[i].keys.length, p.name);
     assert.deepEqual([p.cards, p.groups], [mobile.pages[i].cards, mobile.pages[i].groups], p.name + " : cartes et groupes gardés");
-    if (p.cards) assert.deepEqual([D.gridRows(tall, p), ...p.keys.map((k) => k.x + "," + k.y)], [3, "0,0", "1,0", "2,0", "0,1", "1,1", "2,2"], p.name + " : les cartes juste sous les touches");
+    if (p.cards) assert.deepEqual([D.gridRows(tall, p), ...p.keys.map((k) => k.x + "," + k.y)], [3, "0,0", "1,0", "2,0", "0,1", "0,2", "1,2", "2,2"], p.name + " : les cartes juste sous les touches");
     assert.deepEqual(D.pageGrid(tall, p), p.name === "Ship" ? { columns: 5, rows: 8 } : { columns: 3, rows: 9 }, p.name); // BORD, avec sa rangée Mode OP : deux blocs de cinq colonnes
     if (p.folder) assert.ok(!at.has("0,0"), `${p.name} : RETOUR`);
   }
