@@ -369,7 +369,8 @@ POULS, GRAV et PRESSION ne changent jamais de couleur.
 
 - **Les touches** : CANAL (canal radio suivant), VR ON, THÉÂTRE et VR CTR (casque VR), **KEEP ALIVE** sur deux cases ([plus bas](#keep-alive)), et SORTIE tout à droite, comme sur les autres pages ;
 - **Performances et serveur** : les mesures techniques du jeu (ci-dessous) ;
-- **Alertes du vaisseau et du casque** : les interrupteurs ÉCRAN ROUGE et VOIX, et ESSAYER, pour cet appareil ([détail](#alertes-sur-tout-lécran-et-à-voix-haute)).
+- **Alertes du vaisseau et du casque** : les interrupteurs ÉCRAN ROUGE et VOIX, et ESSAYER, pour cet appareil ([détail](#alertes-sur-tout-lécran-et-à-voix-haute)) ;
+- **Courbes** : les dix dernières minutes de quatre de ces mesures (plus bas).
 
 ![Page DIVERS sur une tablette](captures/deck-divers-tablette.png)
 
@@ -393,6 +394,13 @@ Trois mesures changent de couleur :
 | Pertes | jusqu'à 1 % | plus de 1 % | plus de 5 % |
 
 Un tiret veut dire que la mesure n'est pas connue. Si le jeu n'en envoie aucune, une phrase rappelle d'activer **Game Telemetry Debug Info** dans ses options. La mémoire vive est donnée par Windows, toutes les 5 secondes, seulement quand cette page est ouverte ; les autres mesures viennent du jeu.
+
+**Courbes, 10 dernières minutes**, sur deux lignes (l'une sous l'autre sur un téléphone debout) : **FPS du serveur** et **FPS du jeu**, puis **Ping** et **Image la plus longue** (du serveur). La valeur du moment est en haut à droite de chaque courbe.
+
+- Le FPS du serveur et le ping prennent les couleurs du tableau ci-dessus ; leurs seuils sont les traits en pointillés. Les deux autres courbes n'ont pas de seuil et restent blanches.
+- L'échelle grandit toute seule quand une valeur la dépasse.
+- DRCTouch prend une mesure toutes les 2 secondes, même quand la page est fermée : en ouvrant DIVERS, tu vois déjà ce qui vient de se passer. L'historique repart de zéro quand DRCTouch est relancé.
+- Un trou dans une courbe veut dire que la mesure manquait : jeu fermé, flux figé, PC en veille, ou **Game Telemetry Debug Info** éteint.
 
 **Le changement de page automatique** (allumé par défaut, coupé ou rallumé en touchant la pastille **Jeu connecté**) suit la place du personnage, avec les règles de StarDeck (sauf l'artilleur, envoyé sur BORD) :
 

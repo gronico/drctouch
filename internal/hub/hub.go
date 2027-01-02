@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"drctouch/internal/actions"
+	"drctouch/internal/perfhist"
 	"drctouch/internal/security"
 	"drctouch/internal/state"
 
@@ -63,6 +64,10 @@ type Options struct {
 	// GameMemory donne la mémoire vive du jeu en octets, 0 si elle est inconnue ;
 	// demandée pour la page DIVERS seulement. nil = rien n'est envoyé.
 	GameMemory func() uint64
+	// PerfHistory donne les points des courbes de performance ajoutés après les n
+	// premiers, et leur nouveau total (perfhist.History.Since) ; demandée pour la page
+	// DIVERS seulement. nil = rien n'est envoyé.
+	PerfHistory func(n uint64) ([]perfhist.Point, uint64)
 	// SetTheme garde le thème choisi sur un appareil ; nil = rien n'est gardé.
 	SetTheme func(device string, t security.Theme) error
 	Logger   *slog.Logger
@@ -71,7 +76,7 @@ type Options struct {
 }
 
 // PerfPage est la page du Deck qui montre les performances (DIVERS, makeDeckPage dans deck.js), la seule
-// qui reçoit la mémoire du jeu.
+// qui reçoit la mémoire du jeu et les courbes.
 const PerfPage = "divers"
 
 // Mode est un automatisme : son état et de quoi l'allumer ou l'éteindre.

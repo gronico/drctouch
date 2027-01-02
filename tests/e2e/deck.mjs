@@ -336,7 +336,7 @@ try {
   await page.click('#tabs button[data-deck="Misc"]');
   await waitFor(async () => (await deckPageName(page)) === "Misc" && (await page.locator(".dk-key").count()) === 8, "DIVERS : une rangée de neuf cases, dont une touche de deux");
   if ((await faceK()) !== pilotK) fail("DIVERS : touches de " + (await faceK()) + " px, " + pilotK + " sur PILOTE");
-  await settle(() => below(page), (d) => d.types === "perf,alertes" && d.aligned && d.full && d.order && !d.cut && !d.wide && !d.scrolls && d.touch >= 44 && /28[.,]6/.test(d.perf), "tablette, DIVERS : performances puis alertes sous les touches");
+  await settle(() => below(page), (d) => d.types === "perf,alertes,courbes" && d.aligned && d.full && d.order && !d.cut && !d.wide && !d.scrolls && d.touch >= 44 && /28[.,]6/.test(d.perf), "tablette, DIVERS : performances, alertes puis courbes sous les touches");
   // KEEP ALIVE : l'appui demande l'automatisme au PC. La demande est retenue ici : allumé, il jouerait un geste au clavier.
   await page.evaluate(() => { window.__send = app.ws.send; window.__modes = []; app.ws.send = (m) => { const x = JSON.parse(m); if (x.t === "mode") window.__modes.push(x.name + " " + x.on); else window.__send.call(app.ws, m); }; });
   await keyAt(page, 4, 0).click();
@@ -511,7 +511,7 @@ try {
   await pp.click('#tabs button[data-deck="Misc"]');
   await checkGrid("3×3", "Misc", "téléphone debout, DIVERS");
   if ((await phoneK()) !== standingK) fail("téléphone, DIVERS : touches de " + (await phoneK()) + " px au lieu de " + standingK);
-  await settle(() => below(pp), (d) => d.types === "perf,alertes" && d.full && d.order && !d.cut && !d.wide && d.touch >= 44, "téléphone debout, DIVERS : performances puis alertes sous les touches");
+  await settle(() => below(pp), (d) => d.types === "perf,alertes,courbes" && d.full && d.order && !d.cut && !d.wide && d.touch >= 44, "téléphone debout, DIVERS : performances, alertes puis courbes sous les touches");
   await pp.waitForTimeout(400);
   await shot(pp, "deck-divers-telephone.png");
   await pp.setViewportSize({ width: 844, height: 390 });

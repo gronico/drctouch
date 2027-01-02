@@ -1,6 +1,6 @@
 // DRCTouch : zone « Performances et serveur » de Diagnostic, sans DOM (testé sous Node : tests/perf).
 // Ce que le jeu envoie quand l'option « Game Telemetry Debug Info » est allumée, l'heure du serveur, et
-// la mémoire vive du jeu mesurée par le PC. perf.js dessine.
+// la mémoire vive du jeu mesurée par le PC. Les courbes des dix dernières minutes, gardées par le PC. perf.js dessine.
 "use strict";
 
 (function (root) {
@@ -71,7 +71,53 @@
   // Phrase d'aide : jeu connecté et qui envoie des trames (live), mais sans aucune mesure.
   const hint = (has, live) => (live && !has("") ? HINT : "");
 
-  const api = { LIMITS, HINT, health, groups, hint };
+  // Courbes, dans l'ordre des mesures d'un point (Point, internal/perfhist). tops : hauts d'échelle possibles,
+  // le premier qui contient toute la courbe ; digits : décimales de la valeur du moment.
+  const CURVES = [
+    { title: "FPS du serveur", unit: "", digits: 1, limits: LIMITS.serverFps, tops: [30, 60, 120] },
+    { title: "FPS du jeu", unit: "", digits: 0, tops: [60, 120, 240, 480] },
+    { title: "Ping", unit: "ms", digits: 0, limits: LIMITS.ping, tops: [300, 600, 1200, 3000] },
+    { title: "Image la plus longue", unit: "ms", digits: 1, tops: [100, 200, 500, 1000, 2000, 5000] },
+  ];
+
+  // Points gardés par l'appareil : first remplace tout, sinon les nouveaux vont à la suite.
+  function addPoints(had, m) {
+    const points = [...(m.first || !had ? [] : had.points), ...m.points];
+    return { kept: m.kept, points: points.slice(-m.kept) };
+  }
+
+  // Graduations : zéro, les seuils de couleur (level) ou la moitié, et le haut. Trop près d'une autre, le
+  // trait reste mais perd son nombre (text vide). at : hauteur, de 0 à 1.
+  function marks(limits, top) {
+    const list = limits ? [["warn", limits.warn], ["bad", limits.bad]] : [["", top / 2]];
+    let last = -1;
+    return [["", 0], ...list.sort((a, b) => a[1] - b[1]), ["", top]].map(([level, v]) => {
+      const at = v / top, far = at - last >= 0.15;
+      if (far) last = at;
+      return { at, level, text: far ? String(v) : "" };
+    });
+  }
+
+  // Une courbe : ses graduations, sa valeur du moment, et un tracé par couleur (ok, warn, bad ; "" sans seuil),
+  // dans un cadre de kept - 1 sur 100, le dernier point à droite. Une mesure inconnue coupe le tracé.
+  function curve(i, data) {
+    const c = CURVES[i], { kept, points } = data || { kept: 2, points: [] }, values = points.map((p) => p[i]);
+    const highest = values.reduce((max, v) => (known(v) && v > max ? v : max), 0);
+    const top = c.tops.find((t) => t >= highest) || c.tops[c.tops.length - 1];
+    const paths = { ok: "", warn: "", bad: "", "": "" }, from = kept - values.length;
+    const at = (k) => `${from + k} ${(100 - (Math.min(values[k], top) / top) * 100).toFixed(1)}`;
+    let pen = null; // couleur du dernier trait, null après un trou
+    values.forEach((v, k) => {
+      if (!known(v)) { pen = null; return; }
+      const level = c.limits ? health(v, c.limits) : "";
+      if (pen === null) paths[level] += `M${at(k)}h0`; // un point seul se voit aussi
+      else paths[level] += (pen === level ? "L" : `M${at(k - 1)}L`) + at(k);
+      pen = level;
+    });
+    return { top, marks: marks(c.limits, top), paths, now: shown(values[values.length - 1], c.digits, c.unit, c.limits) };
+  }
+
+  const api = { LIMITS, HINT, CURVES, health, groups, hint, addPoints, curve };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.PerfCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

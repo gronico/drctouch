@@ -204,7 +204,7 @@ TABS_MOBILE = {"w": 3, "h": 2}  # sur Mobile : un bloc de deux sur deux, aucun g
 FOOT_PAIRED = {"thirst", "intoxication", "ambient_radiation", "ext_temp", "pressure"}
 # DIVERS (Misc), page de DRCTouch ajoutée après À PIED : ses touches, prises à SOCIAL, KEEP ALIVE sur deux cases, et les cartes sous elles.
 MISC_ROWS = ["foip_cyclechannel hmd_toggle hmd_theater_mode_toggle hmd_recenter keepalive . . . v_emergency_exit"]
-MISC_CARDS = ["perf", "alertes"]
+MISC_CARDS = ["perf", "alertes", "courbes"]
 KEEPALIVE = {"kind": "keepalive", "w": 2}
 
 # Touches d'À PIED et de SOCIAL retirées : les bandeaux du haut et du bas les montrent déjà, PILOTE et BORD les ont, ou elles n'y

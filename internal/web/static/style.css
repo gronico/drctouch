@@ -285,6 +285,23 @@ body .w.dk-wrap { background: none; border: 0; box-shadow: none; border-radius: 
 #page[data-page="deck"]:has(> .dk-below) { grid-auto-rows: max-content; align-content: start; gap: 0; } /* chaque carte à sa hauteur : la page défile au lieu de les tasser */
 .dk-below { justify-self: center; width: calc(var(--k) * (var(--cols) * 1.12 - .12)); max-width: 100%; margin-bottom: calc(var(--k) * .12); }
 html.narrow .dk-below { width: 100%; } /* téléphone debout : trois colonnes de touches seraient trop étroites pour les mesures */
+/* DIVERS : courbes sur deux lignes. --k, la taille des touches, donne leur hauteur : tout tient sur une tablette sans défiler. */
+.dk-below[data-type="courbes"] { padding-block: 6px 4px; }
+.curves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+html.narrow .curves { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.curve-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; height: 22px; white-space: nowrap; }
+.curve-name { color: var(--soft); font-size: 14px; }
+.curve-val { color: var(--text); font: 700 18px/22px var(--font-num); font-variant-numeric: tabular-nums; } .curve-val small { margin-left: 4px; color: var(--muted); font-size: 13px; }
+.curve-val.ok { color: var(--ok); } .curve-val.warn { color: var(--warn); } .curve-val.bad { color: var(--bad); }
+.curve-plot { position: relative; height: max(56px, calc(var(--k) * .54)); margin: 5px 4px 7px 34px; }
+.curve-plot svg { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.curve-line { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.curve-line.ok { stroke: var(--ok); } .curve-line.warn { stroke: var(--warn); } .curve-line.bad { stroke: var(--bad); }
+.curve-mark { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.curve-mark.warn { border-top: 1px dashed var(--warn); } .curve-mark.bad { border-top: 1px dashed var(--bad); }
+.curve-mark span { position: absolute; right: 100%; margin-right: 6px; color: var(--muted); font: 600 11px/1 var(--font-num); transform: translateY(-50%); }
+.curve-axis { display: flex; justify-content: space-between; margin: 0 4px 0 34px; color: var(--muted); font: 600 11px/1.1 var(--font-num); }
+html:not(.narrow) .curve:nth-child(-n + 2) .curve-axis { display: none; } /* la même échelle de temps est juste dessous */
 .dk-below[data-type="perf"] { min-height: calc(var(--k) * 2.12); }
 .dk-wrap { display: flex; flex-direction: column; align-items: center; padding: 0; }
 .dk-loading { color: var(--muted); }

@@ -269,6 +269,7 @@ const PERF_PATHS = ["game.debug", "header.game_time_unix_ms"];
 const DECK_CARDS = {
   perf: () => ({ ...WIDGETS.perf({ type: "perf", label: "Performances et serveur", path: PERF_PATHS[0], clock_path: PERF_PATHS[1], w: 4 }), needs: ["game.debug", "header"], paths: PERF_PATHS }),
   alertes: () => makeAlertSettings(),
+  courbes: () => makePerfCurves(),
 };
 
 // Choix du modèle, gardé par appareil : « Automatique » d'abord, avec le modèle que l'appareil prendrait.

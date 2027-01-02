@@ -176,7 +176,7 @@ var deckKinds = map[string]bool{
 }
 
 // Cartes que deck.js pose sous les touches d'une page (DECK_CARDS).
-var deckCards = map[string]bool{"perf": true, "alertes": true}
+var deckCards = map[string]bool{"perf": true, "alertes": true, "courbes": true}
 
 // Molettes que deck.js sait dessiner.
 var deckDials = map[string]bool{
@@ -1216,7 +1216,7 @@ func TestDeckOnFootAndMisc(t *testing.T) {
 					t.Errorf("groupe %s : plus haut que la place libre d'À PIED", g.Name)
 				}
 			}
-			cards := map[string]string{"On Foot": "", "Misc": "perf alertes"}[p.Name]
+			cards := map[string]string{"On Foot": "", "Misc": "perf alertes courbes"}[p.Name]
 			groups := map[string]string{"On Foot": "SIGNES 11 JOIE 9 HOSTILE 6 HUMEUR 8", "Misc": ""}[p.Name]
 			if strings.Join(p.Cards, " ") != cards || strings.Join(counts, " ") != groups {
 				t.Errorf("%s/%s : cartes %v, groupes %v", m.ID, p.Name, p.Cards, counts)
