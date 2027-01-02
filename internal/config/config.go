@@ -296,6 +296,7 @@ var previousDefaults = map[string][]string{
 		"09049d1922698e4608442a56a251e07fd3a1665fae2f246b8dd80c1d1f92a6a0", // develop bb2fbbd (BORD sans EXIT)
 		"5f7ac0ec7aed38ec642a2006140caed498e130e1b669a64f56aa78c359e1383b", // develop d410a43 (EXIT hors du cadre des tourelles, sans appui long)
 		"eec4be0c035c789d7096f62452f9376976e546d8343565f8aac1452eb4d7f679", // develop 81cb2ea (DIVERS sans les courbes)
+		"b984ea92b73123a33c8492ad57a6f89d3f4816a8c137ea2a500d16dae116493f", // develop c92c8bf (GSF BST et FREIN sur BORD et RÉGLAGES)
 	},
 }
 

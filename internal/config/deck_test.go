@@ -465,13 +465,16 @@ func TestDeckMobile(t *testing.T) {
 		t.Errorf("RÉGLAGES : ouvert depuis BORD %v, page parente %q", opened, parent)
 	}
 	for _, id := range []string{"ifcs_core", "ifcs_command_behaviour", "ifcs_stability",
-		"ifcs_wind_comp", "v_flight_advanced_hud_toggle", "ifcs_g_safe_boost_off+ifcs_spacebrake_boost",
+		"ifcs_wind_comp", "v_flight_advanced_hud_toggle",
 		"v_set_refuel_mode", "v_atc_request"} {
 		if !settings[id] {
 			t.Errorf("RÉGLAGES : %s absent", id)
 		}
 	}
 	for id := range keys {
+		if keys[id]["ifcs_g_safe_boost_off+ifcs_spacebrake_boost"] || keys[id]["ifcs_g_safe_boost_off"] || keys[id]["ifcs_spacebrake_boost"] {
+			t.Errorf("%s : GSF BST et FREIN, retirés du Deck, encore là", id)
+		}
 		if keys[id]["ifcs_prox_assist_landing"] || keys[id]["flight-instrument"] || keys[id]["status"] {
 			t.Errorf("%s : PROX ATT, ATMO ou JEU, retirées du Deck, encore là", id)
 		}
@@ -572,7 +575,7 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 				for y, want := range map[int]string{
 					0: "mode-tabs . . . . . . . v_emergency_exit", // SORTIE, tout à droite
 					1: "pwr_all . . . weapon-rack . . . .",        // le bloc Circuit tient 4 places sur deux rangées ; à droite, la liste des armes
-					2: ". . . . v_target_hail v_toggle_docking_request ifcs_g_safe_boost_off+ifcs_spacebrake_boost . v_self_destruct",
+					2: ". . . . v_target_hail v_toggle_docking_request . . v_self_destruct",
 				} {
 					row := make([]string, 9)
 					for x := range row {
@@ -586,8 +589,8 @@ func TestDeckShipWithoutPilotKeys(t *testing.T) {
 					}
 				}
 			}
-			if p.Name == "Ship" && (len(p.Keys) != 11 || len(places) != 11 || slices.Contains(where["g_current"], "Ship")) {
-				t.Errorf("BORD : %d touches à %d places, 11 attendues sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
+			if p.Name == "Ship" && (len(p.Keys) != 10 || len(places) != 10 || slices.Contains(where["g_current"], "Ship")) {
+				t.Errorf("BORD : %d touches à %d places, 10 attendues sans G-MÈTRE ni limiteur", len(p.Keys), len(places))
 			}
 		}
 	}
@@ -1270,7 +1273,7 @@ func TestDeckWeaponsInShip(t *testing.T) {
 // Page IFCS réunie avec BORD (Tablette), sans bandes
 // tactiles ; chaque bande reste sur une autre page, sauf PILOTE, MISSION, VAISSEAU, JEU et NAVIGATION, retirées partout.
 func TestDeckIFCSInShip(t *testing.T) {
-	want := []string{"ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "ifcs_g_safe",
+	want := []string{"ifcs_g_safe",
 		"ifcs_prox_assist", "ifcs_gravity_comp", "ifcs_core", "ifcs_command_behaviour", "ifcs_stability", "ifcs_wind_comp"}
 	for _, m := range loadDeck(t).Decks {
 		has := map[string]map[string]bool{"Flight": {}, "Ship": {}}
@@ -1471,8 +1474,8 @@ func TestDoorLocksRemoved(t *testing.T) {
 			}
 		}
 		for place, id := range map[string]map[string]string{
-			"tablette": {"Ship 3,3": "", "Ship 5,2": "v_toggle_docking_request", "Ship 4,2": "v_target_hail", "Ship 8,0": "v_emergency_exit", "Ship 6,2": "ifcs_g_safe_boost_off+ifcs_spacebrake_boost", "Flight 7,1": "v_toggle_all_portlocks", "Flight 8,1": "doors_open"},
-			"mobile":   {"Ship 0,3": "pwr_weapons", "Ship 1,3": "pwr_engines", "Ship 2,3": "pwr_shields", "Ship 3,3": "Settings", "Ship 7,3": "v_toggle_docking_request", "Ship 8,3": "v_target_hail", "Settings 3,1": "", "Settings 4,1": "", "Ship 1,1": "doors_open", "Ship 2,1": "turret_exit", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
+			"tablette": {"Ship 3,3": "", "Ship 5,2": "v_toggle_docking_request", "Ship 4,2": "v_target_hail", "Ship 8,0": "v_emergency_exit", "Ship 6,2": "", "Flight 7,1": "v_toggle_all_portlocks", "Flight 8,1": "doors_open"},
+			"mobile":   {"Ship 0,3": "pwr_weapons", "Ship 1,3": "pwr_engines", "Ship 2,3": "pwr_shields", "Ship 3,3": "Settings", "Ship 7,3": "v_toggle_docking_request", "Ship 8,3": "v_target_hail", "Settings 0,1": "", "Settings 3,1": "", "Settings 4,1": "", "Ship 1,1": "doors_open", "Ship 2,1": "turret_exit", "Ship 3,1": "v_enter_remote_turret_1", "Ship 0,2": "v_toggle_all_portlocks"},
 		}[m.ID] {
 			if at[place] != id {
 				t.Errorf("%s, %s : %q, attendu %q", m.ID, place, at[place], id)

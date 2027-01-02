@@ -114,7 +114,7 @@ MOBILE_PAGES = {
     ],
     "Settings": [
         ". . . . ifcs_core ifcs_command_behaviour ifcs_stability ifcs_wind_comp v_flight_advanced_hud_toggle",
-        "ifcs_g_safe_boost_off ifcs_spacebrake_boost v_set_refuel_mode . . v_atc_request . . .",
+        ". . v_set_refuel_mode . . v_atc_request . . .",
         ". . . . . . . . .",
     ],
 }
@@ -131,14 +131,14 @@ LAMPS_BESIDE = ["v_eject"]
 
 # BORD sur la Tablette (arrange_ship) : armes (remplacées par la rangée Mode OP), énergie, tourelles et vol, puis IFCS, qui devient la
 # rangée d'interrupteurs à bascule (ship_blocks). AMARRAGE et HÉLER (SHIP_LAST) y ont leur place. SHIP_TO_FLIGHT : ses touches qui passent
-# sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO, JEU et VERROUS
-# (sans effet dans le jeu). La place de FREIN (ifcs_spacebrake_boost) se libère quand GAUGE_GROUPS le réunit avec GSF BST.
+# sur PILOTE, au bout de la 3e rangée. SHIP_DROPPED : ses touches retirées, celles de PILOTE, G-MÈTRE, MODE OP, PROX ATT, ATMO, JEU, VERROUS
+# (sans effet dans le jeu), GSF BST et FREIN (à lire seulement, le jeu n'a pas d'action pour les changer).
 SHIP_DROPPED = {"gear", "vtol", "transformation", "lights", "light_amp", "g_current", "operator-mode", "ifcs_prox_assist_landing", "flight-instrument", "status", "doors_lock", "pwr_all",
-                "v_ifcs_speed_limiter_down", "v_ifcs_speed_limiter_up"}
+                "v_ifcs_speed_limiter_down", "v_ifcs_speed_limiter_up", "ifcs_g_safe_boost_off", "ifcs_spacebrake_boost"}
 SHIP_TO_FLIGHT = [".", "v_toggle_all_portlocks", "doors_open"]  # « . » : place vide
 SHIP_ROWS = [
     "wpn_gimbal wpn_stagger wpn_prec_lines wpn_single_pip wpn_lag_pip wpn_pip_fade wpn_magnified .",
-    "v_flightready pwr_shields pwr_engines pwr_weapons . ifcs_spacebrake_boost ifcs_g_safe_boost_off v_self_destruct",
+    "v_flightready pwr_shields pwr_engines pwr_weapons . . . v_self_destruct",
     "v_enter_remote_turret_1 v_enter_remote_turret_2 v_enter_remote_turret_3 v_set_refuel_mode ifcs_coupled v_flight_advanced_hud_toggle ifcs_cruise v_emergency_exit",
     "ifcs_g_safe ifcs_esp ifcs_prox_assist ifcs_wind_comp ifcs_gravity_comp ifcs_core ifcs_command_behaviour ifcs_stability",
 ]
@@ -693,7 +693,6 @@ def place_modes(decks: list) -> None:
 # None : pas sur ce modèle. GAUGE_WIDTH : la largeur, en cases, des lignes d'une « gauge-list » et du bandeau d'état.
 GAUGE_WIDTH = {"gauge-list": 3, "vitals-strip": 8}
 FOOT_STRIP = "hunger thirst health heart_rate oxygen body_temp intoxication breathable ext_temp pressure gravity ambient_radiation".split()
-BOOST_LINKS = [{"field": "ifcs_g_safe_boost_off"}, {"field": "ifcs_spacebrake_boost"}]
 GAUGE_GROUPS = {
     "Flight": [
         ("gauge-pair", [{"field": "shields", "settings": {"visual": "progress", "progress_style": "segments"}}, {"field": "hull"}], (2, 0), (3, 0)),
@@ -706,8 +705,6 @@ GAUGE_GROUPS = {
         ("gauge-pair", [{"field": "gravity", "settings": {"range_min": "0", "range_max": "2"}}, {"field": "ambient_radiation"}], None, (2, 1)),
         ("gauge-list", [{"field": "breathable"}, {"field": "ext_temp"}, {"field": "pressure"}], None, (0, 2)),
     ],
-    "Ship": [("gauge-pair", BOOST_LINKS, (6, 1), None)],
-    "Settings": [("gauge-pair", BOOST_LINKS, None, (0, 1))],
 }
 
 
