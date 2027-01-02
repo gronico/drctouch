@@ -122,7 +122,7 @@ test("échelle : elle grandit avec la courbe, sans dépasser le cadre", () => {
 
 test("carte des courbes : dessinée sans rien reçu, puis seulement à chaque nouveau point", () => {
   const p = runPage(["perf-core.js", "ship.js", "widgets.js", "perf.js"], { device: {}, buttons: {} }, `card: (() => { const makeAlertSettings = () => null;\n${source}\nreturn DECK_CARDS.courbes(); })()`);
-  const w = p.card, values = () => w.node.all("curve-val").map((n) => n.textContent), server = (level) => w.node.all("curve")[0].one(level).getAttribute("d");
+  const w = p.card, values = () => w.node.all("curve-val").map((n) => n.textContent), server = (level) => w.node.all("curve")[0].all("curve-line").find((n) => n.getAttribute("class") === "curve-line " + level).getAttribute("d");
   w.update();
   assert.equal(w.node.all("curve").length, 4); assert.deepEqual(values(), ["—", "—", "—", "—"]);
   p.onMessage({ t: "perf", first: true, kept: 300, points: [[28.6, 72, 38, 48.9]] }); w.update();
